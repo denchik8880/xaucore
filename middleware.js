@@ -28,7 +28,7 @@ export const config = {
   // sync with STATIC_SKIP + the "/api/" handling in api/_lib/gate.js.
   matcher: [
     "/",
-    "/((?!api/|fonts/|wallet-bg|favicon\\.ico|manifest\\.webmanifest|_vercel/).*)",
+    "/((?!api/|fonts/|icons/|\\.well-known/|wallet-bg|favicon\\.ico|manifest\\.webmanifest|_vercel/).*)",
     "/api/auth/:path*",
   ],
 };

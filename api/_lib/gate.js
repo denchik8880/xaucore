@@ -26,7 +26,9 @@ export const LOCK_KEY = "site_locked";
 /** Static assets Vercel serves directly — middleware.js's `config.matcher`
     skips these, so the gate never sees them in prod. dev-server.js applies the
     same skip so local behaviour matches. KEEP IN SYNC with config.matcher. */
-export const STATIC_SKIP = /^\/(?:fonts\/|wallet-bg|favicon\.ico|manifest\.webmanifest|_vercel\/)/;
+// (icons/ and .well-known/ too: the Android app's builder fetches the icons, and the phone checks
+//  /.well-known/assetlinks.json to open the site full screen - both must answer while the site is closed)
+export const STATIC_SKIP = /^\/(?:fonts\/|icons\/|\.well-known\/|wallet-bg|favicon\.ico|manifest\.webmanifest|_vercel\/)/;
 
 /** The only API routes refused while the site is closed: new-session sign-in. */
 const API_BLOCK_WHEN_CLOSED = new Set(["/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset"]);
