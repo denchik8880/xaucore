@@ -2771,8 +2771,10 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 .fabnew,:root[data-theme="dark"] .fabnew,:root[data-theme="dark"][data-tone="aurora"] .fabnew{--fab-bg:rgb(var(--bl));color:var(--bl-ink);right:max(16px,calc(50% - 244px));padding:15px 21px 15px 15px;gap:12px;font-size:15px;line-height:24px;font-weight:500;border-radius:16px}
 .fabnew svg{flex:none;width:26px;height:26px}
 .bignew,:root[data-theme="dark"] .bignew,:root[data-theme="dark"][data-tone="aurora"] .bignew{background:rgb(var(--bl));color:var(--bl-ink);font-size:19px;line-height:22px;font-weight:400}
-/* blue GLASS (the selectors are doubled to sit over the crystal and the Aurora rules of these buttons) */
-:root:root:root[data-glass="on"]:not([data-lgoff~="newbtn"]) :is(.bignew,.fabnew),:root:root:root[data-glass="on"] .closepos{--fab-bg:rgb(var(--bl));color:#fff;text-shadow:0 1px 2px rgba(0,22,70,.35);
+/* blue GLASS (the selectors are doubled to sit over the crystal and the Aurora rules of these buttons). Not «Новый
+   ордер» on the symbol screen (.bignew): with glass on it is CRYSTAL, as it always was - the user, 2026-11-28: «Эта
+   кнопка всегда была кристально чистая без черного» (the plate's dark glass had covered it since 2026-11-17) */
+:root:root:root[data-glass="on"]:not([data-lgoff~="newbtn"]) .fabnew,:root:root:root[data-glass="on"] .closepos{--fab-bg:rgb(var(--bl));color:#fff;text-shadow:0 1px 2px rgba(0,22,70,.35);
   background:linear-gradient(180deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,0) 52%),rgba(var(--bl),.8);
   -webkit-backdrop-filter:blur(.6px) saturate(1.5);backdrop-filter:blur(.6px) saturate(1.5);
   box-shadow:0 0 0 .5px rgba(var(--bl),.9),var(--lg-lift2),inset 0 1.5px 1px rgba(255,255,255,.6),inset 0 -1.5px 2px rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.16)}
@@ -2782,8 +2784,10 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 .menu-item.pick.on{color:rgb(var(--bl))}
 /* a glass plate's label reads its plate's ink: white on the near-black and the orange, #262626 on the dark themes'
    light «Новый ордер» (the glass rule above wrote white for its old blue) */
-:root:root:root:root[data-glass="on"]:not([data-lgoff~="newbtn"]) :is(.bignew,.fabnew),:root:root:root:root[data-glass="on"] .closepos{color:var(--bl-ink)}
-:root:root:root:root[data-theme="dark"][data-glass="on"]:not([data-lgoff~="newbtn"]) :is(.bignew,.fabnew){text-shadow:none}
+:root:root:root:root[data-glass="on"]:not([data-lgoff~="newbtn"]) .fabnew,:root:root:root:root[data-glass="on"] .closepos{color:var(--bl-ink)}
+:root:root:root:root[data-theme="dark"][data-glass="on"]:not([data-lgoff~="newbtn"]) .fabnew{text-shadow:none}
+/* the crystal «Новый ордер» keeps the crystal's ink (the plate rule above it names its own for «Сияние») */
+:root:root[data-glass="on"]:not([data-lgoff~="newbtn"]) .bignew{color:var(--crys-ink)}
 :root:root:root:root[data-theme="dark"][data-glass="on"]:not([data-lgoff~="newbtn"]) .fabnew svg{filter:none}
 /* the deal: the card in its direction's colour - SELL's orange, BUY's green (the original: an orange head on a sell,
    a green frame on a buy) */
@@ -13149,6 +13153,10 @@ function openLotWheel(o){
     <div class="lw-edit" hidden><input id="lwInput" class="mono" inputmode="decimal" autocomplete="off" enterkeyhint="done"><span class="lw-err" id="lwErr"></span></div>
     <div class="lw-body"><canvas id="lwCanvas"></canvas><div class="lw-lens"></div></div>`;
   document.body.appendChild(el);
+  // THE BAND IS A LENS, as every drop is (user 2026-11-28: «в ползунке лотов (барабан) нету переломления»): the lot under
+  // it bends at its rim and swells a little at its heart - the quick lots' own fixed lens (.mq-lens), at the band's corners
+  const lwl = el.querySelector(".lw-lens");
+  if(lwl && glassOn("lots")) requestAnimationFrame(() => { if(lwl.isConnected && lwl.offsetWidth) lgGlass(lwl, lwl.offsetWidth, lwl.offsetHeight, 9, 0, false, true, 12, -Math.max(4, Math.round(lwl.offsetHeight * .32)), false); });
   const cv = el.querySelector("#lwCanvas"), inp = el.querySelector("#lwInput"), err = el.querySelector("#lwErr");
   const box = el.querySelector(".lw-edit"), doneBtn = el.querySelector('[data-lw="done"]');
   const field = v => {
