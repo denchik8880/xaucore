@@ -47,6 +47,9 @@ try{if(localStorage.getItem("xc_glass_v")!==LG_PRESET_VERSION){["xc_glass_clear_
 @font-face{font-family:'Open Sans';font-style:normal;font-weight:300 800;font-display:swap;ascent-override:103.8%;descent-override:32.4%;line-gap-override:0%;src:url(/fonts/opensans-cyrillic.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:'Open Sans';font-style:normal;font-weight:300 800;font-display:swap;ascent-override:103.8%;descent-override:32.4%;line-gap-override:0%;src:url(/fonts/opensans-cyrillic-ext.woff2) format('woff2');unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
 :root{
+  /* iOS 27's sheet: up and away on a critically damped spring (ω0 14.8 rad/s, no bounce, ~0.5 s), as a timing
+     function so it runs on the compositor whatever the page is doing (2026-11-28) */
+  --ios-sheet:linear(0, 0.0361 3.8%, 0.1193 7.7%, 0.2231 11.5%, 0.3316 15.4%, 0.4355 19.2%, 0.5300 23.1%, 0.6131 26.9%, 0.6845 30.8%, 0.7447 34.6%, 0.7948 38.5%, 0.8360 42.3%, 0.8695 46.2%, 0.8966 50.0%, 0.9184 53.8%, 0.9358 57.7%, 0.9497 61.5%, 0.9606 65.4%, 0.9693 69.2%, 0.9761 73.1%, 0.9814 76.9%, 0.9856 80.8%, 0.9888 84.6%, 0.9914 88.5%, 0.9933 92.3%, 0.9949 96.2%, 1);
   --bg:#eff1f4; --card:#ffffff; --ink:#1a1d21; --ink2:#5f6673; --ink3:#737b87;
   --line:#e8eaed; --green:#0aa85f; --green-bg:#e7f7ef; --red:#e5342b;
   --red-bg:#fdecea; --orange:#f5820d; --orange-bg:#fff2e2; --blue:#2f7bf6;
@@ -1431,19 +1434,27 @@ html.route-wallet{background:#0c0a08}
    что сейчас используется у епл»): the regular glass every other plate is - light, frosted, a hairline on its round
    ends, a lift - with the label's own colour and no shadow on it. A coloured kind (a trade, a loss, the day's
    result) keeps the glass neutral and shows its colour in a mark beside the words, as Apple's status glyphs do. */
-:root[data-glass="on"]:not([data-lgoff~="toasts"]) .toast{position:relative;isolation:isolate;border-radius:18px;background:var(--toast-glass);color:var(--ink);text-shadow:none;animation:tinG var(--mo-t4) var(--mo-e4);
+:root[data-glass="on"]:not([data-lgoff~="toasts"]) .toast{position:relative;isolation:isolate;border-radius:18px;background:var(--toast-glass);color:var(--ink);text-shadow:none;animation:tMatS .23s linear;
   -webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);   /* a banner is read over anything: Apple's heavy frost */
   box-shadow:var(--lg-ring),var(--lg-lift2),inset 0 1px 1px rgba(255,255,255,.18)}
 :root[data-glass="on"]:not([data-lgoff~="toasts"]) :is(.toast.g,.toast.r,.toast.o){padding-left:30px;background:radial-gradient(circle at 15px 50%,var(--tk) 4.5px,transparent 5.2px) no-repeat,var(--toast-glass)}
 :root[data-glass="on"]:not([data-lgoff~="toasts"]) .toast.g{--tk:var(--green)}:root[data-glass="on"]:not([data-lgoff~="toasts"]) .toast.r{--tk:var(--red)}:root[data-glass="on"]:not([data-lgoff~="toasts"]) .toast.o{--tk:var(--orange)}
-@keyframes tinG{from{opacity:0;transform:translateY(-16px) scale(.84)}55%{opacity:1}to{transform:none}}
+/* iOS 27 MATERIALIZE (2026-11-28; WWDC25-219: «Liquid Glass objects materialize in and out by gradually modulating the
+   light bending and lensing»; glassEffectTransition(.materialize), 250 ms in / 350 ms out on a 120 fps capture): the
+   glass - frost, colour, tint, rim, shadow - comes up linearly over the first 92 % while the lens settles from 1.15,
+   the writing over the last 65 % out of an 8 px blur; going, the writing leaves first (by 45 %) and the glass
+   dissolves to the end. No fade over the glass (toastMat drives --tg and the blur; the shadow rides these two rules) */
+@keyframes tMatS{from{box-shadow:none}}
+:root[data-glass="on"]:not([data-lgoff~="toasts"]) .toast.mat{background-color:color-mix(in srgb,var(--toast-glass) calc(var(--tg,1) * 100%),transparent)}
+:root[data-glass="on"]:not([data-lgoff~="toasts"]) .toast.mat::before,:root[data-glass="on"]:not([data-lgoff~="toasts"]) .toast.mat::after{opacity:var(--tg,1)}
+:root[data-glass="on"]:not([data-lgoff~="toasts"]) .toast.mout{box-shadow:none;transition:box-shadow .35s linear}
 /* 5. sheets: dense glass floating off the edges, like iOS 26 — the fields keep their solid ground */
 :root[data-glass="on"]:not([data-lgoff~="sheets"]) .sheet{width:calc(100% - 16px);max-width:504px;margin:0 8px calc(8px + env(safe-area-inset-bottom));border-radius:28px;max-height:calc(92vh - 8px);
   background:var(--sheet-glass);-webkit-backdrop-filter:blur(calc(22px * var(--lgsb,1) * var(--lgfb,1))) saturate(var(--lgsat,1.4));backdrop-filter:var(--lgp,) blur(calc(22px * var(--lgsb,1) * var(--lgfb,1))) saturate(var(--lgsat,1.4));
   box-shadow:inset 0 0 0 1px var(--sheet-rim),var(--lg-body)}
-:root[data-glass="on"]:not([data-lgoff~="sheets"]) .modal .sheet{animation:shInG var(--mo-t4) var(--mo-e4)}
-:root[data-glass="on"]:not([data-lgoff~="sheets"]) .modal.closing .sheet{transform:translateY(calc(100% + 40px))}
-@keyframes shInG{0%{transform:translateY(calc(100% + 40px))}70%{transform:translateY(-3px)}100%{transform:none}}   /* rises, overshoots a hair, settles — a drop landing */
+:root[data-glass="on"]:not([data-lgoff~="sheets"]) .modal .sheet{animation:shInG .52s var(--ios-sheet)}
+:root[data-glass="on"]:not([data-lgoff~="sheets"]) .modal.closing .sheet{transform:translateY(calc(100% + 40px));transition:transform .52s var(--ios-sheet)}
+@keyframes shInG{from{transform:translateY(calc(100% + 40px))}to{transform:none}}   /* rises on iOS's sheet spring: no overshoot, no landing bounce */
 /* 6. the top bars: frosted, the page scrolls under them */
 /* 6. the top bars are gone: «‹», the title and the subtabs FLOAT as glass capsules and the page scrolls
    under them (user 2026-09-18, Telegram with / without liquid glass); a soft fade keeps the very top calm */
@@ -1534,9 +1545,10 @@ html.route-wallet{background:#0c0a08}
   background:linear-gradient(180deg,rgba(255,255,255,.06) 0%,transparent 46%),rgba(var(--crys),var(--lgn,.08))}
 :root[data-theme="dark"][data-glass="on"]:not([data-lgoff~="newbtn"]) .bignew,:root[data-theme="dark"][data-glass="on"]:not([data-lgoff~="newbtn"]) .fabnew{--lg-sheen:rgba(255,255,255,.07)}
 /* 7. the lot drum: a glass panel (its band and bar go translucent through --lw-band / --lw-bar above) */
-:root[data-glass="on"]:not([data-lgoff~="lots"]) .lotwheel{background:var(--sheet-glass);-webkit-backdrop-filter:blur(calc(22px * var(--lgsb,1))) saturate(1.8);backdrop-filter:blur(calc(22px * var(--lgsb,1))) saturate(1.8);border-top:0;animation:lwInG var(--mo-t4) var(--mo-e4);
+:root[data-glass="on"]:not([data-lgoff~="lots"]) .lotwheel{background:var(--sheet-glass);-webkit-backdrop-filter:blur(calc(22px * var(--lgsb,1))) saturate(1.8);backdrop-filter:blur(calc(22px * var(--lgsb,1))) saturate(1.8);border-top:0;animation:lwInG .52s var(--ios-sheet);
   border-radius:24px 24px 0 0;overflow:hidden;box-shadow:0 -10px 32px rgba(0,0,0,.18),var(--lg-body)}
-@keyframes lwInG{0%{transform:translateY(100%)}70%{transform:translateY(-3px)}100%{transform:none}}
+@keyframes lwInG{from{transform:translateY(100%)}to{transform:none}}
+:root[data-glass="on"]:not([data-lgoff~="lots"]) .lotwheel.out{transition:transform .52s var(--ios-sheet)}
 /* the chosen row sits under a glass drop that swells its digits, like an iOS picker's lens */
 :root[data-glass="on"]:not([data-lgoff~="lots"]) .lw-lens{display:block;position:absolute;left:8px;right:8px;top:89px;height:38px;border-radius:12px;pointer-events:none;isolation:isolate;
   background:linear-gradient(180deg,rgba(255,255,255,.3) 0%,transparent 32%),rgba(255,255,255,.03);
@@ -1870,17 +1882,17 @@ body.amenu-open .wl-logo{opacity:0}
 .lg-pop.lq{padding:0;overflow:hidden;background:transparent!important;background-image:none!important;
   -webkit-backdrop-filter:blur(calc(1.5px * var(--lqc,1) + (8px + 16px * var(--lgsb,1)) * var(--lqg,1))) saturate(calc(1 + .9 * var(--lqc,1) - .5 * var(--lqg,1))) brightness(calc(1 + .12 * var(--lqc,1) - .1 * var(--lqg,1)));
   backdrop-filter:blur(calc(1.5px * var(--lqc,1) + (8px + 16px * var(--lgsb,1)) * var(--lqg,1))) saturate(calc(1 + .9 * var(--lqc,1) - .5 * var(--lqg,1))) brightness(calc(1 + .12 * var(--lqc,1) - .1 * var(--lqg,1)));
-  box-shadow:0 3px 12px rgba(0,0,0,calc(.1 * var(--lqg,1))),0 12px 32px rgba(0,0,0,calc(.08 * var(--lqg,1))),
-    inset 0 -2px 6px rgba(0,0,0,calc(.08 * (1 - var(--lqg,1))))}
+  box-shadow:0 3px 12px rgba(0,0,0,calc(.1 * var(--lqg,1) * var(--lqe,1))),0 12px 32px rgba(0,0,0,calc(.08 * var(--lqg,1) * var(--lqe,1))),
+    inset 0 -2px 6px rgba(0,0,0,calc(.08 * (1 - var(--lqg,1)) * var(--lqe,1)))}
 /* on a light page a white rim on white is nothing: the drop is drawn by a hairline and a soft shadow from its first frame */
-:root:not([data-theme="dark"]) .lg-pop.lq{box-shadow:0 3px 12px rgba(0,0,0,calc(.06 + .05 * var(--lqg,1))),0 12px 32px rgba(0,0,0,calc(.04 + .05 * var(--lqg,1))),
-    0 0 0 .5px rgba(16,24,40,calc(.16 - .08 * var(--lqg,1))),inset 0 -2px 6px rgba(16,24,40,calc(.06 * (1 - var(--lqg,1))))}
+:root:not([data-theme="dark"]) .lg-pop.lq{box-shadow:0 3px 12px rgba(0,0,0,calc((.06 + .05 * var(--lqg,1)) * var(--lqe,1))),0 12px 32px rgba(0,0,0,calc((.04 + .05 * var(--lqg,1)) * var(--lqe,1))),
+    0 0 0 .5px rgba(16,24,40,calc((.16 - .08 * var(--lqg,1)) * var(--lqe,1))),inset 0 -2px 6px rgba(16,24,40,calc(.06 * (1 - var(--lqg,1)) * var(--lqe,1)))}
 .lg-pop.lq::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:var(--lqg,1);background:var(--pop-glass,var(--sheet-glass,var(--card)))}
 :root[data-theme="dark"] .lg-pop.lq::before{background-image:linear-gradient(180deg,rgba(255,255,255,calc(.12 * var(--lgs,1))),rgba(255,255,255,calc(.075 * var(--lgs,1))) 40%,rgba(255,255,255,calc(.06 * var(--lgs,1))))}
 .lq-in{position:absolute;left:0;top:0;box-sizing:border-box;z-index:1}
 .lg-pop.lq{touch-action:none}
 /* its rim and top light over its glass - under the ::before glass they were lost as soon as it landed */
-.lg-pop.lq::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;
+.lg-pop.lq::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;opacity:var(--lqe,1);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,calc(.55 - .33 * var(--lqg,1))),inset 0 1.5px 1px rgba(255,255,255,calc(.85 - .45 * var(--lqg,1)))}
 :root:not([data-theme="dark"]) .lg-pop.lq::after{box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9)}
 .lg-pop .lq-sep{height:.5px;margin:4px 10px;background:var(--line)}
@@ -2627,6 +2639,15 @@ body.amenu-open .wl-logo{opacity:0}
   box-shadow:0 24px 60px rgba(0,0,0,.4),inset 0 0 0 1px var(--sheet-rim),var(--lg-body)}
 :root[data-theme="dark"][data-glass="on"] .xdlg{background-color:rgba(30,33,53,.82)}
 :root[data-theme="dark"]:not([data-tone="aurora"])[data-glass="on"] .xdlg{background-color:rgba(28,28,31,.82)}
+/* iOS 27's alert (2026-11-28): out of a 1.06 lens that settles as its glass materializes - frost, colour, rim and shadow
+   coming up linearly over ~230 ms, no fade over the glass - its writing over the last two thirds out of a 4 px blur;
+   going, it holds its size and its glass and writing dissolve together (exitClose's .out) */
+:root[data-glass="on"] .xdlg{transition:transform .23s linear,-webkit-backdrop-filter .23s linear,backdrop-filter .23s linear,background-color .23s linear,box-shadow .23s linear}
+:root[data-glass="on"] .xdlg>*{transition:opacity .16s linear .08s,filter .16s linear .08s}
+:root[data-glass="on"] .xdlg-scrim:not(.on) .xdlg{transform:scale(1.06);opacity:1;-webkit-backdrop-filter:blur(0px) saturate(1);backdrop-filter:blur(0px) saturate(1);background-color:transparent;box-shadow:none}
+:root[data-glass="on"] .xdlg-scrim:not(.on) .xdlg>*{opacity:0;filter:blur(4px)}
+:root[data-glass="on"] .xdlg-scrim.out .xdlg{transform:none}
+:root[data-glass="on"] .xdlg-scrim.out .xdlg>*{transition-delay:0s;filter:none}
 
 /* THE COLOURS OF A TERMINAL, in «Аврора» (user 2026-09-28: «интерфейс … сделать лучше по цветам», «больше что бы на
    реальное было похоже»). iOS's system green and red are made for switches and badges; on prices and candles over a
@@ -7215,7 +7236,9 @@ function lgFlow(el, a, ra, dur, opening, key, done, soon){
   const prev = key && _lgRun[key];
   const k0 = (prev && typeof prev.k === "number") ? clamp(prev.k, 0, 1) : (opening ? 0 : 1);
   const span = opening ? 1 - k0 : k0;
-  dur = Math.max(150, dur * Math.max(.2, span));
+  // iOS 27's zoom morph runs on the menus' springs (LQ27) in real time, so its length does not shrink with the way
+  // left: the spring itself covers less of it from where it is
+  dur = Math.max(150, dur);
   lgStop(key);
   const fin0 = () => { if(done) done(); };
   if(!el || !el.isConnected || !a || !glassOn("morph")){ fin0(); return null; }
@@ -7252,9 +7275,9 @@ function lgFlow(el, a, ra, dur, opening, key, done, soon){
   const run = { stop: finish, k: k0 };
   if(key) _lgRun[key] = run;
   setTimeout(finish, dur + 900);                                   // a flow that never lands must not hold the figures
-  // opening: a spring with a little overshoot — past its own box the clip simply shows all of the window, and the
-  // dip on the way back is the jelly of a landing drop. Closing: it drains away, quick at the end.
-  const Z = .75, W = 5.4 / (Z * dur / 1000), WD = W * Math.sqrt(1 - Z * Z);   // quick off the mark, a breath of inertia, the smallest overshoot, a soft settle (user §4)
+  // opening: iOS 27's open spring (ω0 17, ζ .76: +2.5 %, settled by ~420 ms) - past its own box the clip simply shows
+  // all of the window. Closing: its close spring from rest (ω0 18, ζ .86), back into the button by ~300 ms.
+  const Z = LQ27.open.z, W = Math.sqrt(LQ27.open.k), WD = W * Math.sqrt(1 - Z * Z);
   const t0 = performance.now();
   const step = now => {
    if(fin) return;
@@ -7262,8 +7285,7 @@ function lgFlow(el, a, ra, dur, opening, key, done, soon){
     const t = Math.min(1, (now - t0) / dur);
     let k;
     if(opening){ const u = t * dur / 1000, e = Math.exp(-Z * W * u); k = k0 + span * Math.max(0, 1 - e * (Math.cos(WD * u) + Z * W / WD * Math.sin(WD * u))); }
-    // closing it does not bolt off its mark: it gathers itself — a 7 % swell — and pours back, landing soft
-    else k = k0 * ((1 - t * t * (3 - 2 * t)) + .07 * (t < .22 ? Math.sin(Math.PI * t / .22) : 0));
+    else k = t < 1 ? k0 * (1 - lqStep(t * dur / 1000, Math.sqrt(LQ27.close.k), LQ27.close.z)) : 0;
     run.k = k;                                                     // so whatever interrupts this knows where it was
     if(opening && !big){ const c = clamp((k - .06) / .5, 0, 1); el.style.setProperty("--lgcr", (c * c * (3 - 2 * c)).toFixed(3)); }
     const kc = Math.min(1, k), lerp = (p, q, e) => p + (q - p) * e;
@@ -7291,10 +7313,11 @@ function lgFlow(el, a, ra, dur, opening, key, done, soon){
 /* the rect an element occupies when nothing is pressing it — the glass press scales and nudges it, and the drop
    must be born on the mark as it rests (user: «логотип съезжает») */
 function lgRestRect(el){
-  const t = el.style.transform;
-  el.style.transform = "none";
+  const t = el.style.transform, tr = el.style.translate, sc = el.style.scale;
+  el.style.transform = "none"; if(tr) el.style.translate = "none"; if(sc) el.style.scale = "none";
   const r = el.getBoundingClientRect();
   if(t) el.style.transform = t; else el.style.removeProperty("transform");
+  if(tr) el.style.translate = tr; if(sc) el.style.scale = sc;
   return r;
 }
 function morphOpen(from, m){
@@ -7368,80 +7391,148 @@ function morphClose(m){
   if(!lifted) btn.classList.add("lg-hid");
   // the drop keeps its body to the very last frame, where it IS the button's shape — and the button comes back in
   // that same frame. Nothing fades across the hand-over, so the mark never dims (user: «мерцание логотипа»)
-  lgFlow(sh, lgRestRect(btn), getComputedStyle(btn).borderRadius, 340, false, "sheet",
+  lgFlow(sh, lgRestRect(btn), getComputedStyle(btn).borderRadius, 320, false, "sheet",
     () => { morphShow(m); m.remove(); }, lifted ? null : () => btn.classList.remove("lg-hid"));
   return true;
 }
-/* LIQUID MENUS - a glass button pours out into its menu and gathers back into it, the way iOS 26 does (user
-   2026-09-25, two recordings - Photos' «…» and the Home Screen's «Editar»: «нужно что бы ты сделал у нас где-то
-   такие анимации … выглядеть должно 1 в 1 правильно»). Read off them frame by frame at 30 fps:
-   OPENING, ~0.3 s. The button is gone in the first frame - it IS the drop now. The drop hangs from where the button
-   was and fills out AWAY from it, fuller at its far end (a pear, 12.57 s), then an oval (12.60), then a tall box
-   whose far end is still round (12.63); it lands a hair past its size and settles. Until then it is an empty lens -
-   the scene behind bent and brightened through it, no writing; the menu's text comes in only over the last third,
-   out of a blur (12.63 → 12.80).
-   CLOSING, ~0.2 s. The writing goes first; the box draws back into an oval drop and rises into the button, which is
-   back as the drop arrives (13.10 → 13.26).
-   A second tap on the way turns it round from where it is (the Photos clip is tapped over and over).
-   One element: the menu itself is the drop - its box, corners and glass are written a frame at a time, and the
-   writing sits in an inner layer at its final place, clipped by the drop. No scale anywhere: a backdrop-filtered
-   layer under a scale paints a phantom square. */
-// timed against the recording: full size at ~0.18 s and settled with its 3 % landing by ~0.3 s; back in ~0.18 s
-// (closing a touch softer than it was, 1100: its writing had 20 ms to go out in)
-const LQ_OPEN = { k: 230, z: .74 }, LQ_CLOSE = { k: 800, z: 1 };
+/* LIQUID MENUS AS iOS 27 OPENS THEM (2026-11-28, user: «полностью изменим анимации открытия стекла … на те, которые в
+   iOS 27, что бы были 1 в 1 … те что щас есть, они немного зависают при открытии»). The numbers are read off the
+   reconstruction calibrated on 60 fps traces of iOS 27's own _UIMorphAnimationContainerView / _UIContextMenuView
+   (liquid_glass_widgets: liquid_morph_physics.dart, LIQUID_MORPH_ENGINE.md) and Apple's WWDC25-219/284/323/356 and
+   WWDC26-102 («the button morphs into the overlay», «Liquid Glass objects materialize … by gradually modulating the
+   light bending», «a larger size is more opaque»):
+   OPEN. The button is gone in the first frame: the drop is born on it, at its size, and runs out on a spring
+   (k 289, ζ .76 = ω0 17: +2.5 %, settled by ~420 ms) whose SIZE runs ahead of it (spring^.55: 37/58/77/90/99 % at
+   33…167 ms), while its middle leads the size by up to ~50 px at ~100 ms - past its place - and is back by 400 ms (the
+   J-curve). It stays a round bubble until ~140 ms and squares off into the menu's own corners by ~285 ms (a tall one
+   holds the bubble half as long). For its first ~70 ms a ghost of the button, drawn into a circle of its short side
+   and shrinking away, hangs on to it by a liquid neck (the smooth-min union the merged buttons use). The rows come in
+   late and out of a blur: σ 8 → 0 over 130-245 ms, opacity over 140-240 ms, riding with the drop and scaled with it.
+   The glass thickens as it grows (its frost and shadow over ~260 ms, never past their rest).
+   CLOSE. The rows blur at once and fade (87/64/32/13 % at 67/100/150/200 ms); the body draws back into the button's
+   middle on a firmer spring from rest (k 324, ζ .86), its height first, rounding into a droplet (~25 px for a 44 px
+   button), pushed out a little on the way (≤ ~50 px at 100 ms); the glass holds until 165 ms and is gone by 283 ms,
+   when the button is back - with a recoil away from the menu (peak ~183 ms, settled ~550 ms), a squash and, a wide
+   button, a +1.6 % splash of its width.
+   A tap on the way turns it round from where it is: the next motion starts from the shape on screen and takes it
+   over within ~45 ms (e^-22t). One element: the menu is the drop, its box, corners and glass written a frame at a
+   time (its writing in an inner layer at its final size); no scale on the glass (a backdrop-filtered layer under a
+   scale paints a phantom square). Every frame reads nothing from the page. */
+const LQ27 = { open: { k: 289, z: .76 }, close: { k: 324, z: .86 } };   // (the traces' size runs from the tap itself: no lag)
 const lqS = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-// how far along one part of the drop is at p. It lands ON its size: carried past it by the spring's overshoot, the
-// box grew a pixel or two and came back - a twitch as it landed (user: «когда появляются что-то дергаются чуть-чуть»)
 const lqE = (p, a, b) => clamp((p - a) / (b - a), 0, 1);
-function lqShape(Q, p){
-  const A = Q.A, F = Q.F, dn = Q.dn;
-  // eased in at the button: its last hundredths on the way back no longer cover a dozen pixels, so it is the
-  // button's own size where it melts (it hung below «Русский ›» as a pale pill, user video 2026-09-26)
-  const eh = Math.pow(lqE(p, 0, .72), 1.35), ew = Math.pow(lqE(p, .06, .84), 1.35), ey = Math.pow(lqE(p, 0, .62), 1.35);
-  const w = Math.max(4, A.w + (F.w - A.w) * ew), h = Math.max(4, A.h + (F.h - A.h) * eh);
-  // it hangs from the button: its near edge travels from the button's near edge to the menu's
-  const near = dn ? A.t + (F.t - A.t) * ey : (A.t + A.h) + ((F.t + F.h) - (A.t + A.h)) * ey;
-  const top = dn ? near : near - h;
-  const cx = (A.l + A.w / 2) + ((F.l + F.w / 2) - (A.l + A.w / 2)) * ew;
-  const left = clamp(cx - w / 2, Math.min(4, F.l), Math.max(4, Math.max(innerWidth - 4, F.l + F.w) - w));
-  // corners: the button's own → a pear, fuller at its far end → the menu's own corners
-  const pr = Math.min(A.r, w / 2, h / 2), e0 = lqS(0, .2, p), m = lqS(.52, .9, p), R = Q.R;
-  const mix = egg => { const v = pr + (egg - pr) * e0; return v + (R - v) * m; };
-  const X = mix(w / 2), YN = mix(h * .6), YF = mix(h * .4);
-  return { left, top, w, h, X, yt: dn ? YN : YF, yb: dn ? YF : YN };
+// a damped spring's step response, 0 → 1 (ω0 in rad/s, damping ratio ζ)
+function lqStep(t, w, z){
+  if(t <= 0) return 0;
+  if(z >= .999){ const e = Math.exp(-w * t); return 1 - e * (1 + w * t); }
+  const wd = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * t);
+  return 1 - e * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t));
 }
-function lqPut(pop, p){
-  const Q = pop._lq, F = Q.F, g = lqShape(Q, p), { left, top, w, h } = g;
-  const X = g.X.toFixed(1), yt = g.yt.toFixed(1), yb = g.yb.toFixed(1);
-  const st = pop.style;
-  st.left = left.toFixed(2) + "px"; st.top = top.toFixed(2) + "px"; st.width = w.toFixed(2) + "px"; st.height = h.toFixed(2) + "px";
-  st.borderRadius = X + "px " + X + "px " + X + "px " + X + "px / " + yt + "px " + yt + "px " + yb + "px " + yb + "px";
-  // the glass: a body like the button's as it leaves it, clearest while it pours, the menu's frost at the end - and
-  // CLEAR where it is the button's size again, the drop itself melting away in its last hundredths, so the button's
-  // writing comes up out of it sharp by degrees (user 2026-09-26: «текст видно резко, нужно плавное затухание и
-  // появление текста» - it kept its frost and its rim to the last frame and was gone in one, the label under it
-  // snapping from blurred to sharp)
-  st.setProperty("--lqg", (.3 * lqS(0, .22, p) + .7 * lqS(.28, .86, p)).toFixed(3));
-  st.setProperty("--lqc", lqS(0, .22, p).toFixed(3));
-  if(p < .08) st.opacity = lqS(0, .08, p).toFixed(3); else st.removeProperty("opacity");
-  // the writing: last in, first out, out of a blur - over a wide band, or the quick close put it out in 20 ms. The
-  // blur stays a blur to the last frame of the motion (a filter switched off mid-motion is what Android drew huge)
-  const c = lqS(.25, .93, p), ist = Q.inner.style;                // ~0.1 s either way
-  ist.transform = "translate(" + (F.l - left).toFixed(2) + "px," + (F.t - top).toFixed(2) + "px)";
-  ist.opacity = c.toFixed(3);
-  ist.filter = "blur(" + ((1 - c) * 9).toFixed(2) + "px)";
-  if(Q.anc){ Q.p = p; lqAncPut(Q); }                              // its button, on the same progress
+// a measured curve read smoothly between its samples (cubic Hermite), flat past its ends
+function lqTab(T, t){
+  const n = T.length;
+  if(t <= T[0][0]) return T[0][1];
+  if(t >= T[n - 1][0]) return T[n - 1][1];
+  let i = 1; while(T[i][0] < t) i++;
+  const x0 = T[i - 1][0], y0 = T[i - 1][1], x1 = T[i][0], y1 = T[i][1], h = x1 - x0, u = (t - x0) / h;
+  const sl = j => (j <= 0 || j >= n - 1) ? 0 : (T[j + 1][1] - T[j - 1][1]) / (T[j + 1][0] - T[j - 1][0]) * h;
+  const m0 = sl(i - 1), m1 = sl(i), u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * y0 + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * y1 + (u3 - u2) * m1;
+}
+const lqLin = (T, x) => { if(x <= T[0][0]) return T[0][1]; for(let i = 1; i < T.length; i++) if(x <= T[i][0]) return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[T.length - 1][1]; };
+// opening: the middle's lead on the size (share of its peak) by time from the tap; the peak by the menu's length (px)
+const LQ_LEAD = [[0, 0], [.02, 0], [.033, .706], [.067, .902], [.1, 1], [.133, .667], [.167, .471], [.26, .3], [.4, 0]];
+const LQ_LPK = [[104, 12], [250, 51], [520, 56]];
+const LQ_HOLD = [[250, .14], [520, .07]], LQ_RELAX = [[250, .145], [520, .18]];   // the bubble held, then squared off (s)
+// closing: pushed out on its way back (share of its peak), the peak by the menu's length; the rows' opacity
+const LQ_PUSH = [[0, 0], [.067, .654], [.1, 1], [.15, .753], [.2, .364], [.25, .138], [.3, 0]];
+const LQ_DPK = [[104, 20], [250, 49], [521, 62]];
+const LQ_ROWS_OUT = [[0, 1], [.067, .872], [.1, .636], [.15, .319], [.2, .126], [.25, 0]];
+const LQ_BK = ["cx", "cy", "w", "h", "rho", "ro", "rb", "po", "lqg", "lqc"];
+// where every part of the drop is now: its middle, size, roundness (1 = a capsule), the rows, the glass
+function lqGeo(Q, now){
+  const A = Q.A, F = Q.F, ax = A.l + A.w / 2, ay = A.t + A.h / 2, fx = F.l + F.w / 2, fy = F.t + F.h / 2;
+  const dx = fx - ax, dy = fy - ay, dist = Math.hypot(dx, dy) || 1, ux = dx / dist, uy = dy / dist;
+  const ext = Math.abs(uy) >= Math.abs(ux) ? F.h : F.w;           // its length along its way out
+  const rho0 = clamp(Q.R / (Math.min(F.w, F.h) / 2), 0, 1), P = Q.p, g = {};
+  if(!Q.closing){
+    const te = (now - Q.t0) / 1000, s = P >= 0 ? Math.pow(P, .55) : P;
+    g.w = Math.max(4, A.w + (F.w - A.w) * s); g.h = Math.max(4, A.h + (F.h - A.h) * s);
+    const lead = Q.lead === false ? 0 : lqLin(LQ_LPK, ext) * lqTab(LQ_LEAD, te);
+    g.cx = ax + dx * s + ux * lead; g.cy = ay + dy * s + uy * lead;
+    const hold = lqLin(LQ_HOLD, ext), relax = lqLin(LQ_RELAX, ext), k = clamp((te - hold) / relax, 0, 1);
+    g.rho = rho0 + (1 - rho0) * Math.pow(1 - k, 1.3);
+    g.ro = lqS(.14, .24, te); g.rb = 8 * (1 - lqS(.13, .245, te));
+    g.po = clamp(te / .03, 0, 1);                                  // it takes over from the button over two frames
+    g.lqg = 1 - Math.pow(1 - clamp(te / .26, 0, 1), 2); g.lqc = lqS(0, .06, te);
+    const sa = 1 - clamp(P / .4, 0, 1);                            // the button's ghost, gone by 40 % of the way
+    if(sa > .03 && !Q.keep){ const c = lqStep(te, 25, .94), aw = A.w + (Math.min(A.w, A.h) - A.w) * c; g.A = { cx: ax, cy: ay, w: aw * sa, h: A.h * sa }; }
+  } else {
+    const tc = (now - Q.tc) / 1000, s = clamp(P, 0, 1.05);
+    const wd = clamp(.56 * Math.min(A.w, A.h) / F.w, .08, .2) * F.w;   // the droplet it ends as
+    g.w = wd + (F.w - wd) * s; g.h = wd + (F.h - wd) * Math.pow(s, .7);
+    const push = Q.lead === false ? 0 : lqLin(LQ_DPK, ext) * lqTab(LQ_PUSH, tc);
+    g.cx = ax + dx * s + ux * push; g.cy = ay + dy * s + uy * push;
+    g.rho = 1 - (1 - rho0) * Math.pow(Math.min(1, s), 2.2);
+    g.ro = clamp(lqTab(LQ_ROWS_OUT, tc), 0, 1); g.rb = Math.min(8, tc * 230);
+    g.po = 1 - clamp((tc - .165) / .118, 0, 1);
+    g.lqg = 1; g.lqc = 1;
+  }
+  return g;
+}
+// turned round on its way: from the shape on screen, handed over within ~45 ms
+function lqBlend(Q, g, now){
+  const S0 = Q.snap; if(!S0) return g;
+  const b = 1 - Math.exp(-22 * (now - S0.t) / 1000);
+  if(b > .995){ Q.snap = null; return g; }
+  for(const k of LQ_BK) g[k] = S0[k] + (g[k] - S0[k]) * b;
+  return g;
+}
+// the union of the drop and the button's ghost, joined by a neck, as a path in the box that holds both
+function lqNeck(g, r, ox, oy){
+  const k = 28, a = g.A, al = a.cx - a.w / 2, at = a.cy - a.h / 2, L = g.cx - g.w / 2, T = g.cy - g.h / 2;
+  const x0 = Math.min(L, al) - k, y0 = Math.min(T, at) - k, x1 = Math.max(L + g.w, al + a.w) + k, y1 = Math.max(T + g.h, at + a.h) + k;
+  const s = 2, bw = x1 - x0, bh = y1 - y0, nx = Math.ceil(bw / s) + 1, ny = Math.ceil(bh / s) + 1;
+  const boxes = [{ cx: g.cx - x0, cy: g.cy - y0, hw: g.w / 2, hh: g.h / 2, r: Math.min(r, g.w / 2, g.h / 2), sx: 1, sy: 1 },
+                 { cx: a.cx - x0, cy: a.cy - y0, hw: a.w / 2, hh: a.h / 2, r: Math.min(a.w, a.h) / 2, sx: 1, sy: 1 }];
+  const loops = lqgTrace(lqgField(boxes, k, 0, 0, bw, bh, s), nx, ny, ox == null ? 0 : x0 - ox, oy == null ? 0 : y0 - oy, s);
+  return { x0, y0, w: bw, h: bh, d: loops.length ? lqgPath(loops) : "" };
+}
+function lqDraw(pop, g, now){
+  const Q = pop._lq, F = Q.F, st = pop.style;
+  Q.last = g;
+  let L = g.cx - g.w / 2, T = g.cy - g.h / 2, W = g.w, H = g.h, r = g.rho * Math.min(W, H) / 2;
+  if(g.A){
+    const n = lqNeck(g, r);
+    st.clipPath = n.d ? 'path("' + n.d + '")' : "";
+    L = n.x0; T = n.y0; W = n.w; H = n.h; r = 0; Q.neck = true; Q.neckEnd = 0;
+  } else if(Q.neck){ Q.neck = false; Q.neckEnd = now; st.removeProperty("clip-path"); }
+  // its edge and shadow come up over 60 ms once it is one shape (the clip had them off), never in one frame
+  const lqe = Q.neck ? 0 : Q.neckEnd ? clamp((now - Q.neckEnd) / 60, 0, 1) : 1;
+  st.left = L.toFixed(2) + "px"; st.top = T.toFixed(2) + "px"; st.width = W.toFixed(2) + "px"; st.height = H.toFixed(2) + "px";
+  st.borderRadius = r.toFixed(2) + "px";
+  st.setProperty("--lqg", clamp(g.lqg, 0, 1).toFixed(3)); st.setProperty("--lqc", clamp(g.lqc, 0, 1).toFixed(3)); st.setProperty("--lqe", lqe.toFixed(3));
+  if(g.po < .999) st.opacity = clamp(g.po, 0, 1).toFixed(3); else st.removeProperty("opacity");
+  // the rows ride with the drop - their middle on its middle, scaled with its width - out of a blur (kept a blur to the
+  // last frame of the motion: a filter switched off mid-motion is what Android drew huge)
+  const sc = clamp(g.w / F.w, .2, 1.2), ist = Q.inner.style;
+  ist.transform = "translate(" + (g.cx - L - F.w / 2).toFixed(2) + "px," + (g.cy - T - F.h / 2).toFixed(2) + "px) scale(" + sc.toFixed(4) + ")";
+  ist.opacity = clamp(g.ro, 0, 1).toFixed(3);
+  ist.filter = "blur(" + Math.max(0, g.rb).toFixed(2) + "px)";
+  if(Q.anc) lqAncPut(Q, now);
 }
 // the menu at rest, exactly as it was laid out
 function lqRest(pop){
   const Q = pop._lq, F = Q.F, st = pop.style;
   st.left = F.l + "px"; st.top = F.t + "px"; st.width = F.w + "px"; st.height = F.h + "px"; st.borderRadius = Q.R + "px";
+  st.removeProperty("clip-path"); st.removeProperty("--lqe"); Q.neck = false;
   st.setProperty("--lqg", "1"); st.setProperty("--lqc", "1"); st.removeProperty("opacity");
   Q.inner.style.transform = "none"; Q.inner.style.opacity = "1"; Q.inner.style.filter = "none";   // at rest: no filter at all
+  Q.last = { cx: F.l + F.w / 2, cy: F.t + F.h / 2, w: F.w, h: F.h, rho: clamp(Q.R / (Math.min(F.w, F.h) / 2), 0, 1), ro: 1, rb: 0, po: 1, lqg: 1, lqc: 1 };
   if(Q.anc){ Q.anc.style.removeProperty("opacity"); Q.anc.classList.add("lg-hid"); }
 }
 // the drop's glass and box are taken over from the laid-out menu; its writing moves into a layer of its own
-function lqInit(pop, anchor){
+function lqInit(pop, anchor, keep){
   const F = pop.getBoundingClientRect(), cs = getComputedStyle(pop);
   const inner = document.createElement("div"); inner.className = "lq-in";
   inner.style.padding = cs.padding;
@@ -7449,9 +7540,10 @@ function lqInit(pop, anchor){
   pop.appendChild(inner);
   pop.classList.add("lq");
   inner.style.width = F.width + "px"; inner.style.height = F.height + "px";
-  pop._lq = { F: { l: F.left, t: F.top, w: F.width, h: F.height }, R: parseFloat(cs.borderTopLeftRadius) || 22, inner, p: 0, v: 0, gen: 0 };
+  const t0 = performance.now();
+  pop._lq = { F: { l: F.left, t: F.top, w: F.width, h: F.height }, R: parseFloat(cs.borderTopLeftRadius) || 22, inner, p: 0, v: 0, gen: 0, keep: !!keep, t0 };
   lqAnchor(pop, anchor);
-  lqPut(pop, 0);
+  lqDraw(pop, lqGeo(pop._lq, t0), t0);
 }
 function lqAnchor(pop, anchor){
   const Q = pop._lq, a = lgRestRect(anchor), br = getComputedStyle(anchor).borderTopLeftRadius;
@@ -7460,41 +7552,66 @@ function lqAnchor(pop, anchor){
   Q.A = { l: a.left, t: a.top, w: Math.max(4, a.width), h: Math.max(4, a.height), r };
   Q.dn = (Q.F.t + Q.F.h / 2) >= (a.top + a.height / 2);           // it opens below the button, or above it
 }
-// a spring from wherever it is: a reversal keeps its speed and its place
+// the button answers the drop landing in it: kicked away from the menu, squashed, a wide one splashing its width
+function lqRecoil(el, Q){
+  if(!el || !el.isConnected) return;
+  const A = Q.A, F = Q.F, ay = A.t + A.h / 2, fy = F.t + F.h / 2, dir = fy >= ay ? -1 : 1;
+  const room = dir < 0 ? A.t - 2 : (innerHeight || 800) - (A.t + A.h) - 2;
+  const amp = Math.max(0, Math.min(dir < 0 ? 17.5 : 6, room));
+  const dist = Math.hypot(F.l + F.w / 2 - A.l - A.w / 2, fy - ay), depth = .025 + .015 * dist / (dist + 75);
+  const wide = A.w > A.h * 1.15, r0 = A.h / A.w, t0 = Q.tc, gen = el._rcg = (el._rcg || 0) + 1;
+  const step = now => {
+    if(el._rcg !== gen) return;
+    const t = (now - t0) / 1000;
+    if(t >= .56 || !el.isConnected){ el.style.removeProperty("translate"); el.style.removeProperty("scale"); return; }
+    const pu = (lqStep(t, 17, .7) - lqStep(t, 18, 1)) / .139711, sq = 1 - depth * pu;
+    const sx = wide ? r0 + (1 - r0) * lqStep(t, 13, .795) : 1;
+    el.style.translate = "0px " + (dir * amp * pu).toFixed(2) + "px";
+    el.style.scale = (sx * sq).toFixed(4) + " " + sq.toFixed(4);
+    moAdd(step);
+  };
+  moAdd(step);
+}
+function lqRecoilStop(el){ if(!el || !el._rcg) return; el._rcg++; el.style.removeProperty("translate"); el.style.removeProperty("scale"); }
+// a spring from wherever it is; turned round, it starts from the shape on screen
 function lqRun(pop, open, done){
   const Q = pop._lq; if(!Q) return;
-  const gen = ++Q.gen, P = open ? LQ_OPEN : LQ_CLOSE, to = open ? 1 : 0;
+  const t0 = performance.now();
+  // only a motion cut short hands its shape over; from rest the new one starts where the old one ended anyway
+  if(Q.last && Q.dir != null && Q.dir !== open && !Q.still) Q.snap = Object.assign({}, Q.last, { t: t0 });
+  Q.dir = open; Q.still = false;
+  const gen = ++Q.gen, P = open ? LQ27.open : LQ27.close, to = open ? 1 : 0;
   Q.soon = false; Q.closing = !open;
-  let t0 = 0;
+  if(open){ Q.t0 = t0; if(Q.anc) lqRecoilStop(Q.anc); }          // (turned round: the button is the drop again, no recoil)
+  else { Q.tc = t0; Q.v = 0; if(Q.anc && !Q.keep) lqRecoil(Q.anc, Q); }   // (closing starts from rest, as iOS's own)
+  let tl = 0;
   const step = now => {
     if(Q.gen !== gen || !pop.isConnected) return;
-    const dt = t0 ? Math.min(Math.max((now - t0) / 1000, 0), 1 / 30) : MO.dt0; t0 = now;
-    Q.v = MO.sp(Q.v, Q.p, to, P, dt); Q.p += Q.v * dt;
-    if(!open && Q.p < 0){ Q.p = 0; Q.v = 0; }
+    const dt = tl ? Math.min(Math.max((now - tl) / 1000, 0), 1 / 30) : MO.dt0; tl = now;
+    const te = (now - t0) / 1000;
+    { const n = MO.steps(dt), h = dt / n; for(let i = 0; i < n; i++){ Q.v = MO.sp(Q.v, Q.p, to, P, h); Q.p += Q.v * h; } }
     // ON ITS WAY BACK IT AIMS AT WHERE ITS BUTTON IS NOW, every frame (user video 2026-09-26, the language menu:
-    // «Анимация закрывается не там где нужно»). A pick that re-renders the screen - a new language re-lays the whole
-    // «Ещё» page, its scroll is put back a frame or two later - moved the button after the drop had taken its aim,
-    // so the drop drained into the middle of the page and only then, on the scroll event, turned toward the button,
-    // landing a row short of it.
+    // «Анимация закрывается не там где нужно») - at its place at rest, not where its recoil has it
     if(!open && Q.home){
       const h = Q.home();
       if(h){
-        const a = h.style.transform ? lgRestRect(h) : h.getBoundingClientRect();
+        const a = (h.style.transform || h.style.translate || h.style.scale) ? lgRestRect(h) : h.getBoundingClientRect();
         if(a.width > 0){ const A = Q.A; A.l = a.left; A.t = a.top; A.w = Math.max(4, a.width); A.h = Math.max(4, a.height); Q.dn = (Q.F.t + Q.F.h / 2) >= (a.top + a.height / 2); }
         if(!Q.keep && h !== Q.anc) lqAnc(Q, h);
       }
     }
-    // back: to within a hundredth - stopped at .03 its last frame still hung 8 px below the button it had gone into
-    const end = open ? Math.abs(Q.p - 1) < .002 && Math.abs(Q.v) < .02 : Q.p < .01;
+    // opening: done once every part is - the spring, the rows, the corners, the lead; closing: once the glass is gone
+    const end = open ? te >= .46 && Math.abs(Q.p - 1) < .003 && Math.abs(Q.v) < .03 && !Q.snap : te >= .283;
     if(end){
-      Q.p = to; Q.v = 0;
-      if(open) lqRest(pop); else lqPut(pop, 0);
-      if(!open && !Q.soon && Q.onSoon){ Q.soon = true; Q.onSoon(); }
+      Q.v = 0;
+      Q.still = true;
+      if(open){ Q.p = 1; lqRest(pop); }
+      else { Q.p = 0; if(!Q.soon && Q.onSoon){ Q.soon = true; Q.onSoon(); } }
       if(done) done();
       return;
     }
-    lqPut(pop, Q.p);
-    if(!open && !Q.soon && Q.p < .16 && Q.onSoon){ Q.soon = true; Q.onSoon(); }   // the button is back as the drop arrives
+    lqDraw(pop, lqBlend(Q, lqGeo(Q, now), now), now);
+    if(!open && !Q.soon && te >= .225 && Q.onSoon){ Q.soon = true; Q.onSoon(); }   // the button is back as the drop arrives
     moAdd(step);
   };
   moAdd(step);
@@ -7552,15 +7669,17 @@ function lqAnc(Q, el){
   // The press is let go here and the pair parted; the pill comes back from the menu as a plain button.
   if(el && typeof glassCancel === "function") glassCancel(el);
   if(el && el._lqg){ const G = el._lqg; lqgClear(G); _lqg.delete(G); }
+  // a button rebuilt while the drop goes back into it takes over its recoil; one the drop leaves again lets go of it
+  if(el && Q.closing && !Q.keep) lqRecoil(el, Q); else lqRecoilStop(el);
   lqAncPut(Q);
 }
-function lqAncPut(Q){
+function lqAncPut(Q, now){
   const el = Q.anc; if(!el) return;
-  // going out, over a good part of the way: a fade, not a switch. COMING BACK, only in the drop's last frames, as its
-  // body (lqPut: p < .08) fades into it - the drop is then within a few pixels of the button's own shape (user
-  // 2026-11-21, «Ещё»: «кнопка раньше появляется чем кончилась анимация»: from p .28 the button was whole again
-  // ~140 ms before the drop had drained into it)
-  const o = 1 - (Q.closing ? lqS(0, .07, Q.p) : lqS(0, .28, Q.p));
+  // iOS 27: gone in the drop's first two frames (the drop is born on it, at its size); COMING BACK only as the glass
+  // dissolves into it, 225-283 ms into the close (user 2026-11-21, «Ещё»: «кнопка раньше появляется чем кончилась
+  // анимация») - and then its recoil carries it (lqRecoil)
+  now = now || performance.now();
+  const o = Q.closing ? lqS(.225, .283, (now - (Q.tc || now)) / 1000) : 1 - clamp((now - (Q.t0 || now)) / 30, 0, 1);
   if(o < .002){ el.classList.add("lg-hid"); el.style.removeProperty("opacity"); }
   else { el.classList.remove("lg-hid"); if(o > .998) el.style.removeProperty("opacity"); else el.style.opacity = o.toFixed(3); }
 }
@@ -7590,6 +7709,7 @@ function lqMenu(key, anchor, o){
     M0.pop._lq.home = null;
     if(!M0.keep) lqAnc(M0.pop._lq, anchor);
     lqAnchor(M0.pop, anchor);
+    lgOpening(480);
     lqRun(M0.pop, true);
     lqFocus(M0);
     return M0;
@@ -7605,7 +7725,7 @@ function lqMenu(key, anchor, o){
   const M = _lqM[key] = { key, pop, catcher, anchor, sel: o.sel || null, closing: false, keep: !!o.keep, o };
   // a tap on the drop while it is still pouring out - its writing not yet there, its body over the button - closes it
   pop.addEventListener("pointerdown", e => { if(_lqM[key] === M && !M.closing && pop._lq && pop._lq.p < .5){ e.preventDefault(); lqMenuClose(key); } });
-  if(glassOn("morph")){ lqInit(pop, anchor); if(!M.keep) lqAnc(pop._lq, anchor); lqRun(pop, true); }
+  if(glassOn("morph")){ lgOpening(480); lqInit(pop, anchor, M.keep); if(!M.keep) lqAnc(pop._lq, anchor); lqRun(pop, true); }
   // the drop under the finger, once it has poured out (a press while it pours closes it - above)
   pickDrop(pop._lq ? pop._lq.inner : pop, "button", () => _lqM[key] === M && !M.closing && (!pop._lq || pop._lq.p > .5));
   lqFocus(M);
@@ -7622,7 +7742,13 @@ function lqHome(M){
    and only then start the drop on its way back, which lost its first frames to it and its next ones to the layout the
    render left behind. Now the drop goes back first, on frames of its own, and the pick follows it - in a task after
    the frame the drop is gone in, so that frame (the button whole again) is painted before the render. */
-function lqThen(M){ const t = M.then; M.then = null; if(t) setTimeout(() => { for(const f of t) f(); }, 0); }
+function lqThen(M){ const t = M.then; M.then = null; if(t) setTimeout(() => { for(const f of t) f(); lqRecoilOn(M); }, 0); }
+// a pick that re-rendered the button: the new one carries on the recoil the old one began, at the same moment of it
+function lqRecoilOn(M){
+  const Q = M.pop && M.pop._lq; if(!Q || M.keep || !M.sel || !Q.tc || performance.now() - Q.tc > 540) return;
+  const el = [...document.querySelectorAll(M.sel)].find(e => e.isConnected && e.getClientRects().length > 0);
+  if(el && el !== M.anchor) lqRecoil(el, Q);
+}
 function lqMenuClose(key, now, then){
   const M = _lqM[key], after = typeof then === "function" ? then : null;
   if(!M){ if(after) after(); return; }
@@ -7692,7 +7818,8 @@ function openLangMenu(row){
   lqMenu("lang", row, { sel: '[data-act="langpick"]', keep: true,
     build: pop => {
       pop.innerHTML = LANGS.map(k => `<button type="button" role="menuitemradio" aria-checked="${LANG === k}" data-langpick="${k}" class="${LANG === k ? "on" : ""}"><span>${langName(k)}</span><b>${LANG === k ? "✓" : ""}</b></button>`).join("");
-      pop.querySelectorAll("[data-langpick]").forEach(b => b.onclick = () => { const k = b.dataset.langpick; if(k !== LANG) setLang(k); lqMenuClose("lang"); });
+      // the new language once the drop is back in its row: a whole page laid out again in the tap cost the drop its frames
+      pop.querySelectorAll("[data-langpick]").forEach(b => b.onclick = () => { const k = b.dataset.langpick; lqMenuClose("lang", false, () => { if(k !== LANG) setLang(k); }); });
     },
     place: (pop, a) => {
       const W = Math.min(210, innerWidth - 16); pop.style.width = W + "px";
@@ -7712,8 +7839,7 @@ function openSymMenu(ttl){
       pop.querySelectorAll("[data-symgo]").forEach(b => b.onclick = () => {
         const k = b.dataset.symgo;
         if(k === "new"){ lqMenuClose("sym", true); openTicket(); return; }
-        if(k !== curSym()){ setSym(k); render(); save(); }
-        lqMenuClose("sym");
+        lqMenuClose("sym", false, () => { if(k !== curSym()){ setSym(k); render(); save(); } });   // the pick after the drop is home
       });
     },
     place: (pop, a) => {
@@ -7727,12 +7853,49 @@ function toast(kind, msg){
   const w = document.getElementById("toasts");
   const t = document.createElement("div");
   t.className = "toast " + (kind||"");
+  if(glassOn("toasts")){
+    const tx = document.createElement("span"); tx.className = "toast-tx"; tx.textContent = msg; t.appendChild(tx);
+    t.classList.add("mat"); t.style.setProperty("--tg", "0"); tx.style.opacity = "0";
+    w.appendChild(t);
+    requestAnimationFrame(() => { lgGlass(t, t.offsetWidth, t.offsetHeight, 0, 6); toastMat(t, true); });
+    setTimeout(() => toastMat(t, false, () => t.remove()), 3200);
+    return;
+  }
   t.textContent = msg;
   w.appendChild(t);
-  if(glassOn("toasts")) requestAnimationFrame(() => lgGlass(t, t.offsetWidth, t.offsetHeight, 0, 6));
   setTimeout(()=>{ t.style.transition="opacity var(--mo-exit), transform var(--mo-std)"; t.style.opacity="0"; if(glassOn("toasts")) t.style.transform="translateY(-8px) scale(.9)"; setTimeout(()=>t.remove(),300); }, 3200);
 }
 
+// a glass toast comes in and goes as iOS's materialize does (CSS above): its glass by --tg, its frost and saturation
+// scaled in its own backdrop-filter (the lens kept as it is - a url() filter cannot be interpolated), its writing in a span
+function toastMat(t, inn, done){
+  if(!t.isConnected){ if(done) done(); return; }
+  const tx = t.querySelector(".toast-tx"), base = t._lg || "blur(22px) saturate(1.8)", t0 = performance.now(), D = inn ? 250 : 350;
+  if(!inn) t.classList.add("mat", "mout");
+  const bf = g => base.replace(/blur\(([\d.]+)px\)/, (m, b) => "blur(" + (b * g).toFixed(2) + "px)")
+                      .replace(/saturate\(([\d.]+)\)/, (m, v) => "saturate(" + (1 + (v - 1) * g).toFixed(3) + ")")
+                      .replace(/brightness\(([\d.]+)\)/, (m, v) => "brightness(" + (1 + (v - 1) * g).toFixed(3) + ")");
+  const put = u => {
+    const g = inn ? clamp(u / .92, 0, 1) : 1 - u, c = inn ? clamp((u - .35) / .65, 0, 1) : 1 - clamp(u / .45, 0, 1);
+    t.style.setProperty("--tg", g.toFixed(3));
+    t.style.backdropFilter = t.style.webkitBackdropFilter = bf(g);
+    t.style.scale = (1.15 - .15 * g).toFixed(4);
+    if(tx){ tx.style.opacity = c.toFixed(3); tx.style.filter = "blur(" + (8 * (1 - c)).toFixed(2) + "px)"; }
+  };
+  const step = now => {
+    if(!t.isConnected){ if(done) done(); return; }
+    const u = clamp((now - t0) / D, 0, 1);
+    put(u);
+    if(u < 1){ moAdd(step); return; }
+    if(inn){                                                       // at rest: the glass exactly as lgGlass laid it
+      t.classList.remove("mat"); t.style.removeProperty("--tg"); t.style.removeProperty("scale");
+      if(t._lg) t.style.backdropFilter = t._lg; else { t.style.removeProperty("backdrop-filter"); t.style.removeProperty("-webkit-backdrop-filter"); }
+      if(tx){ tx.style.removeProperty("opacity"); tx.style.removeProperty("filter"); }
+    }
+    if(done) done();
+  };
+  put(0); moAdd(step);
+}
 /* something that cannot be pressed still answers the finger — a short shake on the spot, the same spring as every
    other deformation, so a dead row reads as «no» instead of just doing nothing (user 2026-09-21) */
 function moNudge(el){
@@ -8484,7 +8647,46 @@ function render(){
   if(t === "dom") drawDOMCanvasMaybe();
   runTitles();
   lqRehide();                                                      // a button rebuilt while its menu is out stays hidden
+  sheetWarm();
   if(_navDir){ const d = _navDir; _navDir = 0; navEnter(d); }     // last, so every measurement above saw the screen at rest
+}
+/* THE BIG WINDOWS, LAID OUT AHEAD (2026-11-28, «зависают при открытии»). The first time the account panel or the order
+   ticket opened, the tap paid for everything new at once: their writing shaped for the first time (the panel's click
+   434 ms at 4× CPU, a later one 25) and the edge lens of their size drawn (105-170 ms more in the same frame). Once,
+   unseen, in an idle moment - and again after a change of language, theme or width - each is laid out where it
+   would stand and its edge lens built, so the first tap opens a warm window. Nothing is shown, nothing is kept. */
+let _sheetWarm = "";
+function otNew(){
+  return { G: glassOn("sheets"), type: "market", side: "buy", volTxt: fmt(S.ui.lot, 2), entry: null, entryUser: false, trig: "trade",
+           rangeOn: false, range: 5, lim: 5, tpSeen: false, busy: false,
+           tp1: { on: false, pips: 100, price: null, mode: "pips", vol: null }, tp2: { on: false, pips: 200, price: null, mode: "pips" },
+           sl: { on: false, pips: 100, price: null, mode: "pips" } };
+}
+function sheetWarm(){
+  const k = LANG + "|" + (S && S.ui && S.ui.theme) + "|" + innerWidth;
+  if(_sheetWarm === k || !document.body || !glassOn("sheets")) return;
+  _sheetWarm = k;
+  _idle(() => {
+    if(modalEl || document.querySelector("body > .modal")){ _sheetWarm = ""; return; }   // a window is up: another time
+    const one = (sheetCls, modalCls, html) => {
+      const m = document.createElement("div");
+      m.className = "modal" + (modalCls ? " " + modalCls : ""); m.setAttribute("aria-hidden", "true"); m.inert = true;
+      m.style.cssText = "visibility:hidden;pointer-events:none;animation:none";
+      m.innerHTML = `<div class="sheet ${sheetCls}" style="animation:none"><button class="iconbtn close" tabindex="-1">✕</button>${html}</div>`;
+      document.body.append(m);
+      const sh = m.firstChild, w = sh.offsetWidth, h = sh.offsetHeight;
+      // the lens lgPanelBuild would draw in the window's first frame, under the same name
+      if(LG_LENS && glassOn("refract") && w >= 40 && h >= 40){
+        const rad = Math.round(Math.min(parseFloat(getComputedStyle(sh).borderTopLeftRadius) || 0, Math.min(w, h) / 2));
+        lgPanelFilter(Math.ceil(w), Math.ceil(h), rad, 15, 24);
+      }
+      m.remove();
+    };
+    try{ one("am-sheet", "amodal", appMenuMarkup()); }catch(e){ console.error(e); }
+    const keep = OT;
+    try{ OT = otNew(); if(OT.G) one("ot-sheet ot-g", "", otMarkup()); }catch(e){ console.error(e); }
+    finally{ OT = keep; }
+  });
 }
 
 /* A title longer than the room the bar leaves it (the DEMO badge takes most of a
@@ -8731,101 +8933,115 @@ function amEnter(m){
    last, out of a blur. Closing, the writing goes first and the panel gathers back into the mark. The panel is laid
    out ONCE at its place and only clipped a frame at a time (no layout per frame at this size); a thin rim layer
    draws the drop's edge, which the clip would cut off the panel's own. A swipe still carries it off to its edge. */
-/* the drawer's drop. A menu is about as wide as it is tall, so the menus' timing (lqShape: height first, width
-   late) keeps it a round blob all the way; the drawer is 2.25 times taller than wide, and the same timing drew the
-   mark out into a thin stick first (user 2026-09-25 photo: «Начальная анимация совсем плохая … на золоте вроде не
-   такая же»). Here the mark swells as a ball first - round, as the gold's blob is - its width leading, and only
-   then does it run down into the panel, fuller at its far end, and square off into the panel's corners. */
-const LQ_AM = { k: 185, z: .78 };                                  // a hair softer than a menu's: it has 3x the way to go
-function amShape(Q, p){
-  const A = Q.A, F = Q.F;
-  // eased in at the mark: the last hundredths of the way back no longer cover 15 px, so the drop is the mark's size
-  // when the mark takes over (it snapped the last 15 px and the X jumped 7 px as the mark came back)
-  const ew = Math.pow(lqE(p, 0, .6), 1.3), w = A.w + (F.w - A.w) * ew;
-  const r = 1 + (F.h / F.w - 1) * lqS(.1, .8, p);                  // round → an egg → the panel's tall box
-  const h = Math.max(4, Math.min(Math.max(F.h, A.h), w * r));
-  const left = A.l + (F.l - A.l) * ew, top = A.t + (F.t - A.t) * ew;
-  // corners: a true ball (the mark is round, so its radius grows with it - kept at the mark's 21 px it read as a
-  // rounded square) → a pear, fuller at its far end → the panel's own corners
-  const e0 = lqS(.05, .3, p), m = lqS(.5, .92, p), R = Q.R;
-  const mix = (ball, egg) => { const v = ball + (egg - ball) * e0; return v + (R - v) * m; };
-  return { left, top, w, h, X: mix(w / 2, w / 2), yt: mix(h / 2, h * .58), yb: mix(h / 2, h * .42) };
-}
+/* THE DRAWER IS THE MARK'S MENU (2026-11-28, iOS 27): the same morph as every menu (lqGeo - the springs, the size
+   running ahead, the lead, the bubble, the neck to the mark's ghost, the rows out of a blur), at the size of a tall
+   one, which holds its bubble half as long. The panel is laid out ONCE at its place and only clipped a frame at a time
+   (no layout per frame at this size); a thin rim layer draws the drop's edge, which the clip cuts off the panel's
+   own. Closing, it draws back into the mark as a droplet and the mark answers with its recoil. A swipe still carries
+   it off to its edge. */
 function amLiquid(m, mark, open, done){
   const sh = m.querySelector(".am-sheet"); if(!sh) return false;
   let Q = sh._lq;
   if(!Q){
     const R = sh.getBoundingClientRect(), a = lgRestRect(mark);
     Q = sh._lq = { mark, F: { l: R.left, t: R.top, w: R.width, h: R.height }, R: parseFloat(getComputedStyle(sh).borderTopLeftRadius) || 28,
-                   A: { l: a.left, t: a.top, w: a.width, h: a.height, r: Math.min(a.width, a.height) / 2 }, dn: true, p: 0, v: 0, gen: 0 };
+                   A: { l: a.left, t: a.top, w: a.width, h: a.height, r: Math.min(a.width, a.height) / 2 }, dn: true, p: 0, v: 0, gen: 0, keep: false };
     const rim = document.createElement("span"); rim.className = "lqa-rim"; rim.setAttribute("aria-hidden", "true");
     const x = document.createElement("span"); x.className = "lqa-x"; x.setAttribute("aria-hidden", "true"); x.innerHTML = xcLogoSVG();
     x.style.width = a.width + "px"; x.style.height = a.height + "px";
     m.append(rim, x); Q.rim = rim; Q.x = x;
   }
   sh.classList.add("lqa"); m.classList.add("shd");
-  const put = p => {
-    const g = amShape(Q, p), F = Q.F;
-    const T = g.top - F.t, L = g.left - F.l, Rr = F.l + F.w - (g.left + g.w), B = F.t + F.h - (g.top + g.h);
-    const f = v => v.toFixed(1) + "px ";
-    const rad = f(g.X) + f(g.X) + f(g.X) + f(g.X) + "/ " + f(g.yt) + f(g.yt) + f(g.yb) + f(g.yb);
-    sh.style.clipPath = "inset(" + T.toFixed(2) + "px " + Rr.toFixed(2) + "px " + B.toFixed(2) + "px " + L.toFixed(2) + "px round " + rad + ")";
-    // the writing: last, out of a blur - as «XAUUSD ▾» does (on each of the drawer's children, which read it)
-    const amc = lqS(.25, .93, p).toFixed(3);
-    if(Q.amc !== amc){ Q.amc = amc; for(const c of sh.children) c.style.setProperty("--amc", amc); }
-    sh.style.setProperty("--amg", lqS(.1, .86, p).toFixed(3));   // its glass: the mark's own bubble first, the panel's own glass at the end
-    m.style.setProperty("--shd", clamp(p, 0, 1).toFixed(3));
+  const F = Q.F;
+  const put = (g, now) => {
+    Q.last = g;
+    const w = Math.min(g.w, F.w), h = Math.min(g.h, F.h);         // (it cannot draw past its own box)
+    const L = clamp(g.cx - w / 2 - F.l, 0, F.w - w), T = clamp(g.cy - h / 2 - F.t, 0, F.h - h), r = g.rho * Math.min(w, h) / 2;
     const rs = Q.rim.style;
-    rs.left = g.left.toFixed(2) + "px"; rs.top = g.top.toFixed(2) + "px"; rs.width = g.w.toFixed(2) + "px"; rs.height = g.h.toFixed(2) + "px";
-    // THE MARK BECOMES THE DROP (user: «Сам логотип уже сразу должен вытекать вместе с овалом или как овал ставать»).
-    // In the first frame the drop is the mark - a glass ball of its size in its place, its X in it - and the mark
-    // itself stands down in that frame. Then the ball swells and its X swells with it, at its heart, and melts while
-    // the ball is still small. Closing, the other way: the X comes back only as the ball is nearly the mark again (it
-    // came back in a ball twice the mark's size - «Логотип слишком рано появляется»).
-    // NO FILTER on it, ever: switching its blur off (blur(…) → none) as it came back made Android's Chrome draw it
-    // huge and cut to the drop, only two orange corners left in a white ball (user video, 1.69 s: «Х вылазит»,
-    // «вообще пропадает») - opacity and scale alone
-    const A = Q.A, xk = 1 - lqS(.02, .16, p), xs = Q.x.style;
-    const s = 1 + Math.min(1, (g.w / A.w - 1) * .25);
-    const xcx = g.left + g.w / 2, xcy = g.top + Math.min(g.h, g.w) / 2;
-    xs.transform = "translate(" + (xcx - A.w / 2).toFixed(2) + "px," + (xcy - A.h / 2).toFixed(2) + "px) scale(" + s.toFixed(3) + ")";
+    if(g.A){
+      const n = lqNeck(Object.assign({}, g, { cx: F.l + L + w / 2, cy: F.t + T + h / 2, w, h }), r, F.l, F.t);
+      sh.style.clipPath = n.d ? 'path("' + n.d + '")' : "inset(50%)";
+      Q.neck = true; Q.neckEnd = 0; rs.opacity = "0";
+    } else {
+      if(Q.neck){ Q.neck = false; Q.neckEnd = now; }
+      const f = v => v.toFixed(2) + "px ";
+      sh.style.clipPath = "inset(" + f(T) + f(F.w - L - w) + f(F.h - T - h) + f(L) + "round " + r.toFixed(2) + "px)";
+      rs.left = (F.l + L).toFixed(2) + "px"; rs.top = (F.t + T).toFixed(2) + "px"; rs.width = w.toFixed(2) + "px"; rs.height = h.toFixed(2) + "px";
+      rs.borderRadius = r.toFixed(2) + "px";
+      rs.opacity = (Q.neckEnd ? clamp((now - Q.neckEnd) / 60, 0, 1) : 1).toFixed(3);   // its edge comes up once it is one shape
+    }
+    if(g.po < .999) sh.style.opacity = clamp(g.po, 0, 1).toFixed(3); else sh.style.removeProperty("opacity");
+    // the writing: late, out of a blur (on each of the drawer's children, which read it)
+    const amc = (Q.closing ? clamp(g.ro, 0, 1) : lqS(.13, .245, (now - Q.t0) / 1000)).toFixed(3);
+    if(Q.amc !== amc){ Q.amc = amc; for(const c of sh.children) c.style.setProperty("--amc", amc); }
+    sh.style.setProperty("--amg", clamp(g.lqg, 0, 1).toFixed(3));   // its glass thickens as it grows
+    m.style.setProperty("--shd", clamp(Q.p, 0, 1).toFixed(3));
+    // THE MARK BECOMES THE DROP (user: «Сам логотип уже сразу должен вытекать вместе с овалом или как овал ставать»): in
+    // the first frame the drop is the mark - a glass ball of its size in its place, its X in it - and the X swells with
+    // the ball at its heart and melts while the ball is still small. NO FILTER on it, ever (Android drew a blur switched
+    // off as a huge X cut to the drop): opacity and scale alone. Closing, the mark itself comes back (lqRecoil).
+    const A = Q.A, xs = Q.x.style, xk = Q.closing ? 0 : 1 - lqS(.02, .16, Q.p);
+    const sc = 1 + Math.min(1, (w / A.w - 1) * .25), xcx = F.l + L + w / 2, xcy = F.t + T + Math.min(h, w) / 2;
+    xs.transform = "translate(" + (xcx - A.w / 2).toFixed(2) + "px," + (xcy - A.h / 2).toFixed(2) + "px) scale(" + sc.toFixed(3) + ")";
     xs.opacity = xk.toFixed(3);
-    rs.borderRadius = rad; rs.opacity = "1";                        // its edge: the panel's own, first frame to last
+    if(Q.closing && Q.mark) Q.mark.style.opacity = lqS(.225, .283, (now - Q.tc) / 1000).toFixed(3);
   };
   const rest = () => {
     sh.style.removeProperty("clip-path"); sh.style.removeProperty("--amg"); sh.style.removeProperty("opacity"); sh.classList.remove("lqa");
     Q.amc = null; for(const c of sh.children) c.style.removeProperty("--amc");
     document.body.classList.add("amenu-open");                     // covered and gone: now the class holds it away
     if(Q.mark) Q.mark.style.removeProperty("opacity");
-    Q.x.style.opacity = "0";
+    Q.x.style.opacity = "0"; Q.neck = false;
     m.classList.remove("shd"); m.style.removeProperty("--shd"); Q.rim.style.opacity = "0";
+    Q.last = { cx: F.l + F.w / 2, cy: F.t + F.h / 2, w: F.w, h: F.h, rho: clamp(Q.R / (Math.min(F.w, F.h) / 2), 0, 1), ro: 1, rb: 0, po: 1, lqg: 1, lqc: 1 };
   };
-  const gen = ++Q.gen, P = open ? LQ_AM : LQ_CLOSE, to = open ? 1 : 0;
-  let t0 = 0;
-  put(Q.p);
+  const t0 = performance.now();
+  if(Q.last && Q.dir != null && Q.dir !== open && !Q.still) Q.snap = Object.assign({}, Q.last, { t: t0 });
+  Q.dir = open; Q.still = false; Q.closing = !open;
+  if(open){ Q.t0 = t0; lqRecoilStop(Q.mark); }
+  else { Q.tc = t0; Q.v = 0; if(Q.mark) lqRecoil(Q.mark, Q); }
+  const gen = ++Q.gen, P = open ? LQ27.open : LQ27.close, to = open ? 1 : 0;
+  let tl = 0;
   const step = now => {
     if(Q.gen !== gen || !sh.isConnected) return;
-    const dt = t0 ? Math.min(Math.max((now - t0) / 1000, 0), 1 / 30) : MO.dt0; t0 = now;
-    Q.v = MO.sp(Q.v, Q.p, to, P, dt); Q.p += Q.v * dt;
-    if(!open && Q.p < 0){ Q.p = 0; Q.v = 0; }
-    // opening, it rests the moment it gets there: every part of the drop is already at its end by then (the shape is
-    // clamped, its writing and glass are in by .88), so what the spring had left to settle changed nothing on screen
-    // and only held the panel as a drop a beat longer
-    const end = open ? Q.p >= .999 : Q.p < .012;
-    if(end){ Q.p = to; Q.v = 0; if(open) rest(); else put(0); if(done) done(); return; }
-    put(Q.p);
+    const dt = tl ? Math.min(Math.max((now - tl) / 1000, 0), 1 / 30) : MO.dt0; tl = now;
+    { const n = MO.steps(dt), hh = dt / n; for(let i = 0; i < n; i++){ Q.v = MO.sp(Q.v, Q.p, to, P, hh); Q.p += Q.v * hh; } }
+    const te = (now - t0) / 1000;
+    const end = open ? te >= .46 && Math.abs(Q.p - 1) < .003 && Math.abs(Q.v) < .03 && !Q.snap : te >= .283;
+    if(end){
+      Q.v = 0; Q.still = true;
+      if(open){ Q.p = 1; rest(); } else { Q.p = 0; put(Object.assign({}, Q.last, { po: 0 }), now); }
+      if(done) done();
+      return;
+    }
+    put(lqBlend(Q, lqGeo(Q, now), now), now);
     moAdd(step);
   };
+  put(lqBlend(Q, lqGeo(Q, t0), t0), t0);
   moAdd(step);
   return true;
 }
 function openAppMenu(){
   if(modalEl && modalEl.classList.contains("amodal")){ closeModal(); return; }   // the mark closes it as well
   const mark = document.querySelector("#app .wl-logo");
+  // A DRAWER STILL GOING BACK INTO THE MARK TURNS ROUND from where it is, as a menu does - one drawer, never a second one
+  // pouring out over the first (2026-11-28: quick taps on the mark left two on screen)
+  const back = [...document.querySelectorAll("body > .modal.amodal")].find(m => { const s = m.querySelector(".am-sheet"); return s && s._lq && s._lq.closing; });
+  if(back && mark && glassOn("morph") && !modalEl){
+    for(const k in _lqM) lqMenuClose(k, true);
+    modalEl = back; back.style.pointerEvents = "";
+    back._closed = () => document.body.classList.remove("amenu-open");
+    back._amMark = mark; back.querySelector(".am-sheet")._lq.mark = mark;
+    lgOpening(560);
+    amLiquid(back, mark, true);
+    mark.style.opacity = "0";
+    return;
+  }
   openSheet(appMenuMarkup(), "am-sheet", "amodal");
   modalEl._closed = () => document.body.classList.remove("amenu-open");
   if(mark && glassOn("morph") && glassOn("sheets") && mark.getClientRects().length){
     modalEl._amMark = mark;
+    lgOpening(560);
     amLiquid(modalEl, mark, true);                                 // (measures the mark before it stands down)
     mark.style.opacity = "0";                                      // the drop and its X are the mark from this frame
   }else amEnter(modalEl);
@@ -13076,7 +13292,7 @@ function openLotWheel(o){
     drag = null; target = null; commit(settled());
     document.removeEventListener("pointerdown", outside, true);
     el.classList.add("out");
-    setTimeout(()=> el.remove(), 190);
+    setTimeout(()=> el.remove(), glassOn("lots") ? 520 : 190);   // (glass: down on iOS's sheet spring)
     if(o) return;
     const f = document.querySelector(".ctp-lot"); if(f) f.classList.remove("editing");
     setTxt("ovLot", fmt(S.ui.lot, 2));
@@ -13232,11 +13448,8 @@ const numIn = s => parseFloat(String(s).replace(/[\s,]/g, ""));
 const otPts = x => { const n = Math.round(x); return (n < 0 ? "-" : "") + String(Math.abs(n)).replace(/\B(?=(\d{3})+$)/g, " "); };
 function openTicket(){
   if(guardLock()) return;
-  const G = glassOn("sheets");
-  OT = { G, type: "market", side: "buy", volTxt: fmt(S.ui.lot, 2), entry: null, entryUser: false, trig: "trade",
-         rangeOn: false, range: 5, lim: 5, tpSeen: false, busy: false,
-         tp1: { on: false, pips: 100, price: null, mode: "pips", vol: null }, tp2: { on: false, pips: 200, price: null, mode: "pips" },
-         sl: { on: false, pips: 100, price: null, mode: "pips" } };
+  OT = otNew();
+  const G = OT.G;
   delete _dropMem["seg:otTypes"]; delete _dropMem["seg:otSide"];     // a new ticket's drops start where they are
   otShow(G);
 }
@@ -13841,6 +14054,7 @@ function openSheet(html, sheetCls, modalCls){
   _morphFrom = null;
   for(const k in _lqM) lqMenuClose(k, true);                       // a window over a menu: the menu goes at once
   const swap = !!modalEl || !!document.querySelector(".modal.closing:not(.morph)");
+  lgOpening(swap ? 200 : 500);
   closeModal(true);
   document.querySelectorAll(".modal.closing").forEach(m => m.remove());
   modalEl = document.createElement("div");
@@ -13926,7 +14140,7 @@ function closeModal(now){
   m.classList.remove("morph");                                    // no button left to drain into: it slides out like any other
   morphShow(m);
   m.classList.add("closing");
-  setTimeout(() => m.remove(), 260);
+  setTimeout(() => m.remove(), glassOn("sheets") ? 520 : 260);   // (glass: iOS's sheet spring, .52 s)
 }
 
 /* In-app confirmation sheet. NEVER use window.confirm() for this — in Telegram's
@@ -14090,6 +14304,12 @@ function liveDrawKey(tf){
   return k;
 }
 let _lgFly = 0;                                                    // a drop is in the air: hold the live updates
+/* A WINDOW IS OPENING (2026-11-28, «зависают при открытии»). For the few hundred ms a menu, a sheet or the account panel
+   takes to come up, the page under it waits: the live beat (prices, the mini chart, clocks - 25-115 ms a beat at 4×
+   CPU on the overview) and the light's spring (a restyle of every piece of glass on screen, 7-40 ms a frame) used to
+   land in the frames of the opening. They pick up where they were the moment it has landed. */
+let _lgOpenUntil = 0;
+function lgOpening(ms){ _lgOpenUntil = Math.max(_lgOpenUntil, performance.now() + ms); }
 let _bgLiveT = 0;
 const CHART_LIVE_MS = 200;
 // «Позиции» is red while the open positions' net (as the table's «Чистая прибыль») is below zero
@@ -14969,30 +15189,54 @@ function lgPanelMap(w, h, rad, band, x0, y0, sw, sh){
   const key = "P" + w + "x" + h + "r" + rad + "b" + band + "@" + x0 + "," + y0 + "," + sw + "," + sh;
   if(_lgMaps.has(key)) return _lgMaps.get(key);
   const r = Math.max(1, Math.min(rad, Math.min(w, h) / 2)), M = Math.max(r, band + 14);   // past this, flat glass
+  /* A WINDOW OPENED FOR THE FIRST TIME PAID FOR ITS EDGE IN ITS FIRST FRAME (2026-11-28, the ticket: ~120 ms at 4x CPU of
+     per-pixel maths and PNG encoding before it could rise). The picture is the same; it is only found more cheaply:
+     - the top and the bottom strip do not depend on the window's height (every row there sits in the same corner rows,
+       and the bottom one counts from the foot), so one pair serves every height of a window this wide;
+     - along the straight part of an edge a pixel depends on one coordinate only: worked out once and copied, a row
+       of the side strips at a time and a run of the top and bottom strips at a time. */
+  let ck = null;
+  if(x0 === 0 && sw === w){
+    if(y0 === 0 && sh <= h - M) ck = "PT" + w + "r" + rad + "b" + band + "h" + sh;
+    else if(y0 >= M && y0 + sh === h) ck = "PB" + w + "r" + rad + "b" + band + "h" + sh;
+  }
+  if(ck && _lgMaps.has(ck)){ const u0 = _lgMaps.get(ck); _lgMaps.set(key, u0); return u0; }
   const cv = document.createElement("canvas"); cv.width = sw; cv.height = sh;
-  const g = cv.getContext("2d"), img = g.createImageData(sw, sh), d = img.data;
-  new Uint32Array(d.buffer).fill(new Uint32Array(new Uint8ClampedArray([128, 128, 0, 255]).buffer)[0]);
+  const g = cv.getContext("2d"), img = g.createImageData(sw, sh), u = new Uint32Array(img.data.buffer);
+  const t8 = new Uint8ClampedArray(4), t32 = new Uint32Array(t8.buffer);   // a pixel packed exactly as the array would store it
+  t8[0] = 128; t8[1] = 128; t8[2] = 0; t8[3] = 255; u.fill(t32[0]);
+  const val = (x, y) => {
+    const px = x + .5, py = y + .5, cx = clamp(px, r, w - r), cy = clamp(py, r, h - r);
+    const dx = cx - px, dy = cy - py, dist = Math.hypot(dx, dy), edge = r - dist;
+    let mx = 0, my = 0;
+    if(dist > 0){
+      const t = edge < band ? 1 - Math.max(edge, 0) / band : 0;
+      const wall = t <= 0 ? 0 : t * t * (3 - 2 * t) * .52 + Math.pow(t, 5) * .62;   // lgMap's wall: the same glass
+      mx = dx / dist * wall; my = dy / dist * wall;
+      const mm = Math.hypot(mx, my); if(mm > 1){ mx /= mm; my /= mm; }
+    }
+    t8[0] = 128 + 127 * mx; t8[1] = 128 + 127 * my; t8[2] = lgGlowAt(edge); t8[3] = 255;
+    return t32[0];
+  };
+  let prev = 0;
   for(let yy = 0; yy < sh; yy++){
-    const y = y0 + yy, row = y < M || y >= h - M;
+    const y = y0 + yy, row = y < M || y >= h - M, py = y + .5, o = yy * sw;
+    const rk = (py >= r && py <= h - r) ? (row ? 1 : 2) : 0;       // between the corners: the row before, again
+    if(rk && rk === prev){ u.copyWithin(o, o - sw, o); continue; }
+    prev = rk;
+    let mid = -1;                                                  // between the corners along x: one value per row
     for(let xx = 0; xx < sw; xx++){
       const x = x0 + xx;
       if(!row && x >= M && x < w - M){ xx = w - M - x0 - 1; continue; }   // the middle of the row: flat
-      const px = x + .5, py = y + .5, cx = clamp(px, r, w - r), cy = clamp(py, r, h - r);
-      const dx = cx - px, dy = cy - py, dist = Math.hypot(dx, dy), edge = r - dist;
-      let mx = 0, my = 0;
-      if(dist > 0){
-        const t = edge < band ? 1 - Math.max(edge, 0) / band : 0;
-        const wall = t <= 0 ? 0 : t * t * (3 - 2 * t) * .52 + Math.pow(t, 5) * .62;   // lgMap's wall: the same glass
-        mx = dx / dist * wall; my = dy / dist * wall;
-        const mm = Math.hypot(mx, my); if(mm > 1){ mx /= mm; my /= mm; }
-      }
-      const i = (yy * sw + xx) * 4;
-      d[i] = 128 + 127 * mx; d[i + 1] = 128 + 127 * my; d[i + 2] = lgGlowAt(edge);
+      const px = x + .5;
+      if(px >= r && px <= w - r){ if(mid < 0) mid = val(x, y); u[o + xx] = mid; }
+      else u[o + xx] = val(x, y);
     }
   }
   g.putImageData(img, 0, 0);
   const url = cv.toDataURL();
   _lgMaps.set(key, url);
+  if(ck) _lgMaps.set(ck, url);
   return url;
 }
 function lgPanelFilter(w, h, rad, band, scale){
@@ -15137,6 +15381,9 @@ function litTo(x, y){                                              // where the 
 function litHome(){ litTo(LIT.hx, LIT.hy); }
 function litFrame(now){
   LIT.raf = 0;
+  // a window opening has its frames to itself: the light goes on from where it is once it has landed (lgOpening)
+  const wait = _lgOpenUntil - performance.now();
+  if(wait > 0){ LIT.raf = 1; LIT.t = 0; setTimeout(() => moAdd(litFrame), wait + 1); return; }
   const dt = LIT.t ? Math.min(Math.max((now - LIT.t) / 1000, 0), 1 / 30) : MO.dt0;
   LIT.t = now;
   LIT.va = MO.sp(LIT.va, LIT.a, LIT.ta, MO.P.lit, dt); LIT.a += LIT.va * dt;
@@ -16550,6 +16797,7 @@ let rtTimer = null, uiTimer = null, _lastCounts = "", _loopRunning = false, _boo
    else (clocks, P&L of a mirror); it skips a beat a tick has just drawn. */
 function uiFrame(){
   _uiRaf = 0; _uiLast = performance.now();
+  if(_uiLast < _lgOpenUntil) return;                               // a window is opening: the page waits a beat (lgOpening)
   try{
     const ae = document.activeElement, typing = !!(ae && ae.closest && ae.closest("#app") && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName));
     if(S._needRender && !modalEl && !typing){ S._needRender = false; render(); return; }   // (typing: after the field is left)
@@ -17383,6 +17631,7 @@ function exitAsk(){
 function exitClose(){
   const sc = _exitDlg; if(!sc) return;
   _exitDlg = null;
+  sc.classList.add("out");                                         // (glass: it holds its size as it dissolves)
   sc.classList.remove("on");
   setTimeout(() => sc.remove(), 240);
 }
