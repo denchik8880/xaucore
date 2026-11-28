@@ -1782,6 +1782,10 @@ body.amenu-open .wl-logo{opacity:0}
 .am-ids{flex:1 1 auto;min-width:0}
 .am-mark{flex:none;width:36px;height:36px}
 .am-mark svg,.am-acl svg{display:block;width:100%;height:100%}
+/* with glass on, the drawer's marks are the bar mark's own glass ball with the X on it - not the flat black disc
+   (user 2026-11-28, the drawer: «почему-то черный логотип») */
+:root[data-glass="on"]:not([data-lgoff~="headers"]) :is(.am-mark,.am-acl){border-radius:50%;background:linear-gradient(var(--cap-glass),var(--cap-glass));box-shadow:var(--lg-ring),var(--lg-lift1),var(--lg-body)}
+:root[data-glass="on"]:not([data-lgoff~="headers"]) :is(.am-mark,.am-acl) svg circle{display:none}
 .am-prof{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;background:#a1a1a6;color:#fff;transition:transform var(--mo-std)}
 .am-prof svg{width:26px;height:26px}
 :root[data-theme="dark"] .am-prof{background:#5a5a60}
@@ -7559,6 +7563,9 @@ function lqAnchor(pop, anchor){
 // the button answers the drop landing in it: kicked away from the menu, squashed, a wide one splashing its width
 function lqRecoil(el, Q){
   if(!el || !el.isConnected) return;
+  // not a chart pill: it is one half of the liquid pair «XAUUSD + м1», which is drawn from where its halves rest - a pill
+  // kicked and squashed while the pair joins again drew a pinched neck and a second rim (user 2026-11-28)
+  if(el.matches && el.matches(".chpill")) return;
   const A = Q.A, F = Q.F, ay = A.t + A.h / 2, fy = F.t + F.h / 2, dir = fy >= ay ? -1 : 1;
   const room = dir < 0 ? A.t - 2 : (innerHeight || 800) - (A.t + A.h) - 2;
   const amp = Math.max(0, Math.min(dir < 0 ? 17.5 : 6, room));
@@ -13153,10 +13160,12 @@ function openLotWheel(o){
     <div class="lw-edit" hidden><input id="lwInput" class="mono" inputmode="decimal" autocomplete="off" enterkeyhint="done"><span class="lw-err" id="lwErr"></span></div>
     <div class="lw-body"><canvas id="lwCanvas"></canvas><div class="lw-lens"></div></div>`;
   document.body.appendChild(el);
-  // THE BAND IS A LENS, as every drop is (user 2026-11-28: «в ползунке лотов (барабан) нету переломления»): the lot under
-  // it bends at its rim and swells a little at its heart - the quick lots' own fixed lens (.mq-lens), at the band's corners
+  // THE BAND IS A LENS, as every drop is (user 2026-11-28: «в ползунке лотов (барабан) нету переломления»): what passes
+  // its edges bends
   const lwl = el.querySelector(".lw-lens");
-  if(lwl && glassOn("lots")) requestAnimationFrame(() => { if(lwl.isConnected && lwl.offsetWidth) lgGlass(lwl, lwl.offsetWidth, lwl.offsetHeight, 9, 0, false, true, 12, -Math.max(4, Math.round(lwl.offsetHeight * .32)), false); });
+  // iOS glass: the bend lives in a band at its rim and its middle is clear, so the lot read in it is never warped (the
+  // quick lots' magnifier map scribbled the digits under it - user 2026-11-28: «искаженные цифры на барабане»)
+  if(lwl && glassOn("lots")) requestAnimationFrame(() => { if(lwl.isConnected && lwl.offsetWidth) lgGlass(lwl, lwl.offsetWidth, lwl.offsetHeight, 22, 0, false, false, 12); });
   const cv = el.querySelector("#lwCanvas"), inp = el.querySelector("#lwInput"), err = el.querySelector("#lwErr");
   const box = el.querySelector(".lw-edit"), doneBtn = el.querySelector('[data-lw="done"]');
   const field = v => {
