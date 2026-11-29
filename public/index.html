@@ -1782,6 +1782,10 @@ body.amenu-open .wl-logo{opacity:0}
 .am-ids{flex:1 1 auto;min-width:0}
 .am-mark{flex:none;width:36px;height:36px}
 .am-mark svg,.am-acl svg{display:block;width:100%;height:100%}
+/* the light theme without glass: the marks are a light disc with the X on it, as the glass ball reads - not the flat
+   black one (user 2026-11-29: «В белой теме без стекла значок XAUCORE тоже черный»). The glass rules sit over these */
+:root:not([data-theme="dark"]) :is(.wl-logo,.am-mark,.am-acl){border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(16,24,40,.1),0 1px 3px rgba(16,24,40,.1)}
+:root:not([data-theme="dark"]) :is(.wl-logo,.am-mark,.am-acl) svg circle{display:none}
 /* with glass on, the drawer's marks are the bar mark's own glass ball with the X on it - not the flat black disc
    (user 2026-11-28, the drawer: «почему-то черный логотип») */
 :root[data-glass="on"]:not([data-lgoff~="headers"]) :is(.am-mark,.am-acl){border-radius:50%;background:linear-gradient(var(--cap-glass),var(--cap-glass));box-shadow:var(--lg-ring),var(--lg-lift1),var(--lg-body)}
