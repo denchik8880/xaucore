@@ -3205,6 +3205,14 @@ const I18N = {
 "— идёт:":["— running:","— триває:","— en cours :","— sürüyor:"],
 "Направление":["Direction","Напрямок","Direction","Yön"],
 "Размер $ / Время с":["Size $ / Time s","Розмір $ / Час с","Taille $ / Durée s","Boyut $ / Süre sn"],
+"Ручной тик — шаг ({0})":["Manual tick — step ({0})","Ручний тік — крок ({0})","Tick manuel — pas ({0})","Manuel tick — adım ({0})"],
+"Сдвинуть цену на ({0})":["Move the price by ({0})","Зсунути ціну на ({0})","Déplacer le prix de ({0})","Fiyatı kaydır ({0})"],
+"Быстрая дельта ({0})":["Quick delta ({0})","Швидка дельта ({0})","Delta rapide ({0})","Hızlı delta ({0})"],
+"Размер ({0}) / Время с":["Size ({0}) / Time s","Розмір ({0}) / Час с","Taille ({0}) / Durée s","Boyut ({0}) / Süre sn"],
+"пипсы":["pips","піпси","pips","pip"],
+"пункты":["points","пункти","points","puan"],
+"пипсов":["pips","піпсів","pips","pip"],
+"пунктов":["points","пунктів","points","puan"],
 "Импульс идёт…":["Impulse running…","Імпульс триває…","Impulsion en cours…","İmpuls sürüyor…"],
 "Запустить импульс":["Start impulse","Запустити імпульс","Lancer l'impulsion","İmpulsu başlat"],
 "Количество (Лоты)":["Quantity (Lots)","Кількість (Лоти)","Quantité (lots)","Miktar (Lot)"],
@@ -3628,7 +3636,7 @@ const I18N = {
 "Принудительно открытый рынок (игнорировать выходные)":["Force the market open (ignore weekends)","Примусово відкритий ринок (ігнорувати вихідні)","Forcer l'ouverture du marché (ignorer les week-ends)","Piyasayı açık tut (hafta sonlarını yok say)"],
 "Режим ручного управления":["Manual control mode","Режим ручного керування","Mode de contrôle manuel","Manuel kontrol modu"],
 "Выкл — работает авто Price Engine":["Off — the auto Price Engine runs","Вимк — працює авто Price Engine","Désactivé — l'auto Price Engine fonctionne","Kapalı — otomatik Price Engine çalışır"],
-"Вкл — ручное управление XAUUSD":["On — manual XAUUSD control","Увімк — ручне керування XAUUSD","Activé — contrôle manuel de XAUUSD","Açık — XAUUSD manuel kontrol"],
+"Вкл — ручное управление XAUUSD, EURUSD, BOOM1000":["On — manual control of XAUUSD, EURUSD, BOOM1000","Увімк — ручне керування XAUUSD, EURUSD, BOOM1000","Activé — contrôle manuel de XAUUSD, EURUSD, BOOM1000","Açık — XAUUSD, EURUSD, BOOM1000 manuel kontrol"],
 "Вероятность слома режима новостью (0…1)":["Probability of a regime break by news (0…1)","Ймовірність зламу режиму новиною (0…1)","Probabilité de rupture de régime par une annonce (0…1)","Haberle rejim kırılma olasılığı (0…1)"],
 "Частота тиков в новостях, мин (тиков/сек)":["News tick rate, min (ticks/s)","Частота тіків у новинах, мін (тіків/с)","Fréquence des ticks en annonce, min (ticks/s)","Haberde tick hızı, min (tick/sn)"],
 "Частота тиков в новостях, макс (тиков/сек)":["News tick rate, max (ticks/s)","Частота тіків у новинах, макс (тіків/с)","Fréquence des ticks en annonce, max (ticks/s)","Haberde tick hızı, maks (tick/sn)"],
@@ -5120,7 +5128,7 @@ function priceStep(dt){
   // deviation, and what will not fit is carried into the next ticks instead of being teleported in one. A sweep,
   // a breakout or a release therefore prints as a run of ordinary ticks — faster, but still ticks. News and a
   // manual impulse own the price and are allowed their gap.
-  const calmTick = !S.news.active && !S.manual.impulse;
+  const calmTick = !S.news.active && !goldImpulse();
   const tickSd = dayStdev * Math.sqrt(dt / 86400);                 // what ONE tick of this day is worth
   // the calm cap is what it always was in a quiet hour (sf <= 1); only in the busy hours does it open, with √sf -
   // with the day's variance now at the US open, a quarter of those ticks were being clipped flat into staircases
@@ -5176,7 +5184,7 @@ function normalMicroStep(dt){ priceStep(dt); }   // back-compat alias
    one tick teleporting the price. Never $50+. */
 let _lastShockMin = -1;
 function microShock(dt){
-  if(S.news.active || S.manual.impulse || S.price.burst) return;
+  if(S.news.active || goldImpulse() || S.price.burst) return;
   const simMin = Math.floor(S.simClock/60000);
   if(simMin === _lastShockMin) return;
   _lastShockMin = simMin;
@@ -5229,32 +5237,81 @@ function autoSpread(){
   }
   return Q.pts / 100;
 }
+/* God Mode acts on the instrument ON SCREEN (user 2026-12-05: «авто прайс движок не работает на евро к доллару … нужна
+   логика и для него же» - the panel moved only gold, even on EURUSD's screen). Its amounts are that instrument's own:
+   gold's dollars, EURUSD's pips, Boom's index points. Gold keeps its settings in S.manual as before, each instrument
+   its own in S.manual.per[sym]. PAUSE is one for the whole market: it holds gold and the instruments alike (insHold). */
+const MANUAL_INS = Object.freeze({
+  EURUSD:   Object.freeze({ stepSize: 1,  moveSize: 10, impUsd: 30, quick: [1, 5, 20, 50] }),
+  BOOM1000: Object.freeze({ stepSize: .5, moveSize: 5,  impUsd: 30, quick: [1, 5, 20, 100] })
+});
+const MANUAL_GOLD_QUICK = [0.5, 2, 10, 50];
+function manualSym(){ const s = curSym(); return s !== GOLD && MANUAL_INS[s] && S.ins && S.ins[s] && S.ins[s].price ? s : GOLD; }
+function manualCfg(sym){
+  if(!sym || sym === GOLD || !MANUAL_INS[sym]) return S.manual;
+  const per = S.manual.per || (S.manual.per = {}), c = per[sym] || (per[sym] = {});
+  for(const k of ["stepSize", "moveSize", "impUsd"]) if(!(c[k] > 0)) c[k] = MANUAL_INS[sym][k];
+  return c;
+}
+// one panel unit in price (gold's dollar, EURUSD's pip, Boom's point), its name, and an amount written in it
+function manualUnit(sym){ const sp = sym && sym !== GOLD && INS[sym]; return !sp ? 1 : sp.kind === "fx" ? sp.pip : 1; }
+function manualUnitL(sym){ const sp = sym && sym !== GOLD && INS[sym]; return !sp ? "$" : sp.kind === "fx" ? L("пипсы") : L("пункты"); }
+function manualAmt(sym, v){ const sp = sym && sym !== GOLD && INS[sym]; return !sp ? "$" + fmt(v, 2) : fmt(v, sp.kind === "fx" ? 1 : 2) + " " + (sp.kind === "fx" ? L("пипсов") : L("пунктов")); }
+// the smallest amount: one price step in the panel's unit (gold 0.01 $, EURUSD 0.1 pip, Boom 0.0001)
+function manualMin(sym){ return Math.pow(10, -specOf(sym).digits) / manualUnit(sym); }
+// a gold impulse: an instrument's own leaves gold's ticks as they are (the calm cap, the micro-shocks)
+function goldImpulse(){ const im = S.manual.impulse; return !!im && (!im.sym || im.sym === "XAUUSD"); }
 function manualSyncAll(){
   if(S.manual.enabled) manualClockStep();          // a manual tick is one of the candle's five
   applyPriceDerived(); pushTick(); updateCandles(); trackDayExtremes();
   processPendings(); processPositionSLTP(); recalcAccount(); checkStopOut();
   save();
 }
+// an instrument's price set by hand: the clock steps as a manual tick does, the instruments follow it (each on its own
+// engine, or held on a PAUSE), then this one takes its new price; gold's bars go on with the clock as on its own tick
+function manualInsSync(sym, mid, vol){
+  if(S.manual.enabled) manualClockStep();
+  insTick();
+  insManualSet(S.ins[sym], mid, vol, S.simClock);
+  applyPriceDerived(); pushTick(); updateCandles(); trackDayExtremes();
+  processPendings(); processPositionSLTP(); recalcAccount(); checkStopOut();
+  save();
+}
 function manualSetPrice(v){
-  if(!isFinite(v) || v <= 0.01){ toast("r", L("Некорректная цена")); return; }
+  const sym = manualSym();
+  if(!isFinite(v) || v <= (sym === GOLD ? 0.01 : 0)){ toast("r", L("Некорректная цена")); return; }
+  if(sym !== GOLD){
+    manualInsSync(sym, v, 1);
+    toast("", L("Цена установлена: {0}", pxfmt(quoteOf(sym).mid, sym)));
+    return;
+  }
   S.price.mid = v; S.price.prevMid = v; S.price.vel = 0;
   S.price.ema = v; S.price.emaFast = v;
   manualSyncAll(); toast("", L("Цена установлена: {0}", pxfmt(v)));
 }
+// d in the panel's unit of the instrument on screen
 function manualNudge(d){
+  const sym = manualSym();
+  if(sym !== GOLD){
+    const st = S.ins[sym];
+    manualInsSync(sym, st.price.mid + d * manualUnit(sym), Math.max(2, Math.round(Math.abs(d) * 14 + 2 + 6 * insRand(st))));
+    return;
+  }
   S.price.mid = Math.max(0.01, S.price.mid + d);
   S.price.vel += d * 0.2;
   S.price.lastVol = Math.max(2, Math.round(Math.abs(d) * 14 + rnd(2, 8)));
   manualSyncAll();
 }
 function manualTick(dir){
-  const st = Math.max(0.01, Math.abs(S.manual.stepSize || 0.2));
+  const sym = manualSym(), C = manualCfg(sym);
+  const st = Math.max(manualMin(sym), Math.abs(C.stepSize || (sym === GOLD ? 0.2 : MANUAL_INS[sym].stepSize)));
   manualNudge((dir >= 0 ? 1 : -1) * st);
 }
 function manualMove(dir){
-  const mv = Math.max(0.01, Math.abs(S.manual.moveSize || 1));
+  const sym = manualSym(), C = manualCfg(sym);
+  const mv = Math.max(manualMin(sym), Math.abs(C.moveSize || (sym === GOLD ? 1 : MANUAL_INS[sym].moveSize)));
   manualNudge((dir >= 0 ? 1 : -1) * mv);
-  toast("", (dir >= 0 ? "▲ +$" : "▼ -$") + fmt(mv, 2) + "  →  " + pxfmt(S.price.mid));
+  toast("", (dir >= 0 ? "▲ +" : "▼ -") + manualAmt(sym, mv) + "  →  " + pxfmt(quoteOf(sym).mid, sym));
 }
 function manualPause(on){
   if(!S.manual.enabled) return;
@@ -5266,27 +5323,41 @@ function manualPause(on){
 function startManualImpulse(dir, usd, sec){
   if(S.news.active){ toast("o", L("Идёт новость — дождитесь окончания")); return; }
   if(!isFinite(usd) || usd <= 0 || !isFinite(sec) || sec <= 0){ toast("r", L("Проверьте параметры импульса")); return; }
-  const now = Date.now();
-  S.manual.impulse = { startReal: now, endReal: now + sec*1000, dir: dir >= 0 ? 1 : -1, usd, sec, delta: 0 };
+  const now = Date.now(), sym = manualSym();
+  // usd: the size in the panel's unit of the instrument it runs on (sym; none on an old save = gold)
+  S.manual.impulse = { startReal: now, endReal: now + sec*1000, dir: dir >= 0 ? 1 : -1, usd, sec, delta: 0, sym };
   S._needRender = true;
-  toast("o", L("Импульс {0}", (dir >= 0 ? "UP" : "DOWN") + " $" + fmt(usd,2) + " / " + sec + "s"));
+  toast("o", L("Импульс {0}", (dir >= 0 ? "UP" : "DOWN") + " " + manualAmt(sym, usd) + " / " + sec + "s"));
 }
 function applyManualImpulse(){
   const im = S.manual.impulse, P = S.price;
   if(!im) return;                                   // impulse finished earlier in this frame
+  const sym = im.sym && im.sym !== GOLD ? im.sym : GOLD, ins = sym !== GOLD && S.ins ? S.ins[sym] : null;
+  if(sym !== GOLD && !(ins && ins.price)){ S.manual.impulse = null; S._needRender = true; return; }
   const p = clamp((Date.now() - im.startReal) / Math.max(im.endReal - im.startReal, 1), 0, 1);
   const ease = p < 0.5 ? 2*p*p : 1 - Math.pow(-2*p + 2, 2)/2;    // easeInOutQuad
-  const newDelta = im.dir * im.usd * ease + gauss() * im.usd * 0.014;
-  const applied = newDelta - im.delta;
-  im.delta = newDelta;
-  P.mid = Math.max(0.01, P.mid + applied);
-  P.vel = 0.4*P.vel + applied*0.5;
-  P.lastVol = Math.max(3, Math.round(Math.abs(applied)*28 + rnd(6,22)));
-  trackDayExtremes();
+  if(ins){
+    // an instrument's impulse: its own noise (never gold's random numbers); the instruments are brought up to this
+    // tick's clock first - on their engines, or held on a PAUSE - and this one then takes the impulse's step
+    const u = manualUnit(sym), amp = im.usd * u;
+    const newDelta = im.dir * amp * ease + insGauss(ins) * amp * 0.014;
+    const applied = newDelta - im.delta;
+    im.delta = newDelta;
+    insTick();
+    insManualSet(ins, ins.price.mid + applied, Math.max(3, Math.round(Math.abs(applied) / u * 28 + 6 + 16 * insRand(ins))), S.simClock);
+  }else{
+    const newDelta = im.dir * im.usd * ease + gauss() * im.usd * 0.014;
+    const applied = newDelta - im.delta;
+    im.delta = newDelta;
+    P.mid = Math.max(0.01, P.mid + applied);
+    P.vel = 0.4*P.vel + applied*0.5;
+    P.lastVol = Math.max(3, Math.round(Math.abs(applied)*28 + rnd(6,22)));
+    trackDayExtremes();
+  }
   if(p >= 1){
     S.manual.impulse = null;
     S._needRender = true;
-    toast("g", L("Импульс завершён ({0})", (im.dir>0?"+":"-") + "$" + fmt(im.usd,2)));
+    toast("g", L("Импульс завершён ({0})", (im.dir>0?"+":"-") + manualAmt(sym, im.usd)));
   }
 }
 
@@ -6337,12 +6408,36 @@ function insStepTo(st, nowMs, gold){
   st.price = q;
   return true;
 }
-// every instrument of a box up to the game clock (made on first use); returns the symbols that moved
+/* MANUAL MARKET CONTROL ON THE INSTRUMENTS (user 2026-12-05: «авто прайс движок не работает на евро к доллару, так нельзя
+   нужна логика и для него же»). The God Mode panel moved only gold, whatever was on screen, and its PAUSE held only gold:
+   every manual tick still moved the game clock 12 s and EURUSD walked those 12 s on its own engine. Now:
+   - insHold: with the auto engine paused the instrument's own walk stands still - the clock may move (manual ticks), its
+     bars go on flat at its price; gold's moves are not carried into it later either (its gold reference follows gold).
+   - insManualSet: a price set by hand at the game clock - the move's bar on every timeframe, a fresh quote around it. */
+function insHold(st, nowMs, goldMid){
+  st.gold = goldMid;
+  if(!(nowMs > st.t)){ if(nowMs < st.t) st.t = nowMs; return false; }
+  const p = st.price.mid;
+  insCandle(st, Math.floor(nowMs / 1000), p, p, p, 1);
+  st.t = nowMs;
+  return true;
+}
+function insManualSet(st, mid, vol, nowMs){
+  const spec = INS[st.sym], fx = spec.kind === "fx", prev = st.price.mid, t = Math.max(nowMs, st.t);
+  const x = roundTo(Math.max(spec.floor || Math.pow(10, -spec.digits), mid), spec.digits);
+  insCandle(st, Math.floor(t / 1000), Math.max(prev, x), Math.min(prev, x), x, Math.max(1, vol || 1));
+  const q = insQuote(spec, x, fx ? insFxSpread(st, spec, insHour(t / 1000), false) : x * spec.spreadPct);
+  q.prevMid = prev; q.lastVol = Math.max(1, vol || 1);
+  st.price = q; st.t = t;
+  return q;
+}
+// every instrument of a box up to the game clock (made on first use); returns the symbols that moved.
+// gold.hold: the auto engine is paused (God Mode PAUSE) - they stand, see insHold
 function insAdvance(box, nowMs, gold){
   const moved = [];
   for(const sym of INS_ORDER){
     if(!box[sym] || !box[sym].price){ box[sym] = insNewState(sym, nowMs); box[sym].gold = gold.mid; moved.push(sym); continue; }
-    if(insStepTo(box[sym], nowMs, gold)) moved.push(sym);
+    if(gold.hold ? insHold(box[sym], nowMs, gold.mid) : insStepTo(box[sym], nowMs, gold)) moved.push(sym);
   }
   return moved;
 }
@@ -6388,7 +6483,9 @@ function insTick(){
   if(!S || !S.price || !(S.simClock > 0)) return;
   if(!S.ins || typeof S.ins !== "object") S.ins = {};
   for(const k of Object.keys(S.ins)) if(!INS[k]) delete S.ins[k];      // an instrument dropped (Crash 1000)
-  insAdvance(S.ins, S.simClock, { mid: S.price.mid, news: !!(S.news && S.news.active), closed: marketClosed() });
+  const news = !!(S.news && S.news.active);
+  // God Mode PAUSE holds their own engines too (a release still moves them with gold, as it moves gold)
+  insAdvance(S.ins, S.simClock, { mid: S.price.mid, news, closed: marketClosed(), hold: !!(S.manual && S.manual.enabled && S.manual.frozen && !news) });
 }
 // their state for the save: the bars through the same per-bar cache as gold's (barJSON)
 function insJSON(box){
@@ -9293,13 +9390,22 @@ function screenMarkets(){
     `<button class="bignew" data-act="newticket">${L("Новый ордер")}</button>`;
 }
 
+// the panel's quote line for the instrument it controls
+function godSubText(sym){
+  const q = quoteOf(sym);
+  // the spread as the two sides show it (an instrument's quote keeps its unrounded spread beside the rounded sides)
+  return L("Продать")+" "+pxfmt(q.bid, sym)+" "+L("· Купить")+" "+pxfmt(q.ask, sym)+" "+L("· спред")+" "+pxfmt(q.ask - q.bid, sym);
+}
 function godPanelMarkup(){
   if(!S.manual.enabled) return "";
-  const im = S.manual.impulse, MN = S.manual, paused = !!MN.frozen;
+  // the instrument on screen (manualSym): its quote, its amounts in its own unit ($ / pips / points)
+  const im = S.manual.impulse, MN = S.manual, paused = !!MN.frozen, sym = manualSym(), C = manualCfg(sym), q = quoteOf(sym);
+  const gold = sym === GOLD, uL = manualUnitL(sym), uf = v => fmt(v, gold ? 2 : manualUnit(sym) < 1 ? 1 : 2);
+  const quick = gold ? MANUAL_GOLD_QUICK : MANUAL_INS[sym].quick;
   return `<div class="godpanel">
-    <div class="gp-hd"><span class="dot"></span>MANUAL MARKET CONTROL</div>
-    <div class="gp-px mono" id="gpPx">${pxfmt(S.price.mid)}</div>
-    <div class="gp-sub mono" id="gpSub">${L("Продать")} ${pxfmt(S.price.bid)} ${L("· Купить")} ${pxfmt(S.price.ask)} ${L("· спред")} ${pxfmt(S.price.spread)}</div>
+    <div class="gp-hd"><span class="dot"></span>MANUAL MARKET CONTROL · ${sym}</div>
+    <div class="gp-px mono" id="gpPx">${pxfmt(q.mid, sym)}</div>
+    <div class="gp-sub mono" id="gpSub">${godSubText(sym)}</div>
     <div class="gp-row">
       <button class="gp-half ${paused?'':'on'}" data-god="resume">${L("▶ RESUME (авто)")}</button>
       <button class="gp-half ${paused?'on':''}" data-god="pause">${L("⏸ PAUSE (авто-движок)")}</button>
@@ -9307,39 +9413,39 @@ function godPanelMarkup(){
     <div class="gp-state ${paused?'off':'on'}" id="gpState">${paused?L("АВТО PRICE ENGINE ОСТАНОВЛЕН — движение задаёте вы"):L("Авто Price Engine работает")}</div>
 
     <div class="gp-grid">
-      <div><div class="gp-lbl">${L("Точная цена")}</div><input id="gpSet" inputmode="decimal" placeholder="${pxfmt(S.price.mid)}"></div>
+      <div><div class="gp-lbl">${L("Точная цена")}</div><input id="gpSet" inputmode="decimal" placeholder="${pxfmt(q.mid, sym)}"></div>
       <div><div class="gp-lbl">&nbsp;</div><button data-god="setpx" style="width:100%">${L("Установить")}</button></div>
     </div>
 
-    <div class="gp-lbl" style="margin-top:10px">${L("Ручной тик — шаг $")}</div>
+    <div class="gp-lbl" style="margin-top:10px">${gold ? L("Ручной тик — шаг $") : L("Ручной тик — шаг ({0})", uL)}</div>
     <div class="gp-grid">
-      <div><input id="gpStep" inputmode="decimal" value="${fmt(MN.stepSize,2)}"></div>
+      <div><input id="gpStep" inputmode="decimal" value="${uf(C.stepSize)}"></div>
       <div style="display:flex;gap:6px">
         <button class="dn gp-half" data-god="tickdn">${L("▼ SELL тик")}</button>
         <button class="up gp-half" data-god="tickup">${L("▲ BUY тик")}</button>
       </div>
     </div>
 
-    <div class="gp-lbl" style="margin-top:10px">${L("Сдвинуть цену на $")}</div>
+    <div class="gp-lbl" style="margin-top:10px">${gold ? L("Сдвинуть цену на $") : L("Сдвинуть цену на ({0})", uL)}</div>
     <div class="gp-grid">
-      <div><input id="gpMove" inputmode="decimal" value="${fmt(MN.moveSize,2)}"></div>
+      <div><input id="gpMove" inputmode="decimal" value="${uf(C.moveSize)}"></div>
       <div style="display:flex;gap:6px">
         <button class="dn gp-half" data-god="movedn">${L("▼ Вниз")}</button>
         <button class="up gp-half" data-god="moveup">${L("▲ Вверх")}</button>
       </div>
     </div>
 
-    <div class="gp-lbl" style="margin-top:10px">${L("Быстрая дельта ($)")}</div>
-    <div class="gp-row">${[0.5,2,10,50].map(v=>`<button class="up" data-god="up" data-v="${v}">+${v}</button>`).join("")}</div>
-    <div class="gp-row">${[0.5,2,10,50].map(v=>`<button class="dn" data-god="dn" data-v="${v}">-${v}</button>`).join("")}</div>
+    <div class="gp-lbl" style="margin-top:10px">${gold ? L("Быстрая дельта ($)") : L("Быстрая дельта ({0})", uL)}</div>
+    <div class="gp-row">${quick.map(v=>`<button class="up" data-god="up" data-v="${v}">+${v}</button>`).join("")}</div>
+    <div class="gp-row">${quick.map(v=>`<button class="dn" data-god="dn" data-v="${v}">-${v}</button>`).join("")}</div>
 
-    <div class="gp-lbl" style="margin-top:12px">${L("Плавный импульс")}${im?` ${L("— идёт:")} ${im.dir>0?'+':'-'}$${fmt(im.usd,2)} (${Math.max(0,Math.round((im.endReal-Date.now())/1000))}s)`:''}</div>
+    <div class="gp-lbl" style="margin-top:12px">${L("Плавный импульс")}${im?` ${L("— идёт:")} ${im.dir>0?'+':'-'}${manualAmt(im.sym||GOLD, im.usd)}${im.sym && im.sym !== sym ? ' '+im.sym : ''} (${Math.max(0,Math.round((im.endReal-Date.now())/1000))}s)`:''}</div>
     <div class="gp-grid">
       <div><div class="gp-lbl">${L("Направление")}</div>
         <button data-god="idir" data-d="1" class="up ${(MN.impDir>=0)?'on':''}" style="width:48%">UP</button>
         <button data-god="idir" data-d="-1" class="dn ${(MN.impDir<0)?'on':''}" style="width:48%">DOWN</button></div>
-      <div><div class="gp-lbl">${L("Размер $ / Время с")}</div>
-        <div style="display:flex;gap:5px"><input id="gpImpUsd" inputmode="decimal" value="${MN.impUsd}"><input id="gpImpSec" inputmode="numeric" value="${MN.impSec}"></div></div>
+      <div><div class="gp-lbl">${gold ? L("Размер $ / Время с") : L("Размер ({0}) / Время с", uL)}</div>
+        <div style="display:flex;gap:5px"><input id="gpImpUsd" inputmode="decimal" value="${C.impUsd}"><input id="gpImpSec" inputmode="numeric" value="${MN.impSec}"></div></div>
     </div>
     <div class="gp-row"><button data-god="impulse" style="width:100%;background:#f5820d;border-color:#f5820d">${im?L("Импульс идёт…"):L("Запустить импульс")}</button></div>
   </div>`;
@@ -11084,7 +11190,7 @@ function screenSettings(){
       ${DAYVOL_ORDER.map(k=>F("set_dv_"+k, (L({LOW:"НИЗКАЯ",NORMAL:"ОБЫЧНАЯ",ACTIVE:"АКТИВНАЯ",EXTREME:"ЭКСТРЕМАЛЬНАЯ"}[k]||k))+" — $"+DAYVOL_RANGE[k][0]+"–"+DAYVOL_RANGE[k][1]+(k==="EXTREME"?"+":""), (M.dayVolProbs[k]!=null?M.dayVolProbs[k]:dayVolProbDefaults()[k]))).join("")}
     </div>
     <div class="card"><h3>${L("Ручное управление рынком (Manual Market Control)")}</h3>
-      ${SEL("set_god","Режим ручного управления",[["false","Выкл — работает авто Price Engine"],["true","Вкл — ручное управление XAUUSD"]],String(S.manual.enabled))}
+      ${SEL("set_god","Режим ручного управления",[["false","Выкл — работает авто Price Engine"],["true","Вкл — ручное управление XAUUSD, EURUSD, BOOM1000"]],String(S.manual.enabled))}
       ${F("set_nbr","Вероятность слома режима новостью (0…1)", NE.newsBreaksRegimeProb)}
     </div>
     <div class="card"><h3>${L("Движок новостей")}</h3>
@@ -12910,9 +13016,15 @@ function bindScreen(){
   // Manual Market Control — only reachable when S.manual.enabled (panel not rendered otherwise)
   root.querySelectorAll("[data-god]").forEach(b=> b.onclick = ()=>{
     const a = b.dataset.god;
-    const rd = id => { const el = document.getElementById(id); return el ? parseFloat((el.value||"").replace(/[\s,]/g,"")) : NaN; };
-    const st = rd("gpStep"); if(isFinite(st) && st > 0) S.manual.stepSize = roundTo(st, 2);
-    const mv = rd("gpMove"); if(isFinite(mv) && mv > 0) S.manual.moveSize = roundTo(mv, 2);
+    // the instrument on screen and its own settings (gold's in S.manual as before). Gold reads "," as a thousands
+    // separator as it always did; an instrument's "1,1050" is a decimal comma (EURUSD would otherwise become 11050)
+    const gs = manualSym(), C = manualCfg(gs);
+    const rd = id => { const el = document.getElementById(id); if(!el) return NaN;
+      let v = (el.value||"").replace(/\s/g,"");
+      v = gs === GOLD || v.includes(".") ? v.replace(/,/g,"") : v.replace(/,/g,".");
+      return parseFloat(v); };
+    const st = rd("gpStep"); if(isFinite(st) && st > 0) C.stepSize = roundTo(st, gs === GOLD ? 2 : 4);
+    const mv = rd("gpMove"); if(isFinite(mv) && mv > 0) C.moveSize = roundTo(mv, gs === GOLD ? 2 : 4);
     if(a === "pause"){ manualPause(true); render(); }
     else if(a === "resume"){ manualPause(false); render(); }
     else if(a === "setpx"){ manualSetPrice(rd("gpSet")); }
@@ -12925,9 +13037,9 @@ function bindScreen(){
     else if(a === "idir"){ S.manual.impDir = +b.dataset.d; render(); }
     else if(a === "impulse"){
       const u = rd("gpImpUsd"), s = rd("gpImpSec");
-      if(isFinite(u) && u > 0) S.manual.impUsd = u;
+      if(isFinite(u) && u > 0) C.impUsd = u;
       if(isFinite(s) && s > 0) S.manual.impSec = s;
-      startManualImpulse(S.manual.impDir, S.manual.impUsd, S.manual.impSec);
+      startManualImpulse(S.manual.impDir, C.impUsd, S.manual.impSec);
       render();
     }
     save();
@@ -14374,8 +14486,7 @@ function updateLive(){
   setTxt("ovSpread", vpx(VQ().spread));
   setTxt("ovSess", sessL(" · "));
   setTxt("abBal", money(A.equity), abBalCls());
-  setTxt("gpPx", pxfmt(S.price.mid));
-  setTxt("gpSub", L("Продать")+" "+pxfmt(S.price.bid)+" "+L("· Купить")+" "+pxfmt(S.price.ask)+" "+L("· спред")+" "+pxfmt(S.price.spread));
+  if(document.getElementById("gpPx")){ const gs = manualSym(); setTxt("gpPx", pxfmt(quoteOf(gs).mid, gs)); setTxt("gpSub", godSubText(gs)); }
   const gpSt = document.getElementById("gpState");
   if(gpSt){
     const pz = !!S.manual.frozen;

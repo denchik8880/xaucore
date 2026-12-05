@@ -23,7 +23,7 @@ function load() {
   vm.createContext(ctx);
   vm.runInContext(code + `
     globalThis.api = { INS, INS_ORDER, INS_CAP, TF, TF_ORDER, FX_HOUR, insDrift, insRand, insGauss, insSpikeMove, insNewState,
-      insHistory, insStepTo, insAdvance, insShift, insMargin, insCommission, insSwap };`, ctx);
+      insHistory, insStepTo, insAdvance, insShift, insMargin, insCommission, insSwap, insHold, insManualSet };`, ctx);
   return ctx.api;
 }
 const A = load();
@@ -170,6 +170,47 @@ test('EURUSD stands still while the market is closed; spike indices trade 24/7',
   A.insAdvance(box, T0 + 3600e3, { mid: 4650, news: false, closed: true });
   assert.equal(box.EURUSD.price.mid, e); assert.equal(box.EURUSD.candles.M1.length, n);
   assert.notEqual(box.BOOM1000.price.mid, b);
+});
+
+test('God Mode PAUSE holds the instruments: their bars go on flat with the clock, gold\'s moves are not carried in later', () => {
+  const box = {};
+  A.insAdvance(box, T0, { mid: 4600, news: false, closed: false });
+  const e = box.EURUSD.price.mid, b = box.BOOM1000.price.mid;
+  let t = T0;
+  for (let i = 0; i < 25; i++) {                                    // 25 manual ticks of 12 s, gold pushed $2 each
+    t += 12e3;
+    A.insAdvance(box, t, { mid: 4600 + 2 * (i + 1), news: false, closed: false, hold: true });
+  }
+  for (const sym of A.INS_ORDER) {
+    const st = box[sym], m1 = st.candles.M1, p = st.price.mid;
+    assert.equal(p, sym === 'EURUSD' ? e : b, `${sym} held`);
+    assert.equal(st.t, t);
+    assert.equal(m1.at(-1).t, Math.floor(t / 60000) * 60, `${sym} bars follow the clock`);
+    for (const bar of m1.slice(-4)) assert.ok(bar.o === p && bar.c === p && bar.h === p && bar.l === p, `${sym} flat bar`);
+    checkBars(m1, 60, `${sym} M1`);
+  }
+  assert.equal(box.EURUSD.gold, 4650, 'EURUSD\'s gold reference follows gold while held');
+  // resumed: one ordinary 12 s step, no $50 of gold's paused moves leaking in as a jump
+  A.insAdvance(box, t + 12e3, { mid: 4650, news: false, closed: false });
+  assert.ok(Math.abs(box.EURUSD.price.mid / e - 1) < .0015, `EURUSD after the pause ${box.EURUSD.price.mid} vs ${e}`);
+});
+
+test('a price set by hand on an instrument: its bar, a fresh quote, and the engine goes on from it', () => {
+  const box = {};
+  A.insAdvance(box, T0, { mid: 4600, news: false, closed: false });
+  const st = box.EURUSD, e = st.price.mid, t = T0 + 12e3;
+  const q = A.insManualSet(st, 1.12345678, 20, t);
+  assert.equal(q.mid, 1.12346); assert.equal(st.price, q); assert.equal(st.t, t);
+  assert.ok(q.ask > q.bid && q.ask - q.bid < .0002, `spread ${q.ask - q.bid}`);
+  assert.equal(q.prevMid, e);
+  const bar = st.candles.M1.at(-1);
+  assert.equal(bar.c, 1.12346); assert.ok(bar.h >= 1.12346 && bar.l <= Math.min(e, bar.o));
+  for (const tf of A.TF_ORDER) checkBars(st.candles[tf], A.TF[tf], `EURUSD ${tf}`);
+  A.insStepTo(st, t + 12e3, { mid: 4600, news: false, closed: false });
+  assert.ok(Math.abs(st.price.mid - 1.12346) < .001, 'the engine carries on from the set price');
+  // Boom: never under its floor
+  const bq = A.insManualSet(box.BOOM1000, -5, 1, t);
+  assert.equal(bq.mid, A.INS.BOOM1000.floor);
 });
 
 test('live candles: no missing minute, a long jump filled minute by minute, days away rebuilt, whole-day shifts carried', () => {
