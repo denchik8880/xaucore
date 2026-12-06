@@ -7529,7 +7529,7 @@ function histBackfillRun(T, until){
     const ctx = T._ctx; delete T._ctx;
     const sm = { rt: Date.now(), cut: [], n: 0, keep: { en: false, fr: false }, foldFrom: Math.floor(T.simClock / 1000) };
     ctx.sim = sm; ctx.ff = sm.foldFrom;
-    const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 400 }) : f => setTimeout(f, 30);
+    const idle = window.requestIdleCallback ? f => window.requestIdleCallback(f, { timeout: 400 }) : f => setTimeout(f, 30);
     const step = dl => {
       if(!S || !_bfBusy){ resolve(null); return; }
       if(_simBusy){ idle(step); return; }                            // a jump or a new month owns the processor
