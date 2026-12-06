@@ -156,6 +156,22 @@ test("a late previous-generation chunk cannot overwrite or prune the current his
   assert.equal((await call(hist, "PUT", { gen: "newgen", tf: "M1", k: 0, data: "current", sid: "driver" })).status, 200);
 });
 
+test("a month of history goes up in batches: instruments' keys, chunks below zero, one market a batch", async () => {
+  await fixture();
+  await call(state, "PUT", { sid: "driver", state: { hist: { gen: "monthgen" } } });
+  const chunks = [{ gen: "monthgen", tf: "M1", k: -2, data: "g-2" }, { gen: "monthgen", tf: "EURUSD.M1", k: -1, data: "e-1" },
+                  { gen: "monthgen", tf: "BOOM1000.H4", k: 0, data: "b0" }, { gen: "monthgen", tf: "M1", k: 3, data: "g3" }];
+  assert.equal((await call(hist, "PUT", { sid: "driver", chunks })).status, 200);
+  for (const c of chunks) assert.equal((await call(hist, "GET", undefined, { gen: c.gen, tf: c.tf, k: String(c.k) })).body.data, c.data);
+  // a timeframe that is not one, a symbol written in lower case, a mixed batch, a stranger's session: refused
+  assert.equal((await call(hist, "PUT", { sid: "driver", chunks: [{ gen: "monthgen", tf: "EURUSD.M2", k: 1, data: "x" }] })).status, 400);
+  assert.equal((await call(hist, "PUT", { sid: "driver", chunks: [{ gen: "monthgen", tf: "eurusd.M1", k: 1, data: "x" }] })).status, 400);
+  assert.equal((await call(hist, "PUT", { sid: "driver", chunks: [{ gen: "monthgen", tf: "M1", k: 1, data: "x" }, { gen: "othergen", tf: "M1", k: 1, data: "y" }] })).status, 400);
+  await call(state, "POST", { op: "claim", sid: "driver" });
+  assert.equal((await call(hist, "PUT", { sid: "stranger", chunks: [{ gen: "monthgen", tf: "M1", k: 9, data: "z" }] })).status, 409);
+  assert.equal((await call(hist, "GET", undefined, { gen: "monthgen", tf: "M1", k: "9" })).body.data, null);
+});
+
 test("legacy states without history metadata can still upload chunks", async () => {
   await fixture();
   await call(state, "PUT", { sid: "driver", state: { legacy: true } });
