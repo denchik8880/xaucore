@@ -57,7 +57,7 @@ function harness({ width = 384, height = 64, labels = [34, 42, 43, 55, 50], view
     },
   };
   vm.createContext(ctx);
-  vm.runInContext(core + fit + bind + markup + '\nglobalThis.api={NB,NAV_DROP,NAV_MO,NAV_LIFT,navCorner,navOval,navEndness,navTrackBuild,navTrackAt,navUAt,navSlotStyle,navBox,navEndW,navGo,navPulse,navRailFrame,navRailValues,navBubFrame,navBind,navFit,bottomNav};', ctx);
+  vm.runInContext(core + fit + bind + markup + '\nglobalThis.api={NB,NAV_DROP,NAV_MO,NAV_LIFT,navCorner,navOval,navEndness,navTrackBuild,navTrackAt,navUAt,navSlotStyle,navBox,navEndW,navGo,NAV_RAIL,navRailTarget,navRailFrame,navRailValues,navBubFrame,navBind,navFit,bottomNav};', ctx);
   function makeBar(w = width, h = height) {
     const lens = { style: style(), classList: classes(), _idle: true };
     const bub = { style: style(), classList: classes() };
@@ -107,7 +107,9 @@ function hop(runtime, from, to, ms = 1300, options = {}) {
     const time = i * 1000 / 120;
     runtime.frame(100 + time);
     const box = a.navBox(a.NB.a, a.NB.b);
-    samples.push({ time, u: a.NB.u, a: a.NB.a, b: a.NB.b, left: box.left, w: box.sx * t.tabW, h: box.sy * t.baseH, clear: a.NB.clear, cs: a.NB.cs, raf: a.NB.raf, rail: a.NB.rail });
+    samples.push({ time, u: a.NB.u, a: a.NB.a, b: a.NB.b, left: box.left, w: box.sx * t.tabW, h: box.sy * t.baseH, clear: a.NB.clear, cs: a.NB.cs, raf: a.NB.raf, rail: a.NB.rail, eL: a.NB.eL || 0, eR: a.NB.eR || 0,
+      // the drop measured against the bar as it is now (2026-12-05: the bar swells under the finger and the drop with it)
+      hb: box.sy * t.baseH / (1 + a.NB.rail * a.NAV_RAIL.ky), grow: a.NB.rail * t.width / 2 });
     if (options.until && options.until(a)) break;
   }
   return { samples, rest: { w: rest.sx * t.tabW, h: rest.sy * t.baseH }, at: ms => samples.reduce((best, s) => Math.abs(s.time - ms) < Math.abs(best.time - ms) ? s : best) };
@@ -159,7 +161,7 @@ test('on an end tab the landing drop is pressed into the bar end as a long capsu
     const { samples, rest } = hop(runtime, from, to);
     const room = t.height - 2 * a.NAV_MO.endGap * scale;
     const near_end = samples.filter(s => to === 0 ? s.u <= .25 : s.u >= 3.75);
-    assert.ok(near_end.length && near_end.every(s => s.h <= room + 1e-6), 'At the end it never rises past the bar');
+    assert.ok(near_end.length && near_end.every(s => s.hb <= room + 1e-6), 'At the end it never rises past the bar');
     const landing = samples.filter(s => s.time > 120 && s.time < 320);
     const tallest = landing.reduce((best, s) => s.h > best.h ? s : best);
     assert.ok(tallest.h > room - 1 && tallest.w > rest.w * 1.08, `long and full height: ${tallest.w}x${tallest.h} vs ${rest.w}x${rest.h}`);
@@ -180,7 +182,7 @@ test('leaving an end tab the drop comes off the wall at once and fills the bar i
     assert.ok(ratio(67) > .9, `lifted at 67 ms: ${ratio(67)}`);
     assert.ok(ratio(133) > .94, `filling the bar at 133 ms: ${ratio(133)}`);
     const room = (T.height - 2 * a.NAV_MO.endGap * T.height / a.NAV_DROP.referenceH) / T.height;
-    assert.ok(Math.max(...samples.map(s => s.h)) / T.height <= room + 1e-9, 'no higher than the bar');
+    assert.ok(Math.max(...samples.map(s => s.hb)) / T.height <= room + 1e-9, 'no higher than the bar');
     // nothing pulls it back to the wall: its centre only ever moves towards the new tab
     const centre = s => s.left + s.w / T.tabW / 2;                    // the box's centre, after the wall's pull
     for (let i = 1; i < samples.length && samples[i].time < 250; i++) assert.ok((centre(samples[i]) - centre(samples[i - 1])) * (to - from) >= -1e-9, `moves on at ${samples[i].time}`);
@@ -220,20 +222,57 @@ test('the terminal frame writes the exact resting box once and stops', () => {
   assert.equal(bar.style.getPropertyValue('--sy'), rest.sy.toFixed(4));
 });
 
-test('the bar breathes once per press: +2 % in ~100 ms, back by 200 ms, a shallow dip, then nothing', () => {
-  const { a, setNow } = harness();
-  let max = 0, min = 0, at200 = null;
-  for (let ms = 0; ms <= 400; ms += 1) {
-    const v = a.navPulse(ms); max = Math.max(max, v); min = Math.min(min, v);
-    if (ms === 200) at200 = v;
+// u1206 (user 2026-12-05: «я имел ввиду такую анимацию при движении … у нас оно вообще без такого движется, просто ровно»)
+function railRun(a, setNow, pressMs, totalMs, energy = 0) {
+  Object.assign(a.NB, { rail: 0, rv: 0, eL: 0, eR: 0, evL: 0, evR: 0, exL: 0, exR: 0, pulseAt: 0, opticalEnergy: energy, drag: { id: 1 } });
+  const out = [];
+  for (let ms = 0; ms <= totalMs; ms += 1000 / 120) {
+    if (ms >= pressMs) a.NB.drag = null;
+    setNow(100 + ms); a.navRailFrame(100 + ms, 1 / 120); out.push([ms, a.NB.rail]);
   }
-  near(max, .02, 1e-4); near(a.navPulse(100), .02, 1e-4);
-  near(at200, 0, 1e-9); assert.ok(min < -.001 && min >= -.0016);
-  assert.equal(a.navPulse(390), 0);
-  a.NB.pulseAt = 100; setNow(200); a.navRailFrame(200);
-  near(+a.navRailValues()['--nrsx'], 1.02, 1e-4); near(+a.navRailValues()['--nrsy'], 1.02, 1e-4);
+  return out;
+}
+test('the bar swells while a finger is on it, stays swollen, and lets go with a small undershoot (iOS 26, u1206)', () => {
+  const { a, setNow } = harness();
+  // held 2 s: there in ~150 ms (0 → 90 %) and still there at the end
+  const held = railRun(a, setNow, 2000, 2000);
+  const at = ms => held.find(([t]) => t >= ms)[1];
+  assert.ok(at(60) > .3 * a.NAV_RAIL.hold && at(60) < .75 * a.NAV_RAIL.hold, `60 ms: ${at(60)}`);
+  assert.ok(at(170) > .85 * a.NAV_RAIL.hold, `170 ms: ${at(170)}`);
+  for (const ms of [500, 1000, 1990]) near(at(ms), a.NAV_RAIL.hold, 2e-4);
+  // a flying drop swells it a little more
+  const fly = railRun(a, setNow, 2000, 600, 1);
+  near(fly.at(-1)[1], a.NAV_RAIL.hold + a.NAV_RAIL.move, 2e-4);
+  // let go after a hold: back in ~150 ms, a shallow undershoot, then exactly nothing
+  const rel = railRun(a, setNow, 600, 1600).filter(([t]) => t >= 600);
+  const min = Math.min(...rel.map(([, v]) => v));
+  assert.ok(min < 0 && min > -.05 * a.NAV_RAIL.hold, `undershoot ${min}`);
+  assert.ok(Math.abs(rel.find(([t]) => t >= 750)[1]) < .12 * a.NAV_RAIL.hold);
+  assert.equal(a.NB.rail, 0); assert.equal(a.NB.rv, 0); assert.equal(a.NB.pulseAt, 0);
+  // a plain tap (down ~0.1 s) is the old breath: ~+2 % and gone
+  const tap = railRun(a, setNow, 100, 600), peak = Math.max(...tap.map(([, v]) => v));
+  assert.ok(peak > .016 && peak < .03, `tap peak ${peak}`);
+  // the rail writes: x and y, the foot a little less, no veil over the bar
+  Object.assign(a.NB, { rail: .03, eL: 0, eR: 0 });
+  near(+a.navRailValues()['--nrsx'], 1.03, 1e-5); near(+a.navRailValues()['--nrsy'], 1 + .03 * a.NAV_RAIL.ky, 1e-5);
+  assert.equal(a.navRailValues()['--nrtx'], '0.000px');
   assert.equal(a.navRailValues()['--nrl'], undefined, 'Its white never darkens: no veil over the bar in any theme');
-  a.navRailFrame(100 + 381); assert.equal(a.NB.pulseAt, 0); assert.equal(a.NB.rail, 0);
+  Object.assign(a.NB, { rail: 0, rv: 0 });
+});
+
+test('an end gives where the drop rams it, and springs back (u1206)', () => {
+  const { a, setNow } = harness();
+  Object.assign(a.NB, { rail: 0, rv: 0, eL: 0, eR: 0, evL: 0, evR: 0, exL: 0, exR: 12, drag: { id: 1 }, pulseAt: 0 });
+  let peak = 0;
+  for (let ms = 0; ms <= 120; ms += 1000 / 120) { setNow(100 + ms); a.navRailFrame(100 + ms, 1 / 120); peak = Math.max(peak, a.NB.eR); }
+  assert.ok(peak > .9 * a.NAV_RAIL.pushMax && peak < 1.3 * a.NAV_RAIL.pushMax, `push ${peak}`);
+  assert.equal(a.NB.eL, 0);
+  const v = a.navRailValues(), W = a.NB.railWidth;
+  near(parseFloat(v['--nrtx']), a.NB.eR / 2, 1e-3);                     // the far end stays: the bar grows toward the drop
+  near(parseFloat(v['--nrgx']) + parseFloat(v['--nrtx']), a.NB.rail * W / 2 + a.NB.eR, .06);    // (written in 1/2000 steps)
+  a.NB.exR = 0; a.NB.drag = null;
+  for (let ms = 120; ms <= 1500; ms += 1000 / 120) { setNow(100 + ms); a.navRailFrame(100 + ms, 1 / 120); }
+  assert.equal(a.NB.eR, 0); assert.equal(a.NB.rail, 0);
 });
 
 test('a press seeds the breath; its own release and a mid-breath tap do not restart it', () => {
@@ -496,10 +535,10 @@ test('light: the edge in front overshoots its mark by ~18 % and comes back, the 
 
 test('light: the clear lens is ~7 % taller than its pill in flight as landed, and never reaches the bar’s outline', () => {
   const runtime = harness(LIGHT), { a } = runtime, t = a.NB.track, { samples, rest } = hop(runtime, 1, 2);
-  const tall = Math.max(...samples.map(s => s.h)) / rest.h;
+  const tall = Math.max(...samples.map(s => s.hb)) / rest.h;
   assert.ok(tall > 1.05 && tall < 1.085, `swell ${tall}`);
-  assert.ok(samples.filter(s => s.time > 60 && s.time < 120).every(s => s.h / rest.h > 1.03), 'already taller in flight');
-  assert.ok(Math.max(...samples.map(s => s.h)) < t.height - 4, 'inside the bar');
+  assert.ok(samples.filter(s => s.time > 60 && s.time < 120).every(s => s.hb / rest.h > 1.03), 'already taller in flight');
+  assert.ok(Math.max(...samples.map(s => s.hb)) < t.height - 4, 'inside the bar');
   near(samples.at(-1).h, rest.h, 1e-6);
 });
 
@@ -549,7 +588,8 @@ test('no resting pill reaches a neighbour, and each holds its whole caption (22.
 test('light: landing on an end tab the lens lies flush with the bar’s end, never out past it', () => {
   for (const [from, to] of [[1, 0], [3, 4]]) {
     const runtime = harness(LIGHT), { a } = runtime, t = a.NB.track, scale = t.height / 94, { samples } = hop(runtime, from, to);
-    const out = Math.max(...samples.map(s => to === 0 ? -s.left * t.tabW : (s.left * t.tabW + s.w) - t.width));
+    // past the bar's end as it is now: swollen (grow) and given way where the drop rams it (eL / eR)
+    const out = Math.max(...samples.map(s => (to === 0 ? -s.left * t.tabW : (s.left * t.tabW + s.w) - t.width) - s.grow - (to === 0 ? s.eL : s.eR)));
     assert.ok(out <= 2 * scale + 1e-6, `out past the end by ${out}`);
     assert.ok(out >= -1, 'pressed against it');
   }
@@ -577,7 +617,7 @@ test('dark and Aurora run the light bar 1:1 - its pill, its lens, its hop, its b
   const runs = [{}, { theme: 'dark' }, { theme: 'dark', tone: 'aurora' }].map(dataset => {
     const runtime = harness({ labels: PREVIEW_LABELS, dataset }), t = runtime.a.NB.track, { samples, rest } = hop(runtime, 1, 2);
     Object.assign(runtime.a.NB, { clear: 1, infl: 1, it: 1, vs: 0, dl: 1 });
-    return { restH: t.restH, widths: t.widths, rest, samples: samples.map(s => [s.time, s.a, s.b, s.h]), lifted: plain(runtime.a.navBox(1, 2)), pulse: runtime.a.navPulse(140) };
+    return { restH: t.restH, widths: t.widths, rest, samples: samples.map(s => [s.time, s.a, s.b, s.h]), lifted: plain(runtime.a.navBox(1, 2)), pulse: (runtime.a.navRailFrame(240, .14), runtime.a.NB.rail) };
   });
   for (const r of runs.slice(1)) assert.deepEqual(plain(r), plain(runs[0]));
   near(runs[0].restH, 80 / 94 * 64, 1e-9);
