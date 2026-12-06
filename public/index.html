@@ -4858,6 +4858,7 @@ function pickDayVol(){
   return { band, targetRange: range };
 }
 function startNewDay(open){
+  const prev = S.day;
   const { band, targetRange } = pickDayVol();
   S.daySeq = (S.daySeq || 0) + 1;
   S.day = {
@@ -4866,6 +4867,12 @@ function startNewDay(open){
     open, high: open, low: open, close: open,
     regimeAtOpen: S.regime ? S.regime.name : "RANGE"
   };
+  // yesterday's high and low are today's levels (levelWatch); one the day opens at or past is spent already
+  if(prev && prev.high > prev.low){
+    const tol = targetRange * pxVolScale(open) * LVL_TOL;
+    S.day.pdh = prev.high; S.day.pdl = prev.low;
+    S.day.lvl = (open >= prev.high - tol ? 1 : 0) | (open <= prev.low + tol ? 2 : 0);
+  }
 }
 /* ---- the market clock follows REAL time ----
    A trading day opens at the real current moment. The market clock then runs
@@ -5256,6 +5263,7 @@ function priceStep(dt){
   P.ema     += (P.mid - P.ema)     * (1 - Math.exp(-dt / 21600));  // ~6 game-hours: the consolidation's centre
   P.emaFast += (P.mid - P.emaFast) * (1 - Math.exp(-dt / 900));    // ~15 game-min
 
+  if(LEVELS_ON) levelWatch(dt, dayRange, perSec, tau);
   microShock(dt);
 
   if(P.mid < 0.01) P.mid = 0.01;
@@ -5263,6 +5271,60 @@ function priceStep(dt){
   P.lastVol = Math.max(1, Math.round(Math.abs(move)/Math.max(sigma,1e-9) * rnd(2,8) + rnd(1,5)));
 }
 function normalMicroStep(dt){ priceStep(dt); }   // back-compat alias
+
+/* ENGINE V2 — THE LEVELS (user 2026-12-06: «возможно сделайте сложный движок … чтобы еще более правдоподобней двигалось
+   золото»). Real gold's orders rest at yesterday's high and low, and - from the London open - at the Asian session's
+   high and low; the first time a day comes to one of them the market answers it, which is what makes a chart read as
+   support and resistance:
+   - most often it is turned back: the slow swing (the leg the market is in) turns away from it;
+   - sometimes the stops behind it are run: the leg carries a little past the level, then turns back (a sweep);
+   - sometimes it breaks for real: the leg goes on through it.
+   The busier the hour, the likelier a run. The answer is made of the SWING ONLY - the legs a day is built of - never of a
+   tick: a tick at a level is as big as any other (a first version printed the sweeps as bursts of directed ticks and the
+   per-hour A/B against the old engine showed the tails of the busy hours' ticks growing; the user rejected bigger ticks
+   twice). And at the New York open (13:30 UTC) the leg the market was in is drawn afresh - the open sets its own direction. */
+const LEVELS_ON = true;
+const LVL_TOL = 0.035;                 // «at the level»: this share of the day's range
+function levelWatch(dt, dayRange, perSec, tau){
+  const P = S.price, D = S.day;
+  if(!D || S.news.active || goldImpulse()) return;
+  const t = S.simClock, ud = Math.floor(t / 86400000), mins = Math.floor(t / 60000) % 1440;
+  const sw = perSec * Math.sqrt(SWING_SHARE / (2 * tau));          // the swing's own spread (its stationary deviation)
+  // the Asian session's range, for this UTC day (00:00-07:00)
+  let A = P.asia;
+  if(!A || A.d !== ud) A = P.asia = { d: ud, h: P.mid, l: P.mid, hit: 0 };
+  if(mins < 420){ if(P.mid > A.h) A.h = P.mid; if(P.mid < A.l) A.l = P.mid; }
+  // the New York open: a fresh leg, drawn from the swing's own spread (on average no more movement than before)
+  if(mins >= 810 && P.nyd !== ud){ P.nyd = ud; if(mins < 840) P.swing = gauss() * sw; }
+  const tol = dayRange * LVL_TOL;
+  // a sweep under way: once the leg has carried far enough past the level it turns back
+  const R = P.lvRun;
+  if(R){
+    const past = (P.mid - R.L) * R.dir;
+    if(past >= R.past){ P.swing = -R.dir * Math.max(Math.abs(P.swing || 0), sw * rnd(0.9, 1.4)); P.lvRun = null; }
+    else if(past < -3 * tol || t > R.until) P.lvRun = null;          // turned back before it got there, or it stalled
+    return;
+  }
+  // yesterday's high / low (D.pdh / D.pdl, bit 1 / 2 of D.lvl), the Asian high / low from 07:00 to 21:00 (bit 1 / 2 of A.hit)
+  if(D.pdh > 0){
+    if(!(D.lvl & 1) && P.mid >= D.pdh - tol){ D.lvl |= 1; levelAnswer(D.pdh, 1, dayRange, sw); return; }
+    if(!(D.lvl & 2) && P.mid <= D.pdl + tol){ D.lvl |= 2; levelAnswer(D.pdl, -1, dayRange, sw); return; }
+  }
+  if(mins >= 420 && mins < 1260 && A.h - A.l > dayRange * 0.15){
+    if(!(A.hit & 1) && P.mid >= A.h - tol){ A.hit |= 1; levelAnswer(A.h, 1, dayRange, sw); return; }
+    if(!(A.hit & 2) && P.mid <= A.l + tol){ A.hit |= 2; levelAnswer(A.l, -1, dayRange, sw); }
+  }
+}
+// the market at a level L it reached going dir (+1 up to a high, -1 down to a low); sw = the swing's spread
+function levelAnswer(L, dir, dayRange, sw){
+  const P = S.price, s0 = Math.max(Math.abs(P.swing || 0), sw * rnd(0.9, 1.4));
+  const pRun = clamp(0.45 + 0.15 * (sessVol() - 1), 0.3, 0.65);
+  if(Math.random() < pRun){
+    P.swing = dir * s0;                                            // through it…
+    if(Math.random() >= 0.5)                                       // …and, a sweep, back once it is this far past
+      P.lvRun = { L, dir, past: dayRange * rnd(0.04, 0.14), until: S.simClock + 3 * 3600000 };
+  }else P.swing = -dir * s0;                                       // turned back
+}
 
 /* ordinary market burst ($2-5 common, $5-10, rarely $10-20 at $2 600, scaled with
    price) — a sweep over a few ticks that gives part of the move back, instead of
