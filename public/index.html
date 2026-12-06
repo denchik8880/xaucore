@@ -806,6 +806,32 @@ body.route-chart .cht-lot{background:var(--chart-bg)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pl-tbl .row{padding:5px 0;border-bottom:1px dashed var(--line)}
 .pl-tbl .row:last-child{border-bottom:none}
+/* a new market's first month being played (simGenerate): one card, a bar */
+.gen-wait{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box}
+.gen-wait .card{width:100%;max-width:380px;text-align:center;padding:24px 18px}
+.gw-t{font-size:18px;font-weight:600;margin-bottom:6px}
+.gw-s{font-size:13.5px;color:var(--ink2);line-height:1.45;margin-bottom:16px}
+.gw-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.gw-bar i{display:block;height:100%;width:0;border-radius:3px;background:var(--blue);transition:width .2s linear}
+.gw-p{margin-top:8px;font-size:12.5px;color:var(--ink3)}
+/* «Перемотка времени»: the month, the time, a few quick steps */
+.tj-now{font-size:13px;color:var(--ink2);margin:-6px 0 12px}
+.tj-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.tj-head b{font-size:15.5px;font-weight:600}
+.tj-nav{width:36px;height:36px;border-radius:50%;background:var(--line);color:var(--ink);font-size:18px;display:flex;align-items:center;justify-content:center}
+.tj-nav:disabled{opacity:.35}
+.tj-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
+.tj-cal span{font-size:11.5px;color:var(--ink3);text-align:center;padding:4px 0;font-weight:600}
+.tj-cal button{height:38px;border-radius:10px;background:none;color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+.tj-cal button:disabled{color:var(--ink3);opacity:.45}
+.tj-cal button.today{box-shadow:inset 0 0 0 1.5px var(--line)}
+.tj-cal button.on{background:var(--invert);color:var(--invert-ink)}
+.tj-quick{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tj-quick button{flex:1 1 0;min-width:0;padding:9px 6px;border-radius:10px;background:var(--line);color:var(--ink);font-size:13.5px;font-weight:600;white-space:nowrap}
+.tj-span{font-size:13px;color:var(--ink2);text-align:center;margin:2px 0 4px;min-height:18px}
+.tj-run{padding:8px 0 4px}
+.tj-pp{display:block;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums;margin-top:1px}
+.tj-run .gw-bar{margin:14px 0 6px}
 .menu-item{background:var(--card);border-radius:12px;box-shadow:var(--shadow);padding:14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-weight:600}
 .menu-item:active{background:var(--press)}
 /* a menu entry that isn't open yet (the broker wallet): shows «Скоро», goes nowhere */
@@ -3978,7 +4004,31 @@ const I18N = {
 "СИЛЬНЫЙ МЕДВЕЖИЙ / ОБВАЛ":["STRONG BEAR / CRASH","СИЛЬНИЙ ВЕДМЕЖИЙ / ОБВАЛ","FORTEMENT BAISSIER / KRACH","GÜÇLÜ AYI / ÇÖKÜŞ"],
 "НАКОПЛЕНИЕ":["ACCUMULATION","НАКОПИЧЕННЯ","ACCUMULATION","BİRİKİM"],
 "ВОССТАНОВЛЕНИЕ":["RECOVERY","ВІДНОВЛЕННЯ","REPRISE","TOPARLANMA"],
-"ч":["h","год","h","sa"]
+"ч":["h","год","h","sa"],
+// a new market's month and «Перемотка времени» (2026-12-06)
+"Строим историю рынка":["Building the market's history","Будуємо історію ринку","Construction de l'historique du marché","Piyasa geçmişi oluşturuluyor"],
+"Месяц торгов XAUUSD, EURUSD и BOOM1000 проходит на движке симулятора — один раз, при создании счёта":["A month of XAUUSD, EURUSD and BOOM1000 trading plays out on the simulator's engine — once, when the account is created","Місяць торгів XAUUSD, EURUSD і BOOM1000 проходить на рушії симулятора — один раз, під час створення рахунку","Un mois de cotations XAUUSD, EURUSD et BOOM1000 se déroule sur le moteur du simulateur — une seule fois, à la création du compte","XAUUSD, EURUSD ve BOOM1000'in bir aylık işlemi simülatör motorunda oynatılıyor — yalnızca bir kez, hesap açılırken"],
+"Перемотка времени":["Time jump","Перемотування часу","Avance rapide","Zamanı ileri sar"],
+"Сейчас на рынке":["Market time now","Зараз на ринку","Heure du marché","Piyasada şu an"],
+"+1 день":["+1 day","+1 день","+1 jour","+1 gün"],
+"+3 дня":["+3 days","+3 дні","+3 jours","+3 gün"],
+"+1 неделя":["+1 week","+1 тиждень","+1 semaine","+1 hafta"],
+"Вперёд":["Forward","Вперед","Suivant","İleri"],
+"Рынок пройдёт {0}":["The market will play {0}","Ринок пройде {0}","Le marché avancera de {0}","Piyasa {0} ilerleyecek"],
+"Выберите время позже текущего":["Pick a time later than now","Виберіть час, пізніший за поточний","Choisissez une heure postérieure à maintenant","Şu andan sonraki bir zaman seçin"],
+"Не дальше {0} дней вперёд":["No more than {0} days ahead","Не далі ніж на {0} днів уперед","Pas plus de {0} jours à l'avance","En fazla {0} gün ileri"],
+"Перемотать":["Jump","Перемотати","Avancer","İleri sar"],
+"Остановить":["Stop","Зупинити","Arrêter","Durdur"],
+"Перемотка завершена":["Time jump complete","Перемотування завершено","Avance terminée","İleri sarma tamamlandı"],
+"Перемотка остановлена":["Time jump stopped","Перемотування зупинено","Avance arrêtée","İleri sarma durduruldu"],
+"Закрыто позиций":["Positions closed","Закрито позицій","Positions clôturées","Kapanan pozisyonlar"],
+"Результат закрытых":["Result of closed","Результат закритих","Résultat des clôturées","Kapananların sonucu"],
+"Исполнено ордеров":["Orders filled","Виконано ордерів","Ordres exécutés","Gerçekleşen emirler"],
+"Стоп-аут":["Stop out","Стоп-аут","Stop out","Stop out"],
+"Открыто позиций":["Positions open","Відкрито позицій","Positions ouvertes","Açık pozisyonlar"],
+"Новостей не было":["No news came out","Новин не було","Aucune annonce","Haber çıkmadı"],
+"Рынок ведёт другое устройство":["Another device is driving the market","Ринок веде інший пристрій","Un autre appareil pilote le marché","Piyasayı başka bir cihaz yönetiyor"],
+"Подождите — рынок ещё строится":["Please wait — the market is still being built","Зачекайте — ринок ще будується","Patientez — le marché est encore en construction","Bekleyin — piyasa hâlâ oluşturuluyor"]
 };
 function L(s, ...a){
   let t = s;
@@ -4085,6 +4135,7 @@ const MARKET_REGIMES = {
   RECOVERY:     { drift:+0.95, vol:1.10, mom:0.52, rangePull:0.03, durDays:[3,13],  label:"RECOVERY" }
 };
 const MARKET_REGIME_ORDER = Object.keys(MARKET_REGIMES);
+const RANGE_LIKE = new Set(["RANGE", "ACCUMULATION", "DISTRIBUTION"]);   // the consolidations (a breakout leaves only these)
 // shown in the language on screen; the English labels stay what is stored
 const REGIME_RU = { STRONG_BULL: "СИЛЬНЫЙ БЫЧИЙ", BULL: "БЫЧИЙ", RANGE: "БОКОВИК", DISTRIBUTION: "РАСПРЕДЕЛЕНИЕ", BEAR: "МЕДВЕЖИЙ",
                     STRONG_BEAR: "СИЛЬНЫЙ МЕДВЕЖИЙ / ОБВАЛ", ACCUMULATION: "НАКОПЛЕНИЕ", RECOVERY: "ВОССТАНОВЛЕНИЕ" };
@@ -4407,7 +4458,7 @@ function gauss(){
 }
 const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
 const rnd = (a,b)=>a + Math.random()*(b-a);
-function roundTo(x,d){ const p = Math.pow(10,d); return Math.round((x+Number.EPSILON)*p)/p; }
+function roundTo(x,d){ const p = d === 2 ? 100 : d === 5 ? 1e5 : d === 4 ? 1e4 : Math.pow(10,d); return Math.round((x+Number.EPSILON)*p)/p; }
 /* one cached Intl.NumberFormat per digit count — Number.toLocaleString(locale, options) builds a
    new formatter on every call, and the 120 ms live update and the chart's labels call this
    dozens of times a frame. Same output. */
@@ -4430,6 +4481,8 @@ function chartPx(x, sym){ return Number(x).toFixed((sym ? specOf(sym) : S.symbol
 const vcx = x => chartPx(x, curSym());
 function pad2(n){ return String(n).padStart(2,"0"); }
 function simDate(){ return new Date(S.simClock); }
+// the UTC hour of a game time, without a Date (the engine asks it a few times a tick)
+const utcHour = t => Math.floor(((t % 86400000) + 86400000) % 86400000 / 3600000);
 function simTimeStr(){ const d = simDate(); return pad2(d.getUTCHours())+":"+pad2(d.getUTCMinutes())+":"+pad2(d.getUTCSeconds()); }
 function simDateStr(t){ const d = new Date(t==null?S.simClock:t); return d.getUTCFullYear()+"-"+pad2(d.getUTCMonth()+1)+"-"+pad2(d.getUTCDate()); }
 /* dates and times on screen are in the device's own time zone, like cTrader — the
@@ -4453,9 +4506,8 @@ function fmtDur(ms){
    0.85 (Asia) / 0.70 (late) - calm ticks only got smaller - and the peak carries the day's range. */
 const HOUR_VOL = [0.66,0.66,0.66,0.64,0.60,0.64,0.66,0.93,0.98,0.98,0.95,0.95,1.50,1.85,1.85,1.60,1.35,1.10,0.95,0.85,0.75,0.46,0.50,0.56];
 let _sessJitterHour = -1, _sessJitter = 1;
-function sessionInfo(){
-  const d = simDate();
-  const h = d.getUTCHours() + d.getUTCMinutes()/60;
+// the hour's activity alone (what priceStep needs every tick): sessionInfo's .vol without its names
+function sessVol(){
   const hourKey = Math.floor(S.simClock/3600000);
   if(hourKey !== _sessJitterHour){
     // an hour's own mood drifts from the last one's (AR(1), same mean 1.11) instead of jumping anywhere in 0.6x..1.9x
@@ -4464,6 +4516,12 @@ function sessionInfo(){
     _sessJitter = _sessJitterHour < 0 || hourKey - _sessJitterHour > 1 ? fresh : 0.5 * _sessJitter + 0.5 * fresh;
     _sessJitterHour = hourKey;
   }
+  // gold's own hour-by-hour activity (see HOUR_VOL) with its random variation — sessions aren't absolute
+  return clamp(HOUR_VOL[utcHour(S.simClock)] * _sessJitter, 0.4, 2.6);
+}
+function sessionInfo(){
+  const vol = sessVol();
+  const h = utcHour(S.simClock);                 // (every session edge is a whole hour)
 
   const asian  = (h>=0 && h<9);
   const london = (h>=7 && h<16);
@@ -4474,9 +4532,7 @@ function sessionInfo(){
   if(london) names.push("London");
   if(ny)     names.push("New York");
   if(late)   names.push("Late");
-  let vol = HOUR_VOL[d.getUTCHours()];      // gold's own hour-by-hour activity (see HOUR_VOL); the names stay as they were
-  vol *= _sessJitter;                        // random variation — sessions aren't absolute
-  return { names, vol: clamp(vol, 0.4, 2.6) };
+  return { names, vol };
 }
 function isWeekend(){
   const d = simDate().getUTCDay();
@@ -4511,22 +4567,34 @@ function seedMarket(){
   S.daySeq = 0;
   S.regime = null;
 
-  const now = Date.now();
+  /* A MONTH OF HISTORY (user 2026-12-06: «нам нужна полноценная история золота за месяц хотя бы … касается и евро и бума»).
+     The market opens HIST_DAYS ago and the fast market (simGenerate, at the first start) plays it out to the moment the
+     account was made: every bar of the month is the live engine's own - its regimes, its days, the news, the Fed - and
+     the price of «now» is simply where that month ended. Before the month, a short prelude of the old synthetic bars
+     (genBars), so the four-hour and daily charts are not empty on the left. */
+  const now = Date.now(), t0 = histStart(now);
   const startMid = S.price.mid;
 
   S.candles = {};
-  S.ins = null;                                                      // the other instruments start over with the market
+  S.ins = {};                                                        // the other instruments start over with the market
   const counts = { M1:720, M5:520, M15:420, M30:380, H1:360, H4:300, D1:200 };
   for(const tf of TF_ORDER){
-    S.candles[tf] = genBars(counts[tf], TF[tf], startMid, now);
+    S.candles[tf] = genBars(counts[tf], TF[tf], startMid, t0);
   }
-  S.simClock = now;
+  // their seeds are drawn here, once: the instruments never touch Math.random themselves (gold's stream stays gold's)
+  for(const sym of INS_ORDER){ S.ins[sym] = insNewState(sym, t0, Math.floor(Math.random() * 4294967296)); S.ins[sym].gold = startMid; }
+  S.simClock = t0;
+  S.genTo = now;                                                     // the month still to play (simGenerate)
+  S.clockAhead = 0;
   S.hist = histNew();                                              // a new market: its chart's history starts here
-  S.lastSimDay = simDateStr(now);
+  S.hist.bf = 1;                                                   // …and it is a whole month long: nothing to fill in before it
+  S.lastSimDay = simDateStr(t0);
   buildDefaultEvents();
   startRegime(null);
   startNewDay(startMid);
 }
+// where a new market's month begins: HIST_DAYS before `now`, on a whole minute
+function histStart(now){ return Math.floor((now - HIST_DAYS * DAY_MS) / 60000) * 60000; }
 /* generate `count` synthetic OHLC bars of `sec` seconds each, ending at `endMid` at time
    `endMs` — the chart history a new account (or a reset) starts with. A free random walk
    with short swing legs, the same character as the live engine, then translated as a
@@ -4718,6 +4786,10 @@ function releaseEvent(ev){
    * NEWS + MANUAL IMPULSE are added ON TOP of the auto price and persist afterward.
    ========================================================================= */
 const RT_MS = 60;                    // real-time engine frame
+/* THE FAST MARKET (see its section below) drives this same engine without a screen: while it runs, _sim holds its
+   virtual wall clock (rt) - a news release's 20 seconds, the spread's decay and a lock pass in it, not in Date.now() */
+let _sim = null;
+const rtNow = () => _sim ? _sim.rt : Date.now();
 let _tickAcc = 0;
 let _simDebtMs = 0;                   // unconsumed sim-time carried to the next tick
 let _tickBuf = [];                    // in-memory synthetic tick log
@@ -4830,7 +4902,11 @@ function shiftSimTime(ms){
    Otherwise (boot) only a whole-day offset is removed, so the running day keeps
    its time of day and an old or idle account simply comes to today's date. */
 function anchorClockToReal(openNow){
-  const now = Date.now(), off = now - S.simClock;          // + : the market clock is behind
+  // a market still playing out its first month (simGenerate) is behind on purpose: it comes to now by itself
+  if(S.genTo) return 0;
+  // the wall clock the market keeps to: real time plus every jump forward made (simJump, «Перемотка времени») - a
+  // market moved to the 10th stays on the 10th, it is not pulled back to today at the next day or the next start
+  const now = Date.now() + (S.clockAhead || 0), off = now - S.simClock;          // + : the market clock is behind
   const days = off >= 0 ? Math.floor(off / DAY_MS)
              : -(openNow ? Math.ceil(-off / DAY_MS) : Math.floor(-off / DAY_MS));
   if(days) shiftSimTime(days * DAY_MS);
@@ -4845,7 +4921,7 @@ function rolloverDay(){
     range: D.high - D.low, change: D.close - D.open,
     changePct: (D.close - D.open) / (D.open || 1) * 100,
     band: D.band, regime: S.regime ? MARKET_REGIMES[S.regime.name].label : "-",
-    endedAt: Date.now()
+    endedAt: _sim ? S.simClock : Date.now()
   };
   S.dayLog.unshift(stat);
   if(S.dayLog.length > 250) S.dayLog.pop();
@@ -4853,6 +4929,13 @@ function rolloverDay(){
   const gap = rnd(0, 2.5) * (Math.random() < 0.5 ? 1 : -1);
   const newOpen = Math.max(0.01, roundTo(D.close + gap, S.symbol.digits));
   S.price.mid = newOpen; S.price.prevMid = newOpen;
+  if(_sim){
+    // the fast market's day: the game clock simply runs on (no wall clock to land on), and the swap day is the calendar
+    // day this one crossed - checkRollover counts it from S.lastSimDay as it is
+    startNewDay(newOpen);
+    checkRollover();
+    return;
+  }
   anchorClockToReal(true);                           // the new day opens at the real current time
   S.lastSimDay = simDateStr(S.simClock - DAY_MS);    // …and counts as exactly one swap day
   startNewDay(newOpen);
@@ -4865,7 +4948,7 @@ function rolloverDay(){
 
 /* ---- activity level -> tick frequency ---- */
 function marketActivity(){
-  return sessionInfo().vol * (S.price.volCluster || 1) * regimeCfg().vol
+  return sessVol() * (S.price.volCluster || 1) * regimeCfg().vol
        * (S.day ? clamp(S.day.targetRange / 42, 0.6, 3.2) : 1);
 }
 
@@ -4980,7 +5063,7 @@ const TICK_ACT_REF = 0.7, TICK_RATE_MIN = .5, TICK_RATE_MAX = 3;
 function normalTickRate(){
   const set = normalTps() * simSpeed();
   if(S.manual.enabled) return set;                 // manual control: exactly five ticks to an M1 candle, as it always was
-  const act = clamp(HOUR_VOL[simDate().getUTCHours()] * _sessJitter, 0.4, 2.6) * newsAfterVol() / TICK_ACT_REF;
+  const act = clamp(HOUR_VOL[utcHour(S.simClock)] * _sessJitter, 0.4, 2.6) * newsAfterVol() / TICK_ACT_REF;
   return clamp(set * act * act, set * TICK_RATE_MIN, set * TICK_RATE_MAX);
 }
 let normalTickTimer = null, _normalTickMs = 500;
@@ -4994,7 +5077,8 @@ function normalTickFire(){
   try{
     if(S.news.active || S.manual.impulse) return;                 // news / impulse drive price via engineFrame
     if(S.manual.enabled && S.manual.frozen) return;               // God Mode PAUSE
-    if(marketClosed()){ recalcAccount(); return; }
+    if(marketClosed()){ S._shut = 1; recalcAccount(); return; }
+    if(S._shut){ S._shut = 0; marketReopen(); }                   // the week opens with a gap
     if(S.manual.enabled){
       // Manual Market Control: one tick = exactly 12 game-seconds -> five ticks per M1 candle
       manualClockStep();
@@ -5062,7 +5146,7 @@ function priceStep(dt){
   const ps = pxVolScale(P.mid);
   const dayRange = (S.day ? S.day.targetRange : 35) * ps;
   const dayStdev = dayRange / 3.2;                 // close-to-close stdev ~ Range / 3.2
-  const sf = sessionInfo().vol;
+  const sf = sessVol();
 
   // volatility clustering with LONG memory — high-vol periods persist for days (modest ±)
   const persist = clamp(M.volClusterPersist || 0.992, 0.90, 0.9995);
@@ -5161,7 +5245,7 @@ function priceStep(dt){
     // real breakout out of a consolidation (≈ one every four game-days) - only out of a RANGE-like regime: BULL / BEAR /
     // RECOVERY carry a small pull too, and letting them "break out" re-rolled the regime ~1.7 times a game-day and
     // parked the market in STRONG_BULL / STRONG_BEAR (no pull - no way out) 85 % of the time
-    if(/RANGE|ACCUMULATION|DISTRIBUTION/.test((S.regime && S.regime.name) || "RANGE") && Math.random() < 0.000003 * dt){
+    if(RANGE_LIKE.has((S.regime && S.regime.name) || "RANGE") && Math.random() < 0.000003 * dt){
       const dir = dev >= 0 ? 1 : -1;
       startRegime(dir > 0 ? (Math.random()<0.7?"BULL":"STRONG_BULL") : (Math.random()<0.7?"BEAR":"STRONG_BEAR"));
       P.vel += dir * dayStdev * rnd(0.3, 0.8);
@@ -5223,17 +5307,18 @@ function manualClockStep(){
    settles back. Only a news release widens it (and the short decay after one). */
 const SPREAD_MIN = 0.16, SPREAD_MAX = 0.24;
 const _spr = { pts: 16, hold: 0 };
+const SPR_HOLD_W = [0.30, 0.45, 0.25], SPR_THIN_W = [0.12, 0.14, 0.16, 0.17, 0.16, 0.14, 0.11], SPR_WIDE_W = [0.30, 0.20, 0.17, 0.14, 0.10, 0.06, 0.03];
 function autoSpread(){
   const Q = _spr;
   if(Q.hold > 0){ Q.hold--; return Q.pts / 100; }
   // still 16-24 points, but like a broker's book: the thin hours after New York and through the daily break (21-01 UTC)
   // sit wide more often, the US open tight more often
-  const hr = new Date(S.simClock).getUTCHours(), thin = hr >= 21 || hr < 1, peak = hr >= 12 && hr < 16;
+  const hr = utcHour(S.simClock), thin = hr >= 21 || hr < 1, peak = hr >= 12 && hr < 16;
   if(Math.random() < (Q.pts <= 17 ? (thin ? 0.15 : peak ? 0.50 : 0.40) : (thin ? 0.35 : peak ? 0.80 : 0.70))){
     Q.pts = Math.random() < 0.6 ? 16 : 17;
-    Q.hold = weightedIdx([0.30, 0.45, 0.25]);                             // 1-3 ticks
+    Q.hold = weightedIdx(SPR_HOLD_W);                                     // 1-3 ticks
   }else{
-    Q.pts = 18 + weightedIdx(thin ? [0.12, 0.14, 0.16, 0.17, 0.16, 0.14, 0.11] : [0.30, 0.20, 0.17, 0.14, 0.10, 0.06, 0.03]);  // 18…24
+    Q.pts = 18 + weightedIdx(thin ? SPR_THIN_W : SPR_WIDE_W);  // 18…24
     Q.hold = Math.random() < 0.8 ? 0 : 1;                                 // 1-2 ticks
   }
   return Q.pts / 100;
@@ -5374,7 +5459,7 @@ function stepNews(){
     targetDelta = gameOffsetAt(sc.cp, tm);
     nsig = gameNoiseAt(sc, tm);
   }else{
-  const p = clamp((Date.now() - N.startReal) / (sc.duration*1000), 0, 1);
+  const p = clamp((rtNow() - N.startReal) / (sc.duration*1000), 0, 1);
   N.progress = p;
   targetDelta = pathOffsetAt(sc, p);
   nsig = sc.noiseBase * volCurveAt(sc, p);
@@ -5412,8 +5497,8 @@ function applyPriceDerived(){
       spread = spread * (1 + (cfg.spreadMul - 1) * shape) + mv * 3.2;   // news impulse spikes
     }else if(S.news.after && S.simClock < S.news.after.until){
       spread *= 1 + .45 * (newsAfterVol() - 1);                   // the hour after the Fed: wider, easing back
-    }else if(S.news.decayUntil && Date.now() < S.news.decayUntil){
-      const k = (S.news.decayUntil - Date.now()) / 4000;
+    }else if(S.news.decayUntil && rtNow() < S.news.decayUntil){
+      const k = (S.news.decayUntil - rtNow()) / 4000;
       spread *= (1 + 3.0*k);                                     // gradual return after the news
     }
   }
@@ -5433,7 +5518,7 @@ function applyPriceDerived(){
    S.price the trade buttons show; pending orders and SL / TP see the new quote. */
 let _uiRaf = 0, _uiReq = 0, _uiLast = 0, _uiOn = false;
 function uiKick(){
-  if(_uiRaf || !_uiOn) return;
+  if(_uiRaf || !_uiOn || _sim) return;
   _uiReq = performance.now();
   _uiRaf = requestAnimationFrame(uiFrame);
 }
@@ -5768,7 +5853,7 @@ function fomcReveal(){
   if(ev){ ev.previous = d.prev; ev.forecast = d.fc; ev.actual = d.rate; }
   const nx = S.events.filter(e => !e.released && !e.manual && /Rate Decision/i.test(e.name)).sort((a, b) => a.time - b.time);
   for(const e of nx){ e.previous = fedRateAt(); e.forecast = roundTo(e.previous + fedExpect(), 2); }
-  S.lock = { active: true, until: Date.now() + 4000 };
+  S.lock = { active: true, until: rtNow() + 4000 };
   toast("o", d.ch > 0 ? L("FOMC: ставка повышена на {0}% → {1}%", d.ch.toFixed(2), d.rate.toFixed(2))
            : d.ch < 0 ? L("FOMC: ставка понижена на {0}% → {1}%", Math.abs(d.ch).toFixed(2), d.rate.toFixed(2))
            : L("FOMC: ставка без изменений — {0}%", d.rate.toFixed(2)));
@@ -5807,7 +5892,7 @@ function startNews(type, ev){
   if(type === "FED_SPEECH"){ const ps = generatePressScenario(); if(ps) return startGameNews(type, ps, ev, S.simClock); }
   const cfg = S.newsEngine.perEvent[type];
   const sc = generateScenario(type);
-  const now = Date.now();
+  const now = rtNow();
   S.news = {
     active:true, type, scenario:sc,
     startReal: now, endReal: now + sc.duration*1000,
@@ -5817,11 +5902,11 @@ function startNews(type, ev){
   S.lock = { active:true, until: now + sc.duration*1000 };
   S._needRender = true;
   if(ev) ev.released = true;
-  if(!(modalEl && modalEl.querySelector(".ot-sheet"))) closeModal();   // an order being written is kept (placing is locked meanwhile)
+  if(!_sim && !(modalEl && modalEl.querySelector(".ot-sheet"))) closeModal();   // an order being written is kept (placing is locked meanwhile)
   save();
 }
 function startGameNews(type, sc, ev, rel){
-  const now = Date.now();
+  const now = rtNow();
   S.news = {
     active: true, type, scenario: sc, game: true,
     startReal: now, endReal: Infinity, startSim: S.simClock, relSim: rel, endSim: rel + sc.endMin * 60000,
@@ -5831,7 +5916,7 @@ function startGameNews(type, sc, ev, rel){
   S.lock = sc.press ? { active: true, until: now + 3000 } : { active: false, until: 0 };
   S._needRender = true;
   if(ev) ev.released = true;
-  if(!(modalEl && modalEl.querySelector(".ot-sheet"))) closeModal();   // an order being written is kept
+  if(!_sim && !(modalEl && modalEl.querySelector(".ot-sheet"))) closeModal();   // an order being written is kept
   save();
 }
 function endNews(){
@@ -5844,7 +5929,7 @@ function endNews(){
     if(sc.type === "FOMC" && !N.revealed) fomcReveal();
   }
   S.lock = { active:false, until:0 };          // trading unlocks exactly when the event ends
-  N.decayUntil = Date.now() + 4500;
+  N.decayUntil = rtNow() + 4500;
   // seal a "one candle" release: nudge sim-time past the current M1 so the next
   // tick opens a FRESH candle instead of extending the (now huge) news candle.
   if(sc && sc.oneCandle && !S.manual.enabled) S.simClock += (TF.M1 + 1) * 1000;   // manual mode ticks 5 per M1 anyway
@@ -5860,7 +5945,7 @@ function endNews(){
     duration: sc.duration, ticks: N.ticks,
     pattern: sc.pattern, plannedR: sc.R, tier: sc.tier || null, oneCandle: !!sc.oneCandle,
     fakeout: sc.fakeout, reversal: sc.reversal, twoWay: sc.twoWay, impulses: sc.impulses,
-    endedAt: Date.now()
+    endedAt: _sim ? S.simClock : Date.now()      // one the fast market played out: when it came out in the market
   };
   N.result = res;
   N.delta = 0; N._vel = 0;
@@ -5989,27 +6074,36 @@ function simulateDayOffline(){ return simDaysOffline(1).days[0]; }   // back-com
    back as the finger takes it past its oldest bar.
    - gen: the market's generation - a reset or a new account starts a new one, and the old chunks are never read again;
    - shift: every whole-day move of the game clock since the market began (shiftSimTime); a chunk keeps its bars' time
-     before it, so no kept chunk ever has to be rewritten, and a bar's time on the chart is its kept time + shift. */
+     before it, so no kept chunk ever has to be rewritten, and a bar's time on the chart is its kept time + shift.
+   EVERY INSTRUMENT (2026-12-06): EURUSD and Boom keep theirs the same way, under "EURUSD.M1", "BOOM1000.H4", … (gold's
+   keys stay the bare timeframe). A month filled in before an account's first bar (histBackfill) is numbered below
+   zero: k = -1 is the chunk right before chunk 0, and S.hist.lo[key] is the lowest one kept. */
 const HIST_CH = { M1:400, M5:200, M15:200, M30:200, H1:200, H4:100, D1:50 };
-const histNew = () => ({ gen: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), k: {}, shift: 0 });
-// a chunk: the first bar's time and open, then six whole numbers a bar (bars in the timeframe's steps, cents, volume)
-function histEncode(bars, tfSec, shift){
-  const b0 = bars[0], t0 = b0.t - shift, p0 = Math.round(b0.o * 100), out = [];
+const histNew = () => ({ gen: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), k: {}, lo: {}, shift: 0 });
+// the key of an instrument's timeframe in the history (gold's is the timeframe itself, as it always was)
+const hkey = (tf, sym) => !sym || sym === GOLD ? tf : sym + "." + tf;
+const hdigits = sym => !sym || sym === GOLD ? ((S && S.symbol && S.symbol.digits) || 2) : INS[sym].digits;
+// a chunk: the first bar's time and open, then six whole numbers a bar (bars in the timeframe's steps, price steps, volume).
+// Gold's price step is the cent (d: 2, the only kind before 2026-12-06); EURUSD's 0.00001, Boom's 0.0001
+function histEncode(bars, tfSec, shift, digits){
+  const dg = digits == null ? 2 : digits, m = Math.pow(10, dg);
+  const b0 = bars[0], t0 = b0.t - shift, p0 = Math.round(b0.o * m), out = [];
   let pt = t0, pc = p0;
   for(const b of bars){
-    const t = b.t - shift, o = Math.round(b.o * 100), h = Math.round(b.h * 100), l = Math.round(b.l * 100), c = Math.round(b.c * 100);
+    const t = b.t - shift, o = Math.round(b.o * m), h = Math.round(b.h * m), l = Math.round(b.l * m), c = Math.round(b.c * m);
     out.push(Math.round((t - pt) / tfSec), o - pc, h - Math.max(o, c), Math.min(o, c) - l, c - o, Math.round(b.v || 0));
     pt = t; pc = c;
   }
-  return JSON.stringify({ v: 1, s: tfSec, t: t0, p: p0, b: out });
+  return JSON.stringify(dg === 2 ? { v: 1, s: tfSec, t: t0, p: p0, b: out } : { v: 1, s: tfSec, t: t0, p: p0, d: dg, b: out });
 }
 function histDecode(js, shift){
   const d = typeof js === "string" ? JSON.parse(js) : js, s = d.s, b = d.b || [], out = [];
+  const dg = d.d == null ? 2 : d.d, m = Math.pow(10, dg);
   let t = d.t, pc = d.p;
   for(let i = 0; i + 5 < b.length; i += 6){
     t += b[i] * s;
     const o = pc + b[i + 1], c = o + b[i + 4], h = Math.max(o, c) + b[i + 2], l = Math.min(o, c) - b[i + 3];
-    out.push({ t: t + shift, o: o / 100, h: h / 100, l: l / 100, c: c / 100, v: b[i + 5] });
+    out.push({ t: t + shift, o: roundTo(o / m, dg), h: roundTo(h / m, dg), l: roundTo(l / m, dg), c: roundTo(c / m, dg), v: b[i + 5] });
     pc = c;
   }
   return out;
@@ -6049,18 +6143,57 @@ async function histSend(gen, tf, k, data, session = xcSession()){
 }
 let _histRetryT = 0;
 const histRetry = () => { if(!_histRetryT) _histRetryT = setTimeout(histFlush, 60000); };
-// the chunks this device kept but could not send yet (offline, a failed request): sent again, oldest first
+// many chunks in one go (a month played out, a jump, a month filled in): one IndexedDB transaction, then the server in
+// batches of HIST_BATCH (one request each instead of a few hundred)
+const HIST_BATCH = 48;
+async function histIdbPutMany(rows){
+  const db = await histDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction("c", "readwrite"), st = tx.objectStore("c");
+    for(const [key, val] of rows) st.put(val, key);
+    tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+  });
+}
+// the chunks of a market this device kept but has not sent: [[tf, k, data]]
+async function histIdbUnsent(gen){
+  const db = await histDB(), pre = LS_KEY + "|" + gen + "|";
+  return new Promise((res, rej) => {
+    const out = [], tx = db.transaction("c", "readonly"), q = tx.objectStore("c").openCursor(IDBKeyRange.bound(pre, pre + "￿"));
+    q.onsuccess = () => {
+      const c = q.result; if(!c){ res(out); return; }
+      const v = c.value;
+      if(v && !v.up && typeof v.data === "string"){ const p = String(c.key).slice(pre.length).split("|"); out.push([p[0], +p[1], v.data]); }
+      c.continue();
+    };
+    q.onerror = () => rej(q.error);
+  });
+}
+async function histSendMany(gen, list, session = xcSession()){
+  for(let i = 0; i < list.length; i += HIST_BATCH){
+    if(!histCurrent(session) || !histServer() || XC.follower) return;
+    const part = list.slice(i, i + HIST_BATCH);
+    await xcApi("PUT", "/api/hist", { sid: XC.sid, chunks: part.map(([tf, k, data]) => ({ gen, tf, k, data })) });
+    if(!histCurrent(session)) return;
+    try{ await histIdbPutMany(part.map(([tf, k, data]) => [histKey(gen, tf, k), { data, up: 1 }])); }catch(e){}
+  }
+}
+function histStoreMany(gen, list){
+  if(!list.length) return;
+  const session = xcSession();
+  histIdbPutMany(list.map(([tf, k, data]) => [histKey(gen, tf, k), { data, up: 0 }])).catch(() => {})
+    .then(() => histCurrent(session) && histServer() && !XC.follower ? histSendMany(gen, list, session) : null)
+    .catch(() => { if(histCurrent(session)) histRetry(); });
+}
+// the chunks this device kept but could not send yet (offline, a failed request): sent again, in batches
 async function histFlush(){
   _histRetryT = 0;
   if(!histServer() || XC.follower || !S || !S.hist) return;
   const H = S.hist, session = xcSession();
   try{
-    for(const tf of TF_ORDER) for(let k = 0; k < (H.k[tf] || 0); k++){
-      if(!histCurrent(session) || XC.follower || S.hist !== H) return;
-      const row = await histIdb("get", histKey(H.gen, tf, k));
-      if(!histCurrent(session) || XC.follower || S.hist !== H) return;
-      if(row && !row.up) await histSend(H.gen, tf, k, row.data, session);
-    }
+    const rows = await histIdbUnsent(H.gen);
+    if(!histCurrent(session) || XC.follower || S.hist !== H || !rows.length) return;
+    rows.sort((a, b) => a[1] - b[1]);
+    await histSendMany(H.gen, rows, session);
   }catch(e){ if(histCurrent(session)) histRetry(); }
 }
 function histStore(gen, tf, k, data){
@@ -6069,15 +6202,18 @@ function histStore(gen, tf, k, data){
     .then(() => histCurrent(session) && histServer() && !XC.follower ? histSend(gen, tf, k, data, session) : null)
     .catch(() => { if(histCurrent(session)) histRetry(); });
 }
-// the oldest chunk of a timeframe, off the state and into the history
-function histCut(tf, arr){
+// the oldest chunk of a timeframe (of gold, or of the instrument sym), off the state and into the history. A market the
+// fast simulator plays (_sim) keeps its chunks for one bulk write; a month being filled in (H.sink) only collects its bars
+function histCut(tf, arr, sym){
   const H = S.hist || (S.hist = histNew());
-  const bars = arr.splice(0, HIST_CH[tf]);
-  const k = H.k[tf] || 0;
-  H.k[tf] = k + 1;
-  histStore(H.gen, tf, k, histEncode(bars, TF[tf], H.shift || 0));
+  const bars = arr.splice(0, HIST_CH[tf]), key = hkey(tf, sym);
+  if(H.sink){ H.sink.push({ key, bars }); return; }
+  const k = H.k[key] || 0;
+  H.k[key] = k + 1;
+  const data = histEncode(bars, TF[tf], H.shift || 0, hdigits(sym));
+  if(_sim) _sim.cut.push([key, k, data]); else histStore(H.gen, key, k, data);
   // a chart that has scrolled into the history keeps it whole: the cut chunk joins its newest end
-  if(_histLo[tf] != null){ const old = _histOld[tf] || (_histOld[tf] = []); for(const b of bars) old.push(b); _histCombo[tf] = null; }
+  if(_histLo[key] != null){ const old = _histOld[key] || (_histOld[key] = []); for(const b of bars) old.push(b); _histCombo[key] = null; }
 }
 // the history read back for the chart: _histOld[tf] holds chunks _histLo[tf] … H.k[tf] - 1, oldest first, in chart time
 let _histOld = {}, _histLo = {}, _histBusy = {}, _histCombo = {}, _histSeen = { gen: null, shift: 0 };
@@ -6102,40 +6238,81 @@ async function histFetch(gen, tf, k){
   if(r && r.data){ try{ await histIdb("put", key, { data: r.data, up: 1 }); }catch(e){} return histCurrent(session) ? r.data : null; }
   return null;
 }
+// the lowest chunk a key has (below zero once a month was filled in before the account's first bar)
+const histLow = (H, key) => (H && H.lo && H.lo[key]) || 0;
 // one chunk further back, for the chart (nothing once it has reached the market's first bar, or a chunk never kept)
-function histMore(tf){
-  if(!histFresh() || _histBusy[tf]) return;
-  const H = S.hist;
-  if(_histLo[tf] == null){ _histLo[tf] = H.k[tf] || 0; _histOld[tf] = []; }
-  const k = _histLo[tf] - 1;
-  if(k < 0) return;
-  _histBusy[tf] = true;
+function histMore(tf, sym){
+  const key = hkey(tf, sym);
+  if(!histFresh() || _histBusy[key]) return;
+  const H = S.hist, low = histLow(H, key);
+  if(_histLo[key] == null){ _histLo[key] = H.k[key] || 0; _histOld[key] = []; }
+  const k = _histLo[key] - 1;
+  if(k < low) return;
+  _histBusy[key] = true;
   const gen = H.gen;
-  histFetch(gen, tf, k).then(data => {
-    if(!S.hist || S.hist.gen !== gen || _histLo[tf] !== k + 1) return;
-    if(!data){ _histLo[tf] = 0; return; }                           // a chunk this account never kept: the history ends here
+  histFetch(gen, key, k).then(data => {
+    if(!S.hist || S.hist.gen !== gen || _histLo[key] !== k + 1) return;
+    if(!data){ _histLo[key] = histLow(S.hist, key); return; }       // a chunk this account never kept: the history ends here
     const bars = histDecode(data, S.hist.shift || 0);
-    _histOld[tf] = bars.concat(_histOld[tf] || []); _histLo[tf] = k; _histCombo[tf] = null;
-    if(tf === S.ui.chartTF) chartDraw();
-  }).catch(() => {}).finally(() => { _histBusy[tf] = false; });
+    _histOld[key] = bars.concat(_histOld[key] || []); _histLo[key] = k; _histCombo[key] = null;
+    if(tf === S.ui.chartTF && hkey(tf, curSym()) === key) chartDraw();
+  }).catch(() => {}).finally(() => { _histBusy[key] = false; });
 }
 // the chart's bars: the history read back so far, then the state's own - one array, rebuilt only when either changes
-function chartData(tf){
-  const cur = (S && S.candles[tf]) || [];
+function chartData(tf, sym){
+  const key = hkey(tf, sym);
+  const cur = (!sym || sym === GOLD ? S && S.candles[tf] : S && S.ins && S.ins[sym] && S.ins[sym].candles[tf]) || [];
   if(!histFresh()) return cur;
-  const old = _histOld[tf];
+  const old = _histOld[key];
   if(!old || !old.length) return cur;
-  let c = _histCombo[tf];
+  let c = _histCombo[key];
   if(!c || c.cur !== cur || c.n !== cur.length || c.first !== cur[0] || c.last !== cur[cur.length - 1] || c.old !== old || c.on !== old.length)
-    c = _histCombo[tf] = { cur, n: cur.length, first: cur[0], last: cur[cur.length - 1], old, on: old.length, a: old.concat(cur) };
+    c = _histCombo[key] = { cur, n: cur.length, first: cur[0], last: cur[cur.length - 1], old, on: old.length, a: old.concat(cur) };
   return c.a;
 }
 
 /* ---------------- candles ---------------- */
+/* THE FAST MARKET FOLDS (2026-12-06): a minute holds 10-60 ticks, and updating seven timeframes on every one of them was a
+   quarter of the simulator's time. While it runs (from _sim.foldFrom, the first whole minute), a tick updates the M1 bar
+   only, and each finished minute is folded into M5 … D1 at once - the same bars to the last digit: a longer bar opens at
+   its first minute's open (the previous close, or the day's gap), its high / low / close / volume are its minutes'. */
+function candleFoldBar(b){
+  for(let i = 1; i < TF_ORDER.length; i++){
+    const tf = TF_ORDER[i], sec = TF[tf], arr = S.candles[tf] || (S.candles[tf] = []);
+    const bt = Math.floor(b.t / sec) * sec, last = arr[arr.length - 1];
+    if(!last || last.t < bt){
+      const o = last && Math.floor(last.t/86400) === Math.floor(bt/86400) ? last.c : b.o;
+      arr.push({ t:bt, o, h:Math.max(o, b.h), l:Math.min(o, b.l), c:b.c, v:b.v });
+      if(arr.length > TF_CAP[tf] + HIST_CH[tf]) histCut(tf, arr);
+    }else{
+      if(b.h > last.h) last.h = b.h;
+      if(b.l < last.l) last.l = b.l;
+      last.c = b.c;
+      last.v += b.v;
+    }
+  }
+}
 function updateCandles(){
   const tsec = Math.floor(S.simClock/1000);
   const price = S.price.mid;
   const vol = S.price.lastVol;
+  if(_sim && tsec >= _sim.foldFrom){
+    const arr = S.candles.M1 || (S.candles.M1 = []);
+    const bt = Math.floor(tsec / 60) * 60, last = arr[arr.length-1];
+    if(!last || last.t < bt){
+      if(last && last.t >= _sim.foldFrom) candleFoldBar(last);    // (a minute begun live is in every timeframe already)
+      const o = last && Math.floor(last.t/86400) === Math.floor(bt/86400) ? last.c : price;
+      arr.push({ t:bt, o, h:Math.max(o,price), l:Math.min(o,price), c:price, v:vol });
+      if(arr.length > TF_CAP.M1 + HIST_CH.M1) histCut("M1", arr);
+    }else{
+      if(price > last.h) last.h = price;
+      if(price < last.l) last.l = price;
+      last.c = price;
+      last.v += vol;
+    }
+    insTick();
+    return;
+  }
   for(const tf of TF_ORDER){
     const arr = S.candles[tf] || (S.candles[tf] = []);
     const bt = Math.floor(tsec / TF[tf]) * TF[tf];
@@ -6331,16 +6508,55 @@ function insHistory(st, nowMs){
     st.candles[tf] = arr;
   }
 }
+// what happens to the bars past INS_CAP: set outside this module (the chart's history keeps them, 2026-12-06), it
+// returns true when it has dealt with them; without it they are dropped, as they always were
+let insCut = null;
+// from this second on (set by the fast market) a step updates the M1 bar only and each finished minute is folded into the
+// longer timeframes (insFold): the same bars, a fraction of the work
+let insFoldFrom = Infinity;
+function insFold(st, b){
+  for(let i = 1; i < TF_ORDER.length; i++){
+    const tf = TF_ORDER[i], sec = TF[tf], arr = st.candles[tf] || (st.candles[tf] = []);
+    const bt = Math.floor(b.t / sec) * sec, last = arr[arr.length - 1];
+    if(!last || last.t < bt){
+      const o = last ? last.c : b.o;
+      arr.push({ t: bt, o, h: Math.max(o, b.h), l: Math.min(o, b.l), c: b.c, v: b.v });
+      if(arr.length > INS_CAP[tf] && !(insCut && insCut(st, tf, arr))) arr.splice(0, arr.length - INS_CAP[tf]);
+    }else{
+      if(b.h > last.h) last.h = b.h; if(b.l < last.l) last.l = b.l;
+      last.c = b.c; last.v += b.v;
+    }
+  }
+}
+// the M1 bar still open when the folding ends: into the longer timeframes too, so the live steps after it go on as before
+function insFoldOpen(st){
+  const a = st.candles.M1, b = a && a[a.length - 1];
+  if(b && b.t >= insFoldFrom) insFold(st, b);
+}
 // a step's mini-bar onto every timeframe (a new bar opens at the previous close: no gaps)
 function insCandle(st, tSec, hi, lo, c, v){
   const d = INS[st.sym].digits, p = roundTo(c, d), H = roundTo(hi, d), Lo = roundTo(lo, d);
+  if(tSec >= insFoldFrom){
+    const arr = st.candles.M1 || (st.candles.M1 = []), bt = Math.floor(tSec / 60) * 60, last = arr[arr.length - 1];
+    if(!last || last.t < bt){
+      if(last && last.t >= insFoldFrom) insFold(st, last);
+      const o = last ? last.c : p;
+      arr.push({ t: bt, o, h: Math.max(o, H, p), l: Math.min(o, Lo, p), c: p, v });
+      if(arr.length > INS_CAP.M1 && !(insCut && insCut(st, "M1", arr))) arr.splice(0, arr.length - INS_CAP.M1);
+    }else{
+      if(H > last.h) last.h = H; if(Lo < last.l) last.l = Lo;
+      if(p > last.h) last.h = p; if(p < last.l) last.l = p;
+      last.c = p; last.v += v;
+    }
+    return;
+  }
   for(const tf of TF_ORDER){
     const sec = TF[tf], arr = st.candles[tf] || (st.candles[tf] = []);
     const bt = Math.floor(tSec / sec) * sec, last = arr[arr.length - 1];
     if(!last || last.t < bt){
       const o = last ? last.c : p;
       arr.push({ t: bt, o, h: Math.max(o, H, p), l: Math.min(o, Lo, p), c: p, v });
-      if(arr.length > INS_CAP[tf]) arr.splice(0, arr.length - INS_CAP[tf]);
+      if(arr.length > INS_CAP[tf] && !(insCut && insCut(st, tf, arr))) arr.splice(0, arr.length - INS_CAP[tf]);
     }else{
       if(H > last.h) last.h = H; if(Lo < last.l) last.l = Lo;
       if(p > last.h) last.h = p; if(p < last.l) last.l = p;
@@ -6465,10 +6681,17 @@ function quoteOf(sym){ return sym && sym !== GOLD && S.ins && S.ins[sym] && S.in
 const _specView = {};
 function specOf(sym){
   if(!sym || sym === GOLD || !INS[sym]) return S.symbol;
-  const lev = Math.min(S.symbol.leverage || 2000, INS[sym].maxLeverage || Infinity), k = sym + ":" + lev;
-  return _specView[k] || (_specView[k] = Object.assign({}, INS[sym], { name: sym, leverage: lev }));
+  const lev = Math.min(S.symbol.leverage || 2000, INS[sym].maxLeverage || Infinity), v = _specView[sym];
+  if(v && v.leverage === lev) return v;                            // (asked on every tick per position: no key string to build)
+  return _specView[sym] = Object.assign({}, INS[sym], { name: sym, leverage: lev });
 }
-function candlesOf(sym, tf){ return sym && sym !== GOLD ? (S.ins && S.ins[sym] && S.ins[sym].candles[tf]) || [] : chartData(tf); }
+function candlesOf(sym, tf){ return chartData(tf, sym); }
+// the instruments' bars past INS_CAP go into the chart's history as gold's do (histCut): a timeframe grows to a chunk's
+// worth past its cap, then its oldest chunk is cut off and kept
+insCut = (st, tf, arr) => {
+  if(arr.length > INS_CAP[tf] + HIST_CH[tf]) histCut(tf, arr, st.sym);
+  return true;
+};
 const VQ = () => quoteOf(curSym()), VS = () => specOf(curSym());
 const symOf = x => (x && x.symbol) || GOLD;
 // the margin (USD) for lots more of an instrument that already has openLots open: gold at the account's leverage,
@@ -6939,6 +7162,337 @@ function addManualEvent(o){
   });
   toast("o", L("Создано событие: {0} (через {1}с)", o.name, (o.delaySec||30)));
   save();
+}
+
+/* =========================================================================
+   THE FAST MARKET — the live engine, run without a screen (user 2026-12-06: «нам нужна полноценная история золота за
+   месяц … возможность переключать на день вперед (добавить календарь и время) чтобы переключили день, и золото прошло
+   целый день, касается и евро и бума, каждый день должен сохраняться в графиках как в реальной жизни»).
+   It is not a second model: every tick is the one the live loop makes - normalTickFire's tick at the market's own pace
+   (normalTickRate), priceStep, the spread, the candles and the instruments stepped after gold, the news released at
+   their time (a release's twenty seconds and its one candle, the Fed's half hour in game time), the day's roll-over with
+   its gap and the swaps, the regimes - and every tick the account is processed as it is live: pending orders, SL / TP,
+   the stop-out. Only the screen is missing, and the wall clock: the game clock runs as fast as the processor does, and
+   what the engine times in real seconds (a release, the spread's decay, a lock) runs on a virtual wall clock (_sim.rt).
+   It works in time slices, so the page never freezes. Three things run on it:
+   - simGenerate: a new market's first month (seedMarket opens it HIST_DAYS ago, this plays it to now);
+   - simJump: «Перемотка времени», the market played forward to a date and time the user picks;
+   - histBackfill: an older account's month before its first bar, played on a market of its own and joined to it.
+   ========================================================================= */
+const HIST_DAYS = 30;                 // a new market's month, and the month filled in before an older account's first bar
+const JUMP_MAX_DAYS = 31;             // how far one jump may go
+const SIM_SLICE_MS = 40;              // a foreground slice (a jump, a new month): the page still paints and answers a tap between them
+let _simBusy = null;                  // the foreground job running now: { kind, cancel }
+
+/* the engine's state that is not in S - to run another market (a month being filled in) between two of the live one's
+   ticks and put everything back exactly */
+function simCtx(){ return { S, sj: _sessJitter, sjh: _sessJitterHour, sh: _lastShockMin, sp: _spr.pts, sd: _spr.hold, gs: gSpare, mc: marginCallShown, sim: _sim, ff: insFoldFrom }; }
+function simCtxSet(c){ S = c.S; _sessJitter = c.sj; _sessJitterHour = c.sjh; _lastShockMin = c.sh; _spr.pts = c.sp; _spr.hold = c.sd; gSpare = c.gs; marginCallShown = c.mc; _sim = c.sim; insFoldFrom = c.ff; }
+// a run's slice begins / ends: the engine reads the run's clock, the candles fold (see candleFoldBar / insFold)
+function simEnter(sm){ _sim = sm; insFoldFrom = sm.foldFrom; }
+function simLeave(){ _sim = null; insFoldFrom = Infinity; }
+// the minutes still open when a run ends go into the longer timeframes, so the live ticks after it carry on as always
+function simUnfold(sm){
+  simEnter(sm);
+  try{
+    const a = S.candles.M1, b = a && a[a.length - 1];
+    if(b && b.t >= sm.foldFrom) candleFoldBar(b);
+    for(const sym of INS_ORDER) if(S.ins && S.ins[sym] && S.ins[sym].candles) insFoldOpen(S.ins[sym]);
+  }finally{ simLeave(); }
+  sm.foldFrom = Infinity;
+}
+
+// the account, as every live tick processes it
+function simAccount(){
+  processPendings();
+  processPositionSLTP();
+  if(S.positions.length) checkStopOut();                          // (it brings the account up to date first)
+}
+// one ordinary tick, as normalTickFire makes it (the accelerator does not change the game time a tick covers)
+function simGoldTick(){
+  const sm = _sim;
+  if(S._shut){ S._shut = 0; marketReopen(); }
+  const rMs = Math.max(40, Math.round(1000 / (normalTickRate() / simSpeed())));
+  const gameMs = rMs * daySpeedNow();
+  let sub = clamp(Math.round(gameMs / 14000), 1, 40);
+  if(sub < 2 && marketActivity() > 2.6 && Math.random() < 0.18) sub = 2;
+  const stepMs = gameMs / sub;
+  for(let i = 0; i < sub; i++){ S.simClock += stepMs; priceStep(stepMs / 1000); applyPriceDerived(); updateCandles(); }
+  sm.rt += rMs;
+  if(S.day) S.day.elapsedMs = (S.day.elapsedMs || 0) + rMs;
+  if(S.regime) S.regime.ageMs = (S.regime.ageMs || 0) + rMs;
+  // the quote breathes between the ticks, as finishFrame lets it
+  if(!(S.news.decayUntil && sm.rt < S.news.decayUntil) && Math.random() < rMs / 1000 * QUOTE_FLICKER_HZ) quoteFlicker();
+  simAccount();
+}
+// one tick of a release, as engineFrame drives it: NFP / CPI / PPI hold the game clock (one candle), the Fed's run in it
+function simNewsTick(){
+  const sm = _sim, N = S.news, oneShot = !!(N.scenario && N.scenario.oneCandle);
+  const rMs = 1000 / rnd(S.newsEngine.tickHzNewsMin, S.newsEngine.tickHzNewsMax);
+  sm.rt += rMs;
+  if(!oneShot){
+    const g = rMs * daySpeedNow();
+    S.simClock += g; priceStep(g / 1000);
+    if(S.day) S.day.elapsedMs = (S.day.elapsedMs || 0) + rMs;
+    if(S.regime) S.regime.ageMs = (S.regime.ageMs || 0) + rMs;
+  }
+  stepNews(); applyPriceDerived(); updateCandles();
+  simAccount();
+  if(N.game ? S.simClock >= N.endSim : sm.rt >= N.endReal) endNews();
+  if(S.lock.active && sm.rt >= S.lock.until) S.lock.active = false;
+}
+// a closed market (a weekend, with «Принудительно открытый рынок» off): gold and EURUSD wait for the open, Boom trades on;
+// gold's trading day stands still until then
+function simClosedStep(){
+  S._shut = 1;
+  S.simClock += 60000; _sim.rt += 60000 / daySpeedNow();
+  insTick();
+  simAccount();
+}
+// the first tick after a closed market: the week opens with a gap (gold's is the instruments' too, EURUSD follows it)
+function marketReopen(){
+  const P = S.price, g = gauss() * 0.0011 * P.mid;                  // ~0.1 % - a few dollars, now and then twenty
+  P.mid = Math.max(0.01, roundTo(P.mid + g, S.symbol.digits)); P.prevMid = P.mid;
+  P.ema += g; P.emaFast += g;
+}
+function simTick(){
+  if(S.day && (S.day.elapsedMs || 0) >= dayDurationMs() && !S.news.active) rolloverDay();
+  advanceRegime();
+  if(S.news.active) simNewsTick();
+  else if(marketClosed()) simClosedStep();
+  else simGoldTick();
+  if((S._evNext && S.simClock >= S._evNext) || ++_sim.n % 4096 === 0) checkEvents();
+}
+// the chunks a slice cut, to the history in one write (never those of a market being filled in: they go to its sink)
+function simFlushCut(sm){
+  if(sm && sm.cut.length && S.hist && !S.hist.sink){ histStoreMany(S.hist.gen, sm.cut); sm.cut = []; }
+}
+// play on to `until` (game ms) for at most `budget` real ms of work; true once it is there
+function simAdvance(until, budget){
+  const t0 = performance.now();
+  let n = 0;
+  while(S.simClock < until){
+    simTick();
+    if(++n >= 256){ n = 0; if(performance.now() - t0 >= budget) break; }
+  }
+  return S.simClock >= until;
+}
+// a run of the fast market on S: the engine's settings for a screenless run, kept to put back after
+function simOpen(){
+  const m = S.manual || (S.manual = { enabled: false, frozen: false, impulse: null });
+  const sm = { rt: Date.now(), cut: [], n: 0, keep: { en: !!m.enabled, fr: !!m.frozen }, foldFrom: (Math.floor(S.simClock / 60000) + 1) * 60 };
+  m.enabled = false; m.frozen = false; m.impulse = null;            // God Mode steps aside: the market plays by itself
+  return sm;
+}
+function simClose(sm){
+  simUnfold(sm);
+  simFlushCut(sm);
+  // what ran on the virtual wall clock lands on the real one: a release still going on goes on, live
+  const d = Date.now() - sm.rt, N = S.news;
+  if(N){ if(N.startReal) N.startReal += d; if(isFinite(N.endReal) && N.endReal) N.endReal += d; if(N.decayUntil) N.decayUntil += d; }
+  if(S.lock && S.lock.until) S.lock.until += d;
+  S.manual.enabled = sm.keep.en; S.manual.frozen = sm.keep.fr;
+  recalcAccount();
+}
+/* a foreground run to `until`: slices of SIM_SLICE_MS with the page painting between them. job.cancel stops it where it
+   is (the market is whole at every tick). onProgress(0..1) */
+function simRun(until, job, onProgress){
+  return new Promise(resolve => {
+    const from = S.simClock, sm = simOpen(), S0 = S;
+    const slice = () => {
+      if(S !== S0){ resolve(); return; }                             // signed out, another account: this run is over
+      let done = false;
+      simEnter(sm);
+      try{ done = simAdvance(until, SIM_SLICE_MS) || !!job.cancel; }
+      catch(e){ console.error(e); done = true; }
+      finally{ simLeave(); }
+      simFlushCut(sm);
+      if(onProgress) try{ onProgress(clamp((S.simClock - from) / Math.max(1, until - from), 0, 1)); }catch(e){}
+      if(done){ simClose(sm); resolve(); }
+      else setTimeout(slice, 0);
+    };
+    slice();
+  });
+}
+/* A NEW MARKET'S MONTH: seedMarket opened it HIST_DAYS ago (S.genTo = the moment the account was made); this plays it
+   to then. Anything that stops it half way (the page closed) leaves S.genTo in the save, and the next start goes on
+   from where it stopped. */
+async function simGenerate(onProgress){
+  if(!S || !S.genTo || _simBusy) return;
+  const job = _simBusy = { kind: "gen", cancel: false }, S0 = S;
+  try{
+    await simRun(S.genTo, job, onProgress);
+    if(S !== S0) return;
+    delete S.genTo;
+    anchorClockToReal(false);                                        // a month that took a while to play: comes to today
+    S._needRender = true;
+    saveNow();
+  }finally{ _simBusy = null; }
+}
+/* «ПЕРЕМОТКА ВРЕМЕНИ»: the market played forward to `target` (game ms), the account with it. Forward only, a month at
+   most. Its calendar then stays there: S.clockAhead keeps it that far ahead of the wall clock, as if the day it is in
+   had opened on it (anchorClockToReal lands the next days on it). Returns what happened on the way (simSummary). */
+async function simJump(target, onProgress, job){
+  if(!S || _simBusy || S.genTo) return null;
+  target = Math.floor(target);
+  if(!(target > S.simClock) || target - S.simClock > (JUMP_MAX_DAYS + 1) * DAY_MS) return null;
+  job = job || { cancel: false }; job.kind = "jump";
+  _simBusy = job;
+  const before = simBefore(), S0 = S;
+  try{
+    await simRun(target, job, onProgress);
+    if(S !== S0) return null;
+    S.clockAhead = S.simClock - Date.now() - (S.day ? (S.day.elapsedMs || 0) * (daySpeedNow() - 1) : 0);
+    S._needRender = true;
+    _rowVer++;
+    saveNow();
+  }finally{ _simBusy = null; }
+  return simSummary(before);
+}
+// the account and the market before a jump: what the summary is counted against
+function simBefore(){
+  const px = {}; for(const sym of SYMS) px[sym] = quoteOf(sym).mid;
+  return { t: S.simClock, bal: S.account.balance, hl: S.history.length, top: S.history[0] || null,
+    swaps: S.positions.reduce((a, p) => a + (p.swap || 0), 0), pos: S.seq.pos, pend: S.pendings.length,
+    news: S.newsLog.length, ntop: S.newsLog[0] || null, days: S.daySeq || 0, px };
+}
+function simSummary(b){
+  let n = 0; while(n < S.history.length && S.history[n] !== b.top) n++;      // the rows closed on the way (newest first)
+  const closed = S.history.slice(0, n);
+  let nn = 0; while(nn < S.newsLog.length && S.newsLog[nn] !== b.ntop) nn++;
+  const px = {}; for(const sym of SYMS) px[sym] = [b.px[sym], quoteOf(sym).mid];
+  recalcAccount();
+  return {
+    from: b.t, to: S.simClock, days: (S.daySeq || 0) - b.days,
+    closed: closed.length, pl: closed.reduce((a, r) => a + (r.net || 0), 0),
+    stopOut: closed.filter(r => r.reason === "Stop Out").length,
+    swaps: S.positions.reduce((a, p) => a + (p.swap || 0), 0) + closed.reduce((a, r) => a + (r.swap || 0), 0) - b.swaps,
+    filled: S.seq.pos - b.pos - 0, open: S.positions.length, pend: S.pendings.length,
+    bal: S.account.balance - b.bal, balance: S.account.balance, equity: S._acc ? S._acc.equity : S.account.balance,
+    news: S.newsLog.slice(0, nn).map(r => ({ type: r.type, label: r.label, move: r.finalMove, at: r.endedAt })).reverse(),
+    px
+  };
+}
+
+/* AN OLDER ACCOUNT'S MONTH (made before 2026-12-06: gold's chart began with the account, EURUSD's and Boom's kept a few
+   hundred bars). For every timeframe that does not reach HIST_DAYS back, a market of its own - the same engine, all
+   three instruments, gold's settings - is played from HIST_DAYS ago to the timeframe's first bar, in the page's idle
+   time; each timeframe's part is then moved (by the difference of the two prices at the join) so its last close is the
+   first bar's open, and kept as chunks below the lowest one (k < 0). The kept chunks and the state are never rewritten. */
+let _bfBusy = false;
+async function histBackfill(){
+  if(_bfBusy || !S || !S.hist || S.hist.bf >= 1 || S.genTo || XC.follower || _simBusy) return;
+  _bfBusy = true;
+  const H = S.hist, gen = H.gen, shift0 = H.shift || 0;
+  try{
+    const from = histStart(S.simClock) / 1000;                       // the month's first second, in chart time
+    const need = [];
+    for(const sym of SYMS) for(const tf of TF_ORDER){
+      const key = hkey(tf, sym), lo = histLow(H, key);
+      let first = null;
+      if((H.k[key] || 0) > lo){
+        const data = await histFetch(gen, key, lo);
+        if(S.hist !== H) return;
+        if(data) first = histDecode(data, H.shift || 0)[0];
+      }else{
+        const arr = sym === GOLD ? S.candles[tf] : S.ins && S.ins[sym] && S.ins[sym].candles[tf];
+        first = arr && arr[0] ? { t: arr[0].t, o: arr[0].o } : null;
+      }
+      if(first && first.t - (H.shift - shift0) > from + TF[tf]) need.push({ sym, tf, key, lo, t: first.t - (H.shift - shift0), o: first.o });
+    }
+    if(!need.length){ H.bf = 1; save(); return; }
+    const until = Math.max(...need.map(x => x.t)) * 1000;
+    const T = histBackfillMarket(from * 1000, need);
+    const run = histBackfillRun(T, until);
+    const out = await run;
+    if(!out || S.hist !== H || H.gen !== gen) return;
+    // each timeframe's part, moved onto its first bar and cut into chunks below it
+    const rows = [];
+    for(const x of need){
+      const bars = out[x.key] || [];
+      let i = bars.length; while(i > 0 && bars[i - 1].t >= x.t) i--;
+      const part = bars.slice(0, i);
+      if(!part.length) continue;
+      const dg = hdigits(x.sym), d = x.o - part[part.length - 1].c;
+      for(const b of part){ b.o = roundTo(b.o + d, dg); b.h = roundTo(b.h + d, dg); b.l = roundTo(b.l + d, dg); b.c = roundTo(b.c + d, dg); }
+      part[part.length - 1].c = x.o;
+      if(part[part.length - 1].h < x.o) part[part.length - 1].h = x.o;
+      if(part[part.length - 1].l > x.o) part[part.length - 1].l = x.o;
+      let k = x.lo, end = part.length;
+      while(end > 0){
+        const a = Math.max(0, end - HIST_CH[x.tf]);
+        rows.push([x.key, --k, histEncode(part.slice(a, end), TF[x.tf], shift0, dg)]);
+        end = a;
+      }
+      if(!H.lo) H.lo = {};
+      H.lo[x.key] = k;
+    }
+    histStoreMany(gen, rows);
+    H.bf = 1;
+    save(); if(typeof xcPushState === "function") xcPushState(true);
+  }catch(e){ console.warn("history backfill", e); }
+  finally{ _bfBusy = false; }
+}
+// the market a month is filled in with: gold's settings, the three instruments at the levels they will join, no account
+function histBackfillMarket(fromMs, need){
+  const live = simCtx(), lv = live.S;
+  const T = DEFAULTS();
+  for(const k of ["market", "trading", "symbol", "newsEngine", "fed"]) T[k] = JSON.parse(JSON.stringify(lv[k]));
+  T.market.timeScale = 1;
+  const at = sym => { const x = need.filter(n => n.sym === sym).sort((a, b) => a.t - b.t)[0]; return x ? x.o : quoteOf(sym).mid; };
+  const g0 = at(GOLD);
+  Object.assign(T.price, { mid: g0, prevMid: g0, ema: g0, emaFast: g0, bid: g0 - .1, ask: g0 + .1 });
+  T.candles = {}; T.positions = []; T.pendings = []; T.history = []; T.events = []; T.alerts = [];
+  T.simClock = fromMs; T.lastSimDay = null; T.clockAhead = 0;
+  T.hist = { gen: "bf", k: {}, lo: {}, shift: 0, sink: [] };
+  try{
+    simCtxSet({ S: T, sj: 1, sjh: -1, sh: -1, sp: 16, sd: 0, gs: null, mc: false, sim: null, ff: Infinity });
+    T.ins = {};
+    for(const sym of INS_ORDER){
+      const st = T.ins[sym] = insNewState(sym, fromMs, Math.floor(Math.random() * 4294967296));
+      const spec = INS[sym], m = at(sym);
+      st.candles = {}; st.gold = g0;
+      st.price = insQuote(spec, m, spec.kind === "fx" ? spec.spreadBase + spec.spreadVar / 2 : m * spec.spreadPct);
+      st.price.prevMid = m; st.price.lastVol = 1;
+    }
+    T.lastSimDay = simDateStr(fromMs);
+    buildDefaultEvents(); startRegime(null); startNewDay(g0);
+    T._ctx = simCtx();
+  }finally{ simCtxSet(live); }
+  return T;
+}
+// plays it in the page's idle time; resolves with every bar it made, per key, oldest first
+function histBackfillRun(T, until){
+  return new Promise(resolve => {
+    const ctx = T._ctx; delete T._ctx;
+    const sm = { rt: Date.now(), cut: [], n: 0, keep: { en: false, fr: false }, foldFrom: Math.floor(T.simClock / 1000) };
+    ctx.sim = sm; ctx.ff = sm.foldFrom;
+    const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 400 }) : f => setTimeout(f, 30);
+    const step = dl => {
+      if(!S || !_bfBusy){ resolve(null); return; }
+      if(_simBusy){ idle(step); return; }                            // a jump or a new month owns the processor
+      const live = simCtx();
+      let done = false;
+      try{
+        simCtxSet(ctx);
+        const budget = dl && dl.timeRemaining ? clamp(dl.timeRemaining() - 1, 2, 12) : 8;
+        done = simAdvance(until, budget);
+        if(done) simUnfold(sm);                                      // (it leaves the run: put the temp context back)
+        Object.assign(ctx, simCtx(), { sim: sm, ff: sm.foldFrom });
+      }catch(e){ console.warn(e); done = true; T._err = true; }
+      finally{ simCtxSet(live); }
+      if(!done){ idle(step); return; }
+      if(T._err){ resolve(null); return; }
+      const out = {};
+      for(const c of T.hist.sink) (out[c.key] || (out[c.key] = [])).push(...c.bars);
+      for(const tf of TF_ORDER){
+        (out[tf] || (out[tf] = [])).push(...(T.candles[tf] || []));
+        for(const sym of INS_ORDER) (out[hkey(tf, sym)] || (out[hkey(tf, sym)] = [])).push(...((T.ins[sym] && T.ins[sym].candles[tf]) || []));
+      }
+      resolve(out);
+    };
+    idle(step);
+  });
 }
 
 /* =========================================================================
@@ -7963,6 +8517,7 @@ function openSymMenu(ttl){
 }
 
 function toast(kind, msg){
+  if(_sim) return;                                                // the fast market plays without a screen: its summary says what happened
   const w = document.getElementById("toasts");
   const t = document.createElement("div");
   t.className = "toast " + (kind||"");
@@ -10215,6 +10770,7 @@ const PF_IC = {
   news:  MC_IC.news,
   chart: '<path d="M4.4 19.6h15.2"/><path d="M5.6 15.4l4-4.4 3.2 2.6 5.6-6.4"/>',
   bolt:  '<path d="M13.2 3L5.6 13.4h5.2L10 21l7.6-10.4h-5.2z" fill="currentColor" stroke="none"/>',
+  ffwd:  '<path d="M3.8 6.6l7.4 5.4-7.4 5.4zM12.2 6.6l7.4 5.4-7.4 5.4z" fill="currentColor" stroke="none"/>',
   term:  '<rect x="3.4" y="5" width="17.2" height="14" rx="2.6"/><path d="M7.4 10l2.8 2.2-2.8 2.2M12.6 15h4"/>',
   reset: '<path d="M5.2 9.4A7.4 7.4 0 1 1 4.7 14"/><path d="M4.6 4.8v4.8h4.8"/>',
   radio: '<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>'
@@ -10248,6 +10804,7 @@ function screenPrefs(){
       ${row("gotosettings", pfIc("gear", "#8e8e93"), L("Настройки симулятора"))}
       ${row("mknews", pfIc("news", "#ff9500"), L("Создать Synthetic News"), "", `<span class="pf-plus" aria-hidden="true">+</span>`)}
       ${row("newsresult", pfIc("chart", "#34c759"), L("Последний News Result"))}
+      ${row("timejump", pfIc("ffwd", "#5856d6"), L("Перемотка времени"))}
       ${row("triggerroll", pfIc("bolt", "#ffb800"), L("Форсировать смену дня / своп"), "", "")}
     </section>
     <div class="pf-h">${L("MACRO NEWS ENGINE — запустить сейчас")}</div>
@@ -13027,6 +13584,7 @@ function bindScreen(){
     yes: L("Сбросить всё"), danger: true
   }, resetAll));
   act("triggerroll", ()=>{ forceRollover(); render(); });
+  act("timejump", openTimeJump);
   act("syncnow", ()=>{ xcPushState(true); xcResync(); toast("", L("Синхронизация…")); setTimeout(()=>{ syncBadge(); toast(XC.online?"g":"o", XC.online?L("Сохранено в облако"):L("Нет связи с сервером")); }, 900); });
   const doLogout = async ()=>{
     xcPushState(true);
@@ -14407,6 +14965,112 @@ function forceRollover(){
   checkRollover();
   recalcAccount();
   toast("o", L("Rollover форсирован"));
+}
+/* «ПЕРЕМОТКА ВРЕМЕНИ» (user 2026-12-06: «нам нужна возможность переключать на день вперед (добавить календарь и время)
+   чтобы переключили день, и золото прошло целый день, касается и евро и бума»): a month's calendar and a time on the
+   market's clock; the market plays everything in between (simJump: gold, EURUSD and Boom, the news, the day's roll-overs
+   and swaps, the account's orders, SL / TP and the stop-out), every bar of it stays on the charts, and a summary says
+   what happened. Forward only, JUMP_MAX_DAYS at most. Dates and times as everywhere on screen: the device's own zone. */
+let _tj = null;
+function tjTarget(){
+  const p = String(_tj.hm || "00:00").split(":"), d = new Date(_tj.sel);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), +p[0] || 0, +p[1] || 0, 0, 0).getTime();
+}
+function tjPick(t){ const d = new Date(t); _tj.y = d.getFullYear(); _tj.m = d.getMonth(); _tj.sel = dayStart(t); _tj.hm = pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+function openTimeJump(){
+  if(XC.follower){ toast("o", L("Рынок ведёт другое устройство")); return; }
+  if(_simBusy){ toast("o", L("Подождите — рынок ещё строится")); return; }
+  _tj = {};
+  tjPick(S.simClock + DAY_MS);                                     // the same time tomorrow: «переключить на день вперёд»
+  openSheet(`<div id="tjBox"></div>`, "tj-sheet");
+  tjDraw();
+}
+// what the chosen moment would do: the line under the time and the button
+function tjSpan(){
+  const now = S.simClock, tgt = tjTarget(), ok = tgt > now && tgt <= now + JUMP_MAX_DAYS * DAY_MS;
+  const sp = document.getElementById("tjSpan"), go = document.getElementById("tjGo");
+  if(sp) sp.textContent = ok ? L("Рынок пройдёт {0}", fmtDur(tgt - now)) : tgt <= now ? L("Выберите время позже текущего") : L("Не дальше {0} дней вперёд", JUMP_MAX_DAYS);
+  if(go) go.disabled = !ok;
+}
+function tjDraw(){
+  const box = document.getElementById("tjBox"); if(!box || !_tj || !S) return;
+  const now = S.simClock, today = dayStart(now), maxDay = dayStart(now + JUMP_MAX_DAYS * DAY_MS);
+  const first = new Date(_tj.y, _tj.m, 1), lead = (first.getDay() + 6) % 7, nd = new Date(_tj.y, _tj.m + 1, 0).getDate();
+  const wd = DAYS_L[LANG] || DAYS_L.en;
+  let cells = [1, 2, 3, 4, 5, 6, 0].map(i => `<span>${wd[i]}</span>`).join("") + "<i></i>".repeat(lead);
+  for(let d = 1; d <= nd; d++){
+    const t = new Date(_tj.y, _tj.m, d).getTime(), off = t < today || t > maxDay;
+    cells += `<button type="button" data-tjd="${t}"${off ? " disabled" : ""} class="${t === _tj.sel ? "on" : ""}${t === today ? " today" : ""}">${d}</button>`;
+  }
+  let mName = first.toLocaleString(LANG, { month: "long", year: "numeric" });
+  mName = mName.charAt(0).toUpperCase() + mName.slice(1);
+  const prevOk = first.getTime() > today, nextOk = new Date(_tj.y, _tj.m + 1, 1).getTime() <= maxDay;
+  box.innerHTML = `<h2>${L("Перемотка времени")}</h2>
+    <div class="tj-now">${L("Сейчас на рынке")}: <b class="mono">${fmtYMD(now)} ${fmtHM(now)}</b></div>
+    <div class="tj-quick">${[[1, L("+1 день")], [3, L("+3 дня")], [7, L("+1 неделя")]].map(([n, t]) => `<button type="button" data-tjq="${n}">${t}</button>`).join("")}</div>
+    <div class="tj-head"><button type="button" class="tj-nav" data-tjm="-1"${prevOk ? "" : " disabled"} aria-label="${L("Назад")}">‹</button><b>${mName}</b><button type="button" class="tj-nav" data-tjm="1"${nextOk ? "" : " disabled"} aria-label="${L("Вперёд")}">›</button></div>
+    <div class="tj-cal">${cells}</div>
+    <div class="field"><label>${L("Время")}</label><input id="tjTime" type="time" step="60" value="${_tj.hm}"></div>
+    <div class="tj-span" id="tjSpan"></div>
+    <button class="btn dark" id="tjGo">${L("Перемотать")}</button>
+    <button class="btn ghost" data-close>${L("Отмена")}</button>`;
+  tjSpan();
+  box.querySelectorAll("[data-close]").forEach(b => b.onclick = closeModal);
+  box.querySelectorAll("[data-tjq]").forEach(b => b.onclick = () => { tjPick(S.simClock + +b.dataset.tjq * DAY_MS); tjDraw(); });
+  box.querySelectorAll("[data-tjm]").forEach(b => b.onclick = () => { const d = new Date(_tj.y, _tj.m + +b.dataset.tjm, 1); _tj.y = d.getFullYear(); _tj.m = d.getMonth(); tjDraw(); });
+  box.querySelectorAll("[data-tjd]").forEach(b => b.onclick = () => { _tj.sel = +b.dataset.tjd; tjDraw(); });
+  const tm = document.getElementById("tjTime");
+  tm.oninput = tm.onchange = () => { if(/^\d\d:\d\d/.test(tm.value)){ _tj.hm = tm.value.slice(0, 5); tjSpan(); } };
+  document.getElementById("tjGo").onclick = tjRun;
+}
+async function tjRun(){
+  if(!_tj || _simBusy) return;
+  const target = tjTarget(), from = S.simClock;
+  if(!(target > from)) return;
+  const box = document.getElementById("tjBox"), job = { cancel: false };
+  if(box){
+    box.innerHTML = `<h2>${L("Перемотка времени")}</h2>
+      <div class="tj-run"><div class="tj-now mono">${fmtYMD(from)} ${fmtHM(from)} → ${fmtYMD(target)} ${fmtHM(target)}</div>
+      <div class="gw-bar"><i id="tjBar"></i></div><div class="gw-p mono" id="tjAt">${fmtYMD(from)} ${fmtHM(from)}</div></div>
+      <button class="btn ghost" id="tjStop">${L("Остановить")}</button>`;
+    document.getElementById("tjStop").onclick = e => { job.cancel = true; e.currentTarget.disabled = true; };
+  }
+  if(_loopRunning) stopLoop();                                     // the live market stands while the fast one plays
+  const sum = await simJump(target, p => {
+    const bar = document.getElementById("tjBar"), at = document.getElementById("tjAt");
+    if(bar) bar.style.width = (p * 100).toFixed(1) + "%";
+    if(at) at.textContent = fmtYMD(S.simClock) + " " + fmtHM(S.simClock);
+  }, job);
+  if(!S) return;
+  if(loopShouldRun()) startLoop();
+  if(typeof xcPushState === "function") xcPushState(true);
+  render();
+  if(sum) tjSummary(sum, job.cancel);
+}
+function tjSummary(r, stopped){
+  const row = (k, v, cls) => `<div class="row"><span class="k">${k}</span><span class="v mono${cls ? " " + cls : ""}">${v}</span></div>`;
+  const pn = x => x > 0 ? "pos" : x < 0 ? "neg" : "";
+  const px = SYMS.map(sym => {
+    const a = r.px[sym][0], b = r.px[sym][1], ch = a > 0 ? (b / a - 1) * 100 : 0;
+    return row(`${sym}<small class="tj-pp">${pxfmt(a, sym)} → ${pxfmt(b, sym)}</small>`, (ch >= 0 ? "+" : "") + fmt(ch, 2) + "%", pn(ch));
+  }).join("");
+  const news = r.news.length ? r.news.map(n => row(`${n.label} · ${fmtYMD(n.at)} ${fmtHM(n.at)}`, signMoney(n.move), pn(n.move))).join("")
+                             : `<div class="row"><span class="k">${L("Новостей не было")}</span></div>`;
+  openSheet(`<h2>${L(stopped ? "Перемотка остановлена" : "Перемотка завершена")}</h2>
+    <div class="tj-now mono">${fmtYMD(r.from)} ${fmtHM(r.from)} → ${fmtYMD(r.to)} ${fmtHM(r.to)} · ${fmtDur(r.to - r.from)}</div>
+    <div class="card pl-tbl">
+      ${row(L("Закрыто позиций"), r.closed)}
+      ${row(L("Результат закрытых"), signMoney(r.pl), pn(r.pl))}
+      ${row(L("Свопы"), signMoney(r.swaps), pn(r.swaps))}
+      ${row(L("Исполнено ордеров"), r.filled)}
+      ${r.stopOut ? row(L("Стоп-аут"), r.stopOut, "neg") : ""}
+      ${row(L("Открыто позиций"), r.open)}
+      ${row(L("Баланс"), money(r.balance) + (r.bal ? " (" + signMoney(r.bal) + ")" : ""), pn(r.bal))}
+      ${row(L("Средства"), money(r.equity))}
+    </div>
+    <div class="card pl-tbl">${px}</div>
+    <div class="card pl-tbl">${news}</div>
+    <button class="btn dark" data-close>${L("Готово")}</button>`, "tj-sheet");
 }
 /* SIMULATION ACCELERATOR — switch NORMAL / ×2 / ×5 / ×10 without resetting state */
 function setTimeScale(v){
@@ -17018,7 +17682,7 @@ function startLoop(){
 /* The sim SHOULD be advancing right now (booted, not debug-paused, tab visible). */
 function loopShouldRun(){
   return XC.booted && !_bootPaused &&
-    document.visibilityState !== "hidden" && !document.hidden;
+    document.visibilityState !== "hidden" && !document.hidden && !_simBusy;     // (a jump or a new month plays first)
 }
 /* Resume after the tab comes back. Mobile in-app WebViews (Telegram, etc.) often
    DON'T fire visibilitychange->visible — and some suspend the interval timers
@@ -17345,8 +18009,7 @@ async function xcTakeOver(force){
     if(XC._pollT){ clearInterval(XC._pollT); XC._pollT = null; }
     normalizeState();
     anchorClockToReal(false);            // an idle account's calendar comes to today
-    render();
-    startLoop();
+    bootMarket(() => startLoop());       // (a month the last driver left half played is played first)
     xcStartLivePublish();
     xcPushState(true);
   }catch(e){
@@ -17563,7 +18226,9 @@ function normalizeState(){
   const d = DEFAULTS();
   if(!S.hist || typeof S.hist !== "object" || !S.hist.gen) S.hist = histNew();
   if(!S.hist.k || typeof S.hist.k !== "object") S.hist.k = {};
+  if(!S.hist.lo || typeof S.hist.lo !== "object") S.hist.lo = {};
   if(!isFinite(S.hist.shift)) S.hist.shift = 0;
+  if(!isFinite(S.clockAhead)) S.clockAhead = 0;
   if(!S.candles || !S.candles.M1 || !S.candles.M1.length) seedMarket();
   if(!S.news) S.news = d.news;
   if(!S.lock) S.lock = { active:false, until:0 };
@@ -17606,15 +18271,37 @@ function finishBoot(){
   XC.booted = true;
   normalizeState();
   if(anchorClockToReal(false)) saveNow();   // an old or idle account's calendar comes to today
-  render();
   // start advancing only if the page is actually visible; ?boot=paused -> restore only (debug).
   // if it loads into a background tab, the loop starts on the first resume signal.
   _bootPaused = /[?&]boot=paused/.test(location.search);
-  if(!_bootPaused && document.visibilityState !== "hidden") startLoop();
+  bootMarket(() => { if(!_bootPaused && document.visibilityState !== "hidden") startLoop(); });
   syncBadge();
 
   wireLifecycle();
   setTimeout(histFlush, 8000);                    // history chunks kept here but not sent (offline last time) go now
+}
+/* THE MARKET OPENS (2026-12-06). A new one first plays its month (simGenerate) with a progress card on screen - the
+   live loop waits for it; an older one, already running, fills in the month before its first bar later, in the page's
+   idle time (histBackfill). go() starts the loop. */
+function bootMarket(go){
+  if(_simBusy && _simBusy.kind === "gen") return;                  // (already playing: it opens the market itself)
+  const done = () => { if(!S) return; render(); go(); setTimeout(histBackfill, 6000); };
+  if(!S.genTo){ done(); return; }
+  const S0 = S;
+  genScreen(0);
+  simGenerate(genScreen).then(() => { if(S === S0) done(); }, e => { console.error(e); if(S === S0) done(); });
+}
+function genScreen(p){
+  let bar = document.getElementById("genBar");
+  if(!bar){
+    app().innerHTML = `<div class="gen-wait"><div class="card"><div class="gw-t">${L("Строим историю рынка")}</div>
+      <div class="gw-s">${L("Месяц торгов XAUUSD, EURUSD и BOOM1000 проходит на движке симулятора — один раз, при создании счёта")}</div>
+      <div class="gw-bar"><i id="genBar"></i></div><div class="gw-p mono" id="genPct">0%</div></div></div>`;
+    bar = document.getElementById("genBar");
+  }
+  const pc = Math.round(clamp(p || 0, 0, 1) * 100);
+  if(bar) bar.style.width = pc + "%";
+  const t = document.getElementById("genPct"); if(t) t.textContent = pc + "%";
 }
 
 /* one-time — finishBoot() re-runs after logout/login, addEventListener dedups the

@@ -83,8 +83,9 @@ test('authoritative empty history clears a previous follower history', () => {
 });
 
 test('a live forming candle remains current after archived chart history is cached', () => {
-  const chartData = section('function chartData(tf){', '/* ---------------- candles');
+  const chartData = section('function chartData(tf, sym){', '/* ---------------- candles');
   const { ctx } = context(applyLive + chartData, {
+    GOLD: 'XAUUSD', hkey: (tf, sym) => !sym || sym === 'XAUUSD' ? tf : sym + '.' + tf,
     histFresh: () => true,
     _histOld: { M1: [{ t: 1, c: 1 }] },
     _histCombo: {},
