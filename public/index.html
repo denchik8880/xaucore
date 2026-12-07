@@ -15051,7 +15051,7 @@ function openTimeJump(){
 function tjSpan(){
   const now = S.simClock, tgt = tjTarget(), ok = tgt > now && tgt <= now + JUMP_MAX_DAYS * DAY_MS;
   const sp = document.getElementById("tjSpan"), go = document.getElementById("tjGo");
-  if(sp) sp.textContent = ok ? L("Рынок пройдёт {0}", fmtDur(tgt - now)) : tgt <= now ? L("Выберите время позже текущего") : L("Не дальше {0} дней вперёд", JUMP_MAX_DAYS);
+  if(sp) sp.textContent = ok ? L("Рынок пройдёт {0}", fmtDur(Math.round((tgt - now) / 60000) * 60000)) : tgt <= now ? L("Выберите время позже текущего") : L("Не дальше {0} дней вперёд", JUMP_MAX_DAYS);
   if(go) go.disabled = !ok;
 }
 function tjDraw(){
@@ -15119,7 +15119,7 @@ function tjSummary(r, stopped){
   const news = r.news.length ? r.news.map(n => row(`${n.label} · ${fmtYMD(n.at)} ${fmtHM(n.at)}`, signMoney(n.move), pn(n.move))).join("")
                              : `<div class="row"><span class="k">${L("Новостей не было")}</span></div>`;
   openSheet(`<h2>${L(stopped ? "Перемотка остановлена" : "Перемотка завершена")}</h2>
-    <div class="tj-now mono">${fmtYMD(r.from)} ${fmtHM(r.from)} → ${fmtYMD(r.to)} ${fmtHM(r.to)} · ${fmtDur(r.to - r.from)}</div>
+    <div class="tj-now mono">${fmtYMD(r.from)} ${fmtHM(r.from)} → ${fmtYMD(r.to)} ${fmtHM(r.to)} · ${fmtDur(Math.round((r.to - r.from) / 60000) * 60000)}</div>
     <div class="card pl-tbl">
       ${row(L("Закрыто позиций"), r.closed)}
       ${row(L("Результат закрытых"), signMoney(r.pl), pn(r.pl))}
