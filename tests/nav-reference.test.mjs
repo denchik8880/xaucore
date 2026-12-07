@@ -57,7 +57,7 @@ function harness({ width = 384, height = 64, labels = [34, 42, 43, 55, 50], view
     },
   };
   vm.createContext(ctx);
-  vm.runInContext(core + fit + bind + markup + '\nglobalThis.api={NB,NAV_DROP,NAV_MO,NAV_LIFT,navCorner,navOval,navEndness,navTrackBuild,navTrackAt,navUAt,navSlotStyle,navBox,navEndW,navGo,NAV_RAIL,navRailTarget,navRailFrame,navRailValues,navBubFrame,navBind,navFit,bottomNav};', ctx);
+  vm.runInContext(core + fit + bind + markup + '\nglobalThis.api={NB,NAV_DROP,NAV_MO,NAV_LIFT,navCorner,navOval,navEndness,navTrackBuild,navTrackAt,navUAt,navSlotStyle,navBox,navEndW,navGo,NAV_RAIL,NAV_HOP,navRailTarget,navRailFrame,navRailValues,navBubFrame,navBind,navFit,bottomNav};', ctx);
   function makeBar(w = width, h = height) {
     const lens = { style: style(), classList: classes(), _idle: true };
     const bub = { style: style(), classList: classes() };
@@ -520,26 +520,55 @@ test('a screen rebuilt mid-gesture keeps its pointer and refreshes the cached re
 // NAV_MO - the dark and Aurora bars' motion, unchanged; a light document (dataset without theme) runs NAV_MO_LIGHT. ----
 const LIGHT = { labels: PREVIEW_LABELS, dataset: {} };
 
-test('light: the edge in front overshoots its mark by ~18 % and comes back, the one behind never passes its own', () => {
-  for (const [from, to] of [[1, 2], [2, 1]]) {
-    const runtime = harness(LIGHT), { samples } = hop(runtime, from, to);
-    const lead = s => to > from ? s.b - (from + 1) : from - s.a, trail = s => to > from ? s.a - from : (from + 1) - s.b;
-    const over = Math.max(...samples.map(lead));
-    assert.ok(over > 1.12 && over < 1.25, `lead ${over}`);
-    const peak = samples.find(s => lead(s) === over);
-    assert.ok(peak.time > 120 && peak.time < 260, `lead peaks at ${peak.time} ms`);
-    assert.ok(Math.max(...samples.map(trail)) <= 1.005, 'the trailing edge lands without passing');
+
+// ---- 2026-12-06: THE SWITCH REBUILT FROM THE USER'S iOS 26 VIDEO u1206 (NAV_HOP; the last tab to the first, hand-marked
+// frame by frame): one spring for every pair of tabs, both ways ----
+const progressOf = (from, to) => s => (s.u - from) / (to - from);
+test('light: a switch is as u1206 - it gathers, hurls itself across, overshoots ~4 % of the way and settles, every pair alike', () => {
+  const curves = [];
+  for (const [from, to] of [[4, 0], [0, 4], [1, 2], [2, 1], [0, 3], [3, 1]]) {
+    const runtime = harness(LIGHT), { samples, at } = hop(runtime, from, to), p = progressOf(from, to);
+    assert.ok(p(at(33)) < .07, `gathers first: ${p(at(33))} at 33 ms`);            // the video: 2 % then 8 % a frame apart
+    assert.ok(p(at(100)) > .25 && p(at(100)) < .45, `at 100 ms ${p(at(100))}`);
+    assert.ok(p(at(167)) > .68 && p(at(167)) < .85, `at 167 ms ${p(at(167))}`);
+    assert.ok(p(at(233)) > .95 && p(at(233)) < 1.03, `at the tab by 233 ms: ${p(at(233))}`);
+    const peak = samples.reduce((b, s) => p(s) > p(b) ? s : b);
+    assert.ok(p(peak) > 1.03 && p(peak) < 1.06, `overshoot ${p(peak)}`);
+    assert.ok(peak.time > 250 && peak.time < 340, `overshoot at ${peak.time} ms`);
+    for (let i = 1; i < samples.length && samples[i].time < 240; i++) assert.ok(p(samples[i]) >= p(samples[i - 1]) - 1e-9, 'one way until the tab');
+    near(p(at(600)), 1, .01);
     near(samples.at(-1).a, to); near(samples.at(-1).b, to + 1);
+    curves.push([33, 100, 167, 233, 300, 400].map(ms => +p(at(ms)).toFixed(9)));
   }
+  for (const c of curves.slice(1)) assert.deepEqual(c, curves[0], 'one shape for every pair: the same spring, scaled');
 });
 
-test('light: the clear lens is ~7 % taller than its pill in flight as landed, and never reaches the bar’s outline', () => {
-  const runtime = harness(LIGHT), { a } = runtime, t = a.NB.track, { samples, rest } = hop(runtime, 1, 2);
-  const tall = Math.max(...samples.map(s => s.hb)) / rest.h;
-  assert.ok(tall > 1.05 && tall < 1.085, `swell ${tall}`);
-  assert.ok(samples.filter(s => s.time > 60 && s.time < 120).every(s => s.hb / rest.h > 1.03), 'already taller in flight');
-  assert.ok(Math.max(...samples.map(s => s.hb)) < t.height - 4, 'inside the bar');
-  near(samples.at(-1).h, rest.h, 1e-6);
+test('light: the lens lifts out of its pill, flies one size, squashes into a ball as it brakes, and lets go into the pill', () => {
+  for (const [from, to] of [[4, 0], [1, 2], [2, 1], [0, 3]]) {
+    const runtime = harness(LIGHT), { a } = runtime, t = a.NB.track, { samples, rest } = hop(runtime, from, to);
+    const dir = Math.sign(to - from), boxC = s => s.left * t.tabW + s.w / 2, trackC = s => a.navTrackAt(s.u).centre * t.tabW;
+    // lifted: ~25 % taller than the pill, past the bar's top and foot; at the squash taller still
+    const tallest = samples.reduce((b, s) => s.hb > b.hb ? s : b);
+    assert.ok(tallest.hb / rest.h > 1.35 && tallest.hb > t.height, `tallest ${tallest.hb / rest.h}`);
+    // in flight it is one size wherever it is (1.08 tabs, or its pill if longer), stretched only a little
+    for (const s of samples.filter(s => s.time > 60 && s.time < 150)) {   // (from ~170 ms it is already braking)
+      const lifted = Math.max(a.navTrackAt(s.u).width * t.tabW * 1.02, a.NAV_HOP.liftTabs * t.tabW) * (1 + s.rail);
+      assert.ok(s.w / lifted < 1.1 && s.w / lifted > .97, `in flight ${s.w / lifted} at ${s.time} ms`);
+    }
+    // braking on the tab: narrower than its pill and taller, the back catching up (the box sits ahead of the track centre)
+    const squash = samples.filter(s => s.time > 200 && s.time < 450).reduce((b, s) => s.w < b.w ? s : b);
+    assert.ok(squash.w / rest.w < .92, `squash ${squash.w / rest.w}`);
+    assert.ok(squash.hb / rest.h > 1.2, `taller as it squashes: ${squash.hb / rest.h}`);
+    assert.ok((boxC(squash) - trackC(squash)) * dir > 0, 'the back catches up with the front');
+    // and lets go: one soft rebound, then exactly its pill
+    const after = samples.filter(s => s.time > squash.time && s.time < 900);
+    assert.ok(Math.max(...after.map(s => s.w)) / rest.w > .99, 'it comes back out of the squash');
+    near(samples.at(-1).w, rest.w, 1e-6); near(samples.at(-1).h, rest.h, 1e-6);
+  }
+  // speeding up the front leads (a long hop, early): the box sits ahead of the track centre
+  const runtime = harness(LIGHT), { a } = runtime, t = a.NB.track, { samples } = hop(runtime, 0, 4);
+  const early = samples.filter(s => s.time > 50 && s.time < 140);
+  assert.ok(early.some(s => s.left * t.tabW + s.w / 2 - a.navTrackAt(s.u).centre * t.tabW > .2), 'the front runs ahead');
 });
 
 test('the clear lens is a capsule in every theme, tapped as dragged (user 2026-11-22: a tap drew a pointed oval)', () => {
@@ -596,13 +625,14 @@ test('light: landing on an end tab the lens lies flush with the bar’s end, nev
 });
 
 // ---- 2026-11-21: the drag lift (w1), the dark bar (w3, 13.png) ----
-test('a sliding finger lifts the drop into a capsule as tall as the bar and 1.18 tabs long; let go, it lands as before', () => {
+test('a sliding finger lifts the drop into a capsule at least as tall as the bar and 1.18 tabs long; let go, it lands as before', () => {
   const runtime = harness({ labels: PREVIEW_LABELS, dataset: {} }), { a } = runtime, t = a.NB.track, scale = t.height / 94;
   const room = t.height - 2 * a.NAV_MO.endGap * scale;
   Object.assign(a.NB, { dl: 1, clear: 1, infl: 1, it: 1, vs: 0, drag: null });
   const box = a.navBox(1, 2);
   assert.ok(box.sx >= a.NAV_LIFT.w - 1e-9, `lifted length ${box.sx} tabs`);
-  near(box.sy * t.baseH, room, 1e-6);
+  // at least as tall as the bar; since u1206 (2026-12-06) the clear lens rises a little past it, under a finger as in a switch
+  assert.ok(box.sy * t.baseH >= room - 1e-6); near(box.sy * t.baseH, t.restH * (1 + a.NAV_HOP.liftH), 1e-6);
   near(a.navOval(1), 1, 1e-9);                                   // a capsule, not the landing oval
   Object.assign(a.NB, { dl: 0, clear: 0, infl: 0, it: 0, a: 1, b: 2, u: 1, target: 1 });
   a.NB.drag = { id: 1, u: 1.5, start: 1, pointerU: 1, moved: true, slid: true, t0: 100, rect: runtime.bar.getBoundingClientRect() };

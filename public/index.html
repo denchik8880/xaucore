@@ -1267,6 +1267,20 @@ html.route-wallet{background:#0c0a08}
 .iconbtn:active,.chartzoom button:active{transform:scale(.93) translateY(.5px);transition:transform var(--mo-micro)}
 .bignew:active{transform:translateX(-50%) scale(.985) translateY(.6px);transition:transform var(--mo-micro)}
 .menu-item:active,.wl-row:active{transform:scale(.993) translateY(.4px);transition:transform var(--mo-micro)}
+/* TAPS AS ON iOS (user 2026-12-05: «нужен какой-то отклик либо анимации когда что-то где-то нажимаем на какую-то вкладку …
+   лучше посмотреть в интернете как в айос все работает»). Pressed, a control still dips at once (the :active rules above);
+   let go, it no longer snaps back: it springs back through a hair past its size (UIKit / SwiftUI's release, iOS 26's
+   interactive glass bounce), its dim lifts in a quarter second, and a row's highlight fades out instead of blinking off.
+   :where() - zero specificity: a control that already says how it moves (every glass piece, the drops) keeps its own. */
+:where(.btn,.tbtn,.seg button,.tfbar button,.miniquick button,.pill-toggle button,.tps-presets button,.news-btns button,.lotctl button,
+  .iconbtn,.chartzoom button,.af-quick button,.chfs,.chzoom button,.chpill,.am-prof,.wbtn,.bignew,.fabnew,.cht,.ctp-cap,.ctp-px,.wm-quick button){
+  transition:transform .42s cubic-bezier(.34,1.56,.64,1),filter .26s ease-out,background-color .3s ease-out,opacity .26s ease-out}
+:where(.menu-item,.wl-row,.otbl-row,.otbl .x,.mini-tools button,.ls-step,.cht-lot,.ctp-caret-btn,.am-acrow){
+  transition:transform .42s cubic-bezier(.34,1.56,.64,1),background-color .32s ease-out}
+:where(.wl-row):active{background:var(--press);transition:background-color 0s,transform var(--mo-micro)}   /* a list row lights up as UIKit's cell */
+@media (prefers-reduced-motion:reduce){
+  :where(.btn,.tbtn,.seg button,.tfbar button,.miniquick button,.pill-toggle button,.iconbtn,.menu-item,.wl-row,.otbl-row){transition-timing-function:ease-out}
+}
 .menu-item,.wl-row{transition:transform var(--mo-std),background-color var(--mo-std)}
 /* ---- LIQUID GLASS everywhere else it fits (user 2026-09-18: «первые 8 пунктов отличны») — all gated on
    html[data-glass=on]; off, every one of these keeps its flat cTrader look ---- */
@@ -2614,6 +2628,19 @@ body.amenu-open .wl-logo{opacity:0}
 @property --shd{syntax:"<number>";inherits:false;initial-value:1}
 @property --amg{syntax:"<number>";inherits:false;initial-value:1}
 @property --amc{syntax:"<number>";inherits:false;initial-value:1}
+/* THE LIGHT STAYS ON THE GLASS IT IS WRITTEN ON (2026-12-06, «сами анимации должны быть плавные … плохой фпс везде»).
+   litWrite puts the light on every piece of glass on screen in each step of its spring - 15-30 steps after a touch, as
+   many again on its way home. Inherited, it restyled every row, price and icon INSIDE each piece too (the chart's trade
+   bar alone has 33), and none of them reads it: only the piece itself and its own ::before / ::after (the rim, the
+   specular) do. So it stops there. Whatever else reads it gets the fallbacks every var() here carries (151deg / 30% /
+   14%) - exactly what :root[data-glass] declares and used to hand down - so nothing on screen changes. The pieces are
+   LIT_SEL's (keep the two lists alone together): a bare «::before,::after» rule would make Blink work out both pseudos of
+   EVERY element - measured, a new sheet's first style twice as dear. */
+@property --lit-a{syntax:"*";inherits:false}
+@property --lit-x{syntax:"*";inherits:false}
+@property --lit-y{syntax:"*";inherits:false}
+:is(.nav-bub,.nav-lens,.chfs,.chzoom button,.chpill,.chlast,.g3d-side,.g3d-face,.g3d-spec,.appbar .ttl,.bignew,.fabnew,.toast,.chartinfo,.appbar .iconbtn,.wl-logo,.sub-lens,.seg-lens,.lw-lens,.mq-lens,.mini-tools button,.sheet .close,.sub-bub,.nav-card,.chtrade)::before,
+:is(.nav-bub,.nav-lens,.chfs,.chzoom button,.chpill,.chlast,.g3d-side,.g3d-face,.g3d-spec,.appbar .ttl,.bignew,.fabnew,.toast,.chartinfo,.appbar .iconbtn,.wl-logo,.sub-lens,.seg-lens,.lw-lens,.mq-lens,.mini-tools button,.sheet .close,.sub-bub,.nav-card,.chtrade)::after{--lit-a:inherit;--lit-x:inherit;--lit-y:inherit}
 #boot{position:fixed;inset:0;z-index:2147483000;background:#0b0d12;
   -webkit-mask:radial-gradient(circle at 50% calc(50% - 22px),transparent calc(var(--bt-r) - 90px),#000 var(--bt-r));
   mask:radial-gradient(circle at 50% calc(50% - 22px),transparent calc(var(--bt-r) - 90px),#000 var(--bt-r))}
@@ -7250,6 +7277,24 @@ MO.tune = () => {
 };
 MO.tune();
 try{ matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", MO.tune); }catch(e){}
+/* THE SELECTION TICK (user 2026-12-05: «нужен какой-то отклик … когда что-то где-то нажимаем на какую-то вкладку»): iOS
+   answers a changed choice - a tab, a segment, a switch, a picker row - with the light "selection" haptic
+   (UISelectionFeedbackGenerator). Android's Chrome and the app (TWA) can tick the motor; iOS Safari cannot (no Vibration API),
+   so there the press animation alone answers. A choice that is already chosen does not tick. At most one tick per 60 ms. */
+let _tapTickAt = 0;
+function tapTick(){
+  const now = performance.now();
+  if(now - _tapTickAt < 60) return;
+  _tapTickAt = now;
+  try{ if(navigator.vibrate && !MO.soft) navigator.vibrate(8); }catch(e){}
+}
+const TAP_TICK_SEL = ".seg button, .subtabs button, .pill-toggle button, .tfbar button, .switch, .ot-ck, .lg-pop .row, .lg-pop button, .menu-item";
+try{
+  document.addEventListener("click", e => {
+    const el = e.target && e.target.closest && e.target.closest(TAP_TICK_SEL);
+    if(el && !el.disabled && !el.classList.contains("on") && el.getAttribute("aria-selected") !== "true") tapTick();
+  }, { capture: true, passive: true });
+}catch(e){}
 /* WHAT THE SCREEN CAN ACTUALLY DO. requestAnimationFrame already fires at the panel's rate, so a 120 Hz phone
    gets 120 steps a second for free — but only if nothing in the app assumes sixty. The one place that did was
    the very first frame of every loop, which had no previous timestamp and guessed 1/60; on a 120 Hz screen that
@@ -11338,6 +11383,21 @@ const NAV_MO = Object.freeze({ pressDelay: 25, lead: 24, trail: 14, trailZ: .8, 
    the same pill, lens, springs, stretch, lift and optics - and only their colours are their own. (NAV_MO stays the base it
    is built on; a document without a dataset - the tests' bare harness - still runs it.) */
 const NAV_MO_LIGHT = Object.freeze({ ...NAV_MO, lead: 15.9, leadZ: .48, trail: 14.4, trailZ: 1.09, tall: .07, oval: 0 });   // oval 0: a tap draws the same capsule as a drag (user 2026-11-22)
+/* THE SWITCH, REBUILT FROM THE USER'S iOS 26 VIDEO u1206 (2026-12-06: «мне нужна максимально точная реконструкция движения
+   из видео … физика движения активного элемента»), its tap from the last tab to the first read frame by frame (30 fps,
+   the lens's outline marked by hand on a grid, 4 tabs = 416 px):
+   - the centre: 0, 2, 8, 20, 40, 59, 82, 95, 104.5 (past the tab), 104, 103.5, 102, 101, 100 % of the way, a frame apart:
+     it gathers, then hurls itself, overshoots the tab by ~0.19 of a tab and comes back without swinging again. That is a
+     spring (ω 18/s, ζ .5) chasing a target that itself eases in (τ 70 ms): fitted, 0.4 % rms;
+   - the shape: lifted, the clear lens is one size wherever it is - 1.08 tabs long (112 px) and ~25 % taller than its pill
+     (90 against 72, a hair past the bar); in flight it stretches only a little (120), and as it brakes on the tab it
+     SQUASHES - 88 long and 110 tall, a ball - then lets go into the pill, at once (it deflates as it lands). A jelly spring
+     (ω 16/s, ζ .5) driven by the drop's acceleration through a soft limit (−0.2 braking, +0.06 speeding up, at ~40 tabs/s²)
+     gives the same widths (12 measured frames, 0.3 % rms) and one soft rebound after the squash; 1, 2 or 4 tabs alike;
+   - the front takes three quarters of a stretch, the back three quarters of a squash (it catches up).
+   Only light-dataset bars (every theme) run it; the drag under a finger keeps its own springs. */
+const NAV_HOP = Object.freeze({ tau: .07, w: 18, z: .5, dW: 20, dZ: .5, dMax: .15, dAcc: 40, dPos: .3, liftTabs: 1.08, liftH: .25,
+  hS: .6, hQ: 1.3, lead: .5, sW: 25, home: .3, landMs: 20 });
 function navLightBar(){ const d = typeof document !== "undefined" && document.documentElement && document.documentElement.dataset; return !!d; }   // every theme (above)
 function navMo(){ return navLightBar() ? NAV_MO_LIGHT : NAV_MO; }
 function navBubKick(){ if(!NB.raf){ NB.t = 0; NB.raf = requestAnimationFrame(navBubFrame); } }
@@ -11524,15 +11584,30 @@ function navBox(a, b){
   // A hop's stretch (~0.3 tab) is the measured one; a longer jump's softly gives out past it (4 tabs: ~0.55).
   let st = clamp(b - a - 1, -.08, NAV_N - 1);
   if(st > NAV_MO.stretchKnee) st = NAV_MO.stretchKnee + (st - NAV_MO.stretchKnee) / (1 + (st - NAV_MO.stretchKnee) / NAV_MO.stretchSoft);
+  const light = navLightBar(), lift = clamp(NB.dl || 0, 0, 1);
+  // under a finger that drags fast the lens of u1206 grows only to 1.27-1.37 tabs (132-143 px of a 104 px tab, 1.18 held);
+  // the drag springs' lag stretched ours to ~1.6: on light bars a lifted drop keeps 55 % of it
+  if(light && st > 0) st *= 1 - NAV_LIFT.squeeze * lift;
   let width = Math.max(rest * .9, rest + st * t.tabW);
-  const light = navLightBar();
-  let height = t.restH * (1 + (light ? NAV_MO_LIGHT.tall * I : NAV_MO.tall * I * slow));   // light: as tall in flight as landed
+  // light (every theme): the clear lens of a switch lifts out of its pill - 15 % longer, 25 % taller, a little past the
+  // bar's top and foot (u1206); under a dragging finger the drag's own capsule (NAV_LIFT) takes over
+  let height = t.restH * (1 + (light ? NAV_HOP.liftH * I : NAV_MO.tall * I * slow));
+  if(light) width = rest + (Math.max(rest * 1.02, NAV_HOP.liftTabs * t.tabW) - rest) * I * (1 - lift) + (width - rest);
   const room = t.height - 2 * NAV_MO.endGap * scale;
   // LIFTED UNDER A DRAGGING FINGER (NAV_LIFT): as long as 1.18 tabs and as tall as the bar, whatever the tab's own pill
-  const lift = clamp(NB.dl || 0, 0, 1);
   if(lift > 0){
     width = Math.max(width, rest + (Math.max(rest, NAV_LIFT.w * t.tabW) - rest) * lift);
     height += (Math.max(height, room * NAV_LIFT.h) - height) * lift;
+  }
+  // THE JELLY OF A SWITCH (NB.d, navBubFrame - a spring driven by the drop's own acceleration): speeding up it stretches,
+  // the front taking three quarters of it; braking at the new tab it squashes - narrower and taller, the back catching
+  // up with the front - and wobbles out (u1206: the lens lands 0.8 as long and 1.2 as tall, then settles)
+  let lead = 0;
+  const dj = light ? NB.d || 0 : 0;
+  if(dj){
+    const w0 = width;
+    width *= 1 + dj; height *= 1 + (dj > 0 ? NAV_HOP.hS * dj : -NAV_HOP.hQ * dj);
+    lead = (NB.hopDir || 0) * NAV_HOP.lead * Math.abs(width - w0) / 2;
   }
   // LEAVING AN END TAB (user 2026-11-16: «капля не распухает как в оригинальном видео с котирування»; the reference's
   // Котирування → Чарт, frame by frame): the drop comes off the wall at once and, fast as it is, fills the bar's
@@ -11548,14 +11623,14 @@ function navBox(a, b){
   // its length, and its outer end is pressed into the bar's end, a long capsule hugging the wall. Only coming to
   // (or sitting on) that end tab - navEndHold.
   const end = navEndHold(u);
-  if(end > 0){
+  if(end > 0 && !light){   // (light, u1206: on the end tab too the lens rises past the bar's top and foot - no ceiling)
     if(height > room){ const k = height / room; height += (room - height) * end; width *= 1 + (k - 1) * end; }
   }
   // Keep both ends round. A bounded shoulder may project outside the rail, without trimming one cap.
   const overflow = (light ? 2 : 14) * scale;   // light: the video's lens lands flush against the bar's end (≤ 2.5 px past its outline)
   // the ends give where the drop pushes them (navRailFrame: NB.eL/eR px, a jelly spring on what the wall cut off, exL/exR)
   // (the limits are taken back by the swell k, applied below about the middle, so a swollen drop lands just as flush)
-  const eL = NB.eL || 0, eR = NB.eR || 0, raw = p.centre * t.tabW, k = 1 + (NB.rail || 0);
+  const eL = NB.eL || 0, eR = NB.eR || 0, raw = p.centre * t.tabW + lead, k = 1 + (NB.rail || 0);
   const exL = Math.max(0, width / 2 - overflow - raw), exR = Math.max(0, raw - (t.width - width / 2 + overflow));
   let centre = clamp(raw, width / 2 - (overflow + eL) / k, t.width - width / 2 + (overflow + eR) / k);
   if(end > 0 && I > 0){
@@ -11604,7 +11679,7 @@ const NAV_OVAL = 0;   // 2026-11-22 (user: «когда просто на нее
    the bar (its top on the bar's top, its foot on the bar's foot) and 1.18 tabs long (260 px on a 220 px tab, f185), the
    names on both sides of it magnified where they stand. It lifts as the finger starts to slide (τ 50 ms) and lets the air
    out as it is let go (τ 80 ms), so a landing after a drag is the measured landing again. */
-const NAV_LIFT = Object.freeze({ w: 1.18, h: 1, in: .05, out: .08 });
+const NAV_LIFT = Object.freeze({ w: 1.18, h: 1, in: .05, out: .08, squeeze: .45 });
 function navCorner(clear){ return .5; }
 function navOval(clear){ return 1 + (navLightBar() ? NAV_MO_LIGHT.oval : NAV_OVAL) * clamp(clear, 0, 1) * (1 - navEndHold(NB.u == null ? NB.target : NB.u)) * (1 - clamp(NB.dl || 0, 0, 1)); }
 // cubic-bezier(.18,0,.54,.92) — fitted frame by frame to the reference's travel, 1 % mean error against the
@@ -11639,6 +11714,7 @@ function navBubFrame(now){
     NB.a = NB.target; NB.b = NB.target + 1; NB.u = NB.target; NB.va = NB.vb = 0;
     NB.lift = NB.clear = NB.cs = NB.infl = NB.it = NB.vs = NB.opticalEnergy = NB.rail = NB.dl = 0;
     NB.rv = NB.eL = NB.eR = NB.evL = NB.evR = NB.exL = NB.exR = 0;
+    NB.hop = 0; NB.d = NB.dv = 0;
     NB.tw = null; NB.pulseAt = NB.tapAt = 0; NB._pm = null; return;
   }
   if(NB.a == null){ NB.a = NB.target; NB.b = NB.target + 1; }
@@ -11650,8 +11726,29 @@ function navBubFrame(now){
   // a finger on another tab: for the first NAV_MO.pressDelay ms the drop only swells where it is, then it flies (the
   // reference: +33 ms after the touch it has gone 7 % of the way, ours had gone 21 %)
   const d = NB.drag, home = d ? (!d.moved && d.t0 && now - d.t0 < NAV_MO.pressDelay ? NB.target : d.u) : NB.target;
-  const right = home + .5 > (NB.a + NB.b) / 2, drag = !!(d && d.moved);
+  const right = home + .5 > (NB.a + NB.b) / 2, drag = !!(d && d.moved), hopLight = !drag && navLightBar();
+  if(!hopLight) NB.hop = 0;
+  else if(!NB.hop){   // a switch begins (from rest, from a drag, from the old edges): it takes over where the drop is
+    NB.hop = 1; NB.c = (NB.a + NB.b) / 2 - .5; NB.cv = (NB.va + NB.vb) / 2; NB.cT = NB.c;
+    NB.s = NB.b - NB.a - 1; NB.sv = NB.vb - NB.va; NB.hopHome = null;
+  }
+  if(hopLight && NB.hopHome !== home){ NB.hopHome = home; if(Math.abs(home - NB.c) > .01) NB.hopDir = Math.sign(home - NB.c); }
+  NB.d = NB.d || 0; NB.dv = NB.dv || 0;
   for(let n = MO.steps(dt), h = dt / n; n > 0; n--){
+    if(hopLight){
+      const H = NAV_HOP;
+      NB.cT += (home - NB.cT) * (1 - Math.exp(-h / H.tau));
+      const acc = H.w * H.w * (NB.cT - NB.c) - 2 * H.z * H.w * NB.cv;
+      NB.cv += acc * h; NB.c += NB.cv * h;
+      let drive = H.dMax * Math.tanh(acc * (NB.hopDir || 0) / H.dAcc); if(drive > 0) drive *= H.dPos;
+      NB.dv += (H.dW * H.dW * (drive - NB.d) - 2 * H.dZ * H.dW * NB.dv) * h; NB.d += NB.dv * h;
+      NB.sv += (-H.sW * H.sW * NB.s - 2 * H.sW * NB.sv) * h; NB.s += NB.sv * h;
+      NB.a = NB.c - NB.s / 2; NB.b = NB.c + 1 + NB.s / 2; NB.va = NB.cv - NB.sv / 2; NB.vb = NB.cv + NB.sv / 2;
+      NB.a = clamp(NB.a, -.25, NAV_N - .75); NB.b = clamp(NB.b, .75, NAV_N + .25);
+      continue;
+    }
+    // under a finger (and on the bare harness) the jelly lets go
+    NB.dv += (-NAV_HOP.dW * NAV_HOP.dW * NB.d - 2 * NAV_HOP.dZ * NAV_HOP.dW * NB.dv) * h; NB.d += NB.dv * h;
     if(drag){
       NB.va = MO.sp(NB.va, NB.a, home, right ? MO.P.trailDrag : MO.P.leadDrag, h);
       NB.vb = MO.sp(NB.vb, NB.b, home + 1, right ? MO.P.leadDrag : MO.P.trailDrag, h);
@@ -11665,16 +11762,22 @@ function navBubFrame(now){
     NB.a = clamp(NB.a + NB.va * h, -.25, NAV_N - .75);
     NB.b = clamp(NB.b + NB.vb * h, .75, NAV_N + .25);
   }
-  const settled = !d && Math.abs(NB.a - home) < .0005 && Math.abs(NB.b - home - 1) < .0005 && Math.abs(NB.va) + Math.abs(NB.vb) < .01;
-  if(settled){ NB.a = home; NB.b = home + 1; NB.va = NB.vb = 0; }
+  const settled = !d && Math.abs(NB.a - home) < .0005 && Math.abs(NB.b - home - 1) < .0005 && Math.abs(NB.va) + Math.abs(NB.vb) < .01
+    && Math.abs(NB.d) < .001 && Math.abs(NB.dv) < .01 && (!NB.hop || Math.abs(NB.cT - home) < .0005);
+  if(settled){
+    NB.a = home; NB.b = home + 1; NB.va = NB.vb = 0; NB.d = NB.dv = 0;
+    if(NB.hop){ NB.c = NB.cT = home; NB.cv = NB.s = NB.sv = 0; }
+  }
   NB.u = (NB.a + NB.b) / 2 - .5;
   // Blown up while pressed, for a moment after a tap, and until it is nearly home; the glass with it.
   // The glass starts to come back a little before the air goes out of it (measured: ~200 vs ~235 ms).
   // A long jump arrives later than a hop: it still lands blown up (NAV_MO.landMs after it comes home).
-  const away = !!d || Math.abs(NB.u - NB.target) > NAV_MO.home, age = now - NB.tapAt;
+  // (a light switch lets the air out as it lands - its squash and overshoot count as home: u1206 deflates from the impact)
+  const HL = NB.hop ? NAV_HOP : NAV_MO;
+  const away = !!d || Math.abs(NB.u - NB.target) > HL.home, age = now - NB.tapAt;
   if(away) NB.homeAt = 0; else if(!NB.homeAt) NB.homeAt = now;
   const landed = now - (NB.homeAt || now);
-  const active = away || age < NAV_MO.holdMs || (age < 1000 && landed < NAV_MO.landMs), glass = away || age < NAV_MO.clearMs || (age < 1000 && landed < NAV_MO.landMs - 50);
+  const active = away || age < NAV_MO.holdMs || (age < 1000 && landed < HL.landMs), glass = away || age < NAV_MO.clearMs || (age < 1000 && landed < HL.landMs - 50);
   NB.vs = navEaseTo(NB.vs, Math.abs(NB.va + NB.vb) / 2, .03, dt);
   NB.infl = navEaseTo(NB.infl, active ? 1 : 0, active ? NAV_MO.inflIn : NAV_MO.inflOut, dt);
   NB.it = Math.min(NB.infl, navEaseTo(NB.it || 0, NB.infl, NAV_MO.tallLag, dt));   // lags on the way up only
@@ -12081,7 +12184,7 @@ function navBind(bar){
     const b = document.querySelector(".bottomnav"); if(b) b.classList.remove("dragging");
     const i = go ? clamp(Math.round(d.u), 0, NAV_N - 1) : navIndexOf(S.ui.tab);
     navGo(i, true);
-    if(go){ _navByDrop = performance.now(); const tb = NAV_TABS[i]; if(!(tb === S.ui.tab && !(tb === "markets" && S.ui.marketOpen))) navTo(tb); }   // the tab you are on: nothing to rebuild
+    if(go){ _navByDrop = performance.now(); const tb = NAV_TABS[i]; if(!(tb === S.ui.tab && !(tb === "markets" && S.ui.marketOpen))){ if(typeof tapTick === "function") tapTick(); navTo(tb); } }   // the tab you are on: nothing to rebuild (and no tick)
   };
   bar.onpointerdown = e => {
     if(e.button > 0) return;
@@ -14238,6 +14341,13 @@ function openSheet(html, sheetCls, modalCls){
   sheetDrag(modalEl);                                             // the finger owns the way out
   if(glassOn("sheets")) lgPanel(modalEl.querySelector(".sheet"), 15, 24, 0);   // its edge bends the page, all the way up
   if(from && !swap && !modalCls){ modalEl.classList.add("morph"); morphOpen(from, modalEl); }   // a full-screen page (and the drawer, which morphs itself) opens its own way
+  /* ITS FRAMES UNTIL IT HAS LANDED (2026-12-06, «плохой фпс везде»). The wait above counts from the tap, but the sheet's
+     .52 s rise starts at the first frame after it - after the caller has built the window's insides (the order ticket:
+     ~150 ms at 4× CPU). So the wait ran out with the sheet still rising and the page's catch-up beat (prices, the mini
+     chart, the clocks: 30-60 ms at 4×) and the light's spring landed in its last frames. Counted again from that first
+     frame, the wait covers the whole rise. */
+  const m0 = modalEl;
+  requestAnimationFrame(() => { if(modalEl === m0) lgOpening(swap ? 200 : 520); });
 }
 /* a sheet's scroll indicator of its own — the browser's overlay bar ran past their rounded corners (user: «ползунок
    вверх вниз, он выскакивает»): a thin bar inside the straight part of the edge, clear of the corners, shown while
@@ -15518,6 +15628,12 @@ function litTargets(fresh){
   return _litEls;
 }
 const LIT_PROPS = ["--lit-a", "--g3d-ex", "--g3d-ey", "--lit-x", "--lit-y"];
+/* THE WALLS' LEAN GOES TO THE WALLS (2026-12-06, «плохой фпс везде»). --g3d-ex / --g3d-ey are read by the wallet numerals'
+   side walls alone (.g3d-side, box-shadow); written on every other piece too they were one more inherited change for all
+   that piece's rows and labels in each step of the light. The rims and speculars read the other three, which no longer
+   inherit past a piece's own ::before / ::after (@property --lit-a … inherits:false), so a step restyles the glass, not
+   what is inside it. */
+const LIT_G3D = ".g3d-side";
 const litWrite = fresh => {
   // the light as written: a step you can see, not every hair of the spring
   if(Math.abs(LIT.a - LIT.wa) > 3) LIT.wa = LIT.a;                  // (fewer, still invisible steps: each is a repaint of the glass)
@@ -15531,9 +15647,9 @@ const litWrite = fresh => {
   for(const el of litTargets(fresh)){
     if((el._litK || "") === key) continue;
     el._litK = key;
-    const st = el.style;
+    const st = el.style, g3d = el._litG ?? (el._litG = el.matches(LIT_G3D));
     if(atRest) for(const p of LIT_PROPS) st.removeProperty(p);
-    else for(let i = 0; i < 5; i++) st.setProperty(LIT_PROPS[i], v[i]);
+    else for(let i = 0; i < 5; i++) if(g3d || (i !== 1 && i !== 2)) st.setProperty(LIT_PROPS[i], v[i]);
   }
 };
 function litTo(x, y){                                              // where the light should be, in % of the screen
@@ -15869,7 +15985,8 @@ function lqgStart(b){
   for(const e of [layer, edge]){ const st = e.style; for(const [k, v] of [["left", L - ox], ["top", T - oy], ["width", W], ["height", H]]) st.setProperty(k, v.toFixed(2) + "px", "important"); }
   edge.setAttribute("viewBox", "0 0 " + W.toFixed(2) + " " + H.toFixed(2));
   // the light angle of the app (--lit-a, 151° by default) across the layer, as the buttons' own rim gradient lies
-  const la = (parseFloat(getComputedStyle(b).getPropertyValue("--lit-a")) || 151) * Math.PI / 180, gx = Math.sin(la) * W / 2, gy = -Math.cos(la) * H / 2;
+  // (read on the nearest piece the light is written on: --lit-a no longer inherits)
+  const la = (parseFloat(getComputedStyle(b.closest(LIT_SEL) || b).getPropertyValue("--lit-a")) || 151) * Math.PI / 180, gx = Math.sin(la) * W / 2, gy = -Math.cos(la) * H / 2;
   const gr = edge.querySelector("linearGradient");
   for(const [k, v] of Object.entries({ x1: W / 2 - gx, y1: H / 2 - gy, x2: W / 2 + gx, y2: H / 2 + gy })) gr.setAttribute(k, v.toFixed(2));
   box.prepend(layer); box.append(edge);                            // the drop's body under the buttons, its rim over them
