@@ -92,6 +92,11 @@ try{
     console.log('join',selector,other,sample);
     assert.ok(sample.pair&&sample.shared&&sample.loops===1);
     assert.ok(sample.seam<.1);
+    const rim=await page.locator('.lq-edge').first().evaluate(e=>({
+      paths:e.querySelectorAll('path').length,light:[...e.querySelectorAll('stop')].every(s=>getComputedStyle(s).stopColor==='rgb(255, 255, 255)'),
+      size:e.querySelector('path').getAttribute('d').length}));
+    assert.ok(rim.light && rim.paths===1 && rim.size<1200);
+
     if(selector==='.wl-search') assert.equal(await page.locator('.wl-topbar .lq-on').count(),2);
     if(process.env.XAUCORE_CAPTURE && selector==='.wl-search' && dx>0)
       await page.screenshot({path:path.join(process.env.XAUCORE_CAPTURE,'header-'+theme+'.png'),clip:{x:0,y:0,width,height:104}});
@@ -149,7 +154,8 @@ try{
   console.log('balance',held.x,held.sx,held.dx);
   assert.ok(held.x>4 && held.x<9 && held.sx>1.04 && held.sx<1.13);
   assert.ok(held.shine && held.dx<0 && held.width>before.width);
-  assert.notEqual(held.lens,before.lens);
+  if(await page.locator('#abBal').evaluate(b=>b._gs.lite))assert.equal(held.lens,before.lens);
+  else assert.notEqual(held.lens,before.lens);
   await page.evaluate(()=>setTxt('abBal','12 345.67','pos'));
   assert.equal(await page.locator('#abBal .bal-value').innerText(),'12 345.67');
   assert.equal(await page.locator('#abBal.pos.pressing .lg-milk').count(),1);
@@ -198,6 +204,12 @@ try{
   assert.ok(neck.joint>.1);
   assert.equal(await page.locator('.chset.lq-on,.chtrade .lq-on').count(),0);
   await page.mouse.up();await rest();
+  await page.evaluate(()=>openTFPop(tfPill()));
+  await page.waitForFunction(()=>_lqM.tf?.pop?._lq?.still,null,{timeout:4000});
+  assert.ok(await page.locator('.lg-pop [data-tfpick]').count()>1);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>!_lqM.tf,null,{timeout:4000});
+  assert.equal(await page.locator('.chpill[data-act=charttf]').evaluate(b=>getComputedStyle(b).opacity),'1');
   const seam=await page.locator('.cht.buy').boundingBox();
   const buy=await press('.cht.buy');
   await pull(buy,-28,0);
@@ -221,6 +233,65 @@ try{
   await press('.cht-lot');await cancel();
   await page.evaluate(()=>openTicket());
   await page.waitForTimeout(500);
+  // Keep the field in place. From the fourth of the opening onward
+  // the rows must be readable and firmly attached to the field.
+  const field=await center('#otSym');
+  await page.evaluate(()=>{
+    window.menuFrames=[];
+    const read=()=>{
+      const pop=_lqM.otm?.pop,q=pop?._lq;
+      if(q){
+        const r=pop.getBoundingClientRect(), a=document.querySelector('#otSym').getBoundingClientRect();
+        const cs=getComputedStyle(q.inner);
+        menuFrames.push({p:q.p, ink:+cs.opacity,filter:cs.filter,
+          edge:q.dn?r.top-a.bottom:a.top-r.bottom,stable:pop.offsetHeight===Math.round(q.F.h)});
+        if(q.still)return;
+      }
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+  });
+  await page.touchscreen.tap(field.x,field.y);
+  await page.waitForFunction(()=>_lqM.otm?.pop?._lq?.still,null,{timeout:4000});
+  const menuSamples=await page.evaluate(()=>menuFrames);
+  assert.ok(menuSamples.length);
+  assert.ok(menuSamples.every(f=>f.filter==='none' && f.stable && (f.p<.25 || f.ink>.68)));
+  assert.ok(menuSamples.every(f=>f.edge >= -1 && f.edge <= 9));
+  assert.equal(await page.locator('.ot-menu [role=menuitemradio]').count(),3);
+  assert.equal(await page.locator('.ot-menu .on').innerText().then(t=>t.includes('XAUUSD')),true);
+  console.log('instrument menu',menuSamples.length,'frames');
+  if(process.env.XAUCORE_CAPTURE)
+    await page.screenshot({path:path.join(process.env.XAUCORE_CAPTURE,'ticket-'+theme+'.png'),clip:{x:0,y:Math.max(0,Math.floor(field.y)-66),width,height:320}});
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>!_lqM.otm,null,{timeout:3000});
+  await page.evaluate(()=>document.getElementById('otSym').click());
+  await page.waitForFunction(()=>_lqM.otm?.pop?._lq?.p>.15,null,{timeout:3000});
+  const turn=await page.evaluate(()=>{
+    const a=document.getElementById('otSym'), pop=_lqM.otm.pop;
+    lqMenuClose('otm'); a.click();
+    return pop===_lqM.otm.pop && !pop._lq.closing && document.querySelectorAll('.ot-menu').length===1;
+  });
+  assert.equal(turn,true);
+  await page.waitForFunction(()=>_lqM.otm?.pop?._lq?.still,null,{timeout:4000});
+  await page.locator('.ot-menu .on').tap();
+  await page.waitForFunction(()=>!_lqM.otm,null,{timeout:3000});
+  await page.evaluate(()=>{ window.ticketShell=document.querySelector('.ot-sheet'); });
+  for(const next of ['EURUSD','XAUUSD']){
+    await page.locator('#otSym').tap();
+    await page.waitForFunction(()=>_lqM.otm?.pop?._lq?.still,null,{timeout:4000});
+    await page.locator('.ot-menu [data-v="'+next+'"]').tap();
+    await page.waitForFunction(v=>curSym()===v && document.querySelector('#otSym').textContent.includes(v),next,{timeout:4000});
+    assert.ok(await page.evaluate(()=>window.ticketShell===document.querySelector('.ot-sheet')));
+    assert.deepEqual(await page.evaluate(()=>orders),['buy','sell']);
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>MO.soft);
+  assert.equal(await page.evaluate(()=>{
+    document.getElementById('otSym').click();
+    const still=_lqM.otm.pop._lq.still; lqMenuClose('otm'); return still && !_lqM.otm;
+  }),true);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(()=>!MO.soft);
   await page.evaluate(()=>otSetType('limit'));
   await page.waitForTimeout(350);
   await joint('.ot-st[data-step=ent][data-d="-1"]','.ot-st[data-step=ent][data-d="1"]',28);
