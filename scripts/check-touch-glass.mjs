@@ -1,0 +1,190 @@
+// Optional Chrome regression for the actual page. All account/API traffic is mocked locally.
+// Requires playwright and Chrome; XAUCORE_TOOL_ROOT can point to a tooling package directory.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const require=createRequire(path.join(process.env.XAUCORE_TOOL_ROOT||root,'package.json'));
+const {chromium}=require('playwright');
+const html=await fs.readFile(path.join(root,'public/index.html'),'utf8'),origin='http://127.0.0.1:8777';
+const browser=await chromium.launch({channel:'chrome',headless:true});
+let market=null;
+try{
+  for(const theme of ['dark','aurora']){
+  const width=412;
+  const ctx=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+  await ctx.addInitScript(({theme,origin})=>{if(location.origin!==origin)return;for(const[k,v]of Object.entries({xc_token:'touch-regression',xc_lang:'ru',xc_theme:theme,xc_glass:'on',xc_glass_v:'2'}))localStorage.setItem(k,v);},{theme,origin});
+  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>{console.error(e.message); errors.push(e.message)});let rev=1;
+  await page.route('**/*',async route=>{const req=route.request(),u=new URL(req.url());if(u.origin!==origin)return route.abort();
+   if(u.pathname==='/'&&req.isNavigationRequest())return route.fulfill({contentType:'text/html',body:html});
+   if(!u.pathname.startsWith('/api/')){try{return route.fulfill({body:await fs.readFile(path.join(root,'public',decodeURIComponent(u.pathname).replace(/^\/+/,''))),contentType:u.pathname.endsWith('.woff2')?'font/woff2':u.pathname.endsWith('.png')?'image/png':'application/octet-stream'});}catch{return route.abort();}}
+   let body={};try{body=req.postDataJSON()||{};}catch{}const lease={mine:true,free:false,holder:body.sid||'qa',exp:Date.now()+20000};let out={ok:true};
+   if(u.pathname==='/api/me')out={id:'touch-regression',email:'qa@example.invalid'};
+   else if(u.pathname==='/api/state')out=req.method()==='GET'?{state:market,rev,lease}:body.op==='claim'?{granted:true,lease}:{ok:true,rev:++rev,updatedAt:Date.now(),lease,ops:[]};
+   else if(u.pathname==='/api/hist')out={data:null};else if(['/api/owner','/api/lock'].includes(u.pathname))out={configured:false,isOwner:false,locked:false};
+   return route.fulfill({contentType:'application/json',body:JSON.stringify(out)});
+  });
+  await page.goto(origin);await page.waitForSelector('.bottomnav',{timeout:90000});await page.evaluate(()=>{stopLoop();_bootPaused=true;});
+  await page.evaluate(()=>document.fonts.ready);
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.tone||document.documentElement.dataset.theme),theme);
+  console.log("Theme",theme);
+  const screen = async name=>{
+    await page.evaluate(tab=>navTo(tab),name);
+    await page.waitForTimeout(600);
+  };
+  const center=async selector=>{
+    const el=page.locator(selector).first();
+    await el.waitFor({state:'visible',timeout:6500});
+    const r=await el.boundingBox();
+    return {x:r.x+r.width/2,y:r.y+r.height/2};
+  };
+  const press=async selector=>{
+    const pos=await center(selector);
+    const hit=await page.evaluate(({x,y,s})=>document.elementFromPoint(x,y)?.closest(s)?.matches(s),{...pos,s:selector});
+    assert.ok(hit,'No visible target at the centre of '+selector);
+    await page.mouse.move(pos.x,pos.y);
+    await page.mouse.down();
+    await page.waitForFunction(s=>document.querySelector(s)?._gs?.m>.85,selector,{timeout:4000}).catch(async e=>{
+      console.log('Pressed target',await page.evaluate(({x,y,s})=>{
+        const el=document.querySelector(s),hit=document.elementFromPoint(x,y);
+        return {s,hit:hit.outerHTML.slice(0,130),target:glassTarget(hit)?.className,classes:el.className,disabled:el.disabled,
+          flag:glassOn(lgFeat(el)),own:hit.closest(LG_OWN_GESTURE)?.className,p:el._gs?.p,down:el._gs?.down,errors:MO.errs};
+      },{...pos,s:selector}));
+      throw e;
+    });
+    return pos;
+  };
+  const rest=()=>page.waitForFunction(()=>!_glass.size&&!_lqg.size,null,{timeout:4500});
+  const pull=async(pos,dx,dy)=>{
+    await page.mouse.move(pos.x+dx,pos.y+dy,{steps:4});
+    await page.waitForTimeout(200);
+  };
+  const cancel=async()=>{
+    await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+    await page.mouse.up();await rest();
+  };
+  const info=selector=>page.locator(selector).first().evaluate(b=>({
+    x:b._gs?.ox,y:b._gs?.oy,sx:+b.style.getPropertyValue('--psx'),lens:b._lg,
+    joint:parseFloat(b.style.getPropertyValue('--lqw'))||0,
+    shine:getComputedStyle(b.querySelector('.lg-milk')||b).backgroundImage.includes('radial-gradient'),
+    width:b.getBoundingClientRect().width, text:b.textContent,
+    dx:parseFloat(b.style.getPropertyValue('--pcx'))||0
+  }));
+  market=await page.evaluate(()=>JSON.parse(stateJSON()));
+  const client=await ctx.newCDPSession(page);
+  const touch=(type,pt)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:pt?[{...pt,id:1}]:[]});
+  await screen('markets');
+  const before=await info('#abBal'), p=await press('#abBal');
+  await pull(p,19,3);
+  const held=await info('#abBal');
+  console.log('balance',held.x,held.sx,held.dx);
+  assert.ok(held.x>4 && held.x<9 && held.sx>1.04 && held.sx<1.13);
+  assert.ok(held.shine && held.dx<0 && held.width>before.width);
+  assert.notEqual(held.lens,before.lens);
+  await page.evaluate(()=>setTxt('abBal','12 345.67','pos'));
+  assert.equal(await page.locator('#abBal .bal-value').innerText(),'12 345.67');
+  assert.equal(await page.locator('#abBal.pos.pressing .lg-milk').count(),1);
+  await page.mouse.up();await rest();
+  assert.equal((await info('#abBal')).lens,before.lens);
+  assert.equal(await page.locator('.modal .sheet').count(),0);
+  await page.evaluate(()=>updateLive());
+  await press('.wl-search');await cancel();
+  await press('.wl-logo');await cancel();
+  await press('.wl-row');await cancel();
+  await press('.fabnew');await cancel();
+  for(const off of ['headers','all']){
+    await page.evaluate(k=>{const d=document.documentElement.dataset;if(k==='all')d.glass='off';else d.lgoff=k;},off);
+    const point=await center('#abBal');
+    await page.mouse.move(point.x,point.y);await page.mouse.down();
+    assert.equal(await page.locator('#abBal.pressing').count(),0);
+    await cancel();
+    await page.evaluate(()=>{document.documentElement.dataset.glass='on';delete document.documentElement.dataset.lgoff;});
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>MO.soft);
+  await press('#abBal');
+  assert.equal((await info('#abBal')).x,0);
+  assert.equal((await info('#abBal')).width,before.width);
+  await cancel();
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(()=>!MO.soft);
+  await screen('more');
+  await press('.mc-bal');await cancel();
+  await press('.mc-act');await cancel();
+  await press('.mc-pill');await cancel();
+  assert.equal(await page.locator('[data-act=gotowallet]').count(),0);
+  await screen('chart');
+  await page.evaluate(()=>{window.orders=[];quickTrade=side=>window.orders.push(side);});
+  const zoom=await press('.chzoom button');
+  await pull(zoom,0,25);
+  const lens=await info('.chzoom button');
+  console.log('zoom',lens.y,lens.joint);
+  assert.ok(lens.y>5 && lens.joint>.1);
+  await page.mouse.up();await rest();
+  const symbol=await press('.chpill.sym');
+  await pull(symbol,32,0);
+  const neck=await info('.chpill.sym');
+  console.log('symbol + timeframe',neck.joint);
+  assert.ok(neck.joint>.1);
+  assert.equal(await page.locator('.chset.lq-on,.chtrade .lq-on').count(),0);
+  await page.mouse.up();await rest();
+  const seam=await page.locator('.cht.buy').boundingBox();
+  const buy=await press('.cht.buy');
+  await pull(buy,-28,0);
+  const trade=await info('.cht.buy');
+  assert.ok(trade.x<0 && trade.sx>1 && trade.joint===0);
+  assert.equal(await page.locator('.cht.sell.pressing').count(),0);
+  assert.deepEqual(await page.locator('.cht.buy').boundingBox(),seam);
+  await page.mouse.move(buy.x,buy.y);await page.mouse.up();await rest();
+  assert.deepEqual(await page.evaluate(()=>orders),[]);
+  await touch('touchStart',buy);
+  await touch('touchMove',{x:buy.x-27,y:buy.y});
+  await page.waitForFunction(()=>document.querySelector('.cht.buy')._gs?.ox < -2,null,{timeout:3000});
+  await touch('touchEnd');await rest();
+  assert.deepEqual(await page.evaluate(()=>orders),[]);
+  await touch('touchStart',buy);await touch('touchCancel');await rest();
+  assert.deepEqual(await page.evaluate(()=>orders),[]);
+  await page.touchscreen.tap(buy.x,buy.y);await rest();
+  assert.deepEqual(await page.evaluate(()=>orders),['buy']);
+  await page.locator('.cht.sell').press('Enter');
+  assert.deepEqual(await page.evaluate(()=>orders),['buy','sell']);
+  await press('.cht-lot');await cancel();
+  await page.evaluate(()=>openTicket());
+  await page.waitForTimeout(500);
+  await page.evaluate(()=>otSetType('limit'));
+  await page.waitForTimeout(350);
+  await press('.ot-st[data-step=ent]');await cancel();
+
+  await page.evaluate(()=>otSetType("market"));await page.waitForTimeout(450);
+  if(await page.locator('#otGo').isEnabled()){
+    await press('#otGo');await cancel();
+  }
+  await press('.ot-sheet .close');await cancel();
+  assert.equal(await page.locator('.pressing,.lg-milk,.lg-sample').count(),0);
+  assert.equal(await page.evaluate(()=>MO.errs),0);
+  // Exercise the no-SVG branch in Chrome with a neutral test user agent.
+  await client.send('Emulation.setUserAgentOverride',{userAgent:'XAUCORE-Canvas-Regression/1'});
+  await page.reload();await page.waitForSelector('.bottomnav',{timeout:90000});
+  await page.evaluate(()=>{stopLoop();_bootPaused=true;});
+  await screen('chart');
+  assert.equal(await page.evaluate(()=>LG_LENS),false);
+  const chartButton=await press('.chzoom button');
+  await pull(chartButton,12,2);
+  const pixels=await page.locator('.chzoom .lg-sample').evaluate(c=>
+    c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0));
+  assert.ok(pixels);
+  await cancel();
+  assert.equal(await page.locator('.lg-sample').count(),0);
+  await page.evaluate(()=>document.documentElement.dataset.lgoff='refract');
+  await press('.chzoom button');
+  assert.equal(await page.locator('.lg-sample').count(),0);
+  await cancel();
+  assert.equal(await page.evaluate(()=>MO.errs),0);
+  assert.equal(await page.evaluate(()=>WALLET_SOON),true);
+  console.log('touch checks passed');
+  assert.deepEqual(errors,[]);
+  await ctx.close();
+  }
+}finally{await browser.close();}

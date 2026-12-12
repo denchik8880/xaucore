@@ -1600,29 +1600,45 @@ html.route-wallet{background:#0c0a08}
 @media (prefers-reduced-transparency:reduce){
   :root[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs,:root[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs::before,:root[data-glass="on"]:not([data-lgoff~="headers"]) .appbar,:root[data-glass="on"]:not([data-lgoff~="headers"]) .wl-topbar,:root[data-glass="on"]:not([data-lgoff~="sheets"]) .sheet,:root[data-glass="on"]:not([data-lgoff~="lots"]) .lotwheel,:root[data-glass="on"]:not([data-lgoff~="toasts"]) .toast,:root[data-glass="on"]:not([data-lgoff~="newbtn"]) .bignew,:root[data-glass="on"]:not([data-lgoff~="newbtn"]) .fabnew,:root[data-glass="on"]:not([data-lgoff~="chart"]) .chartinfo{-webkit-backdrop-filter:none;backdrop-filter:none}
 }
-/* pressed, what is written on the glass does not ride the shell one to one: it lags a hair behind it, the way a
-   thing seen through a moving pane does. --pcx/--pcy, a fraction of the shell's own lean (glassFrame) */
-:root[data-glass="on"] .pressing>svg,:root[data-glass="on"] .pressing>span,:root[data-glass="on"] .pressing>b{transform:translate(var(--pcx,0px),var(--pcy,0px))}
-/* the PRESS, one to one with the user's video 1 (glassFrame): the glass fills with a milky light from the finger
-   that frosts what is on it (buttons only) */
-/* the surfaces that answer with light need a stacking context of their own, so the light sits over their body and
-   under their label — and it is gentler on them than on a button that swells */
+/* Only the touched surface moves. Controls with their own positioning transform
+   use independent translate/scale. A live label follows 57% of the shell. */
+:root[data-glass="on"] .pressing{isolation:isolate;transition:none}
+:root[data-glass="on"] .pressing.lg-relative{position:relative}
+:root[data-glass="on"] .pressing.lg-free{
+  translate:var(--pdx,0px) var(--pdy,0px);scale:var(--psx,1) var(--psy,1)}
+:root[data-glass="on"] :is(.btn,.tbtn,.iconbtn,.seg button,.tfbar button,.miniquick button,.pill-toggle button,
+  .tps-presets button,.news-btns button,.lotctl button,.af-quick button,.am-prof,.ot-st,.ot-go,.xdlg-b button,
+  .menu-item,.wl-row,.mc-ava,.mc-gear,.mc-acsel,.mc-pill,.mc-link,.mc-tile).lg-free.pressing:active{transform:none}
+:root[data-glass="on"] .pressing.lg-parallax>:is(svg,span,b){
+  translate:var(--pcx,0px) var(--pcy,0px);scale:var(--pcscale,1 1);transform-origin:center}
+.ab-bal>.bal-value,.mc-bal>.bal-value{display:inline-block}
+:root[data-glass="on"] .mc-bal.pressing>.lg-milk{border-radius:999px}
+:root[data-glass="on"] .mc-act.pressing:active .mc-act-ic{transition:none;transform:none}
+/* These halves share a seam beneath the lot picker. Keep the tap areas
+   and both colours fixed while their illuminated faces flex independently. */
+:root[data-glass="on"] .cht.lg-free.pressing{translate:none;scale:none;overflow:hidden}
+:root[data-glass="on"] .cht.pressing>.lg-milk{translate:var(--pdx,0px) var(--pdy,0px);scale:var(--psx,1) var(--psy,1);border-radius:24px}
+:root[data-glass="on"] .cht.pressing.lg-parallax>:is(span,svg){
+  translate:calc(var(--pdx,0px) * .57) calc(var(--pdy,0px) * .57);scale:var(--pclabel,1)}
+:root[data-glass="on"] .pressing>.lg-milk{
+  position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:var(--mk,0);
+  background:radial-gradient(ellipse var(--mr) var(--mh) at var(--mx) var(--my),rgba(255,255,255,var(--mc)),transparent 76%),
+    linear-gradient(var(--ma),rgba(255,255,255,calc(var(--mc) * .84)),transparent 25% 72%,rgba(255,255,255,calc(var(--mc) * .46)));
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,calc(var(--mc) * 1.6)),inset 0 -1px 1px rgba(255,255,255,var(--mc)),
+    inset 1px 0 1px rgba(255,255,255,var(--mc)),inset -1px 0 1px rgba(255,255,255,var(--mc))}
+:root[data-glass="on"] .pressing.lg-quiet>.lg-milk{box-shadow:none;background:radial-gradient(var(--mr) circle at var(--mx) var(--my),rgba(255,255,255,var(--mc)),transparent)}
+:root[data-glass="on"] .pressing>.lg-sample{
+  position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;z-index:-2}
+:root[data-glass="on"]:not([data-lgoff~="chart"]) .chzoom button{touch-action:none}
+:root[data-glass="on"]:not([data-lgoff~="headers"]) :is(.ab-bal,.wl-search,.wl-logo){touch-action:pan-y pinch-zoom}
+:root[data-glass="on"]:not([data-lgoff~="tradebar"]) :is(.cht,.cht-lot){touch-action:pan-y pinch-zoom}
 :root[data-glass="on"] .cht,:root[data-glass="on"] .am-it,:root[data-glass="on"] .lg-pop button,
 :root[data-glass="on"] .af-quick button,
 :root[data-glass="on"] .sheet .btn,:root[data-glass="on"] .lang-row{position:relative;isolation:isolate}
 /* these are already positioned — giving them position:relative tore «Лоты» out of the middle of the bar and
    dropped it below it (user screenshot 2026-09-21). They only ever needed the stacking context. */
 :root[data-glass="on"] .cht-lot,:root[data-glass="on"] .seg button,:root[data-glass="on"] .subtabs button{isolation:isolate}
-.cht .lg-milk,.cht-lot .lg-milk,.am-it .lg-milk,.lg-pop button .lg-milk,.seg button .lg-milk,.lw-bar button .lg-milk{
-  --mc:calc(.24 * var(--lgh,1));border-radius:inherit;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-/* THE MILK LIVES UNDER THE LABEL. At z-index 2 it sat over it and, having a backdrop-filter of its own inside a
-   backdrop root, it frosted the very text it covered — that is the «раздвоенный / нечитаемый» text. A negative
-   z-index inside the pane's own stacking context puts it above the tint and below every glyph (user 2026-09-21). */
-.lg-milk{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:var(--mk,0);
-  background:radial-gradient(var(--mr,80px) circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,var(--mc)) 0%,rgba(255,255,255,calc(var(--mc) * .6)) 45%,rgba(255,255,255,0) 100%);
-  -webkit-backdrop-filter:blur(var(--mb,1.5px));backdrop-filter:blur(var(--mb,1.5px));
-  -webkit-mask:radial-gradient(var(--mr,80px) circle at var(--mx,50%) var(--my,50%),#000 45%,transparent 100%);mask:radial-gradient(var(--mr,80px) circle at var(--mx,50%) var(--my,50%),#000 45%,transparent 100%)}
+
 :root{--mc:calc(.74 * var(--lgh,1))}
 :root[data-theme="dark"]{--mc:calc(.42 * var(--lgh,1))}
 /* the tab bar OPENS into a card (user: «про 9 секунду … можно ее раскрывать и там что бы еще какая-то информация была
@@ -7744,7 +7760,7 @@ document.addEventListener("pointerdown", e => {
   if(e.button > 0) return;
   const el = e.target.closest && e.target.closest(RIPPLE_SEL + (glassOn("nav") ? "" : ", .bottomnav button") + (glassOn("drops") ? "" : ", .subtabs button"));
   if(_rip) rippleDrop(_rip);
-  if(!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
+  if(!el || glassTarget(e.target) || el.disabled || el.getAttribute("aria-disabled") === "true") return;
   const inner = e.target.closest("button, a, input, select, textarea");
   if(inner && inner !== el && el.contains(inner)) return;
   const P = _rip = { el, id: e.pointerId, x: e.clientX, y: e.clientY, shown: null };
@@ -8224,7 +8240,7 @@ function morphOpen(from, m){
 // closing, it lands on its button — the same one, or the one render() put in its place
 /* the mark that a window grows out of can stay where it is, ABOVE the window, instead of being hidden and drawn
    again inside it — nothing to swap, nothing to blink (user 2026-09-20) */
-const LG_PRESS_VARS = ["--psx", "--psy", "--pdx", "--pdy", "--jsx", "--jsy", "--jk", "--lx", "--ly", "--la"];
+const LG_PRESS_VARS = ["--jsx", "--jsy", "--jk"];
 function lgLift(el){
   if(!el) return;
   if(el._lift) lgDrop(el);                                          // a twin from a window that has not finished
@@ -8235,8 +8251,9 @@ function lgLift(el){
   // it is cloned in the middle of the tap that opened the window, so it would carry that tap frozen on it for as
   // long as the window is open: the finger's milky splash over the mark and the press's swell. A twin is the mark
   // at rest (user 2026-09-21: «логотипчик … рывком только»)
-  c.querySelectorAll(".lg-milk").forEach(m => m.remove());
-  for(const v of LG_PRESS_VARS) c.style.removeProperty(v);
+  c.classList.remove(...LG_TOUCH_CLASSES);
+  c.querySelectorAll(".lg-milk, .lg-sample").forEach(m => m.remove());
+  for(const v of [...LG_PRESS_VARS,...LG_TOUCH_VARS]) c.style.removeProperty(v);
   const st = c.style;
   st.position = "fixed"; st.left = r.left + "px"; st.top = r.top + "px";
   st.width = r.width + "px"; st.height = r.height + "px"; st.margin = "0";
@@ -9454,7 +9471,7 @@ const WALLET_SOON = true;                                          // closed aga
 let _renderKey = "", _cvOffRaf = 0;
 function render(){
   if(!S) return;                       // guard against a stray render() during boot
-  queueMicrotask(() => { lgPrune(); try{ litWrite(true); }catch(e){} });   // the screen this replaces lets go of its glass; the new one takes the light
+  queueMicrotask(() => { lgPrune(); for(const b of _glass) if(!b.isConnected) glassCancel(b); try{ litWrite(true); }catch(e){} });   // the screen this replaces lets go of its glass; the new one takes the light
   if(WALLET_SOON && S.ui.tab === "wallet") S.ui.tab = "more";   // a saved state may still point at it
   const t = S.ui.tab;
   let html = "";
@@ -10038,8 +10055,8 @@ function acctFundsModal(kind){
 function wlTopbar(tool){
   return `<div class="wl-topbar">
       <button type="button" class="wl-logo" data-act="appmenu" aria-label="${L("Меню")}">${xcLogoSVG()}</button>
-      <button class="wl-search" data-act="search"><svg class="wl-search-ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${L("Поиск")}</button>
-      <button type="button" class="ab-bal mono ${abBalCls()}" id="abBal" data-act="accinfo">${money(S._acc ? S._acc.equity : S.account.balance)}</button>${tool || ""}
+      <button class="wl-search" data-act="search"><svg class="wl-search-ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>${L("Поиск")}</span></button>
+      <button type="button" class="ab-bal mono ${abBalCls()}" id="abBal" data-act="accinfo"><span class="bal-value">${money(S._acc ? S._acc.equity : S.account.balance)}</span></button>${tool || ""}
     </div>`;
 }
 function screenMarketsList(){
@@ -10810,7 +10827,7 @@ function screenMore(){
     </div>
     <section class="mc-card mc-acct">
       <button type="button" class="mc-acsel" data-act="mcacct" aria-haspopup="menu"><span class="mc-logo">${xcLogoSVG()}</span><span class="mc-acname">${MC_NAME}</span><span class="mc-live">Live</span>${mcIc("down", "mc-acdn")}</button>
-      <div class="mc-bal mono${mcBalCls(num)}">${bal < 0 ? "−" : ""}<span class="mc-cur">$</span>${num}</div>
+      <div class="mc-bal mono${mcBalCls(num)}"><span class="bal-value">${bal < 0 ? "−" : ""}<span class="mc-cur">$</span>${num}</span></div>
       <div class="mc-acts">
         <button type="button" class="mc-act" data-act="mcdeposit"><span class="mc-act-ic dark">${mcIc("plus")}</span><span class="mc-act-t">${L("Пополнение счёта")}</span></button>
         <button type="button" class="mc-act" data-act="mcwithdraw"><span class="mc-act-ic">${mcIc("up")}</span><span class="mc-act-t">${L("Снятие средств")}</span></button>
@@ -11750,14 +11767,7 @@ function tfWarm(){
     document.body.append(w); void w.offsetHeight; w.remove();
   });
 }
-// a pressed pill that turns into a drag lets go of its press at once (it has no glass of its own any more)
-function glassCancel(b){
-  const g = b && b._gs; if(!g) return;
-  clearTimeout(g.hold); g.down = false; g.p = g.pv = g.ox = g.oy = g.vx = g.vy = g.m = 0;
-  for(const p of ["--psx", "--psy", "--pdx", "--pdy"]) b.style.removeProperty(p);
-  glassMilk(b, false); b.classList.remove("pressing"); _glass.delete(b);
-  if(_glassBtn === b) _glassBtn = null;
-}
+
 document.addEventListener("pointerdown", e => {
   if(e.button > 0 || !glassOn("chart")) return;
   const pill = e.target.closest && e.target.closest(".chartbox:not(.sub) .chpills .chpill");
@@ -15456,7 +15466,8 @@ function setTxt(id, txt, cls){
   if(!e) return;
   txt = String(txt);
   if(e.tagName === "INPUT"){ if(document.activeElement !== e && e.value !== txt) e.value = txt; return; }   // never under the user's typing
-  if(e.textContent !== txt) e.textContent = txt;              // skip no-op DOM writes (most fields don't change every 120ms)
+  const label = id === "abBal" ? e.querySelector(".bal-value") || e : e;
+  if(label.textContent !== txt) label.textContent = txt;
   if(cls !== undefined){
     const next = e.className.replace(/\b(pos|neg)\b/g,"").trim() + (cls?(" "+cls):"");
     if(e.className !== next) e.className = next;
@@ -15933,9 +15944,9 @@ function lgDefsReady(){
 // undistorted and bends only along its ends, as in the user's reference)
 // part: "m" the face's magnifier alone, "w" the rim's wall alone (the tab drops lay them one after the other, so only
 // the wall splits the colour - see lgFilterId); nothing: both together, as every other lens has them
-function lgMap(w, h, rad, rim, part){
+function lgMap(w, h, rad, rim, part, pixels){
   const key = w + "x" + h + (rad ? "r" + rad : "") + (rim ? "b" + rim : "") + (part || "");
-  if(_lgMaps.has(key)) return _lgMaps.get(key);
+  if(!pixels && _lgMaps.has(key)) return _lgMaps.get(key);
   // a capsule / circle (r = half the short side) unless a corner radius is given (the slider's rounded-rectangle drop)
   // rim: the width of the band that carries the hard wall. POSITIVE also turns the whole-face magnifier off
   // (a rim-only lens); NEGATIVE keeps it, which is what the tab bar's drop needs - see navBind.
@@ -15970,6 +15981,7 @@ function lgMap(w, h, rad, rim, part){
     const i = (y * w + x) * 4;
     d[i] = 128 + 127 * mx; d[i + 1] = 128 + 127 * my; d[i + 2] = lgGlowAt(edge); d[i + 3] = 255;
   }
+  if(pixels) return d;
   g.putImageData(img, 0, 0);
   const url = cv.toDataURL();
   _lgMaps.set(key, url);
@@ -16709,143 +16721,226 @@ function jellyFrame(now){
   }
   if(_jelly.size){ _jellyRaf = 1; moAdd(jellyFrame); }
 }
-/* THE PRESS, one to one with the user's video 1 («такие взаимодействия с кнопками, что бы были 1 в 1»), measured
-   frame by frame: pressed, the glass swells (a round button ~17 %, a bar ~5 %) in ~0.1 s and fills with a milky light
-   from the finger that frosts what is on it; dragged, it follows the finger on a rubber band and stretches that
-   way; let go (a quick tap is held ~0.13 s so it shows), it springs back with a wobble and clears in ~0.3 s.
-   BUTTONS ONLY: the tab bar, the trade bar and the menus never swell or glow — in the tab bar only its drop moves
-   (user: «это создано только для маленьких кнопок … плашка не должна вообще дергатся»).
-   One rAF loop for everything still moving; clicks are untouched. */
-/* EVERY interactive glass surface answers a finger, but not every one of them may change shape. A button can
-   swell; a segment of a bar, a row of a menu or a tab cannot — deforming one piece of a continuous capsule breaks
-   the capsule, and the user already told us the bars must hold still. Those answer with LIGHT instead: the glass
-   lifts where it is touched and settles back. Three tiers, one spring system. */
-// (a menu's rows - the drawer's, a liquid menu's - answer with the drop under the finger instead: pickDrop)
-const LG_CALM = ".cht, .cht-lot, .seg button, .lw-bar button";
-const LG_SOFTB = ".af-quick button, .sheet .btn, .ot-g .ot-st, .ot-g .ot-go, .lang-row";
-const GLASS_SEL = ".chfs, .chzoom button, .chpill, .chlast, .bignew, .fabnew, .appbar .iconbtn, .mini-tools button, .sheet .close, .wl-logo, " + LG_CALM + ", " + LG_SOFTB;
+/* Liquid touch. Use the finger's original coordinate system for the whole
+   gesture, even while the shell stretches or a price changes width. */
+const LG_SHELL = ".chfs, .chzoom button, .chpill, .chlast, .bignew, .fabnew, .appbar .iconbtn, .mini-tools button, .sheet .close, .wl-logo";
+const LG_CALM = ".seg button, .wl-row, .menu-item, .lrow, .ptbl-row, .otbl-row, .mc-row, .mc-nrow, .pf-row, .lang-row, .tfsheet button, summary";
+const GLASS_SEL = "button, [role=button], [data-act], .mc-bal, .mc-tile, .ot-st, .ot-go, .ls-step, " + RIPPLE_SEL;
+const LG_OWN_GESTURE = ".bottomnav, .subtabs, .switch, .am-it, .lg-pop, .chpills.goo, .seg-lens, .lw-lens, .mq-lens, .ot-ck, .lg-dial";
+const LG_TOUCH_VARS = ["--psx", "--psy", "--pdx", "--pdy", "--pk", "--pcx", "--pcy", "--pcscale", "--pclabel", "--lx", "--ly", "--la"];
+const LG_TOUCH_CLASSES = ["pressing", "lg-relative", "lg-free", "lg-parallax", "lg-quiet"];
+const LG_PRESS = { k: 36 ** 2, z: .88 }, LG_RELEASE = { k: 23 ** 2, z: .66 };
+const LG_PULL = { k: 56 ** 2, z: .91 }, LG_RETURN = { k: 24 ** 2, z: .67 };
 const _glass = new Set();
-let _glassRaf = 0, _glassBtn = null;
+let _glassRaf = 0;
+function glassTarget(node){
+  if(!glassOn() || !node.closest || node.closest("input, textarea, select, [contenteditable=true], " + LG_OWN_GESTURE)) return null;
+  const b = node.closest(GLASS_SEL);
+  if(!b || b.matches(":disabled, [aria-disabled=true], .mc-static, .disabled, input, select, textarea") || !glassOn(lgFeat(b))) return null;
+  if(b.closest(".seg") && !glassOn("drops") || b.closest(".lotwheel") && !glassOn("lots")) return null;
+  return b;
+}
+function glassKind(b, g){
+  const {w, h} = g;
+  const round = Math.abs(w - h) < 5 && h <= 80;
+  g.quiet = b.matches(LG_CALM) || h > 100;
+  g.calm = MO.soft || b.matches(".seg button") || h > 100;
+  // Swell, horizontal and vertical reach in CSS pixels, directional stretch.
+  const profile = g.calm ? [0,1,1,0] : g.quiet ? [.008,2,1.5,.006] : round ? [.082,10,8,.12]
+    : b.matches(".cht, .ctp-px, .ctp-cap, .bignew, .mc-bal, .ot-go") || w > 200 ? [.024,4,3,.027]
+    : b.matches(".wl-search, .ab-bal, .chpill, .cht-lot, .ttl, .lw-bar button") ? [.043,7,4,.047] : [.035,5,3,.025];
+  [g.S,g.Lx,g.Ly,g.St] = profile;
+  g.R = Math.round(g.quiet ? clamp(2.2*h, 40, 150) : Math.max(w*.72, h*.92));
+  g.mc = g.quiet ? .15 : b.matches(".cht, .ctp-cap, .ctp-px, .btn") ? .2 : .32;
+}
 function glassAim(g, x, y){
-  const r = g.r, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  g.fx = x - r.left; g.fy = y - r.top;                                  // the light's centre, px in the glass
-  const rb = (d, L) => L * Math.tanh(d / (1.7 * L));                    // the rubber band: follows, then holds back
-  g.tx = clamp((x - cx) * .06, -3, 3) + rb(x - g.x0, g.Lx);
-  g.ty = clamp((y - cy) * .06, -3, 3) + rb(y - g.y0, g.Ly);
+  const r = g.r, fx = clamp((x - r.left) / r.width, .02, .98), fy = clamp((y - r.top) / r.height, .02, .98);
+  g.fx = fx * g.w; g.fy = fy * g.h;
+  g.angle = 146 + 64 * (fx - .5) + 20 * (fy - .5);
+  g.tx = g.calm ? 0 : g.Lx * Math.tanh((x - g.x0) / (2.25 * g.Lx)) + (fx - .5) * 2;
+  g.ty = g.calm ? 0 : g.Ly * Math.tanh((y - g.y0) / (2.25 * g.Ly)) + (fy - .5) * 1.5;
+  if(Math.hypot(x - g.x0, y - g.y0) > 10) g.dragged = true;
 }
 function glassKick(){ if(!_glassRaf){ _glassRaf = 1; moAdd(glassFrame); } }
-function glassMilk(b, on){
+function glassMilk(b, g){
   let m = b._milk;
-  if(on && !(m && m.isConnected)){ m = b._milk = document.createElement("i"); m.className = "lg-milk"; m.setAttribute("aria-hidden", "true"); b.appendChild(m); }
-  if(!on && m){ m.remove(); b._milk = null; }
-  return m;
+  if(!m || !m.isConnected){
+    m = b._milk = document.createElement("i");
+    m.className = "lg-milk"; m.setAttribute("aria-hidden", "true"); b.appendChild(m);
+    m.style.setProperty("--mc", "calc(" + g.mc + " * var(--lgh,1))");
+    m.style.setProperty("--mr", g.R + "px"); m.style.setProperty("--mh", Math.round(g.h * 1.05) + "px");
+  }
+  m.style.setProperty("--mk", g.m.toFixed(3));
+  m.style.setProperty("--mx", g.fx.toFixed(1) + "px"); m.style.setProperty("--my", g.fy.toFixed(1) + "px");
+  m.style.setProperty("--ma", g.angle.toFixed(1) + "deg");
+}
+function glassCancel(b){
+  const g = b && b._gs; if(!g) return;
+  clearTimeout(g.hold);
+  _glass.delete(b); b._gs = null;
+  b.classList.remove(...LG_TOUCH_CLASSES);
+  for(const p of LG_TOUCH_VARS) b.style.removeProperty(p);
+  if(b._milk){ b._milk.remove(); b._milk = null; }
+  if(g.sample) g.sample.canvas.remove();
+  if(b._lqg){ b._lqg.dirty = true; glassKick(); }
+  if(g.rest && b.isConnected) lgGlass(b, ...g.rest);
 }
 function glassFrame(now){
   _glassRaf = 0;
+  let moving = false;
   for(const b of _glass){
     const g = b._gs;
-    if(!b.isConnected || !g){ _glass.delete(b); continue; }
-    const dt = g.t ? Math.min(Math.max((now - g.t) / 1000, 0), 1 / 30) : MO.dt0;
+    if(!b.isConnected || !glassOn(lgFeat(b))){ glassCancel(b); continue; }
+    const dt = g.t ? clamp((now - g.t) / 1000, 0, .034) : MO.dt0;
     g.t = now;
-    const dn = g.down;
-    const Pp = g.round ? (dn ? MO.P.press : MO.P.micro) : dn ? MO.P.micro : MO.P.pop, Pb = dn ? MO.P.grab : MO.P.drag;
-    g.pv = MO.sp(g.pv, g.p, dn ? 1 : 0, Pp, dt); g.p += g.pv * dt;                              // swell: quick in, a wobble out
-    g.vx = MO.sp(g.vx, g.ox, dn ? g.tx : 0, Pb, dt); g.ox += g.vx * dt;                         // the rubber band, home with a wobble
-    g.vy = MO.sp(g.vy, g.oy, dn ? g.ty : 0, Pb, dt); g.oy += g.vy * dt;
-    g.m += ((dn ? 1 : 0) - g.m) * (1 - Math.exp(-dt / (dn ? .05 : .13)));                        // the milk: in 0.05 s, out 0.13 s
+    const dn = g.down, target = dn ? 1 : 0, tx = dn ? g.tx : 0, ty = dn ? g.ty : 0;
+    const n = MO.steps(dt), step = dt / n;
+    for(let i = 0; i < n; i++){
+      g.pv = MO.sp(g.pv, g.p, target, dn ? LG_PRESS : LG_RELEASE, step); g.p += g.pv * step;
+      g.vx = MO.sp(g.vx, g.ox, tx, dn ? LG_PULL : LG_RETURN, step); g.ox += g.vx * step;
+      g.vy = MO.sp(g.vy, g.oy, ty, dn ? LG_PULL : LG_RETURN, step); g.oy += g.vy * step;
+    }
+    const settled = Math.abs(g.p - target) < .002 && Math.abs(g.pv) < .04 && Math.abs(g.ox - tx) < .03 &&
+      Math.abs(g.oy - ty) < .03 && Math.abs(g.vx) < .3 && Math.abs(g.vy) < .3;
+    if(settled && !dn){ glassCancel(b); continue; }
+    if(!settled) moving = true;
+    g.m = clamp(g.p, 0, 1);
+    const st = b.style, sc = 1 + g.S * g.p, label = 1 + .33 * g.S * g.p;
+    const ax = Math.abs(g.ox) / g.Lx, ay = Math.abs(g.oy) / g.Ly;
+    const sx = sc + g.St * (ax - .33 * ay), sy = sc + g.St * (ay - .33 * ax);
     if(!g.calm){
-      const sc = 1 + g.S * g.p, ax = Math.min(Math.abs(g.ox) / g.Lx, 1.2), ay = Math.min(Math.abs(g.oy) / g.Ly, 1.2);
-      b.style.setProperty("--psx", (sc * (1 + g.St * (ax - ay / 3))).toFixed(4));          // stretched the way it is pulled
-      b.style.setProperty("--psy", (sc * (1 + g.St * (ay - ax / 3))).toFixed(4));
-      b.style.setProperty("--pdx", g.ox.toFixed(2) + "px"); b.style.setProperty("--pdy", g.oy.toFixed(2) + "px");
+      st.setProperty("--psx", sx.toFixed(4)); st.setProperty("--psy", sy.toFixed(4));
+      st.setProperty("--pdx", g.ox.toFixed(2) + "px"); st.setProperty("--pdy", g.oy.toFixed(2) + "px");
+      st.setProperty("--pcx", (-.43 * g.ox / sx).toFixed(2) + "px"); st.setProperty("--pcy", (-.43 * g.oy / sy).toFixed(2) + "px");
+      st.setProperty("--pclabel", label.toFixed(4));
+      st.setProperty("--pcscale", (label / sx).toFixed(4) + " " + (label / sy).toFixed(4));
     }
-    b.style.setProperty("--lx", g.fx.toFixed(1) + "px");                                   // the glass lifts exactly where it is touched
-    b.style.setProperty("--ly", g.fy.toFixed(1) + "px");
-    b.style.setProperty("--la", (g.round ? 0 : g.m * .3).toFixed(3));                   // (a round drop lights up evenly: its milk)
-    b.style.setProperty("--pk", g.p.toFixed(3));                                           // the core shadow deepens under the finger
-    b.style.setProperty("--pcx", (g.ox * -.22).toFixed(2) + "px");                         // and the label lags the shell, as through a moving pane
-    b.style.setProperty("--pcy", (g.oy * -.22).toFixed(2) + "px");
-    const m = glassMilk(b, g.m > .005);
-    if(m){
-      if(m._mc !== g.mc){ m._mc = g.mc; if(g.mc) m.style.setProperty("--mc", "calc(" + g.mc + " * var(--lgh,1))"); else m.style.removeProperty("--mc"); }
-      m.style.setProperty("--mk", g.m.toFixed(3));
-      m.style.setProperty("--mx", g.fx.toFixed(1) + "px"); m.style.setProperty("--my", g.fy.toFixed(1) + "px");
-      m.style.setProperty("--mr", g.R + "px"); m.style.setProperty("--mb", g.mb + "px");
-    }
+    st.setProperty("--lx", g.fx.toFixed(1) + "px"); st.setProperty("--ly", g.fy.toFixed(1) + "px");
+    st.setProperty("--la", (.07 * g.m).toFixed(3)); st.setProperty("--pk", g.m.toFixed(3));
+    glassMilk(b, g);
+    if(g.sample) glassPaintSample(g, sx, sy);
     if(b._lqg) b._lqg.dirty = true;
-    if(!dn && Math.abs(g.p) < .002 && Math.abs(g.pv) < .02 && Math.abs(g.ox) < .05 && Math.abs(g.oy) < .05 && Math.abs(g.vx) < .3 && Math.abs(g.vy) < .3 && g.m < .01){
-      for(const p of ["--psx", "--psy", "--pdx", "--pdy", "--pk", "--pcx", "--pcy", "--lx", "--ly", "--la"]) b.style.removeProperty(p);
-      glassMilk(b, false);
-      g.p = g.pv = g.ox = g.oy = g.vx = g.vy = g.m = 0; g.t = 0;
-      b.classList.remove("pressing");
-      if(!g.nl) lgGlass(b, g.w, g.h, g.rs, g.blur);                        // back to the resting lens
-      _glass.delete(b);
-    }
   }
   lqgFlush();
-  if(_glass.size){ _glassRaf = 1; moAdd(glassFrame); }
+  if(moving) glassKick();
 }
-// how each kind of glass takes a press: swell S, rubber band Lx / Ly, the light's reach R and frost mb,
-// its resting lens (scale rs, blur)
-function glassKind(b, g){
-  const w = g.w, h = g.h;
-  // St: how much a full pull stretches it (a round button ~14 %, a bar only a few %, as in the video)
-  g.rs = 0; g.blur = 1; g.mb = 1.6; g.R = Math.round(Math.max(w, h) * 1.25); g.St = .1; g.calm = false; g.round = false; g.mc = 0;
-  if(b.matches(LG_CALM)){                                          // part of a bar, a row or a track: light only
-    g.calm = true; g.S = 0; g.St = 0; g.Lx = g.Ly = 1; g.mb = .8;
-    g.R = Math.round(clamp(Math.min(w, h) * 2.2, 40, 150));
-    return;
-  }
-  if(b.matches(LG_SOFTB)){                                         // a button of its own, but a quiet one
-    g.S = .035; g.St = .03; g.Lx = clamp(h * .3, 4, 10); g.Ly = clamp(h * .14, 2, 5);
-    return;
-  }
-  if(b.matches(".bignew, .fabnew")){ g.rs = 26; g.blur = .6; g.St = w > 200 ? .04 : .08; }
-  if(b.matches(".sheet .close")) g.blur = 16;
-  /* A SMALL ROUND DROP, as the user's w4 (2026-11-21, a clock button over the dark chart, 13.7 fps, three presses): the whole
-     button lights up EVENLY - its grey 34 → 55 → 89 on the first two frames (+55, a quarter of the way to white, the same
-     at its middle and its rim within 10 %) - while it hardly swells yet: none by ~110 ms on two presses, +8-11 % by ~150 ms
-     on the third. Ours lit a spot under the finger (+99 in the middle, +40 at the rim) and was at +11 % by 50 ms, +17 % by
-     120 ms, and let go it sank 7 % under its size and wobbled; coming back the video's overshoots ~2 %. So: light even
-     (a flat milk, R four sizes), .26 white; the swell +12 % on a critically damped ω 16 (6 % at 110 ms, 8 % at 146, 10 %
-     at 220); released on the damped micro spring (ζ .62: ~1 % over). */
-  if(Math.abs(w - h) < 4){ g.S = .12; g.Lx = g.Ly = w * .45; g.St = .14; g.round = true; g.R = Math.round(Math.max(w, h) * 4); g.mc = .26; return; }
-  g.S = clamp(3.4 / h, .04, .11); g.Lx = clamp(h * .45, 6, 18); g.Ly = clamp(h * .2, 3, 8);
+// WebKit cannot use the SVG displacement backdrop. Sample a small padded
+// patch of the actual chart once per touch, never the whole page or the text.
+function glassSample(b, g){
+  if(LG_LENS || g.calm || !glassOn("refract") || !LG_UI.refract || matchMedia("(prefers-reduced-transparency: reduce)").matches) return;
+  const chart = b.closest(".chartbox, .mini-box")?.querySelector("#chartCanvas, #miniCanvas");
+  if(!chart || !b.matches(LG_SHELL) || g.w * g.h > 16000) return;
+  const box = chart.getBoundingClientRect(), r = g.r;
+  if(!box.width || !box.height || !chart.width || !chart.height) return;
+  try{
+    const d = Math.min(2, Math.max(1, Math.round(devicePixelRatio))), w = d*g.w, h = d*g.h, pad = d*20;
+    const canvas = document.createElement("canvas"), patch = document.createElement("canvas");
+    patch.width = w+2*pad; patch.height = h+2*pad;
+    const ctx = patch.getContext("2d"), kx = chart.width / box.width, ky = chart.height / box.height;
+    ctx.drawImage(chart, (r.left-box.left-20)*kx, (r.top-box.top-20)*ky, (g.w+40)*kx, (g.h+40)*ky, 0, 0, patch.width, patch.height);
+    const source = ctx.getImageData(0, 0, patch.width, patch.height).data;
+    canvas.width = w; canvas.height = h;
+    canvas.className = "lg-sample"; canvas.setAttribute("aria-hidden", "true");
+    const out = canvas.getContext("2d"), img = out.createImageData(w, h);
+    const map = lgMap(w, h, 0, Math.max(d*4, Math.round(.15*Math.min(w,h))), null, true);
+    b.appendChild(canvas);
+    return {canvas, d, w, h, pad, source, out, img, map, depth: .09*Math.min(w,h)*LG_UI.refract};
+  }catch(_){ return null; } // Translucent CSS remains available without a readable canvas.
 }
-function glassRelease(g){ clearTimeout(g.hold); g.down = false; g.up = false; glassKick(); }   // the state, not the element: render() may have handed it on
+function glassPaintSample(g, sx, sy){
+  const {canvas,d,w,h,pad,source,out,img,map,depth} = g.sample, dest = img.data, p = g.m;
+  const mag = .055 + p*.088, strength = depth*(1+p*10/22);
+  const mx = w*.5+(d*g.fx-w*.5)*p*.13, my = h*.5+(d*g.fy-h*.5)*p*.13;
+  const ox = pad+d*g.ox+(1-sx)*w*.5, oy = pad+d*g.oy+(1-sy)*h*.5;
+  const stride = w+2*pad;
+  for(let y=0,i=0; y<h; y++){
+    const by = oy+sy*(y+.5+(my-y)*mag);
+    for(let x=0; x<w; x++,i+=4){
+      const u = clamp(Math.floor(ox+sx*(x+.5+(mx-x)*mag+(map[i]-128)/127*strength)), 0, stride-1);
+      const v = clamp(Math.floor(by+sy*(map[i+1]-128)/127*strength), 0, h+2*pad-1);
+      const j = 4*(v*stride+u);
+      dest[i]=source[j]; dest[i+1]=source[j+1]; dest[i+2]=source[j+2]; dest[i+3]=source[j+3];
+    }
+  }
+  out.putImageData(img, 0, 0);
+  canvas.style.opacity = (.85*p).toFixed(3);
+}
+// A drag is never replayed as a click. Keep native focus, keyboard activation,
+// browser scrolling and the independent recognizers for the chart and tab bar.
+const glassSkipped = new Map();
+function glassSkip(g){
+  const until = performance.now() + 650;
+  glassSkipped.set(g.id, until);
+  setTimeout(() => { if(glassSkipped.get(g.id) === until) glassSkipped.delete(g.id); }, 700);
+}
+window.addEventListener("click", e => {
+  if(!e.detail) return;
+  const id = e.pointerId > 0 ? e.pointerId : glassSkipped.keys().next().value;
+  if(glassSkipped.get(id) > performance.now()){
+    glassSkipped.delete(id); e.preventDefault(); e.stopImmediatePropagation();
+  }
+}, true);
 document.addEventListener("pointerdown", e => {
-  const b = e.button > 0 || !glassOn() ? null : e.target.closest && e.target.closest(GLASS_SEL);
-  if(!b || !glassOn(lgFeat(b)) || b.closest(".chpills.goo")) return;
-  const r = b.getBoundingClientRect();
-  const g = b._gs || (b._gs = { p: 0, pv: 0, ox: 0, oy: 0, vx: 0, vy: 0, m: 0, t: 0 });
+  if(e.button > 0) return;
+  if(e.isPrimary) glassSkipped.clear(); else glassSkipped.delete(e.pointerId);
+  const b = glassTarget(e.target);
+  if(!b || (b._gs && b._gs.down && !b._gs.up && b._gs.id !== e.pointerId)) return;
+  const first = !b._gs, g = b._gs || { p:0, pv:0, ox:0, oy:0, vx:0, vy:0, m:0, t:0 };
+  if(first){
+    g.r = b.getBoundingClientRect();
+    g.w = b.offsetWidth; g.h = b.offsetHeight;
+    if(!g.w || !g.h || !g.r.width || !g.r.height) return;
+    glassKind(b, g);
+    g.rest = b._lg && b._lga ? b._lga.slice() : null;
+    const relative = getComputedStyle(b).position === "static";
+    g.sample = glassSample(b, g);
+    b._gs = g;
+    b.classList.add("pressing");
+    if(relative) b.classList.add("lg-relative");
+    if(!b.matches(LG_SHELL)) b.classList.add("lg-free");
+    if(g.quiet) b.classList.add("lg-quiet");
+    if(!g.calm && b.matches(LG_SHELL + ", .ab-bal, .mc-bal, .wl-search, .cht, .cht-lot, .ctp-px, .btn, .ot-go")) b.classList.add("lg-parallax");
+    if(g.rest && !g.calm) lgGlass(b, g.w, g.h, 32, ...g.rest.slice(3));
+    if(!g.calm && b.matches(".chzoom button, .chpill")) lqgStart(b);
+  }
   clearTimeout(g.hold);
-  g.down = true; g.up = false; g.id = e.pointerId; g.r = r; g.t0 = performance.now(); g.x0 = e.clientX; g.y0 = e.clientY;
-  g.w = b.offsetWidth; g.h = b.offsetHeight; glassKind(b, g);
+  g.down = true; g.up = false; g.dragged = false; g.id = e.pointerId;
+  g.x0 = e.clientX; g.y0 = e.clientY; g.t0 = performance.now();
   glassAim(g, e.clientX, e.clientY);
-  b.classList.add("pressing");
-  // a tab inside a capsule with a drop has no lens of its own: the drop is its glass. Given one, it kept it after the
-  // press and stood as a pale chip beside the drop (the order ticket's types and side)
-  g.nl = g.calm;                                                   // light only: no lens is laid on a piece of a bar
-  if(!g.nl) lgGlass(b, g.w, g.h, g.rs ? Math.round(g.rs * 1.35) : 32, g.blur);        // the lens deepens under the finger
-  if(!g.calm) lqgStart(b);                                       // its neighbours: one liquid with it
-  _glassBtn = b; _glass.add(b); glassKick();
+  _glass.add(b); glassKick();
 }, { capture: true, passive: true });
-// every finger moves / lets go of the glass IT pressed (two fingers on two bars: each keeps its own)
-const glassOf = id => { for(const b of _glass){ const g = b._gs; if(g && g.down && !g.up && g.id === id) return g; } return null; };
+function glassOf(id){
+  for(const b of _glass){
+    const g = b._gs;
+    if(g.down && !g.up && g.id === id) return g;
+  }
+}
 document.addEventListener("pointermove", e => {
   const g = glassOf(e.pointerId);
   if(g){ glassAim(g, e.clientX, e.clientY); glassKick(); }
 }, { capture: true, passive: true });
-const glassUp = e => {
+function glassRelease(g){ clearTimeout(g.hold); g.down = false; g.up = false; glassKick(); }
+function glassUp(e){
   const g = glassOf(e.pointerId);
-  if(!g || g.up) return;
-  if(_glassBtn && _glassBtn._gs === g) _glassBtn = null;
-  const held = performance.now() - g.t0;
-  if(e.type === "pointerup" && held < 130){ g.up = true; g.hold = setTimeout(() => glassRelease(g), 130 - held); }   // a quick tap still shows
+  if(!g) return;
+  const x = e.clientX, y = e.clientY, r = g.r, cancelled = e.type !== "pointerup";
+  if(!cancelled) glassAim(g, x, y);
+  const outside = x < r.left || x >= r.right || y < r.top || y >= r.bottom;
+  if(cancelled || outside || g.dragged) glassSkip(g);
+  const delay = 82 - (performance.now() - g.t0);
+  if(!cancelled && delay > 0){ g.up = true; g.hold = setTimeout(() => glassRelease(g), delay); }
   else glassRelease(g);
-};
-document.addEventListener("pointerup", glassUp, { capture: true, passive: true });
-document.addEventListener("pointercancel", glassUp, { capture: true, passive: true });
+}
+for(const type of ["pointerup","pointercancel","lostpointercapture"]) document.addEventListener(type, glassUp, { capture:true, passive:true });
+function glassReset(){
+  for(const b of _glass){
+    if(b._gs.down && !b._gs.up) glassSkip(b._gs);
+    glassCancel(b);
+  }
+  lqgFlush();
+}
+window.addEventListener("blur", glassReset);
+document.addEventListener("visibilitychange", () => { if(document.hidden) glassReset(); });
 /* LIQUID GROUPS (the union: see .lq-neck). A group is the small round glass buttons and capsules that sit together in one
    box that belong together - the chart's «+ / −» and its two pills (LQG_PAIR).
    Measured once on the press (one layout); each frame of the press spring (glassFrame) it reads the buttons' own press
@@ -16871,7 +16966,7 @@ let _lqgN = 0;
 function lqgStart(b){
   const box = b.closest(LQG_BOX);
   if(!box || !glassOn("drops")) return;
-  const members = [...box.querySelectorAll(GLASS_SEL)].filter(e => e.getClientRects().length && !e.matches(LG_CALM) && !e.matches(".chlast:not(.on)")
+  const members = [...box.querySelectorAll(LG_SHELL)].filter(e => e.getClientRects().length && !e.matches(LG_CALM) && !e.matches(".chlast:not(.on)")
     && !e.closest(".chpills.goo") && e.closest(LQG_BOX) === box);
   if(members.length < 2) return;
   const rest = members.map(e => ({ el: e, r: lgRestRect(e) }));
