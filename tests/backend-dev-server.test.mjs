@@ -19,7 +19,7 @@ test("local server survives an aborted request body and a malformed URL", { time
   await new Promise(resolve => probe.close(resolve));
   const child = spawn(process.execPath, ["dev-server.js"], {
     cwd: root, windowsHide: true,
-    env: { ...process.env, PORT: String(port), OWNER_KEY: "", TURSO_DATABASE_URL: "file:" + path.join(dir, "test.db").replaceAll("\\", "/"), TURSO_AUTH_TOKEN: "" },
+    env: { ...process.env, PORT: String(port), OWNER_KEY: "", TURSO_DATABASE_URL: "file:" + path.join(dir, "test.db").replaceAll("\\", "/").replaceAll("#", "%23"), TURSO_AUTH_TOKEN: "" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let stderr = "", exited = false;

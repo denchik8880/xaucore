@@ -389,3 +389,43 @@ test('queued account balance replacement leaves the mirrored account unchanged u
   assert.equal(calls.savedNow, 0);
   assert.deepEqual(calls.requests[0][2].order, { kind: 'accountFunds', action: 'set', amount: 15000 });
 });
+
+test("a mirrored candle tip preserves every unarchived minute for all three instruments", () => {
+  const bars = n => Array.from({length:n},(_,i)=>({t:i*60,c:i}));
+  const {ctx}=context(applyLive,{TF_CAP:{M1:800},INS_CAP:{M1:400}});
+  const fresh=()=>({candles:{M1:bars(641)}});
+  ctx.S.ins = {EURUSD:fresh(),BOOM1000:fresh()};ctx.S.candles={M1:bars(961)};
+  const tip=()=>({candles:{M1:[{t:641*60,c:7}]}});
+  ctx.xcApplyLive({candles:{M1:[{t:961*60,c:9}]},ins:{EURUSD:tip(),BOOM1000:tip()}});
+  for(const st of [ctx.S, ...Object.values(ctx.S.ins)]){
+    assert.equal(st.candles.M1[0].t,0);
+    assert.equal(st.candles.M1.at(-1).t,60*(st.candles.M1.length-1));
+  }
+});
+
+test("a replayed live response cannot execute the same remote operation twice", () => {
+  let opens=0;
+  const {ctx}=context(remoteOps,{openPosition(){opens++},xcPushState(){}});
+  const batch=[{kind:'open',_id:'a1',side:'buy',volume:.2,sym:'BOOM1000'}];
+  ctx.execRemoteOps(batch);ctx.execRemoteOps(batch);
+  assert.equal(opens,1);assert.deepEqual(plain(ctx.S.appliedOps),['a1']);
+});
+
+test('a pending quick tap keeps its instrument, side and volume across a chart switch', () => {
+  const source = section('const EXEC_MS =', 'function execMark(');
+  for (const follower of [false, true]) for (const side of ['buy', 'sell']) {
+    let symbol = 'BOOM1000';
+    const calls = [];
+    const {ctx, timeouts} = context(source, {
+      guardLock: () => false, curSym: () => symbol, execMark() {}, execPill() {},
+      validateLot(v, sym) { assert.equal(sym, symbol); assert.equal(v, .2); },
+      openPosition(s, v, opts) { calls.push([s, v, opts.sym]); return !follower; }
+    });
+    ctx.XC.follower = follower;
+    ctx.S.ui.lot = .2;
+    ctx.quickTrade(side);
+    ctx.S.ui.lot = .01; symbol = 'XAUUSD';
+    for (const fn of timeouts.values()) fn();
+    assert.deepEqual(calls, [[side, .2, 'BOOM1000']]);
+  }
+});

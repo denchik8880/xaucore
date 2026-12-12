@@ -652,3 +652,44 @@ test('dark and Aurora run the light bar 1:1 - its pill, its lens, its hop, its b
   for (const r of runs.slice(1)) assert.deepEqual(plain(r), plain(runs[0]));
   near(runs[0].restH, 80 / 94 * 64, 1e-9);
 });
+
+test('a touch from the last tab to the first follows the 30 fps recording at 60 and 120 Hz', () => {
+  const observed = [
+    [496,104,80],[488,111,86],[462,119,91],[415,122,97],[336,127,104],
+    [248,125,110],[160,117,114],[102,108,118],[76,97,121],[66,88,118],
+    [69,85,110],[72,90,100],[76,95,86],[80,100,80],[82,101,75]
+  ];
+  for (const hz of [60,120]) {
+    const r = harness({width:522,height:84,labels:[42,54,58,52,49],dataset:{}});
+    const {a,bar} = r, n = a.NB, t = n.track;
+    Object.assign(n,{a:4,b:5,u:4,target:4});
+    bar.onpointerdown({pointerId:7,pointerType:'touch',clientX:r.point(0),clientY:510});
+    for(let i=1; i<=observed.length * hz/30; i++){
+      if(i===Math.ceil(.08*hz)) bar.onpointerup({pointerId:7});
+      r.frame(100+i*1000/hz);
+      if(i%(hz/30)) continue;
+      const [cx,w,h] = observed[i*30/hz-1], b = a.navBox(n.a,n.b);
+      near(29 + (b.left+b.sx/2)*t.tabW, cx, 5);
+      near(b.sx*t.tabW, w, 7);
+      near(b.sy*t.baseH, h, 5);
+    }
+  }
+});
+
+test('a fast drag elongates, grows taller on braking, then returns to a resting pill', () => {
+  for (const hz of [60,120]) {
+    const r = harness(LIGHT), {a} = r, n = a.NB, t = n.track;
+    n.drag = {id:1,u:1,slid:true,moved:true,t0:100};
+    const shape = () => { const b=a.navBox(n.a,n.b); return [b.sx,b.sy*t.baseH/t.height]; };
+    for(let i=1;i<=hz;i++){
+      n.drag.u = 1+Math.max(0,Math.min(2,(i/hz-.3)*10));
+      r.frame(100+i*1000/hz);
+      const [w,h] = shape();
+      if(i===Math.round(.48*hz)) assert.ok(w>1.38 && h<1.08, 'stretches in motion');
+      if(i===Math.round(.65*hz)) assert.ok(w<1.15 && h>1.25, 'taller and narrower when the finger stops');
+    }
+    n.drag=null; a.navGo(3,true);
+    for(let i=1;i<=2*hz;i++) r.frame(1100+i*1000/hz);
+    near(shape()[0],t.widths[3]); near(shape()[1],t.restH/t.height);
+  }
+});

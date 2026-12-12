@@ -130,8 +130,10 @@ export default async function handler(req, res) {
       const sid = String(body.sid || "");
       const frame = JSON.stringify(body.live || null);
       if (frame.length > 512 * 1024) return json(res, 413, { error: "live frame too large" });
-      // Publish, read and drain form one transaction. Orders appended while a
-      // heartbeat is in flight remain queued for the following heartbeat.
+      // Acknowledging clients can retry a lost heartbeat: only a successful PUT
+      // of the corresponding account snapshot removes delivered orders.
+      // Keep drain-on-read for pre-upgrade clients until they refresh.
+      const durable = body.delivery === "ack";
       const [written, queued] = await db.batch([{
         sql: `INSERT INTO states(user_id, data, updated_at, live, live_at, lease_sid, lease_exp, lease_at, rev, ops)
               VALUES(?,'null',0,?,?,?,?,?,0,'[]')
@@ -145,8 +147,8 @@ export default async function handler(req, res) {
         sql: "SELECT ops FROM states WHERE user_id = ? AND lease_sid IS ?",
         args: [user.id, sid || null],
       }, {
-        sql: "UPDATE states SET ops = '[]' WHERE user_id = ? AND lease_sid IS ?",
-        args: [user.id, sid || null],
+        sql: "UPDATE states SET ops = '[]' WHERE user_id = ? AND lease_sid IS ? AND ? = 0",
+        args: [user.id, sid || null, durable ? 1 : 0],
       }], "write");
       if (!written.rowsAffected) {
         const cur = leaseOf(await readRow(user.id), sid, Date.now());
@@ -188,6 +190,10 @@ export default async function handler(req, res) {
     const data = JSON.stringify(state);
     if (data.length > MAX_STATE_BYTES) return json(res, 413, { error: "state too large" });
     const exp = now + LEASE_MS;
+    const applied = Array.isArray(state.appliedOps)
+      ? state.appliedOps.slice(-100).filter(id => typeof id === "string" && id.length <= 64) : [];
+    // The lease check, snapshot and removal of exactly these operations are
+    // one SQLite write. Orders added after the heartbeat remain queued.
     const written = await db.execute({
       sql: `INSERT INTO states(user_id, data, updated_at, lease_sid, lease_exp, lease_at, rev)
             VALUES(?,?,?,?,?,?,1)
@@ -195,10 +201,19 @@ export default async function handler(req, res) {
                                                updated_at = excluded.updated_at,
                                                lease_sid  = excluded.lease_sid,
                                                lease_exp  = excluded.lease_exp,
+                                               ops        = CASE WHEN ? = 0 OR COALESCE(states.ops,'[]') = '[]'
+                                                 THEN states.ops ELSE (
+                                                   SELECT json_group_array(json(q.value))
+                                                   FROM json_each(${ORDER_QUEUE}) AS q
+                                                   WHERE NOT EXISTS (
+                                                     SELECT 1 FROM json_each(?) AS a
+                                                     WHERE a.value = json_extract(q.value,'$._id')
+                                                   )
+                                                 ) END,
                                                rev        = states.rev + 1
             WHERE ${MAY_WRITE}
             RETURNING rev`,
-      args: [user.id, data, now, sid || null, exp, now, now, sid],
+      args: [user.id, data, now, sid || null, exp, now, applied.length, JSON.stringify(applied), now, sid],
     });
     if (!written.rows.length) {
       const row = await readRow(user.id);

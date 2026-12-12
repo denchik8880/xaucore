@@ -37,7 +37,7 @@ function engine(seed = 7, patch = s => s) {
       rollovers.push((new Date(S.simClock).getUTCDay() === S.trading.tripleSwapDay ? 3 : 1) + n - 1); } })(checkRollover);
     return { S: () => S, set: v => { S = v; }, seedMarket, DEFAULTS, simOpen, simClose, simAdvance, simEnter, simLeave, simRun, simJump, simGenerate,
       simBefore, simSummary, histBackfill, histDecode, histEncode, hkey, openPosition, addPending, quoteOf, anchorClockToReal, startNewDay,
-      priceStep, levelWatch, INS_ORDER, TF, TF_ORDER, HIST_DAYS, HIST_CH, TF_CAP, INS_CAP, DAY_MS, SWING_SHARE, insNewState, genBars, histNew, histCut,
+      priceStep, levelWatch, stateJSON, normalTickFire, instrumentClosed, INS_ORDER, TF, TF_ORDER, HIST_DAYS, HIST_CH, TF_CAP, INS_CAP, DAY_MS, SWING_SHARE, insNewState, genBars, histNew, histCut,
       buildDefaultEvents, startRegime, normalizeState: () => {},
       fresh(now){ const real = Date.now; Date.now = () => now; try{ S = DEFAULTS(); S.trading.slippageOn = false; seedMarket(); } finally { Date.now = real; } return S; },
       run(until){ const sm = simOpen(); simEnter(sm); try{ simAdvance(until, Infinity); } finally { simLeave(); } simClose(sm); return S; } };`)(...names.map(k => env[k]));
@@ -214,4 +214,65 @@ test('chunks keep each instrument\'s precision', () => {
   const boom = [{ t: 60, o: 14886.1234, h: 14899.9, l: 14880.0001, c: 14881.5, v: 60 }];
   assert.deepEqual(E.histDecode(E.histEncode(boom, 60, 0, 4), 0), boom);
   assert.equal(E.hkey('M1'), 'M1'); assert.equal(E.hkey('M1', 'XAUUSD'), 'M1'); assert.equal(E.hkey('H4', 'EURUSD'), 'EURUSD.H4');
+});
+
+test('a jump reports a transient crossing once, and cannot exceed 31 days', async () => {
+  const E=engine(5), S=E.fresh(NOW);delete S.genTo;
+  const price=S.price.bid-1;
+  S.alerts=[{sym:'XAUUSD',up:false,price}];
+  assert.equal(await E.simJump(S.simClock+31*DAY+1),null);
+  const target=S.simClock+5*3600000, summary=await E.simJump(target);
+  assert.equal(summary.failed,false);assert.equal(summary.to,target);
+  assert.ok(summary.alerts.some(a=>a.price===price && a.at < target && a.bid<=price));
+  assert.equal(S.alerts.length,0);
+  const next=await E.simJump(target+60000);
+  assert.equal(next.alerts.length,0);
+});
+
+test('an interrupted first month keeps its deadline and can resume',async()=>{
+  const E=engine(9,s=>s.replace('function simTick(){','let failOnce=true; function simTick(){ if(failOnce){failOnce=false;throw Error("injected");}'));
+  const S=E.fresh(NOW);S.genTo=S.simClock+60000;
+  const deadline=S.genTo;
+  await assert.rejects(E.simGenerate(),/injected/);
+  assert.equal(S.genTo,deadline);assert.ok(S.simClock<deadline);
+  assert.equal(await E.simGenerate(),true);assert.equal(S.genTo,undefined);
+});
+
+test('a stopped jump snapshots complete candles and restores manual settings', async () => {
+  const E = engine(5), S = E.fresh(NOW);
+  delete S.genTo;
+  S.manual.enabled = S.manual.frozen = true;
+  const job = { cancel:false }, from = S.simClock;
+  let snapshot;
+  const result = await E.simJump(from + 7 * DAY, () => {
+    if (!snapshot) snapshot = JSON.parse(E.stateJSON());
+    job.cancel = true;
+  }, job);
+  assert.ok(!result.failed && result.to > from && result.to < from + 7 * DAY);
+  assert.equal(snapshot.simClock, result.to);
+  assert.ok(snapshot.manual.enabled && snapshot.manual.frozen && S.manual.frozen);
+  for (const m of [snapshot, snapshot.ins.EURUSD, snapshot.ins.BOOM1000]) {
+    const last = m.candles.M1.at(-1);
+    for (const tf of ['M5', 'H1']) {
+      const bar = m.candles[tf].at(-1);
+      assert.equal(bar.t, Math.floor(last.t / E.TF[tf]) * E.TF[tf]);
+      assert.equal(bar.c, last.c);
+    }
+  }
+});
+
+test('Friday close pauses gold and EURUSD and keeps live BOOM1000 moving', () => {
+  const E = engine(7, s => s + '\nrestartNormalTicks = () => {};'), S = E.fresh(NOW);
+  delete S.genTo;
+  S.market.forceOpen = false;
+  S.simClock = Date.UTC(2026, 11, 11, 20, 59, 59);
+  for (const market of Object.values(S.ins)) market.t = S.simClock;
+  E.normalTickFire();
+  assert.equal(E.instrumentClosed('EURUSD'), true);
+  assert.equal(E.instrumentClosed('BOOM1000'), false);
+  const [time, fx, gold, boom] = [S.simClock, S.ins.EURUSD.price.mid, S.price.mid, S.ins.BOOM1000.t];
+  for (let i=0; i<12; i++) E.normalTickFire();
+  assert.ok(S.simClock > time && S.ins.BOOM1000.t > boom);
+  assert.equal(S.price.mid, gold);
+  assert.equal(S.ins.EURUSD.price.mid, fx);
 });

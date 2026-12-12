@@ -13,7 +13,7 @@ const browser=await chromium.launch({channel:'chrome',headless:true});
 const raw=bytes=>sharp(bytes).removeAlpha().raw().toBuffer();
 const difference=async(a,b)=>{const x=await raw(a),y=await raw(b);assert.equal(x.length,y.length);let sum=0,strong=0;for(let i=0;i<x.length;i++){const d=Math.abs(x[i]-y[i]);sum+=d;if(d>25)strong++;}return{mean:sum/x.length,strong};};
 async function pose(page,u,clear=1){await page.evaluate(({u,clear})=>{cancelAnimationFrame(NB.raf);NB.raf=0;Object.assign(NB,{a:u,b:u+1,u,target:u,va:0,vb:0,lift:0,opticalEnergy:0,rail:0,railV:0,railLight:0,railLightV:0,tw:null,_pm:null,t:0,clear,materialOn:!!clear,materialTween:null,drag:clear?{id:999,u}:null,pulseAt:-10000});navBubFrame(performance.now());cancelAnimationFrame(NB.raf);NB.raf=0;},{u,clear});}
-let contexts=0,poses=0;
+let contexts=0,poses=0,market=null;
 try{
  for(const width of[360,412,480])for(const theme of['light','dark','aurora']){
   const ctx=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:3,isMobile:true,hasTouch:true});
@@ -24,11 +24,14 @@ try{
    if(!u.pathname.startsWith('/api/')){try{return route.fulfill({body:await fs.readFile(path.join(root,'public',decodeURIComponent(u.pathname).replace(/^\/+/,''))),contentType:u.pathname.endsWith('.woff2')?'font/woff2':u.pathname.endsWith('.png')?'image/png':'application/octet-stream'});}catch{return route.abort();}}
    let body={};try{body=req.postDataJSON()||{};}catch{}const lease={mine:true,free:false,holder:body.sid||'qa',exp:Date.now()+20000};let out={ok:true};
    if(u.pathname==='/api/me')out={id:'navigation-regression',email:'qa@example.invalid'};
-   else if(u.pathname==='/api/state')out=req.method()==='GET'?{state:null,rev,lease}:body.op==='claim'?{granted:true,lease}:{ok:true,rev:++rev,updatedAt:Date.now(),lease,ops:[]};
+   else if(u.pathname==='/api/state')out=req.method()==='GET'?{state:market,rev,lease}:body.op==='claim'?{granted:true,lease}:{ok:true,rev:++rev,updatedAt:Date.now(),lease,ops:[]};
    else if(u.pathname==='/api/hist')out={data:null};else if(['/api/owner','/api/lock'].includes(u.pathname))out={configured:false,isOwner:false,locked:false};
    return route.fulfill({contentType:'application/json',body:JSON.stringify(out)});
   });
-  await page.goto(origin);await page.waitForSelector('.bottomnav');await page.evaluate(()=>{stopLoop();_bootPaused=true;});await page.evaluate(()=>document.fonts.ready);await page.waitForFunction(()=>_navMapReady);contexts++;
+  await page.goto(origin);await page.waitForSelector('.bottomnav',{timeout:90000});await page.evaluate(()=>{stopLoop();_bootPaused=true;});
+  // Reuse the generated candles only. Each context gets a new page, renderer, storage and theme.
+  if(!market)market=await page.evaluate(()=>JSON.parse(stateJSON()));
+  await page.evaluate(()=>document.fonts.ready);await page.waitForFunction(()=>_navMapReady);contexts++;
   assert.deepEqual(await page.evaluate(()=>[glassClarity(),LG_UI.refract,DISP.str]),[85,1,50]);
   for(const u of[0,1,1.5,2,2.5,3,3.5,4]){
    await pose(page,u);poses++;
@@ -51,7 +54,7 @@ try{
    const cdp=await ctx.newCDPSession(page),blobs=[];await cdp.send('Network.enable');cdp.on('Network.requestWillBeSent',e=>{if(e.request.url.startsWith('blob:'))blobs.push(e.request.url);});
    for(let i=0;i<5;i++){
     const r=await page.locator('.bottomnav button').nth(i).boundingBox();await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2,id:1}]});await page.waitForTimeout(70);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForFunction(()=>!NB.raf,{},{timeout:6000});
-    assert.equal(await page.locator('.bottomnav button.on').getAttribute('data-nav'),['markets','chart','positions','orders','more'][i]);
+    assert.equal(await page.locator('.bottomnav button.on').getAttribute('data-nav'),['markets','chart','positions','more','prefs'][i]);
    }
    assert.equal(blobs.length,0);assert.deepEqual(await page.evaluate(()=>[NB.optical.source.style.filter,NB.optical.backdrop.source.style.backdropFilter,getComputedStyle(NB.optical.backdrop.parent).visibility]),['','','hidden']);
    await page.evaluate(()=>{document.documentElement.dataset.glass='off';navBind(document.querySelector('.bottomnav'));});

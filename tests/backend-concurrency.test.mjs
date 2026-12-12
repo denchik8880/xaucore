@@ -6,7 +6,7 @@ import path from "node:path";
 
 // These tests never use the project's DB, credentials, network, or mail service.
 const temp = await fs.mkdtemp(path.join(os.tmpdir(), "xaucore-backend-"));
-process.env.TURSO_DATABASE_URL = "file:" + path.join(temp, "test.db").replaceAll("\\", "/");
+process.env.TURSO_DATABASE_URL = "file:" + path.join(temp, "test.db").replaceAll("\\", "/").replaceAll("#", "%23");
 delete process.env.TURSO_AUTH_TOKEN;
 process.env.RESEND_API_KEY = "test-only";
 globalThis.fetch = async () => { throw new Error("Network disabled in backend tests"); };
@@ -242,4 +242,22 @@ test("the access gate cancels its DB timeout after a successful lookup", async (
   globalThis.clearTimeout = timer => { active.delete(timer); clear(timer); };
   try { assert.equal(await isLocked(), false); assert.equal(active.size, 0); }
   finally { for (const timer of active) clear(timer); globalThis.setTimeout = set; globalThis.clearTimeout = clear; }
+});
+
+test("orders survive lost responses until an authorised snapshot commits exactly their IDs", async () => {
+  await fixture();
+  const send = id => call(state, "POST", { op:"order", sid:"follower", order:{ kind:"open", id } });
+  const poll = () => call(state, "POST", { op:"live", delivery:"ack", sid:"lead" });
+  await send(1);
+  const first = (await poll()).body.ops[0];
+  assert.ok(first._id);
+  assert.deepEqual((await poll()).body.ops, [first]);
+  await send(2);
+  const snapshot = { balance: 17, appliedOps:[first._id] };
+  assert.equal((await call(state,"PUT",{sid:"other",state:snapshot})).status,409);
+  assert.equal((await poll()).body.ops.length,2);
+  for(let i=0;i<2;i++) assert.equal((await call(state,"PUT",{sid:"lead",state:snapshot})).status,200);
+  const pending = (await poll()).body.ops;
+  assert.deepEqual(pending.map(x=>x.id),[2]);
+  assert.equal((await call(state,"GET",undefined,{sid:"lead"})).body.state.balance,17);
 });

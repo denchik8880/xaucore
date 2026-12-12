@@ -21,6 +21,7 @@ try{
   await page.addScriptTag({content:`
     const NB={clear:1,opticalEnergy:0,a:0,b:1,lift:0},LG_LENS=true,LG_UI={refract:1},LGQ={r:2.155},DISP={on:false,drops:true,str:50};
     const _lgDefs=document.querySelector('defs'),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+    const NAV_N=5; function navCorner(){return .5;} function navOval(){return 1;}
     const QA_BOX={left:1.2,sx:114/76.8,sy:55.8/51};
     function lgDefsReady(){} function glassOn(){return true;} function navBox(){return QA_BOX;}
     ${source}
