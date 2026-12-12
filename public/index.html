@@ -635,6 +635,17 @@ body.trade-locked .ctp-lot input{pointer-events:none;opacity:.5}
 :root[data-glass="on"] .lq-on::after{opacity:0!important}
 :root[data-glass="on"] .lq-on::before{opacity:calc(1 - var(--lqw,0))!important}
 .lq-lens{position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none}
+/* The unpressed neighbour must also contain its own lens. Suppress any
+   fading native rim beneath the union, including the bright header tint. */
+:root[data-glass="on"] :is(.wl-logo,.wl-search,.ab-bal,.wl-tool,.iconbtn,.ttl,.ot-st,.lw-bar button).lq-on{
+  position:relative;isolation:isolate;transition:none!important;filter:none!important;appearance:none;border-color:transparent!important}
+:root[data-glass="on"] .lq-on>.lg-sample{opacity:calc(var(--sample,1) * (1 - var(--lqw,0)))!important}
+:root[data-glass="on"] :is(.ot-steps,.lw-bar){position:relative}
+:root[data-glass="on"] .lq-on>.lq-lens{border-radius:inherit;pointer-events:none}
+:root[data-glass="on"]:not([data-lgoff~="chart"]) .mini-tools button,
+:root[data-glass="on"]:not([data-lgoff~="headers"]) :is(.wl-tool,.appbar .iconbtn,.appbar .ttl[data-act]){touch-action:pan-y pinch-zoom}
+:root[data-glass="on"] .lq-on{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root[data-glass="on"] .lq-on.lq-joined>:is(.lg-milk,.lq-lens){visibility:hidden}
 .chartinfo{position:absolute;left:16px;top:62px;max-width:calc(100% - 90px);z-index:4;font-size:10px;font-weight:600;color:var(--ink2);background:var(--chart-glass);border-radius:8px;padding:4px 7px;pointer-events:none;line-height:1.35;white-space:normal}
 .chartinfo[hidden]{display:none}
 /* «›|» back to the newest bar: bottom-right of the plot, beside the price axis (right is set in drawChart).
@@ -1813,9 +1824,10 @@ body.amenu-open .wl-logo{opacity:0}
 .amodal.closing .sheet{transform:translateX(-100%);transition:transform var(--mo-std)}
 .am-sheet>.close{display:none}
 @keyframes amIn{from{transform:translateX(-100%)}to{transform:none}}
-.am-head{display:flex;align-items:center;gap:12px;padding:20px 18px 8px 18px}   /* no mark of its own: the bar's poured out into the panel (user «Когда открылась вкладка, логотипа не должно быть»); the name starts where the rows' icons do */
-/* the drawer pouring out of the mark (amLiquid): all its writing comes in last, out of a blur */
-.am-sheet.lqa>*{opacity:var(--amc,1);filter:blur(calc((1 - var(--amc,1)) * 9px))}
+.am-head{display:flex;align-items:center;gap:12px;padding:20px 18px 8px 18px}
+.am-sheet.lqa>*{opacity:var(--amc,1)}
+.am-sheet.lqa .am-mark{visibility:hidden}
+.am-sheet.lqa>.am-grp{translate:0 calc(-7px * (1 - var(--amc,1)))}
 /* its glass while it pours: the mark's own bubble at --amg 0 (its tint, blur 1px, saturate 1.35, brightness 1.03)
    and at 1 EXACTLY the panel's glass as it rests, whatever the clarity. It used to end a brighter, more saturated
    glass than the panel's own and swap at rest - at «Кристалл» a white drop that went grey a beat after it landed,
@@ -9545,6 +9557,7 @@ function render(){
     gj("#app .appbar .ttl", (b, w, h) => lgGlass(b, w, h, undefined, 16, false, false, undefined, undefined, true), true);   // the title: a little rainbow while the page moves
     const GD = GJ.map(([b]) => [b.offsetWidth, b.offsetHeight]);
     GJ.forEach(([b, f, needW], i) => { if(!needW || GD[i][0]) f(b, GD[i][0], GD[i][1]); });
+    watchHeaderGlass(app().querySelector(".wl-topbar"));
   }
   updateLive();
   if(t === "chart" || (t === "markets" && S.ui.marketOpen && S.ui.subtab === "chart")) setupChartCanvas();
@@ -9831,99 +9844,77 @@ function amEnter(m){
   };
   moAdd(step);
 }
-/* THE DRAWER POURS OUT OF THE MARK (user 2026-09-25: «там где логотип я просил именно анимацию открытия того, что
-   находиться в том логотипе») - the liquid menus' opening at the drawer's size. The mark becomes the drop (and the panel,
-   once open, has no mark of its own: it IS the mark, poured out). The drop hangs from it and fills out down and to the right into the panel - pear, oval,
-   the panel's box - with the panel's glass as its body from the first frame and the panel's writing coming in
-   last, out of a blur. Closing, the writing goes first and the panel gathers back into the mark. The panel is laid
-   out ONCE at its place and only clipped a frame at a time (no layout per frame at this size); a thin rim layer
-   draws the drop's edge, which the clip would cut off the panel's own. A swipe still carries it off to its edge. */
-/* THE DRAWER IS THE MARK'S MENU (2026-11-28, iOS 27): the same morph as every menu (lqGeo - the springs, the size
-   running ahead, the lead, the bubble, the neck to the mark's ghost, the rows out of a blur), at the size of a tall
-   one, which holds its bubble half as long. The panel is laid out ONCE at its place and only clipped a frame at a time
-   (no layout per frame at this size); a thin rim layer draws the drop's edge, which the clip cuts off the panel's
-   own. Closing, it draws back into the mark as a droplet and the mark answers with its recoil. A swipe still carries
-   it off to its edge. */
+/* The X moves from the tapped disc into the menu header. The drawer is
+   laid out at its final size, then revealed with one moving rounded clip.
+   Shape, material and content all use the same progress, also in reverse. */
 function amLiquid(m, mark, open, done){
   const sh = m.querySelector(".am-sheet"); if(!sh) return false;
   let Q = sh._lq;
   if(!Q){
-    const R = sh.getBoundingClientRect(), a = lgRestRect(mark);
-    Q = sh._lq = { mark, F: { l: R.left, t: R.top, w: R.width, h: R.height }, R: parseFloat(getComputedStyle(sh).borderTopLeftRadius) || 28,
-                   A: { l: a.left, t: a.top, w: a.width, h: a.height, r: Math.min(a.width, a.height) / 2 }, dn: true, p: 0, v: 0, gen: 0, keep: false };
-    const rim = document.createElement("span"); rim.className = "lqa-rim"; rim.setAttribute("aria-hidden", "true");
-    const x = document.createElement("span"); x.className = "lqa-x"; x.setAttribute("aria-hidden", "true"); x.innerHTML = xcLogoSVG();
-    x.style.width = a.width + "px"; x.style.height = a.height + "px";
-    m.append(rim, x); Q.rim = rim; Q.x = x;
+    const F = sh.getBoundingClientRect(), a = mark.getBoundingClientRect();
+    const rim = document.createElement("span"), x = document.createElement("span");
+    rim.className = "lqa-rim"; x.className = "lqa-x am-mark"; x.innerHTML = xcLogoSVG();
+    for(const e of [rim,x]){ e.setAttribute("aria-hidden","true"); m.appendChild(e); }
+    Q = sh._lq = { mark, rim, x, p:0, v:0, gen:0, closing:false, F,
+      A:a, R:parseFloat(getComputedStyle(sh).borderTopLeftRadius)||28 };
   }
-  sh.classList.add("lqa"); m.classList.add("shd");
-  const F = Q.F;
-  const put = (g, now) => {
-    Q.last = g;
-    const w = Math.min(g.w, F.w), h = Math.min(g.h, F.h);         // (it cannot draw past its own box)
-    const L = clamp(g.cx - w / 2 - F.l, 0, F.w - w), T = clamp(g.cy - h / 2 - F.t, 0, F.h - h), r = g.rho * Math.min(w, h) / 2;
+  const openingFromRest = !Q.p && open;
+  if(mark._gs){ glassCancel(mark); lqgFlush(); }
+  if(!openingFromRest){
+    Q.A = mark.getBoundingClientRect();
+    Q.F = sh.getBoundingClientRect();
+  }
+  const A = Q.A, F = Q.F, H = sh.querySelector(".am-mark").getBoundingClientRect();
+  const targetVisible = H.top >= F.top && H.bottom <= F.bottom;
+  const gen = ++Q.gen;
+  Q.closing = !open;
+  m.classList.add("shd"); sh.classList.add("lqa");
+  // Reversing a tap only changes the spring target. No delay, duplicate
+  // drawer or independent timer for the lettering.
+  const paint = () => {
+    const p = clamp(Q.p,0,1), width = 1 - Math.pow(1-p,1.9), height = p*(.7+.3*p);
+    const w = A.width+(F.width-A.width)*width, h = A.height+(F.height-A.height)*height;
+    const left = clamp((A.left-F.left)*(1-width),0,Math.max(0,F.width-w));
+    const top = clamp((A.top-F.top)*(1-height),0,Math.max(0,F.height-h));
+    const r = Math.min(w/2,h/2, A.height/2+(Q.R-A.height/2)*width+14*Math.sin(Math.PI*p));
+    const px = n => n.toFixed(2)+"px";
+    sh.style.clipPath = "inset("+[top,F.width-left-w,F.height-top-h,left].map(px).join(" ")+" round "+px(r)+")";
+    const ink = lqS(.045,.44,p), body = lqS(0,.72,p);
+    sh.style.setProperty("--amc",ink.toFixed(3));
+    sh.style.setProperty("--amg",body.toFixed(3));
+    m.style.setProperty("--shd",p.toFixed(3));
     const rs = Q.rim.style;
-    if(g.A){
-      const n = lqNeck(Object.assign({}, g, { cx: F.l + L + w / 2, cy: F.t + T + h / 2, w, h }), r, F.l, F.t);
-      sh.style.clipPath = n.d ? 'path("' + n.d + '")' : "inset(50%)";
-      Q.neck = true; Q.neckEnd = 0; rs.opacity = "0";
-    } else {
-      if(Q.neck){ Q.neck = false; Q.neckEnd = now; }
-      const f = v => v.toFixed(2) + "px ";
-      sh.style.clipPath = "inset(" + f(T) + f(F.w - L - w) + f(F.h - T - h) + f(L) + "round " + r.toFixed(2) + "px)";
-      rs.left = (F.l + L).toFixed(2) + "px"; rs.top = (F.t + T).toFixed(2) + "px"; rs.width = w.toFixed(2) + "px"; rs.height = h.toFixed(2) + "px";
-      rs.borderRadius = r.toFixed(2) + "px";
-      rs.opacity = (Q.neckEnd ? clamp((now - Q.neckEnd) / 60, 0, 1) : 1).toFixed(3);   // its edge comes up once it is one shape
-    }
-    if(g.po < .999) sh.style.opacity = clamp(g.po, 0, 1).toFixed(3); else sh.style.removeProperty("opacity");
-    // the writing: late, out of a blur (on each of the drawer's children, which read it)
-    const amc = (Q.closing ? clamp(g.ro, 0, 1) : lqS(.13, .245, (now - Q.t0) / 1000)).toFixed(3);
-    if(Q.amc !== amc){ Q.amc = amc; for(const c of sh.children) c.style.setProperty("--amc", amc); }
-    sh.style.setProperty("--amg", clamp(g.lqg, 0, 1).toFixed(3));   // its glass thickens as it grows
-    m.style.setProperty("--shd", clamp(Q.p, 0, 1).toFixed(3));
-    // THE MARK BECOMES THE DROP (user: «Сам логотип уже сразу должен вытекать вместе с овалом или как овал ставать»): in
-    // the first frame the drop is the mark - a glass ball of its size in its place, its X in it - and the X swells with
-    // the ball at its heart and melts while the ball is still small. NO FILTER on it, ever (Android drew a blur switched
-    // off as a huge X cut to the drop): opacity and scale alone. Closing, the mark itself comes back (lqRecoil).
-    const A = Q.A, xs = Q.x.style, xk = Q.closing ? 0 : 1 - lqS(.02, .16, Q.p);
-    const sc = 1 + Math.min(1, (w / A.w - 1) * .25), xcx = F.l + L + w / 2, xcy = F.t + T + Math.min(h, w) / 2;
-    xs.transform = "translate(" + (xcx - A.w / 2).toFixed(2) + "px," + (xcy - A.h / 2).toFixed(2) + "px) scale(" + sc.toFixed(3) + ")";
-    xs.opacity = xk.toFixed(3);
-    if(Q.closing && Q.mark) Q.mark.style.opacity = lqS(.225, .283, (now - Q.tc) / 1000).toFixed(3);
+    rs.left=px(F.left+left); rs.top=px(F.top+top); rs.width=px(w); rs.height=px(h);
+    rs.borderRadius=px(r); rs.opacity="1";
+    const u = lqS(0,.65,p), x = Q.x.style;
+    const cx = A.left+A.width/2 + (H.left+H.width/2-A.left-A.width/2)*u;
+    const cy = A.top+A.height/2 + (H.top+H.height/2-A.top-A.height/2)*u;
+    const size = A.width+(H.width-A.width)*u+2.4*Math.sin(Math.PI*u);
+    x.transform="translate("+px(cx-H.width/2)+","+px(cy-H.height/2)+") scale("+(size/H.width).toFixed(4)+")";
+    x.opacity = targetVisible ? "1" : (1-ink).toFixed(3);
+    if(!targetVisible) x.transform="translate("+px(A.left)+","+px(A.top)+")";
   };
-  const rest = () => {
-    sh.style.removeProperty("clip-path"); sh.style.removeProperty("--amg"); sh.style.removeProperty("opacity"); sh.classList.remove("lqa");
-    Q.amc = null; for(const c of sh.children) c.style.removeProperty("--amc");
-    document.body.classList.add("amenu-open");                     // covered and gone: now the class holds it away
-    if(Q.mark) Q.mark.style.removeProperty("opacity");
-    Q.x.style.opacity = "0"; Q.neck = false;
-    m.classList.remove("shd"); m.style.removeProperty("--shd"); Q.rim.style.opacity = "0";
-    Q.last = { cx: F.l + F.w / 2, cy: F.t + F.h / 2, w: F.w, h: F.h, rho: clamp(Q.R / (Math.min(F.w, F.h) / 2), 0, 1), ro: 1, rb: 0, po: 1, lqg: 1, lqc: 1 };
+  const finish = () => {
+    Q.p = open ? 1 : 0; Q.v = 0;
+    sh.style.removeProperty("clip-path"); sh.style.removeProperty("--amg"); sh.style.removeProperty("--amc");
+    sh.classList.remove("lqa"); m.classList.remove("shd"); m.style.removeProperty("--shd");
+    Q.rim.style.opacity = Q.x.style.opacity = "0";
+    if(open) document.body.classList.add("amenu-open");
+    Q.mark.style.removeProperty("opacity");
+    if(done) done();
   };
-  const t0 = performance.now();
-  if(Q.last && Q.dir != null && Q.dir !== open && !Q.still) Q.snap = Object.assign({}, Q.last, { t: t0 });
-  Q.dir = open; Q.still = false; Q.closing = !open;
-  if(open){ Q.t0 = t0; lqRecoilStop(Q.mark); }
-  else { Q.tc = t0; Q.v = 0; if(Q.mark) lqRecoil(Q.mark, Q); }
-  const gen = ++Q.gen, P = open ? LQ27.open : LQ27.close, to = open ? 1 : 0;
-  let tl = 0;
+  if(MO.soft){ finish(); return true; }
+  const spring = open ? {k:395,z:.87} : {k:500,z:.91};
+  let last = performance.now();
   const step = now => {
     if(Q.gen !== gen || !sh.isConnected) return;
-    const dt = tl ? Math.min(Math.max((now - tl) / 1000, 0), 1 / 30) : MO.dt0; tl = now;
-    { const n = MO.steps(dt), hh = dt / n; for(let i = 0; i < n; i++){ Q.v = MO.sp(Q.v, Q.p, to, P, hh); Q.p += Q.v * hh; } }
-    const te = (now - t0) / 1000;
-    const end = open ? te >= .46 && Math.abs(Q.p - 1) < .003 && Math.abs(Q.v) < .03 && !Q.snap : te >= .283;
-    if(end){
-      Q.v = 0; Q.still = true;
-      if(open){ Q.p = 1; rest(); } else { Q.p = 0; put(Object.assign({}, Q.last, { po: 0 }), now); }
-      if(done) done();
-      return;
-    }
-    put(lqBlend(Q, lqGeo(Q, now), now), now);
-    moAdd(step);
+    const dt = clamp((now-last)/1000,0,.05), n=MO.steps(dt), h=dt/n;
+    last=now;
+    for(let i=0;i<n;i++){ Q.v=MO.sp(Q.v,Q.p,open?1:0,spring,h); Q.p+=Q.v*h; }
+    if(open ? Q.p>=.999 : Q.p<=.001){ finish(); return; }
+    paint(); moAdd(step);
   };
-  put(lqBlend(Q, lqGeo(Q, t0), t0), t0);
-  moAdd(step);
+  paint(); moAdd(step);
   return true;
 }
 function openAppMenu(){
@@ -9939,7 +9930,7 @@ function openAppMenu(){
     back._amMark = mark; back.querySelector(".am-sheet")._lq.mark = mark;
     lgOpening(560);
     amLiquid(back, mark, true);
-    mark.style.opacity = "0";
+    if(!MO.soft) mark.style.opacity = "0";
     return;
   }
   openSheet(appMenuMarkup(), "am-sheet", "amodal");
@@ -9948,7 +9939,7 @@ function openAppMenu(){
     modalEl._amMark = mark;
     lgOpening(560);
     amLiquid(modalEl, mark, true);                                 // (measures the mark before it stands down)
-    mark.style.opacity = "0";                                      // the drop and its X are the mark from this frame
+    if(!MO.soft) mark.style.opacity = "0";
   }else amEnter(modalEl);
   { const m = modalEl, sh = m.querySelector(".am-sheet");         // the drop under the finger, once it is open and still
     pickDrop(sh, ".am-it", () => modalEl === m && !sh.classList.contains("lqa") && !sh.style.transform); }
@@ -16747,9 +16738,11 @@ function glassKind(b, g){
   g.calm = MO.soft || b.matches(".seg button") || h > 100;
   // Swell, horizontal and vertical reach in CSS pixels, directional stretch.
   const profile = g.calm ? [0,1,1,0] : g.quiet ? [.008,2,1.5,.006] : round ? [.082,10,8,.12]
-    : b.matches(".cht, .ctp-px, .ctp-cap, .bignew, .mc-bal, .ot-go") || w > 200 ? [.024,4,3,.027]
+    : b.matches(".cht, .ctp-px, .ctp-cap, .bignew, .mc-bal, .ot-go") || (w > 200 && !b.matches(".wl-search, .ttl")) ? [.024,4,3,.027]
     : b.matches(".wl-search, .ab-bal, .chpill, .cht-lot, .ttl, .lw-bar button") ? [.043,7,4,.047] : [.035,5,3,.025];
   [g.S,g.Lx,g.Ly,g.St] = profile;
+  // A long search capsule should never reach the neighbour behind the finger.
+  if(b.matches(".wl-search, .ttl")){ g.S = Math.min(g.S,5.5/w); g.St = Math.min(g.St,7/w); }
   g.R = Math.round(g.quiet ? clamp(2.2*h, 40, 150) : Math.max(w*.72, h*.92));
   g.mc = g.quiet ? .15 : b.matches(".cht, .ctp-cap, .ctp-px, .btn") ? .2 : .32;
 }
@@ -16863,7 +16856,7 @@ function glassPaintSample(g, sx, sy){
     }
   }
   out.putImageData(img, 0, 0);
-  canvas.style.opacity = (.85*p).toFixed(3);
+  canvas.style.opacity = (.85*p).toFixed(3); canvas.style.setProperty("--sample",canvas.style.opacity);
 }
 // A drag is never replayed as a click. Keep native focus, keyboard activation,
 // browser scrolling and the independent recognizers for the chart and tab bar.
@@ -16901,7 +16894,7 @@ document.addEventListener("pointerdown", e => {
     if(g.quiet) b.classList.add("lg-quiet");
     if(!g.calm && b.matches(LG_SHELL + ", .ab-bal, .mc-bal, .wl-search, .cht, .cht-lot, .ctp-px, .btn, .ot-go")) b.classList.add("lg-parallax");
     if(g.rest && !g.calm) lgGlass(b, g.w, g.h, 32, ...g.rest.slice(3));
-    if(!g.calm && b.matches(".chzoom button, .chpill")) lqgStart(b);
+    if(!g.calm) lqgStart(b);
   }
   clearTimeout(g.hold);
   g.down = true; g.up = false; g.dragged = false; g.id = e.pointerId;
@@ -16941,43 +16934,66 @@ function glassReset(){
 }
 window.addEventListener("blur", glassReset);
 document.addEventListener("visibilitychange", () => { if(document.hidden) glassReset(); });
-/* LIQUID GROUPS (the union: see .lq-neck). A group is the small round glass buttons and capsules that sit together in one
-   box that belong together - the chart's «+ / −» and its two pills (LQG_PAIR).
-   Measured once on the press (one layout); each frame of the press spring (glassFrame) it reads the buttons' own press
-   values (--psx/--psy swell and stretch, --pdx/--pdy rubber band) and, for every set of neighbours that has flowed
-   together, draws their union as the earlier reconstruction did: the quadratic smooth-min of their distance fields
-   (k: 1.2 of the smaller radius, never more than 1.5 resting gaps - at rest they are always two, ≥ 1 px apart), its
-   outline traced on a 1.5 px grid (marching squares). The union is ONE drop while they are joined:
-   - one rim: the buttons' own rims and inner bands are off (.lq-on) and the rim - the glass's hairline outside, its lit
-     ring inside, lit from the app's one light - runs once round the whole outline (.lq-edge);
-   - one light (2026-11-21, «свет должен перетекать»): the press's milk spreads over the neck and into the neighbour, as
-     it spreads over a single button - by how thick the neck is, gone the frame it snaps.
-   The neck's glass fills the union outside the buttons (and 2.5 px into them): their own lens, bend and colour stay.
-   Clip-path, a few attributes and opacity per frame; no layout. */
-/* ONLY BUTTONS THAT BELONG TOGETHER (user 2026-11-22, ours_merge.mp4: «минус и настройки вообще оно же не должно что бы
-   соединяться»; the instrument pill pulled up also swallowed «−» and the gear): «+» with «−» (one control, the zoom), the
-   instrument's pill with the timeframe's (one row). Nothing else on screen merges: the gear, «⛶», «›|», the mini chart's
-   «⛶» and timeframe, the app bar's round buttons each stay their own drop. */
-const LQG_BOX = ".chzoom, .chpills";
-const LQG_PAIR = (a, b) => (a.matches(".chzoom button") && b.matches(".chzoom button"))
-  || (a.matches(".chpill.sym") && b.matches('.chpill[data-act="charttf"]')) || (b.matches(".chpill.sym") && a.matches('.chpill[data-act="charttf"]'));
+// Members share one local coordinate system and one glass material. Each
+// control retains its original hit target. The coloured trade sides, chart
+// canvas, separate chart tools and tracks with their own drop stay independent.
+const LQG_SCOPES = [
+  [".wl-topbar", ".wl-logo, .wl-search, .ab-bal, .wl-tool"],
+  [".appbar", ".iconbtn, .ttl"],
+  [".chzoom", "button"],
+  [".chpills", ".chpill"],
+  [".mini-tools", "button"],
+  [".ot-g .ot-steps", ".ot-st"],
+  [".lw-bar", "button"]
+];
+const LQG_BOX = LQG_SCOPES.map(s => s[0]).join(", ");
 const _lqg = new Set();
 let _lqgN = 0;
+// A live balance can gain a digit during a hold. Observe only the two
+// flexible neighbours, never read layout on ordinary price ticks or frames.
+function watchHeaderGlass(box){
+  if(!box || typeof ResizeObserver === "undefined") return;
+  const panes = [...box.querySelectorAll(".wl-search,.ab-bal")];
+  const widths = panes.map(el=>el.offsetWidth);
+  const watch = new ResizeObserver(() => {
+    if(!box.isConnected){ watch.disconnect(); return; }
+    const sizes = panes.map(el=>[el.offsetWidth,el.offsetHeight,el.offsetLeft,el.offsetTop]);
+    if(sizes.every(([w],i)=>w===widths[i])) return;
+    const rect=box.getBoundingClientRect(), group=box._lqg;
+    const pressed=group?.members.find(m=>_glass.has(m.el));
+    if(group){ lqgClear(group); _lqg.delete(group); }
+    panes.forEach((el,i)=>{
+      const [w,h,x,y]=sizes[i], g=el._gs;
+      widths[i]=w;
+      if(g){
+        g.w=w; g.h=h;
+        g.r=new DOMRect(rect.left+x,rect.top+y,w,h);
+        if(g.rest){ g.rest[0]=w; g.rest[1]=h; }
+      }
+      if(el._lg && w && h) lgGlass(el,w,h,g && !g.calm ? 32 : undefined,16);
+    });
+    if(pressed){ lqgStart(pressed.el); glassKick(); }
+  });
+  for(const el of panes) watch.observe(el);
+}
 function lqgStart(b){
   const box = b.closest(LQG_BOX);
-  if(!box || !glassOn("drops")) return;
-  const members = [...box.querySelectorAll(LG_SHELL)].filter(e => e.getClientRects().length && !e.matches(LG_CALM) && !e.matches(".chlast:not(.on)")
-    && !e.closest(".chpills.goo") && e.closest(LQG_BOX) === box);
+  if(!box || !glassOn("drops") || box.matches(".chpills.goo")) return;
+  const selector = LQG_SCOPES.find(s => box.matches(s[0]))[1];
+  if(!b.matches(selector)) return;
+  if(box._lqg && box._lqg.members.some(m => m.el === b)){ box._lqg.dirty = true; return; }
+  const members = [...box.querySelectorAll(selector)].filter(e => e.closest(LQG_BOX) === box &&
+    !e.matches(":disabled, [aria-disabled=true], [hidden]") && e.getClientRects().length && glassOn(lgFeat(e)));
   if(members.length < 2) return;
-  const rest = members.map(e => ({ el: e, r: lgRestRect(e) }));
-  const near = (A, B) => {
-    const gx = Math.max(A.r.left, B.r.left) - Math.min(A.r.right, B.r.right), gy = Math.max(A.r.top, B.r.top) - Math.min(A.r.bottom, B.r.bottom);
-    const ov = (gx < 0 && -gx > .5 * Math.min(A.r.width, B.r.width)) || (gy < 0 && -gy > .5 * Math.min(A.r.height, B.r.height));
-    const gap = Math.max(gx, gy);
-    return ov && gap >= 0 && gap <= 16 ? gap : -1;
-  };
+  const rest = members.map(el => ({el, r: el._gs?.r || el.getBoundingClientRect()}));
   const pairs = [];
-  for(let i = 0; i < rest.length; i++) for(let j = i + 1; j < rest.length; j++){ if(!LQG_PAIR(rest[i].el, rest[j].el)) continue; const g = near(rest[i], rest[j]); if(g >= 0) pairs.push({ i, j, gap: Math.max(1, g) }); }
+  for(let i=0; i<rest.length; i++) for(let j=i+1; j<rest.length; j++){
+    const a=rest[i].r, c=rest[j].r;
+    const gx=Math.max(a.left,c.left)-Math.min(a.right,c.right), gy=Math.max(a.top,c.top)-Math.min(a.bottom,c.bottom);
+    const horizontal = gx >= gy, gap = Math.max(gx,gy);
+    const aligned = horizontal ? -gy > .65*Math.min(a.height,c.height) : -gx > .65*Math.min(a.width,c.width);
+    if(aligned && gap >= 0 && gap <= 16) pairs.push({i,j,gap:Math.max(1,gap),horizontal});
+  }
   const used = new Set(pairs.flatMap(p => [p.i, p.j]));
   if(!used.size) return;
   let G = box._lqg;
@@ -16988,7 +17004,7 @@ function lqgStart(b){
   const W = Math.max(...inv.map(r => r.right)) + pad - L, H = Math.max(...inv.map(r => r.bottom)) + pad - T;
   const idx = [...used].sort((a, b) => a - b), map = new Map(idx.map((i, n) => [i, n]));   // document order = the order they are painted in
   const geo = idx.map(i => { const r = rest[i].r, cs = getComputedStyle(rest[i].el), rad = parseFloat(cs.borderTopLeftRadius) || 0;
-    return { el: rest[i].el, cx: r.left + r.width / 2 - L, cy: r.top + r.height / 2 - T, w: r.width, h: r.height, rad: Math.min(rad, Math.min(r.width, r.height) / 2), pm: !!rest[i].el.closest(".chpills") }; });
+    return { el: rest[i].el, cx: r.left + r.width / 2 - L, cy: r.top + r.height / 2 - T, w: r.width, h: r.height, rad: Math.min(rad, Math.min(r.width, r.height) / 2) }; });
   const NS = "http://www.w3.org/2000/svg", n = ++_lqgN;
   const layer = document.createElement("i"); layer.className = "lq-neck"; layer.setAttribute("aria-hidden", "true");
   const edge = document.createElementNS(NS, "svg"); edge.setAttribute("class", "lq-edge"); edge.setAttribute("aria-hidden", "true");
@@ -17002,18 +17018,14 @@ function lqgStart(b){
   const gr = edge.querySelector("linearGradient");
   for(const [k, v] of Object.entries({ x1: W / 2 - gx, y1: H / 2 - gy, x2: W / 2 + gx, y2: H / 2 + gy })) gr.setAttribute(k, v.toFixed(2));
   box.prepend(layer); box.append(edge);                            // the drop's body under the buttons, its rim over them
-  G = box._lqg = { box, members: geo, pairs: pairs.map(p => ({ a: map.get(p.i), b: map.get(p.j), gap: p.gap })), layer, edge, W, H,
+  G = box._lqg = { box, members: geo, pairs: pairs.map(p => ({ a: map.get(p.i), b: map.get(p.j), gap: p.gap, horizontal: p.horizontal })), layer, edge, W, H,
     clip: edge.querySelector("clipPath path"), out: edge.querySelectorAll("clipPath path")[1], hair: edge.querySelector("path.h"), ring: edge.querySelector("path.r"),
     bands: [...edge.querySelectorAll(".sh path, .in path")], dirty: true };
-  for(const m of geo){ m.el._lqg = G; lqgTake(m.el); }
+  for(const m of geo) m.el._lqg = G;
+  layer.style.visibility = edge.style.visibility = "hidden";
   _lqg.add(G);
 }
-/* ONE RENDERING FROM THE PRESS TO THE REST (user 2026-11-22, ours_merge.mp4: «появляется какая-то обводка, не плавно
-   соединяется»). The pair used to switch at the first frame of a neck from two buttons (their own body, rim and lens) to
-   the union (its body, its rim, no lens): an outline appeared in one frame and the glass changed under it. Now, from the
-   press on, both are drawn through the union - their body is the drop's (.lq-neck), their rim the drop's (.lq-edge), its
-   outline their own while they are apart - and nothing switches as they join: the outline flows, the buttons' lens (now a
-   child, .lq-lens) and their sheen fade out as the neck thickens (--lqw) and the drop's sheen in. */
+// The body lies beneath both labels and a single lit path outlines the joint.
 function lqgTake(el){
   if(el._lqLens) return;
   el.classList.add("lq-on");
@@ -17027,7 +17039,8 @@ function lqgLens(el){                                              // the button
   if(el.style.backdropFilter !== "none"){ el.style.backdropFilter = "none"; el.style.webkitBackdropFilter = "none"; }
 }
 function lqgGive(el){
-  el.classList.remove("lq-on"); el.style.removeProperty("--lqw");
+  if(!el._lqLens) return;
+  el.classList.remove("lq-on","lq-joined"); el.style.removeProperty("--lqw");
   if(el._lqLens){ el._lqLens.remove(); el._lqLens = null; }
   if(el._lg){ el.style.backdropFilter = el._lg; el.style.webkitBackdropFilter = el._lg; } else { el.style.removeProperty("backdrop-filter"); el.style.removeProperty("-webkit-backdrop-filter"); }
 }
@@ -17090,40 +17103,58 @@ function lqgTrace(v, nx, ny, x0, y0, s){
 const lqgPath = loops => loops.map(l => "M" + l.map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L") + "Z").join("");
 function lqgDraw(G){
   G.dirty = false;
+  // Find the facing edges directly. Centre midpoints can lie well inside
+  // the longer capsule (e.g. Search next to a narrow live balance).
   const B = G.members.map(lqgBox), wOf = G.members.map(() => 0);
-  let k = Infinity, d = "", light = null, joined = false;
+  let k = Infinity, light = null;
   for(const p of G.pairs){
-    if(G.members[p.a].pm && G.members[p.a].el.closest(".chpills.goo") || G.members[p.b].pm && G.members[p.b].el.closest(".chpills.goo")) continue;
-    const A = B[p.a], C = B[p.b], rm = Math.min(A.r * Math.min(A.sx, A.sy), C.r * Math.min(C.sx, C.sy)) || 1;
-    const kp = Math.min(1.2 * rm, 1.5 * p.gap);
-    // the gap between the two drawn shapes, along the line of their middles; the neck's thickness f: 0 apart, 1 touching
-    const mx = (A.cx + C.cx) / 2, my = (A.cy + C.cy) / 2, gap = lqgSd(A, mx, my) + lqgSd(C, mx, my);
-    const f = clamp(1 - gap / (kp / 2), 0, 1), w = f * f * (3 - 2 * f);
-    k = Math.min(k, kp); joined = joined || f > 0;
-    wOf[p.a] = Math.max(wOf[p.a], w); wOf[p.b] = Math.max(wOf[p.b], w);
+    const a = G.members[p.a].el, b = G.members[p.b].el;
+    if(!_glass.has(a) && !_glass.has(b)) continue;
+    const A = B[p.a], C = B[p.b];
+    const gap = p.horizontal ? Math.abs(A.cx-C.cx) - A.hw*A.sx - C.hw*C.sx
+                             : Math.abs(A.cy-C.cy) - A.hh*A.sy - C.hh*C.sy;
+    const kp = Math.min(1.4*Math.min(A.r,C.r), 1.65*p.gap);
+    if(kp < 1 || gap >= kp*.5) continue;
+    // The very first contact has a narrow neck. At overlap the inner
+    // refraction has fully disappeared, including the mobile canvas lens.
+    const w = lqS(0,1,1 - Math.max(0,gap) / (kp*.5));
+    k = Math.min(k,kp);
+    wOf[p.a] = Math.max(wOf[p.a],w); wOf[p.b] = Math.max(wOf[p.b],w);
   }
-  if(!Number.isFinite(k)) k = 8;
-  // the outline: the smooth union of the pair, apart (their own outlines, to a fraction of a pixel) or joined - one field
-  const x0 = Math.max(0, Math.min(...B.map(q => q.cx - q.hw * q.sx)) - k), x1 = Math.min(G.W, Math.max(...B.map(q => q.cx + q.hw * q.sx)) + k);
-  const y0 = Math.max(0, Math.min(...B.map(q => q.cy - q.hh * q.sy)) - k), y1 = Math.min(G.H, Math.max(...B.map(q => q.cy + q.hh * q.sy)) + k);
-  d = lqgPath(lqgTrace(lqgField(B, k, x0, y0, x1, y1, 1.5), Math.ceil((x1 - x0) / 1.5) + 1, Math.ceil((y1 - y0) / 1.5) + 1, x0, y0, 1.5));
+  const shapes = B.filter((_,i) => wOf[i] > 0);
+  for(let i=0;i<G.members.length;i++){
+    const el = G.members[i].el;
+    if(wOf[i] > 0) lqgTake(el);
+    else if(el._lqLens) lqgGive(el);
+  }
+  if(!shapes.length){
+    G.layer.style.visibility = G.edge.style.visibility = "hidden";
+    return;
+  }
+  G.layer.style.visibility = G.edge.style.visibility = "visible";
+  const x0 = Math.max(0, Math.min(...shapes.map(q => q.cx-q.hw*q.sx))-k), x1 = Math.min(G.W, Math.max(...shapes.map(q => q.cx+q.hw*q.sx))+k);
+  const y0 = Math.max(0, Math.min(...shapes.map(q => q.cy-q.hh*q.sy))-k), y1 = Math.min(G.H, Math.max(...shapes.map(q => q.cy+q.hh*q.sy))+k);
+  const step = (x1-x0)*(y1-y0) > 18000 ? 2 : 1.5;
+  const d = lqgPath(lqgTrace(lqgField(shapes,k,x0,y0,x1,y1,step), Math.ceil((x1-x0)/step)+1, Math.ceil((y1-y0)/step)+1, x0,y0,step));
   // ONE LIGHT: the press's milk leaves the pressed button for the whole drop as the neck thickens (the drop's own light,
   // --nk, from the finger), so the drop is lit as one and the pressed part is never lit twice
   const wMax = Math.max(...wOf);
   G.members.forEach((M, i) => {
     const g = M.el._gs;
     if(!_glass.has(M.el) || !g || !(g.m > .005)) return;
-    if(M.el._milk) M.el._milk.style.setProperty("--mk", (g.m * (1 - wMax)).toFixed(3));
-    const nk = g.m * wMax;
+    if(M.el._milk) M.el._milk.style.setProperty("--mk", (g.m * (1 - wOf[i])).toFixed(3));
+    const nk = g.m * wOf[i];
     if(!light || nk > light.k) light = { k: nk, x: M.cx - M.w / 2 + g.fx, y: M.cy - M.h / 2 + g.fy, R: g.R, mc: g.mc ? "calc(" + g.mc + " * var(--lgh,1))" : "var(--mc)" };
   });
   const ls = G.layer.style, lv = light && light.k > .004 ? { "--nk": light.k.toFixed(3), "--nx": light.x.toFixed(1) + "px", "--ny": light.y.toFixed(1) + "px", "--nr": light.R + "px", "--nmc": light.mc } : { "--nk": "0" };
   lv["--lqw"] = wMax.toFixed(3);
   for(const [k2, x] of Object.entries(lv)) if(ls.getPropertyValue(k2) !== x) ls.setProperty(k2, x);
   G.members.forEach((M, i) => {
+    if(!wOf[i]) return;
     const el = M.el;
     if(!el._lqLens || !el._lqLens.isConnected){ el._lqLens = null; lqgTake(el); } else lqgLens(el);
     const w = wOf[i].toFixed(3);
+    el.classList.toggle("lq-joined",wOf[i]>.999);
     if(el.style.getPropertyValue("--lqw") !== w) el.style.setProperty("--lqw", w);
     if(el._lqLens.style.opacity !== String(+(1 - wOf[i]).toFixed(3))) el._lqLens.style.opacity = String(+(1 - wOf[i]).toFixed(3));
   });
@@ -17134,7 +17165,7 @@ function lqgDraw(G){
     for(const e of [G.hair, G.ring, G.clip, ...G.bands]) e.setAttribute("d", d);
     G.out.setAttribute("d", "M-40 -40H" + (G.W + 40).toFixed(0) + "V" + (G.H + 40).toFixed(0) + "H-40Z" + d);
   }
-  return joined;
+
 }
 function lqgClear(G){
   G.layer.remove(); G.edge.remove();
@@ -17143,10 +17174,10 @@ function lqgClear(G){
 }
 function lqgFlush(){
   for(const G of _lqg){
-    if(!G.box.isConnected){ _lqg.delete(G); continue; }
-    if(!G.dirty) continue;
-    const pressed = G.members.some(m => _glass.has(m.el));
-    if(!lqgDraw(G) && !pressed){ lqgClear(G); _lqg.delete(G); }
+    if(!G.box.isConnected || G.box.matches(".chpills.goo") || !glassOn("drops") || !G.members.some(m => _glass.has(m.el))){
+      lqgClear(G); _lqg.delete(G); continue;
+    }
+    if(G.dirty) lqgDraw(G);
   }
 }
 

@@ -12,8 +12,8 @@ const html=await fs.readFile(path.join(root,'public/index.html'),'utf8'),origin=
 const browser=await chromium.launch({channel:'chrome',headless:true});
 let market=null;
 try{
-  for(const theme of ['dark','aurora']){
-  const width=412;
+  for(const theme of ['light','dark','aurora']){
+  const width=theme==='light'?360:theme==='dark'?412:460;
   const ctx=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:2,isMobile:true,hasTouch:true});
   await ctx.addInitScript(({theme,origin})=>{if(location.origin!==origin)return;for(const[k,v]of Object.entries({xc_token:'touch-regression',xc_lang:'ru',xc_theme:theme,xc_glass:'on',xc_glass_v:'2'}))localStorage.setItem(k,v);},{theme,origin});
   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>{console.error(e.message); errors.push(e.message)});let rev=1;
@@ -76,6 +76,73 @@ try{
   const client=await ctx.newCDPSession(page);
   const touch=(type,pt)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:pt?[{...pt,id:1}]:[]});
   await screen('markets');
+  // A real neck is a single closed outline with both individual lenses faded.
+  const joint=async (selector,other,dx)=>{
+    const start=await press(selector);
+    await pull(start,dx,0);
+    const sample=await page.evaluate(([s,t])=>{
+      const a=document.querySelector(s), b=document.querySelector(t), group=a._lqg;
+      const r=a.getBoundingClientRect(), q=b.getBoundingClientRect();
+      const d=group?.hair.getAttribute('d')||'';
+      return {loops:(d.match(/M/g)||[]).length, overlap:Math.min(r.right,q.right)-Math.max(r.left,q.left),
+        pair:!!group && b._lqg===group && group.layer.style.visibility==='visible',
+        shared:a.classList.contains('lq-on') && b.classList.contains('lq-on'),
+        seam:Math.max(+(a._lqLens?.style.opacity??1),+(b._lqLens?.style.opacity??1))};
+    },[selector,other]);
+    console.log('join',selector,other,sample);
+    assert.ok(sample.pair&&sample.shared&&sample.loops===1);
+    assert.ok(sample.seam<.1);
+    if(selector==='.wl-search') assert.equal(await page.locator('.wl-topbar .lq-on').count(),2);
+    if(process.env.XAUCORE_CAPTURE && selector==='.wl-search' && dx>0)
+      await page.screenshot({path:path.join(process.env.XAUCORE_CAPTURE,'header-'+theme+'.png'),clip:{x:0,y:0,width,height:104}});
+    await page.mouse.up();await rest();
+    assert.equal(await page.locator('.lq-on,.lq-edge,.lq-neck,.lq-lens').count(),0);
+  };
+  await joint('.wl-search','#abBal',36);
+  await joint('#abBal','.wl-search',-36);
+  await joint('.wl-logo','.wl-search',36);
+  await joint('.wl-search','.wl-logo',-36);
+  await screen('positions');
+  await joint('.ab-bal','.wl-tool',35);
+  await screen('markets');
+  await page.evaluate(()=>{S.ui.marketOpen=true; S.ui.subtab='overview';render();});
+  await page.waitForTimeout(500);
+  await joint('.appbar .iconbtn','.appbar .ttl',32);
+  await page.locator('[data-minifull]').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await joint('[data-minifull]','[data-minitf]',32);
+  await screen('markets');
+  const logo=await center('.wl-logo');
+  await page.evaluate(()=>{
+    window.drawerFrames=[];
+    const f=()=>{
+      const panel=document.querySelector('.am-sheet');
+      if(panel?._lq){
+        const q=panel._lq;
+        drawerFrames.push({p:q.p,ink:+getComputedStyle(panel.querySelector('.am-head')).opacity,
+          x:+getComputedStyle(q.x).opacity,h:parseFloat(q.rim.style.height),target:q.F.height});
+        if(q.p===1)return;
+      }
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  await page.touchscreen.tap(logo.x,logo.y);
+  await page.waitForFunction(()=>document.body.classList.contains('amenu-open'),null,{timeout:4000});
+  const frames=await page.evaluate(()=>drawerFrames);
+  console.log('drawer',frames.length,'frames');
+  assert.ok(frames.some(f=>f.p>0 && f.p<1));
+  assert.ok(frames.every(f=>f.ink>.9 || f.x>.95));
+  assert.ok(frames.filter(f=>f.h>f.target*.5).every(f=>f.ink>.95));
+  assert.equal(await page.locator('.amodal').count(),1);
+  await page.evaluate(()=>closeModal());
+  await page.waitForFunction(()=>document.querySelector('.am-sheet')?._lq?.p<.8,null,{timeout:3000});
+  await page.evaluate(()=>openAppMenu());
+  await page.waitForFunction(()=>document.body.classList.contains('amenu-open'),null,{timeout:4000});
+  assert.equal(await page.locator('.amodal').count(),1);
+  await page.evaluate(()=>closeModal());
+  await page.waitForFunction(()=>!document.querySelector('.amodal'),null,{timeout:4000});
+  assert.equal(await page.locator('.wl-logo').evaluate(el=>getComputedStyle(el).opacity),'1');
   const before=await info('#abBal'), p=await press('#abBal');
   await pull(p,19,3);
   const held=await info('#abBal');
@@ -87,9 +154,10 @@ try{
   assert.equal(await page.locator('#abBal .bal-value').innerText(),'12 345.67');
   assert.equal(await page.locator('#abBal.pos.pressing .lg-milk').count(),1);
   await page.mouse.up();await rest();
-  assert.equal((await info('#abBal')).lens,before.lens);
+  assert.equal(await page.locator('#abBal').evaluate(b=>b._lga[0]===b.offsetWidth && b._lga[2]===undefined),true);
   assert.equal(await page.locator('.modal .sheet').count(),0);
   await page.evaluate(()=>updateLive());
+  await page.waitForFunction(lens=>document.querySelector('#abBal')._lg===lens,before.lens,{timeout:3000});
   await press('.wl-search');await cancel();
   await press('.wl-logo');await cancel();
   await press('.wl-row');await cancel();
@@ -155,7 +223,7 @@ try{
   await page.waitForTimeout(500);
   await page.evaluate(()=>otSetType('limit'));
   await page.waitForTimeout(350);
-  await press('.ot-st[data-step=ent]');await cancel();
+  await joint('.ot-st[data-step=ent][data-d="-1"]','.ot-st[data-step=ent][data-d="1"]',28);
 
   await page.evaluate(()=>otSetType("market"));await page.waitForTimeout(450);
   if(await page.locator('#otGo').isEnabled()){
@@ -170,6 +238,16 @@ try{
   await page.evaluate(()=>{stopLoop();_bootPaused=true;});
   await screen('chart');
   assert.equal(await page.evaluate(()=>LG_LENS),false);
+  // In Aurora the chart may be transparent between grid lines. Put a
+  // deterministic marker under the control in this isolated test page.
+  await page.evaluate(()=>{
+    const c=document.querySelector('#chartCanvas'), box=c.getBoundingClientRect();
+    const r=document.querySelector('.chzoom button').getBoundingClientRect();
+    const ctx=c.getContext('2d');ctx.save();
+    ctx.setTransform(c.width/box.width,0,0,c.height/box.height,0,0);
+    ctx.fillStyle='#1890df';ctx.fillRect(r.left-box.left,r.top-box.top,r.width,r.height);
+    ctx.restore();
+  });
   const chartButton=await press('.chzoom button');
   await pull(chartButton,12,2);
   const pixels=await page.locator('.chzoom .lg-sample').evaluate(c=>
