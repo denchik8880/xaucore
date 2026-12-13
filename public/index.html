@@ -603,16 +603,38 @@ body.trade-locked .ctp-lot input{pointer-events:none;opacity:.5}
 :root[data-glass="on"]:not([data-lgoff~="chart"]) .chpills.goo .chpill::before,:root[data-glass="on"]:not([data-lgoff~="chart"]) .chpills.goo .chpill::after{display:none}
 :root[data-glass="on"]:not([data-lgoff~="chart"]) .chartbox:not(.sub) .chpill{touch-action:none}
 .chpill svg{display:block}
-/* Adjacent capsules share one surface and one specular highlight. */
+/* Adjacent capsules share one glass surface with a continuous outer rim. */
 .lq-neck,.lq-edge{display:none}
 .lq-neck::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--lg-sheen) 0%,transparent 48%,var(--lg-foot) 100%);opacity:var(--lqw,0)}
 :root[data-glass="on"] .lq-neck{display:block;position:absolute;pointer-events:none;clip-path:var(--np,inset(50%));
   background:radial-gradient(var(--nr,80px) circle at var(--nx,50%) var(--ny,50%),rgba(255,255,255,calc(var(--nmc,.3) * var(--nk,0))) 0%,rgba(255,255,255,calc(var(--nmc,.3) * var(--nk,0) * .6)) 45%,rgba(255,255,255,0) 100%),var(--cap-glass);
   -webkit-backdrop-filter:blur(1px) saturate(1.35) brightness(1.03);backdrop-filter:blur(1px) saturate(1.35) brightness(1.03)}
 :root[data-glass="on"] .lq-edge{display:block;position:absolute;overflow:visible;pointer-events:none;z-index:7;max-width:none;max-height:none}   /* (every svg is max-width:100% - of the 40 px zoom column here: the outline was drawn squeezed) */
-.lq-edge path{fill:none;stroke-width:1.1;stroke-linejoin:round}
-.lq-edge stop{stop-color:white}
-.lq-edge .s1{stop-opacity:.78}.lq-edge .s0{stop-opacity:.08}.lq-edge .s2{stop-opacity:.4}
+/* A single hairline follows the outer silhouette. Only the inner bevel
+   catches the light. Both use the same theme and line dial as single pills. */
+.lq-edge .lq-line,.lq-edge .lq-glint{fill:none;stroke-linejoin:round}
+.lq-edge .lq-line{stroke:var(--lg-line);stroke-width:1.1;stroke-opacity:.75}
+.lq-edge .lq-glint{stroke-width:2;stroke-opacity:.84}
+.lq-edge .s1{stop-color:var(--lg-rim)}
+.lq-edge .s0{stop-color:var(--lg-rim);stop-opacity:.58}
+.lq-edge .s2{stop-color:var(--lg-rim2)}
+/* Keep the native elevation and inner shading on each exposed side.
+   The fade is local to a touching end, including both ends of a middle pill.
+   Extra room outside the button keeps its soft shadow intact. */
+.lq-depth{position:absolute;inset:-20px;pointer-events:none;z-index:-1;border-radius:inherit;--lc-pad:20px}
+.lq-depth::before{content:"";position:absolute;inset:20px;border-radius:inherit;box-shadow:var(--lc-shadow)}
+.appbar .ttl.lq-on:not(.run){overflow:visible}
+.lq-vert{--lc-axis:to bottom}
+.lq-prev{--lc-start:transparent}
+.lq-next{--lc-end:transparent}
+.lq-on>:is(.lq-depth,.lg-milk,.lq-lens,.lg-sample){
+  --lc-inner:calc(var(--lc-pad,0px) + var(--lc-r)*.65);
+  --lc-outer:calc(var(--lc-pad,0px) + var(--lc-r));
+  --lc-mask:linear-gradient(var(--lc-axis,to right),var(--lc-start,#000) var(--lc-inner),#000 var(--lc-outer),
+    #000 calc(100% - var(--lc-outer)),var(--lc-end,#000) calc(100% - var(--lc-inner)));
+  -webkit-mask-image:var(--lc-mask);mask-image:var(--lc-mask)}
+/* Avoid changing the pressed control's brightness at the join threshold. */
+:root[data-glass="on"] .wl-search.pressing{filter:none}
 :root[data-glass="on"] .lq-on::before,:root[data-glass="on"] .lq-on::after{opacity:0!important}
 :root[data-glass="on"] .lq-on{background:transparent!important;box-shadow:none!important}
 .lq-lens{position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none}
@@ -8542,7 +8564,14 @@ function lqMenuClose(key, now, then){
   if(!M){ if(after) after(); return; }
   if(after) (M.then || (M.then = [])).push(after);
   const unhide = () => {
-    for(const e of [M.anchor, ...(M.sel ? document.querySelectorAll(M.sel) : [])]){ e.classList.remove("lg-hid","lq-source"); e.style.removeProperty("opacity"); }
+    for(const e of new Set([M.anchor, ...(M.sel ? document.querySelectorAll(M.sel) : [])])){
+      // A slow frame can skip the last part of the return spring. Restore the
+      // final opacity before enabling the button's ordinary CSS transitions.
+      const unfinished=e.classList.contains("lg-hid") || !!e.style.opacity;
+      e.classList.remove("lg-hid"); e.style.removeProperty("opacity");
+      if(unfinished && e.isConnected && e.classList.contains("lq-source")) void getComputedStyle(e).opacity;
+      e.classList.remove("lq-source");
+    }
     if(M.pop._lq) M.pop._lq.anc = null;
   };
   const kill = () => { if(_lqM[key] === M) delete _lqM[key]; M.pop.remove(); lqDropCatcher(M.catcher); unhide(); lqThen(M); };
@@ -16913,20 +16942,26 @@ function lqgStart(b){
   const W = Math.max(...inv.map(r => r.right)) + pad - L, H = Math.max(...inv.map(r => r.bottom)) + pad - T;
   const idx = [...used].sort((a, b) => pairs[0].horizontal ? rest[a].r.left-rest[b].r.left : rest[a].r.top-rest[b].r.top), map = new Map(idx.map((i, n) => [i, n]));   // document order = the order they are painted in
   const geo = idx.map(i => { const r = rest[i].r, cs = getComputedStyle(rest[i].el), rad = parseFloat(cs.borderTopLeftRadius) || 0;
-    return { el: rest[i].el, cx: r.left + r.width / 2 - L, cy: r.top + r.height / 2 - T, w: r.width, h: r.height, rad: Math.min(rad, Math.min(r.width, r.height) / 2) }; });
+    return { el:rest[i].el, shadow:cs.boxShadow, cx:r.left+r.width/2-L, cy:r.top+r.height/2-T, w:r.width, h:r.height, rad:Math.min(rad,r.width/2,r.height/2) }; });
   const NS = "http://www.w3.org/2000/svg", n = ++_lqgN;
   const layer = document.createElement("i"); layer.className = "lq-neck"; layer.setAttribute("aria-hidden", "true");
   if(b._gs?.lite){ layer.style.backdropFilter="none"; layer.style.webkitBackdropFilter="none"; }
   const edge = document.createElementNS(NS, "svg"); edge.setAttribute("class", "lq-edge"); edge.setAttribute("aria-hidden", "true");
-  edge.innerHTML = `<defs><linearGradient id="lqR${n}" gradientUnits="userSpaceOnUse"><stop offset="0" class="s1"/><stop offset=".36" class="s0"/><stop offset=".69" class="s0"/><stop offset="1" class="s2"/></linearGradient></defs><path stroke="url(#lqR${n})"/>`;
+  edge.innerHTML = `<defs>
+    <path id="lqShape${n}"/>
+    <clipPath id="lqInside${n}"><use href="#lqShape${n}"/></clipPath>
+    <linearGradient id="lqR${n}"><stop class="s1"/><stop offset=".38" class="s0"/><stop offset=".68" class="s0"/><stop offset="1" class="s2"/></linearGradient>
+  </defs>
+  <use href="#lqShape${n}" class="lq-line"/>
+  <use href="#lqShape${n}" class="lq-glint" clip-path="url(#lqInside${n})" stroke="url(#lqR${n})"/>`;
   const ox = br.left + box.clientLeft, oy = br.top + box.clientTop;
   for(const e of [layer, edge]){ const st = e.style; for(const [k, v] of [["left", L - ox], ["top", T - oy], ["width", W], ["height", H]]) st.setProperty(k, v.toFixed(2) + "px", "important"); }
   edge.setAttribute("viewBox", "0 0 " + W.toFixed(2) + " " + H.toFixed(2));
-  // the light angle of the app (--lit-a, 151° by default) across the layer, as the buttons' own rim gradient lies
-  // (read on the nearest piece the light is written on: --lit-a no longer inherits)
-  const la = (parseFloat(getComputedStyle(b.closest(LIT_SEL) || b).getPropertyValue("--lit-a")) || 151) * Math.PI / 180, gx = Math.sin(la) * W / 2, gy = -Math.cos(la) * H / 2;
+  // The gradient spans the outline, excluding the layer's transparent padding.
+  const la = (parseFloat(getComputedStyle(b.closest(LIT_SEL) || b).getPropertyValue("--lit-a")) || 151) * Math.PI / 180;
+  const gx = Math.sin(la) * .5, gy = -Math.cos(la) * .5;
   const gr = edge.querySelector("linearGradient");
-  for(const [k, v] of Object.entries({ x1: W / 2 - gx, y1: H / 2 - gy, x2: W / 2 + gx, y2: H / 2 + gy })) gr.setAttribute(k, v.toFixed(2));
+  for(const [k, v] of Object.entries({ x1:.5-gx, y1:.5-gy, x2:.5+gx, y2:.5+gy })) gr.setAttribute(k, v.toFixed(3));
   box.prepend(layer); box.append(edge);                            // the drop's body under the buttons, its rim over them
   G = box._lqg = { box, members: geo, pairs: pairs.map(p => ({ a: map.get(p.i), b: map.get(p.j), gap: p.gap, horizontal: p.horizontal })), layer, edge, W, H,
     hair:edge.querySelector("path"),dirty:true };
@@ -16934,12 +16969,20 @@ function lqgStart(b){
   layer.style.visibility = edge.style.visibility = "hidden";
   _lqg.add(G);
 }
-// The body lies beneath both labels and a single lit path outlines the joint.
-function lqgTake(el){
-  if(el._lqLens) return;
+// The body lies below both labels. The line and the bevel share one path.
+function lqgTake(member){
+  const el=member.el;
   el.classList.add("lq-on");
   const l = el._lqLens = document.createElement("i"); l.className = "lq-lens"; l.setAttribute("aria-hidden", "true");
-  el.prepend(l);
+  const depth=document.createElement("i");
+  depth.className="lq-depth"; depth.setAttribute("aria-hidden","true");
+  if(!el._lqg.pairs[0].horizontal) el.classList.add("lq-vert");
+  el.style.setProperty("--lc-r",member.rad+"px");
+  // A bare icon (e.g. the positions tool) borrows the other end's rim.
+  const donor=member.shadow==="none" ? el._lqg.members.find(m=>m.shadow!=="none") : member;
+  depth.style.setProperty("--lc-shadow",donor?.shadow || "var(--lg-ring),var(--lg-lift1),var(--lg-body)");
+  l.depth=depth;
+  el.prepend(l,depth);
   lqgLens(el);
 }
 function lqgLens(el){                                              // the button's lens, on its child: only the bend
@@ -16949,8 +16992,9 @@ function lqgLens(el){                                              // the button
 }
 function lqgGive(el){
   if(!el._lqLens) return;
-  el.classList.remove("lq-on","lq-joined"); el.style.removeProperty("--lqw");
-  if(el._lqLens){ el._lqLens.remove(); el._lqLens = null; }
+  el.classList.remove("lq-on","lq-joined","lq-prev","lq-next","lq-vert");
+  el.style.removeProperty("--lqw"); el.style.removeProperty("--lc-r");
+  el._lqLens.depth.remove(); el._lqLens.remove(); el._lqLens = null;
   if(el._lg){ el.style.backdropFilter = el._lg; el.style.webkitBackdropFilter = el._lg; } else { el.style.removeProperty("backdrop-filter"); el.style.removeProperty("-webkit-backdrop-filter"); }
 }
 // a button's box this frame: its rest box, swollen and pulled by its press
@@ -16986,21 +17030,39 @@ function lqgContour(boxes, links, horizontal){
         }
         const b=row[j+dir], bx=b.x-dir*(b.w-b.rx);
         const t=links[Math.min(j,j+dir)];
-        const sn=Math.min(.94-.52*t, .84*Math.abs(bx-ax)/(a.rx+b.rx));
+        const sn=Math.min(Math.cos(.045+1.10*t), .93*Math.abs(bx-ax)/Math.max(.001,a.rx+b.rx));
         const cs=Math.sqrt(1-sn*sn), x1=ax+dir*a.rx*sn, x2=bx-dir*b.rx*sn;
         const y1=a.y-dir*(a.h-a.ry+a.ry*cs), y2=b.y-dir*(b.h-b.ry+b.ry*cs);
-        const cx=(x1+x2)/2, cy=(a.y+b.y)/2-dir*Math.min(a.h,b.h)*(.025+.74*t);
+        const cx=(x1+x2)/2, cy=(a.y+b.y)/2-dir*Math.min(a.h,b.h)*(.006+.76*t);
         const dx=(x2-x1)*.20;
-        const rise=(s,y)=>Math.min(Math.abs(cy-y)*.78,Math.abs(dx)*sn*s.ry/(cs*s.rx));
+        // Limit handle length along the ellipse tangent. Clamping just
+        // the rise makes a corner at the first and last sliver of contact.
+        const tangent=(s,x,y,side)=>{
+          const vx=cs*s.rx, vy=sn*s.ry;
+          const k=Math.min(Math.abs(dx)/Math.max(.001,vx), Math.max(.35,Math.abs(cy-y)*.78)/Math.max(.001,vy));
+          return point(x+side*vx*k,y+dir*vy*k);
+        };
         d+=arc(a,x1,y1);
-        d+="C"+point(x1+dx,y1+dir*rise(a,y1))+" "+point(cx-dx,cy)+" "+point(cx,cy);
-        d+="C"+point(cx+dx,cy)+" "+point(x2-dx,y2+dir*rise(b,y2))+" "+point(x2,y2);
+        d+="C"+tangent(a,x1,y1,dir)+" "+point(cx-dx,cy)+" "+point(cx,cy);
+        d+="C"+point(cx+dx,cy)+" "+tangent(b,x2,y2,-dir)+" "+point(x2,y2);
         d+=arc(b,bx,b.y-dir*b.h);
       }
     }
     d+="Z"; first=last;
   }
   return d;
+}
+// A joint owns only the two facing ends. Mirror the member's fade in
+// layer coordinates, including its press scale. No layout reads here.
+function lqgMask(B, links, horizontal){
+  const px=x=>x.toFixed(2)+"px", bands=[];
+  for(let i=0; i<links.length-1; i++){
+    if(!links[i]) continue;
+    const a=B[i], b=B[i+1];
+    const at = (o,dir,k) => horizontal ? o.cx + dir*(o.hw-k*o.r)*o.sx : o.cy + dir*(o.hh-k*o.r)*o.sy;
+    bands.push("linear-gradient(to "+(horizontal?"right":"bottom")+",transparent "+px(at(a,1,1))+",#000 "+px(at(a,1,.65))+",#000 "+px(at(b,-1,.65))+",transparent "+px(at(b,-1,1))+")");
+  }
+  return bands.join(",");
 }
 function lqgDraw(G){
   G.dirty = false;
@@ -17019,9 +17081,7 @@ function lqgDraw(G){
     wOf[p.a]=Math.max(wOf[p.a],w); wOf[p.b]=Math.max(wOf[p.b],w);
     active=true;
   }
-  G.members.forEach(({el},i)=>{
-    if(wOf[i]) lqgTake(el); else if(el._lqLens) lqgGive(el);
-  });
+  G.members.forEach(({el},i)=>{ if(!wOf[i] && el._lqLens) lqgGive(el); });
   if(!active){ G.layer.style.visibility=G.edge.style.visibility="hidden"; return; }
   G.layer.style.visibility=G.edge.style.visibility="visible";
   const d=lqgContour(B,links,G.pairs[0].horizontal);
@@ -17041,7 +17101,10 @@ function lqgDraw(G){
   G.members.forEach((M, i) => {
     if(!wOf[i]) return;
     const el = M.el;
-    if(!el._lqLens || !el._lqLens.isConnected){ el._lqLens = null; lqgTake(el); } else lqgLens(el);
+    if(el._lqLens && (!el._lqLens.isConnected || !el._lqLens.depth.isConnected)) lqgGive(el);
+    if(!el._lqLens) lqgTake(M); else lqgLens(el);
+    el.classList.toggle("lq-prev",!!links[i-1]);
+    el.classList.toggle("lq-next",!!links[i]);
     const w = wOf[i].toFixed(3);
     el.classList.toggle("lq-joined",wOf[i]>.999);
     if(el.style.getPropertyValue("--lqw") !== w) el.style.setProperty("--lqw", w);
@@ -17049,7 +17112,12 @@ function lqgDraw(G){
   });
   const clip = d ? 'path("' + d + '")' : "inset(50%)";
   if(G.layer._np !== clip){ G.layer._np = clip; G.layer.style.setProperty("--np", clip); }
-  if(G.hair._d!==d){ G.hair._d=d; G.hair.setAttribute("d",d); }
+  if(G.hair._d!==d){
+    G.hair._d=d; G.hair.setAttribute("d",d);
+    const mask=lqgMask(B,links,G.pairs[0].horizontal);
+    G.edge.style.maskImage=mask;
+    G.edge.style.webkitMaskImage=mask;
+  }
 }
 function lqgClear(G){
   G.layer.remove(); G.edge.remove();

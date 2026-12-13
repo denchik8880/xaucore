@@ -76,8 +76,33 @@ try{
   const client=await ctx.newCDPSession(page);
   const touch=(type,pt)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:pt?[{...pt,id:1}]:[]});
   await screen('markets');
+  // Each exposed end keeps its own ring. A single outline covers only
+  // the two facing ends, sharing its geometry with the inner highlight.
+  const checkEdge=async (vertical=false)=>{
+    const rim=await page.locator('.lq-edge').first().evaluate(e=>{
+      const path=e.querySelector('path'), line=e.querySelector('.lq-line'), glint=e.querySelector('.lq-glint');
+      const members=e.parentElement._lqg.members.map(m=>m.el).filter(el=>el.classList.contains('lq-on'));
+      const oneShape=[line,glint,e.querySelector('clipPath use')].every(u=>u.getAttribute('href')==='#'+path.id);
+      const intact=members.every(el=>{
+        const depth=el.querySelector(':scope > .lq-depth');
+        return depth && getComputedStyle(depth,'::before').boxShadow!=='none' && getComputedStyle(depth).maskImage!=='none'
+          && getComputedStyle(el._lqLens).maskImage!=='none';
+      });
+      return {oneShape,intact,paths:e.querySelectorAll('path').length,size:path.getAttribute('d').length,
+        ends:members[0].classList.contains('lq-next')&&members.at(-1).classList.contains('lq-prev'),
+        line:getComputedStyle(line).stroke,clip:getComputedStyle(glint).clipPath,mask:getComputedStyle(e).maskImage,
+        vertical:members.every(el=>el.classList.contains('lq-vert'))};
+    });
+    assert.ok(rim.oneShape && rim.paths===1 && rim.size<1200 && rim.ends && rim.intact);
+    assert.equal(rim.vertical,vertical);
+    assert.ok(rim.line!=='none' && rim.line!=='rgba(0, 0, 0, 0)' && rim.clip!=='none' && rim.mask!=='none');
+  };
   // A real neck is a single closed outline with both individual lenses faded.
   const joint=async (selector,other,dx)=>{
+    const native=await page.evaluate(([a,b])=>{
+      const shadow=getComputedStyle(document.querySelector(b)).boxShadow;
+      return shadow==='none'?getComputedStyle(document.querySelector(a)).boxShadow:shadow;
+    },[selector,other]);
     const start=await press(selector);
     await pull(start,dx,0);
     const sample=await page.evaluate(([s,t])=>{
@@ -92,16 +117,14 @@ try{
     console.log('join',selector,other,sample);
     assert.ok(sample.pair&&sample.shared&&sample.loops===1);
     assert.ok(sample.seam<.1);
-    const rim=await page.locator('.lq-edge').first().evaluate(e=>({
-      paths:e.querySelectorAll('path').length,light:[...e.querySelectorAll('stop')].every(s=>getComputedStyle(s).stopColor==='rgb(255, 255, 255)'),
-      size:e.querySelector('path').getAttribute('d').length}));
-    assert.ok(rim.light && rim.paths===1 && rim.size<1200);
+    await checkEdge();
+    assert.equal(await page.locator(other).first().evaluate(b=>getComputedStyle(b._lqLens.depth,'::before').boxShadow),native);
 
     if(selector==='.wl-search') assert.equal(await page.locator('.wl-topbar .lq-on').count(),2);
     if(process.env.XAUCORE_CAPTURE && selector==='.wl-search' && dx>0)
       await page.screenshot({path:path.join(process.env.XAUCORE_CAPTURE,'header-'+theme+'.png'),clip:{x:0,y:0,width,height:104}});
     await page.mouse.up();await rest();
-    assert.equal(await page.locator('.lq-on,.lq-edge,.lq-neck,.lq-lens').count(),0);
+    assert.equal(await page.locator('.lq-on,.lq-edge,.lq-neck,.lq-lens,.lq-depth,.lq-prev,.lq-next,.lq-vert').count(),0);
   };
   await joint('.wl-search','#abBal',36);
   await joint('#abBal','.wl-search',-36);
@@ -196,12 +219,14 @@ try{
   const lens=await info('.chzoom button');
   console.log('zoom',lens.y,lens.joint);
   assert.ok(lens.y>5 && lens.joint>.1);
+  await checkEdge(true);
   await page.mouse.up();await rest();
   const symbol=await press('.chpill.sym');
   await pull(symbol,32,0);
   const neck=await info('.chpill.sym');
   console.log('symbol + timeframe',neck.joint);
   assert.ok(neck.joint>.1);
+  await checkEdge();
   assert.equal(await page.locator('.chset.lq-on,.chtrade .lq-on').count(),0);
   await page.mouse.up();await rest();
   await page.evaluate(()=>openTFPop(tfPill()));
@@ -210,6 +235,16 @@ try{
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!_lqM.tf,null,{timeout:4000});
   assert.equal(await page.locator('.chpill[data-act=charttf]').evaluate(b=>getComputedStyle(b).opacity),'1');
+  // A skipped last frame must not re-enable the button's native opacity
+  // transition before it has returned to fully visible.
+  await page.evaluate(()=>openTFPop(tfPill()));
+  await page.waitForFunction(()=>_lqM.tf?.pop?._lq?.still,null,{timeout:4000});
+  assert.equal(await page.evaluate(()=>{
+    const b=tfPill();
+    if(getComputedStyle(b).opacity!=='0') return false;
+    lqMenuClose("tf",true);
+    return getComputedStyle(b).opacity==='1' && !b.classList.contains("lq-source");
+  }),true);
   const seam=await page.locator('.cht.buy').boundingBox();
   const buy=await press('.cht.buy');
   await pull(buy,-28,0);
