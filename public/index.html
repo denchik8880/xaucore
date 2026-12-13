@@ -3178,34 +3178,40 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 :root[data-glass="on"]:not([data-lgoff~="lots"]) .miniquick>button:active{background:transparent;transform:none}   /* glass: the lens drop is the press */
 .af-quick{margin:-2px 0 12px}
 .af-quick>button{background:transparent;color:var(--ink)}
-/* The moving glass is below the real buttons. A clipped ink layer follows the
-   outline on dark tracks. Neither layer of type is stretched or refracted. */
+/* A quiet selection when parked. During travel the track shows through the
+   middle, with the reflection on the crown and the caustic on the lower lip. */
 .mq-track{position:relative;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
-  --mq-white:linear-gradient(165deg,#fff 6%,rgba(255,255,255,.76) 54%,rgba(245,248,255,.84));
-  --mq-shadow:0 0 0 .65px rgba(26,38,60,.18),0 2px 4px rgba(18,32,57,.11),0 6px 14px -4px rgba(18,32,57,.19),
-    inset 0 1px 1px white,inset 0 -1px 1px rgba(255,255,255,.9),inset 0 -3px 6px -2px rgba(48,71,110,.12)}
+  --mq-accent:#0074ed;--mq-rest:rgba(56,63,76,.1);--mq-dye:rgba(244,248,253,.28);
+  --mq-high:rgba(255,255,255,.97);--mq-low:rgba(42,58,85,.15);--mq-edge:rgba(68,88,110,.13);--mq-cast:rgba(21,38,62,.18)}
 :root[data-theme="dark"] .mq-track{
-  --mq-white:linear-gradient(165deg,rgba(255,255,255,.97),rgba(250,251,254,.89) 65%,rgba(255,255,255,.94));
-  --mq-shadow:0 0 0 .6px rgba(255,255,255,.44),0 3px 10px rgba(0,0,0,.32),inset 0 1px 1px white,inset 0 -1px 2px rgba(255,255,255,.86)}
+  --mq-accent:#54b4ff;--mq-rest:rgba(0,0,0,.53);--mq-dye:rgba(105,126,156,.13);
+  --mq-high:rgba(235,246,255,.51);--mq-low:rgba(0,0,0,.43);--mq-edge:rgba(205,221,255,.21);--mq-cast:rgba(0,0,0,.5)}
 :root[data-theme="dark"][data-tone="aurora"] .mq-track{
-  --mq-white:linear-gradient(155deg,#fff,rgba(255,255,255,.88) 65%,rgba(238,253,255,.95));
-  --mq-shadow:0 0 0 .65px rgba(200,246,255,.62),0 3px 10px rgba(5,18,49,.3),0 0 12px rgba(155,229,255,.22),
-    inset 0 1px 1px white,inset 0 -1px 2px rgba(192,240,255,.65)}
+  --mq-accent:#72e5ff;--mq-rest:rgba(5,14,47,.49);--mq-dye:linear-gradient(125deg,rgba(75,219,246,.15),rgba(105,131,229,.06) 54%,rgba(175,122,255,.21));
+  --mq-high:rgba(173,247,255,.68);--mq-low:rgba(10,19,65,.42);--mq-edge:rgba(177,203,255,.29);--mq-cast:rgba(3,10,45,.47)}
 .mq-track>button{z-index:2;touch-action:pan-y pinch-zoom;transition:none;text-align:center}
 :root[data-glass="on"] .mq-track>button:active{transform:none;background:transparent;filter:none}
 .mq-track.mini-ranges>button{font-weight:600}
-.mq-track:not(.mq-moving)>button.on{background:var(--mq-white);box-shadow:var(--mq-shadow);color:#101217}
-.mq-track.mq-moving>button.on{background:transparent;box-shadow:none;color:var(--ink)}
-.mq-track.mq-moving>button+button::before{opacity:0}
+:root[data-glass="on"] .mq-track:not(.mq-moving)>button.on{background:var(--mq-rest);color:var(--mq-accent);box-shadow:none}
+.mq-track>button.on::before,.mq-track>button.on+button::before,.mq-track.mq-moving>button+button::before{opacity:0}
+.mq-track.mq-moving>button.on{background:transparent;box-shadow:none;color:var(--mq-accent)}
 .mq-track>.mq-lens,.mq-ink{position:absolute;inset:0;display:block;pointer-events:none;visibility:hidden}
-.mq-track.mq-moving>.mq-lens,.mq-moving>.mq-ink{visibility:visible}
+.mq-track.mq-moving>.mq-lens,.mq-moving.mq-optical>.mq-ink{visibility:visible}
+.mq-track.mq-moving.mq-optical>button{color:transparent!important;-webkit-text-fill-color:transparent}
 .mq-track>.mq-lens{z-index:1;inset:0 auto auto 0;border-radius:999px;transform-origin:0 0;
-  background:var(--mq-white);box-shadow:var(--mq-shadow);-webkit-backdrop-filter:saturate(1.12);backdrop-filter:saturate(1.12)}
-.mq-track>.mq-lens::before{content:"";position:absolute;inset:0;border-radius:inherit;
-  background:radial-gradient(64% 42% at var(--lit-x,28%) 8%,rgba(255,255,255,.95),transparent)}
-.mq-ink{z-index:3;color:#101217;font-variant-numeric:tabular-nums}
+  background:var(--mq-rest);overflow:hidden}
+.mq-track>.mq-lens::before{content:"";position:absolute;inset:0;border-radius:inherit;opacity:var(--lift,0);
+  background:radial-gradient(48% 25% at var(--mq-light,30%) 0%,var(--mq-high),transparent),
+    radial-gradient(46% 18% at 67% 103%,var(--mq-high),transparent),var(--mq-dye);
+  box-shadow:inset 0 4px 7px -3px var(--mq-low),inset 0 -1.3px 1.5px -.5px var(--mq-high),
+    inset 1px 0 2px -.5px var(--mq-high),inset -1px 0 2px -.6px var(--mq-edge)}
+.mq-track>.mq-lens::after{opacity:var(--lift,0)}
+.mq-track:not(.mq-optical).mq-moving>button.mq-over{color:var(--mq-accent)}
+.mq-track:not(.mq-optical)>.mq-lens>canvas{display:none}
+.mq-lens>canvas{position:absolute;inset:0;width:100%;height:100%}
+.mq-ink{z-index:3;color:var(--ink);font-variant-numeric:tabular-nums}
+.mini-ranges>.mq-ink{color:var(--ink2)}
 .mq-ink>span{position:absolute;display:grid;place-items:center;height:34px;line-height:34px;white-space:nowrap}
-:root:not([data-theme="dark"]) .mq-ink{display:none}
 .wm-quick{display:flex;flex-wrap:nowrap;gap:0;padding:3px;border-radius:999px;background:rgba(201,191,168,.1);box-shadow:inset 0 0 0 .5px rgba(201,191,168,.16)}
 .wm-quick>button{position:relative;flex:1 1 0;min-width:0;height:34px;padding:0 4px;border-radius:999px;background:transparent;color:#d8cdb4;font-size:12.5px;line-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wm-quick>button+button::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:.5px;background:rgba(201,191,168,.24)}
@@ -13280,6 +13286,20 @@ function subDragBind(bar){
   bar.addEventListener("pointerup", e => end(e, true));
   bar.addEventListener("pointercancel", e => end(e, false));
 }
+// Keep the resting capsule on the committed value. A custom lot between two
+// presets has no selected button. Never snap an input to the nearest preset.
+function mqMarkLots(){
+  for(const row of document.querySelectorAll(".miniquick.mq-track")){
+    let marked = false;
+    for(const b of row.querySelectorAll(":scope > button")){
+      const v = b.dataset.lot ?? b.dataset.lsv;
+      const on = !marked && S.ui.lot === (v === "max" ? VS().maxLot : +v);
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+      marked ||= on;
+    }
+  }
+}
 /* Quick picks share the navigation drop's velocity and braking. Only the explicit
    preset rows opt in. Sliding previews the value, releasing invokes its existing button. */
 const MQ_ROWS = [".miniquick", ".mini-ranges", ".pill-toggle", ".tps-presets", ".af-quick"];
@@ -13300,6 +13320,9 @@ function quickLens(root){
     };
     const s = box._mqSt = { box, lens:layer("mq-lens"), ink:layer("mq-ink"),
       f:0, dl:0, vx:0, vw:0, drag:null, block:0 };
+    if(feature === "lots") mqMarkLots();
+    s.canvas = document.createElement("canvas");
+    s.lens.appendChild(s.canvas);
     s.lens._lgStretch = true;
     const aim = (e, release) => {
       const d = s.drag, dx = e.clientX - d.x0, dy = e.clientY - d.y0;
@@ -13307,8 +13330,11 @@ function quickLens(root){
       const items = s.items, last = items[items.length-1];
       const hit = items.find(c => x < c.x + c.w / 2) || last;
       if(Math.abs(dx) > 4) d.sliding = true;
+      if(d.sliding || s.out) s.hop = null;
       s.out = x < -6 || x > s.width + 6 || Math.abs(dy) > 32 || (!d.sliding && Math.abs(dy) > 12);
+      if(!s.optical) s.pick?.b.classList.remove("mq-over");
       s.pick = d.sliding ? hit : d.start;
+      if(!s.optical) s.pick.b.classList.add("mq-over");
       s.tx = release || !d.sliding ? s.pick.x : clamp(x, items[0].x, last.x);
       s.tw = s.pick.w;
       mqWake(s);
@@ -13318,15 +13344,18 @@ function quickLens(root){
       if(!s.drag || (e && e.pointerId !== s.drag.id)) return;
       window.removeEventListener("blur", cancel);
       if(go) aim(e, true);
-      s.drag = null; s.block = performance.now() + 450;
+      s.pick?.b.classList.remove("mq-over");
+      s.drag = null; s.released = performance.now(); s.block = s.released + 450;
       go = go && !s.out && s.box.isConnected && !s.pick.b.disabled && glassOn(feature);
-      s.until = go && !MO.soft ? performance.now() + 110 : 0;
+      if(!go) s.hop = null;
+      s.until = go && !MO.soft && !s.hop ? s.released + 95 : 0;
       mqWake(s);
       if(!go){
         const on = s.items.find(c => c.b.classList.contains("on"));
         if(on){ s.tx = on.x; s.tw = on.w; }
         return;
       }
+      if(s.hop && !box.classList.contains("mq-moving")) mqPaint(s);
       s.pick.b.click();
     };
     box.addEventListener("pointerdown", e => {
@@ -13346,6 +13375,8 @@ function quickLens(root){
       try{ box.setPointerCapture(e.pointerId); }catch(_){}
       window.addEventListener("blur", cancel);
       aim(e, false);
+      s.hop = !MO.soft && s.f > .05 && Math.abs(s.tx - s.x) > 2
+        ? { at:performance.now(), x:s.x, w:s.w, lift:s.dl } : null;
     });
     box.addEventListener("pointermove", e => { if(s.drag && e.pointerId === s.drag.id) aim(e, false); });
     // Stop a horizontal fling from swallowing the next tap in Chromium.
@@ -13382,22 +13413,134 @@ function mqMeasure(s){
       font:c.font, letterSpacing:c.spacing, fontVariantNumeric:"tabular-nums" });
     return label;
   }));
-  s.lens._lgTail = " saturate(1.06)";
-  if(!MO.soft) lgGlass(s.lens, Math.round(s.unit), s.height, 4, 0, false, true, s.height / 2, 4, false);
+  // Only the surface behind the text goes through the browser's backdrop pass.
+  // The optical strip below also works where SVG backdrop filters don't.
+  s.lens._lgTail = " saturate(1.12)";
+  s.power = !MO.soft && glassOn("refract") && !matchMedia("(prefers-reduced-transparency: reduce)").matches
+    ? clamp(LG_UI.refract * LGQ.r / NAV_OPTICS.clarityRef, 0, 1.4) : 0;
+  if(s.power && !LG_LOW) lgGlass(s.lens, Math.round(s.unit), s.height, 7, 0, false, true, s.height/2, 6, false);
   else s.lens.style.removeProperty("backdrop-filter");
+  s.optical = !MO.soft && CSS.supports("clip-path",'path(evenodd,"M0 0H1V1Z")') && mqCacheInk(s);
+  s.box.classList.toggle("mq-optical", !!s.optical);
+}
+// Rasterize a single alpha strip once per layout/font. No readback, label
+// measurement, channel allocation or SVG construction on the motion path.
+function mqCacheInk(s){
+  const d = Math.min(window.devicePixelRatio || 1, LG_LOW ? 1.5 : 2.5);
+  const css = getComputedStyle(s.box), color = css.getPropertyValue("--mq-accent").trim();
+  const key = [d, color, s.width, s.height, ...s.items.map(c => c.x + ":" + c.font + ":" + c.b.textContent)].join("|");
+  if(s.optical && s.optical.key === key) return s.optical;
+  const source = document.createElement("canvas");
+  const ratio = LG_LOW ? 2 : Math.max(3, d), pad = 8;
+  source.width = Math.ceil((s.width + 2*pad)*ratio);
+  source.height = Math.ceil((s.height + 2*pad)*ratio);
+  const g = source.getContext("2d",{willReadFrequently:true}), ctx = s.canvas.getContext("2d");
+  if(!g || !ctx) return null;
+  g.scale(ratio,ratio);
+  g.textAlign = "center"; g.textBaseline = "alphabetic";
+  for(const c of s.items){
+    g.font = c.font;
+    const text = c.b.textContent, m = g.measureText(text);
+    const baseline = (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent)/2;
+    g.fillText(text, pad + c.x, pad + s.height/2 + (Number.isFinite(baseline) ? baseline : m.actualBoundingBoxAscent/2));
+  }
+  const pixels = g.getImageData(0,0,source.width,source.height).data;
+  const alpha = new Uint8Array(pixels.length/4);
+  for(let i=0; i<alpha.length; i++) alpha[i] = pixels[4*i+3];
+  const width = Math.min(LG_LOW ? 150 : 288, Math.ceil(Math.max(...s.items.map(c=>c.w))*1.27*d));
+  const height = Math.ceil((s.height + 8)*d);
+  s.canvas.width = width; s.canvas.height = height;
+  const field = new Float32Array(width * height);
+  // Same sixth-power field as the bottom bar. The inner face magnifies,
+  // the perimeter turns the rays back in towards the centre of the lens.
+  for(let j=0; j<height; j++){
+    const y = Math.abs((2*j+1-height)/height) / NAV_OPTICS.fieldY;
+    for(let i=0; i<width; i++){
+      const x = Math.abs((2*i+1-width)/width) / NAV_OPTICS.fieldX;
+      const r = x*x*x + y*y*y;
+      field[j*width+i] = Math.min(NAV_OPTICS.gmax, r*r);
+    }
+  }
+  const rgb = parseInt(color.slice(1),16);
+  return {key, ctx, field, alpha, pad, ratio, stride:source.width, frame:ctx.createImageData(width,height),
+    dark:document.documentElement.dataset.theme === "dark", r:rgb>>16, g:rgb>>8&255, b:rgb&255};
+}
+function mqRead(data, stride, x, y){
+  const ix = x|0, iy = y|0, i = iy*stride+ix, a = x-ix, b = y-iy;
+  return (data[i]*(1-a)+data[i+1]*a)*(1-b) + (data[i+stride]*(1-a)+data[i+stride+1]*a)*b;
+}
+function mqRefract(s, centre, w, h, lift, velocity){
+  const o = s.optical, {field, alpha, ratio, stride, frame} = o;
+  const {width, height, data} = frame, power = lift*s.power;
+  const body = 1 / (1 + power*(NAV_OPTICS.magnify + NAV_OPTICS.magnifyMotion*velocity));
+  const curve = power*(NAV_OPTICS.reach*.43 + NAV_OPTICS.reachMotion*2.65*velocity);
+  const split = power * dispDropSp() * (.045 + .39*velocity);
+  const cx = (centre+o.pad)*ratio-.5, cy = (s.height/2+o.pad)*ratio-.5;
+  const dx = w*ratio/width, dy = h*ratio/height;
+  for(let j=0,k=0; j<height; j++){
+    const y = (j+.5-height/2)*dy;
+    for(let i=0; i<width; i++,k++){
+      const x = (i+.5-width/2)*dx, f = field[k], reach = body - f*curve;
+      const sx = cx+x*reach, sy = cy+y*reach, p = 4*k;
+      const green = mqRead(alpha,stride,sx,sy);
+      const gap = f*split;
+      if(gap < .001){
+        data[p]=o.r; data[p+1]=o.g; data[p+2]=o.b; data[p+3]=green;
+        continue;
+      }
+      const red = mqRead(alpha,stride,sx+x*gap,sy+y*gap);
+      const blue = mqRead(alpha,stride,sx-x*gap,sy-y*gap);
+      const a = Math.max(red,green,blue);
+      data[p+3] = green + (a-green)*.54;
+      if(!a) continue;
+      // In light mode a letter absorbs light. On black and aurora it emits it.
+      // Only the unequal parts of the samples form a fringe.
+      const common = Math.min(red,green,blue), grey = o.dark ? common : a, sign = o.dark ? 255 : -255;
+      // Desaturate isolated samples towards the local accent. This leaves a
+      // narrow spectral border instead of flat patches of primary colours.
+      const tint = .6/a, base = .4 + common*tint;
+      data[p]   = o.r*base + (red-grey)*sign*tint;
+      data[p+1] = o.g*base + (green-grey)*sign*tint;
+      data[p+2] = o.b*base + (blue-grey)*sign*tint;
+    }
+  }
+  o.ctx.putImageData(frame,0,0);
 }
 function mqPaint(s){
-  const strain = (s.strain || 0) * s.dl;
-  const alpha = Math.min(1, s.f * 1.6), scale = .84 + .16 * alpha;
-  const w = (s.w + Math.min(8, s.w * (NAV_LIFT.w - 1)) * s.dl) * (1 + strain) * scale;
-  const h = (34 + (s.height - 34) * s.dl) * scale / (1 + (strain < 0 ? 1.08 : .72) * strain);
-  const x = clamp(s.x - w / 2, -2, s.width - w + 2), y = (s.height - h) / 2;
-  const a = s.lens.style, ink = s.ink.style;
+  const lift = clamp(s.dl,0,1), strain = (s.strain || 0)*lift;
+  const velocity = clamp(Math.abs(s.vx)/(s.unit*5) + Math.abs(strain)*2, 0, 1);
+  const h = (34 + 10*lift) / (1 + (strain < 0 ? .58 : .72)*strain);
+  const w = Math.max(Math.min(s.w,34) + 10*lift, (s.w + Math.min(15,s.w*.27)*lift) * (1 + strain));
+  const x = clamp(s.x - w/2, -5, s.width-w+5), y = (s.height-h)/2;
+  const a = s.lens.style;
   a.transform = "translate("+x+"px,"+y+"px)"; a.width = w+"px"; a.height = h+"px";
-  ink.clipPath = "inset("+y+"px "+(s.width-x-w)+"px "+y+"px "+x+"px round 999px)";
-  // Cross-fading black and white ink together produces grey-on-grey glyphs.
-  a.opacity = alpha;
-  ink.opacity = alpha >= .43 ? "1" : "0";
+  a.setProperty("--lift", lift.toFixed(3));
+  a.setProperty("--mq-light", (30 - clamp(s.vx/s.unit,-10,10)*1.8)+"%");
+  a.background = "color-mix(in srgb, var(--mq-rest) "+(100-98*lift)+"%, transparent)";
+  a.boxShadow = "0 0 0 "+(.65*lift)+"px var(--mq-edge),0 "+(5*lift)+"px "+(12*lift)+"px "+(-4*lift)+"px var(--mq-cast)";
+  a.opacity = Math.min(1, s.f*1.6);
+  if(s.optical){
+    // When the finger slows, make a little room for the raised rim. Only
+    // the visible labels move. Pointer targets and the ink strip stay fixed.
+    const space = 2.6 * lift * (1-velocity);
+    for(let i=0; i<s.items.length; i++){
+      const c = s.items[i], delta = (c.x-s.x)*2/(s.w+c.w);
+      const nudge = space * Math.sign(delta) * clamp(1.8-1.8*Math.abs(Math.abs(delta)-1),0,1);
+      const shift = Math.round(nudge*4)/4;
+      if(c.shift !== shift){
+        c.shift = shift;
+        s.ink.children[i].style.transform = shift ? "translateX("+shift+"px)" : "";
+      }
+    }
+    // Cut out the very same capsule the lens occupies. The regular row and
+    // the refracted image never draw the same glyph on top of each other.
+    const r = Math.min(w,h)/2, arc = "A"+r+" "+r+" 0 0 1 ";
+    const cut = "M"+(x+r)+" "+y+"h"+(w-2*r)+arc+(x+w)+" "+(y+r)+"v"+(h-2*r)+arc+
+      (x+w-r)+" "+(y+h)+"h"+(2*r-w)+arc+x+" "+(y+h-r)+"v"+(2*r-h)+arc+(x+r)+" "+y+"Z";
+    s.ink.style.clipPath = s.f < .32 ? "none" : 'path(evenodd,"M-32 -32H'+(s.width+32)+'V96H-32Z '+cut+'")';
+    s.canvas.style.visibility = s.f < .32 ? "hidden" : "";
+    mqRefract(s, x+w/2, w, h, lift, velocity);
+  }
   s.box.classList.add("mq-moving");
 }
 function mqWake(s){
@@ -13413,6 +13556,18 @@ function mqFrame(now){
     const visible = held || now < s.until || returning;
     if(MO.soft){
       s.x = s.tx; s.w = s.tw; s.f = visible ? 1 : 0; s.dl = s.strain = s.vx = s.vw = 0;
+    }else if(s.hop){
+      // Use the measured tap trajectory rather than a shortened drag. The
+      // leading edge arrives first, then height peaks while the tail catches up.
+      const hop = s.hop, t = clamp((now-hop.at)*.06, .01, 15);
+      const u = navSample(NAV_TAP_X,t), next = hop.x+(s.tx-hop.x)*u;
+      const rise = (navSample(NAV_TAP_H,t)-72)/50;
+      s.vx = (next-s.x)/dt; s.x = next;
+      s.w = hop.w+(s.tw-hop.w)*clamp(u,0,1);
+      s.f = 1; s.vw = 0;
+      s.dl = Math.max(rise, hop.lift*(1-t/15), held ? Math.min(t/9,1) : 0);
+      s.strain = (navSample(NAV_TAP_W,t)/100-1)*.94;
+      if(t >= 15){ s.hop = null; s.vx = s.strain = 0; }
     }else{
       for(let n = MO.steps(dt), h = dt/n; n > 0; n--){
         s.vx = MO.sp(s.vx, s.x, s.tx, held ? LG_PULL : MO.P.grab, h); s.x += s.vx*h;
@@ -13423,12 +13578,16 @@ function mqFrame(now){
       s.dl = navEaseTo(s.dl, held || now < s.until ? 1 : 0, held ? .045 : .066, dt);
       s.f = navEaseTo(s.f, visible ? 1 : 0, visible ? .041 : .067, dt);
     }
-    if((!visible && s.f < .012) || (returning && s.dl < .02 && Math.abs(s.x-s.tx)+Math.abs(s.w-s.tw) < .08)){
+    // Spring integration caps dt for stability. A slow device resuming after
+    // a blocked frame should show the committed state, not replay old motion.
+    const expired = !s.drag && now - s.released > 430;
+    const landed = !s.hop && returning && s.dl < .02 && Math.abs(s.x-s.tx)+Math.abs(s.w-s.tw) < .08;
+    if(expired || landed || (!visible && s.f < .012)){
       s.box.classList.remove("mq-moving");
       s.f = 0; _mq.delete(s); continue;
     }
     // A still finger holds the last frame. Only a move or release wakes it again.
-    if(held && (MO.soft || s.dl > .995) && Math.abs(s.tx-s.x)+Math.abs(s.tw-s.w) < .05 && Math.abs(s.vx)+Math.abs(s.vw) < 1
+    if(held && !s.hop && (MO.soft || s.dl > .995) && Math.abs(s.tx-s.x)+Math.abs(s.tw-s.w) < .05 && Math.abs(s.vx)+Math.abs(s.vw) < 1
       && Math.abs(s.strain) < .002 && s.f > .997){
       s.x = s.tx; s.w = s.tw; s.f = 1; s.dl = MO.soft ? 0 : 1; s.vx = s.vw = s.strain = s.strainV = s.flow = s.peak = 0;
       _mq.delete(s);
@@ -13937,6 +14096,7 @@ function bindScreen(){
     const raw = b.dataset.lot;
     S.ui.lot = raw==="max" ? VS().maxLot : roundTo(parseFloat(raw),2);
     save();
+    mqMarkLots();
     setTxt("ovLot", fmt(S.ui.lot, 2));
     setTxt("chLot", fmt(S.ui.lot, 2));
   });
@@ -13972,6 +14132,7 @@ function bindScreen(){
       const v = roundTo(parseFloat(String(inp.value).replace(/[\s,]/g, "")), 2), e = validateLot(v, curSym());
       if(e){ toast("r", e); back(); return; }
       if(S.ui.lot !== v){ S.ui.lot = v; save(); }
+      mqMarkLots();
       back(); setTxt("chLot", fmt(v, 2));
     };
   });
@@ -14074,6 +14235,7 @@ function openLotSheet(){
     const m = document.getElementById("lsMargin");
     if(m) m.textContent = money(marginFor(curSym(), S.ui.lot, VQ().mid, openLotsOf(curSym())));
     setTxt("chLot", fmt(S.ui.lot, 2));
+    mqMarkLots();
     setTxt("ovLot", fmt(S.ui.lot, 2));
   };
   const setLot = v => { S.ui.lot = clamp(roundTo(v, 2), VS().minLot, VS().maxLot); save(); show(); };
@@ -14187,6 +14349,7 @@ function openLotWheel(o){
     if(validateLot(v, curSym())) return false;
     if(o){ o.commit(v); return true; }
     if(S.ui.lot !== v){ S.ui.lot = v; save(); }
+    mqMarkLots();
     setTxt("chLot", fmt(v, 2));
     return true;
   };

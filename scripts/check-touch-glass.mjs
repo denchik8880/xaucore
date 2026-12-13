@@ -152,7 +152,7 @@ try{
   await page.locator('[data-minifull]').scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
   await joint('[data-minifull]','[data-minitf]',32);
-  // A moving preset owns one pointer. The face moves below the type, even on dark glass.
+  // A moving preset owns one pointer. Its real buttons retain their hit targets.
   const revealQuick=async selector=>{
     await page.locator(selector).first().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await page.waitForTimeout(200);
@@ -170,12 +170,43 @@ try{
     const s=row._mqSt, b=row.querySelector('[data-lot="0.5"]'), ink=s.ink.children[2];
     return s.drag && !b._gs && getComputedStyle(b).transform==='none'
       && +getComputedStyle(s.lens).zIndex < +getComputedStyle(b).zIndex
-      && s.lens._lga[7]>0 && getComputedStyle(ink).fontSize===getComputedStyle(b).fontSize
+      && (LG_LOW || s.lens._lga[7]>0) && getComputedStyle(ink).fontSize===getComputedStyle(b).fontSize
       && [...row.querySelectorAll('button')].every(c=>c.scrollWidth<=c.clientWidth)
       && row.scrollWidth<=row.clientWidth+2;
   }));
   if(process.env.XAUCORE_CAPTURE)await page.screenshot({path:path.join(process.env.XAUCORE_CAPTURE,'quick-'+theme+'.png'),
     clip:{x:0,y:Math.floor(lotStart.y)-48,width,height:96}});
+  // The moving lens uses the live text. Its three wavelengths separate at the
+  // edges, and disabling dispersion must leave refraction itself intact.
+  const optics=await page.locator('.miniquick').evaluate(row=>{
+    const s=row._mqSt, o=s.optical;
+    if(!o || !row.classList.contains('mq-optical'))return null;
+    const active=DISP.drops, saved=s.power;
+    const sample=()=>{
+      mqRefract(s,s.items[2].x+s.items[2].w*.31,s.items[2].w*1.35,42,1,1);
+      return o.frame.data.slice();
+    };
+    try{
+      DISP.drops=true;
+      const spectrum=sample();
+      DISP.drops=false;
+      const plain=sample();
+      s.power=0;
+      const flat=sample();
+      let split=0,bend=0,core=0;
+      for(let p=0;p<plain.length;p+=4){
+        if(spectrum[p+3]>20 && Math.abs(spectrum[p]-o.r)>10){
+          split++;
+          if(o.field[p/4]<.002)core++;
+        }
+        if(Math.abs(plain[p+3]-flat[p+3])>25)bend++;
+      }
+      return {split,bend,core,canvas:o.frame.width*o.frame.height,accent:getComputedStyle(row).getPropertyValue('--mq-accent').trim()};
+    }finally{DISP.drops=active;s.power=saved;mqPaint(s);}
+  });
+  assert.ok(optics && optics.split>5 && optics.bend>20 && !optics.core && optics.canvas<36000,JSON.stringify(optics));
+  assert.equal(optics.accent,{light:'#0074ed',dark:'#54b4ff',aurora:'#72e5ff'}[theme]);
+  console.log('optics',theme,optics);
   await touch('touchMove',lotEnd);
   await page.waitForTimeout(180);
   assert.equal(await page.evaluate(()=>S.ui.lot),oldLot);
@@ -187,6 +218,7 @@ try{
   await touch('touchEnd');
   await page.waitForTimeout(620);
   assert.deepEqual(await page.evaluate(()=>[S.ui.lot,window.lotPicks,document.getElementById('ovLot').value,_mq.size]),[10,1,'10.00',0]);
+  assert.equal(await page.locator('.miniquick [aria-pressed=true]').getAttribute('data-lot'),'10');
   // Consecutive taps can arrive before the previous drop has faded.
   for(const value of [1,0.1,10,0.5]){
     const pt=await center('[data-lot="'+value+'"]');
@@ -204,7 +236,7 @@ try{
   assert.deepEqual(await page.evaluate(()=>[S.ui.miniRange,document.querySelectorAll('.mq-moving').length]),[lastRange,0]);
   assert.ok(await page.evaluate(()=>document.querySelector('[data-minirange].on')?.dataset.minirange===S.ui.miniRange &&
     document.querySelector('[data-minitf]').textContent===L(MINI_TF_LABEL[S.ui.miniTF] || 'м1')));
-  await page.evaluate(v=>{S.ui.lot=v;setTxt('ovLot',fmt(v,2));},oldLot);
+  await page.evaluate(v=>{S.ui.lot=v;mqMarkLots();setTxt('ovLot',fmt(v,2));},oldLot);
   await screen('markets');
   const logo=await center('.wl-logo');
   await page.evaluate(()=>{
