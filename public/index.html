@@ -609,6 +609,10 @@ body.trade-locked .ctp-lot input{pointer-events:none;opacity:.5}
 :root[data-glass="on"] .lq-neck{display:block;position:absolute;pointer-events:none;clip-path:var(--np,inset(50%));
   background:radial-gradient(var(--nr,80px) circle at var(--nx,50%) var(--ny,50%),rgba(255,255,255,calc(var(--nmc,.3) * var(--nk,0))) 0%,rgba(255,255,255,calc(var(--nmc,.3) * var(--nk,0) * .6)) 45%,rgba(255,255,255,0) 100%),var(--cap-glass);
   -webkit-backdrop-filter:blur(1px) saturate(1.35) brightness(1.03);backdrop-filter:blur(1px) saturate(1.35) brightness(1.03)}
+:root[data-glass="on"] .chartbox>.lq-neck{z-index:4}
+:root[data-glass="on"] .chartbox .lq-on>:is(.lq-depth,.lg-milk,.lq-lens,.lg-sample){
+  -webkit-mask-image:var(--lc-cut);mask-image:var(--lc-cut);
+  -webkit-mask-composite:source-in;mask-composite:intersect}
 :root[data-glass="on"] .lq-edge{display:block;position:absolute;overflow:visible;pointer-events:none;z-index:7;max-width:none;max-height:none}   /* (every svg is max-width:100% - of the 40 px zoom column here: the outline was drawn squeezed) */
 /* A single hairline follows the outer silhouette. Only the inner bevel
    catches the light. Both use the same theme and line dial as single pills. */
@@ -1643,7 +1647,7 @@ html.route-wallet{background:#0c0a08}
 :root[data-glass="on"] .pressing.lg-quiet>.lg-milk{box-shadow:none;background:radial-gradient(var(--mr) circle at var(--mx) var(--my),rgba(255,255,255,var(--mc)),transparent)}
 :root[data-glass="on"] .pressing>.lg-sample{
   position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;z-index:-2}
-:root[data-glass="on"]:not([data-lgoff~="chart"]) .chzoom button{touch-action:none}
+:root[data-glass="on"]:not([data-lgoff~="chart"]) :is(.chzoom button,.chset){touch-action:none}
 :root[data-glass="on"]:not([data-lgoff~="headers"]) :is(.ab-bal,.wl-search,.wl-logo){touch-action:pan-y pinch-zoom}
 :root[data-glass="on"]:not([data-lgoff~="tradebar"]) :is(.cht,.cht-lot){touch-action:pan-y pinch-zoom}
 :root[data-glass="on"] .cht,:root[data-glass="on"] .am-it,:root[data-glass="on"] .lg-pop button,
@@ -16645,6 +16649,7 @@ function jellyFrame(now){
       el.classList.remove("jelly");
       _jelly.delete(el);
     }
+    if(el._lqg?.chart){ el._lqg.dirty=true; glassKick(); }
   }
   if(_jelly.size){ _jellyRaf = 1; moAdd(jellyFrame); }
 }
@@ -16874,12 +16879,11 @@ window.addEventListener("blur", glassReset);
 document.addEventListener("visibilitychange", () => { if(document.hidden) glassReset(); });
 // Members share one local coordinate system and one glass material. Each
 // control retains its original hit target. The coloured trade sides, chart
-// canvas, separate chart tools and tracks with their own drop stay independent.
+// gestures and tracks with their own drop stay independent.
 const LQG_SCOPES = [
   [".wl-topbar", ".wl-logo, .wl-search, .ab-bal, .wl-tool"],
   [".appbar", ".iconbtn, .ttl"],
-  [".chzoom", "button"],
-  [".chpills", ".chpill"],
+  [".chartbox", ".chzoom button, .chfs, .chpills:not(.goo) .chpill, .chlast.on"],
   [".mini-tools", "button"],
   [".ot-g .ot-steps", ".ot-st"],
   [".lw-bar", "button"]
@@ -16916,7 +16920,8 @@ function watchHeaderGlass(box){
 }
 function lqgStart(b){
   const box = b.closest(LQG_BOX);
-  if(!box || !glassOn("drops") || box.matches(".chpills.goo")) return;
+  if(!box || !glassOn("drops")) return;
+  const chart=box.matches(".chartbox");
   const selector = LQG_SCOPES.find(s => box.matches(s[0]))[1];
   if(!b.matches(selector)) return;
   if(box._lqg && box._lqg.members.some(m => m.el === b)){ box._lqg.dirty = true; return; }
@@ -16930,10 +16935,10 @@ function lqgStart(b){
     const gx=Math.max(a.left,c.left)-Math.min(a.right,c.right), gy=Math.max(a.top,c.top)-Math.min(a.bottom,c.bottom);
     const horizontal = gx >= gy, gap = Math.max(gx,gy);
     const aligned = horizontal ? -gy > .65*Math.min(a.height,c.height) : -gx > .65*Math.min(a.width,c.width);
-    if(aligned && gap >= 0 && gap <= 16) pairs.push({i,j,gap:Math.max(1,gap),horizontal});
+    if((aligned || chart) && gap>=0 && gap<=16) pairs.push({i,j,gap:Math.max(1,gap),horizontal});
   }
   const used = new Set(pairs.flatMap(p => [p.i, p.j]));
-  if(!used.size) return;
+  if(!used.has(members.indexOf(b))) return;
   let G = box._lqg;
   if(G){ lqgClear(G); _lqg.delete(G); }
   // the layer: the involved buttons' box and room for their swell and pull (set once, here)
@@ -16945,7 +16950,8 @@ function lqgStart(b){
     return { el:rest[i].el, shadow:cs.boxShadow, cx:r.left+r.width/2-L, cy:r.top+r.height/2-T, w:r.width, h:r.height, rad:Math.min(rad,r.width/2,r.height/2) }; });
   const NS = "http://www.w3.org/2000/svg", n = ++_lqgN;
   const layer = document.createElement("i"); layer.className = "lq-neck"; layer.setAttribute("aria-hidden", "true");
-  if(b._gs?.lite){ layer.style.backdropFilter="none"; layer.style.webkitBackdropFilter="none"; }
+  // Keep the same small colour and blur pass on every device. The lite
+  // mode still skips displacement, but dropping brightness here tinted the join.
   const edge = document.createElementNS(NS, "svg"); edge.setAttribute("class", "lq-edge"); edge.setAttribute("aria-hidden", "true");
   edge.innerHTML = `<defs>
     <path id="lqShape${n}"/>
@@ -16964,7 +16970,7 @@ function lqgStart(b){
   for(const [k, v] of Object.entries({ x1:.5-gx, y1:.5-gy, x2:.5+gx, y2:.5+gy })) gr.setAttribute(k, v.toFixed(3));
   box.prepend(layer); box.append(edge);                            // the drop's body under the buttons, its rim over them
   G = box._lqg = { box, members: geo, pairs: pairs.map(p => ({ a: map.get(p.i), b: map.get(p.j), gap: p.gap, horizontal: p.horizontal })), layer, edge, W, H,
-    hair:edge.querySelector("path"),dirty:true };
+    chart,hair:edge.querySelector("path"),dirty:true };
   for(const m of geo) m.el._lqg = G;
   layer.style.visibility = edge.style.visibility = "hidden";
   _lqg.add(G);
@@ -16976,7 +16982,7 @@ function lqgTake(member){
   const l = el._lqLens = document.createElement("i"); l.className = "lq-lens"; l.setAttribute("aria-hidden", "true");
   const depth=document.createElement("i");
   depth.className="lq-depth"; depth.setAttribute("aria-hidden","true");
-  if(!el._lqg.pairs[0].horizontal) el.classList.add("lq-vert");
+  if(!el._lqg.chart && !el._lqg.pairs[0].horizontal) el.classList.add("lq-vert");
   el.style.setProperty("--lc-r",member.rad+"px");
   // A bare icon (e.g. the positions tool) borrows the other end's rim.
   const donor=member.shadow==="none" ? el._lqg.members.find(m=>m.shadow!=="none") : member;
@@ -16993,7 +16999,7 @@ function lqgLens(el){                                              // the button
 function lqgGive(el){
   if(!el._lqLens) return;
   el.classList.remove("lq-on","lq-joined","lq-prev","lq-next","lq-vert");
-  el.style.removeProperty("--lqw"); el.style.removeProperty("--lc-r");
+  el.style.removeProperty("--lqw"); el.style.removeProperty("--lc-r"); el.style.removeProperty("--lc-cut");
   el._lqLens.depth.remove(); el._lqLens.remove(); el._lqLens = null;
   if(el._lg){ el.style.backdropFilter = el._lg; el.style.webkitBackdropFilter = el._lg; } else { el.style.removeProperty("backdrop-filter"); el.style.removeProperty("-webkit-backdrop-filter"); }
 }
@@ -17064,11 +17070,121 @@ function lqgMask(B, links, horizontal){
   }
   return bands.join(",");
 }
+// The chart may shift its pills away from a price label during a hold.
+// Reuse the existing spring positions instead of reading layout on each tick.
+function lqgChartMove(G,slide,shift,trim){
+  if(!slide && !shift && !trim) return;
+  for(const m of G.members){
+    if(m.el.dataset.act==="chartsym"){ m.cx-=slide+trim/2; m.w-=trim; }
+    if(m.el.dataset.act==="charttf") m.cx-=slide+trim;
+    if(m.el.dataset.chz==="last") m.cx+=shift;
+  }
+  G.dirty=true; glassKick();
+}
+// A chart has adjacent controls along both axes. Measure a capsule by
+// distance around its unscaled perimeter, starting at its top-left tangent.
+// The two straight runs may be zero (a circle). Keep the press ellipse.
+function lqgPill(b){
+  const r=b.r, run=2*Math.max(0,b.hw-r), arc=Math.PI*r, half=run+arc;
+  return {...b,run,half,len:2*half,lo:b.cx-run*b.sx/2,hi:b.cx+run*b.sx/2,ports:[]};
+}
+function lqgPoint(b,s){
+  const u=((s%b.len)+b.len)%b.len, dir=u<b.half?1:-1;
+  const q=dir>0?u:u-b.half, a=clamp((q-b.run)/b.r,0,Math.PI);
+  const sn=Math.sin(a)*dir, cs=Math.cos(a)*dir;
+  return {x:b.cx+(dir*(Math.min(q,b.run)-b.run/2)+b.r*sn)*b.sx, y:b.cy-b.r*cs*b.sy,
+          tx:cs*b.sx,ty:sn*b.sy};
+}
+// Project the closest point on the centre line onto the actual rim.
+function lqgPort(b,x,dx,dy){
+  let s;
+  if(!dx) s=dy<0 ? (x-b.lo)/b.sx : b.half+(b.hi-x)/b.sx;
+  else s=(dx>0 ? b.run : b.half+b.run) + b.r*Math.atan2(Math.abs(dx)/b.sx,(dx>0?-dy:dy)/b.sy);
+  return {b,s,...lqgPoint(b,s)};
+}
+const lqgXY=(x,y)=>x.toFixed(2)+" "+y.toFixed(2);
+function lqgOutside(b,from,to){
+  let d="";
+  // Between two cuts retain the exact straights and ellipse arcs.
+  for(let i=0;i<6 && from<to-.0001;i++){
+    const base=Math.floor((from+.0001)/b.half)*b.half;
+    const straight=from<base+b.run-.0001;
+    from=Math.min(to,base+(straight?b.run:b.half));
+    const p=lqgPoint(b,from);
+    d+=(straight?"L":"A"+lqgXY(b.r*b.sx,b.r*b.sy)+" 0 0 1 ")+lqgXY(p.x,p.y);
+  }
+  return d;
+}
+function lqgChart(G,B,wOf){
+  const pills=B.map(lqgPill), ports=[], bands=[];
+  for(const pair of G.pairs){
+    const i=pair.a,j=pair.b, a=pills[i],b=pills[j], el=G.members[i].el, other=G.members[j].el;
+    if(!_glass.has(el) && !_glass.has(other)) continue;
+    if(!el.isConnected || !other.isConnected || el.matches(".lg-hid,.chlast:not(.on)") ||
+       other.matches(".lg-hid,.chlast:not(.on)")) continue;
+    const left=Math.max(a.lo,b.lo),right=Math.min(a.hi,b.hi);
+    const mid=(left+right)/2, ax=clamp(mid,a.lo,a.hi),bx=clamp(mid,b.lo,b.hi);
+    const dx=bx-ax,dy=b.cy-a.cy,len=Math.hypot(dx,dy);
+    if(len<.01) continue;
+    const p=lqgPort(a,ax,dx,dy),q=lqgPort(b,bx,-dx,-dy);
+    const gap=((q.x-p.x)*dx+(q.y-p.y)*dy)/len;
+    const r=Math.min(a.r,b.r),reach=Math.min(.65*r,.68*pair.gap);
+    if(gap>=reach || reach<.5) continue;
+    const t=Math.sqrt(lqS(0,1,(reach-gap)/(reach+3)));
+    const w=lqS(0,1,1-Math.max(0,gap)/reach);
+    wOf[i]=Math.max(wOf[i],w); wOf[j]=Math.max(wOf[j],w);
+    p.peer=q; q.peer=p;
+    p.size=q.size=r*(.035+1.08*t);
+    a.ports.push(p); b.ports.push(q); ports.push(p,q);
+    // A local fade replaces only the rim at this contact, even on a long
+    // instrument pill that can meet more than one button along its top.
+    const cx=(p.x+q.x)/2,cy=(p.y+q.y)/2;
+    bands.push("radial-gradient(circle at "+cx.toFixed(2)+"px "+cy.toFixed(2)+"px,#000 "+(1.07*r).toFixed(2)+"px,transparent "+(1.42*r).toFixed(2)+"px)");
+  }
+  for(const b of pills){
+    const list=b.ports.sort((p,q)=>p.s-q.s);
+    for(let j=0;j<list.length;j++){
+      const p=list[j],q=list[(j+1)%list.length];
+      const span=q.s-p.s+(j+1===list.length?b.len:0);
+      // The two cuts on a corner button must never pass one another.
+      const k=Math.min(1,.97*span/(p.size+q.size));
+      p.out=p.s+p.size*k;
+      q.into=q.s-q.size*k;
+      p.next=q; p.wrap=j+1===list.length;
+    }
+  }
+  // Walk each connected outline. Cross to a neighbour on a tangent
+  // cubic, then follow its exposed rim to the next contact.
+  let d="";
+  for(const start of ports){
+    if(start.used) continue;
+    let p=start;
+    do{
+      const q=p.peer,u=lqgPoint(p.b,p.into),v=lqgPoint(q.b,q.out);
+      const h=Math.min(.55*Math.hypot(v.x-u.x,v.y-u.y),.56*p.size);
+      if(p===start) d+="M"+lqgXY(u.x,u.y);
+      d+="C"+lqgXY(u.x+u.tx*h,u.y+u.ty*h)+" "+lqgXY(v.x-v.tx*h,v.y-v.ty*h)+" "+lqgXY(v.x,v.y);
+      d+=lqgOutside(q.b,q.out,q.next.into+(q.wrap?q.b.len:0));
+      p.used=true; p=q.next;
+    }while(!p.used);
+    d+="Z";
+  }
+  return {d,mask:bands.join(","),pills};
+}
+function lqgCut(el,b){
+  const mask=b.ports.map(p=>{
+    const dx=((p.x-b.cx)/b.sx).toFixed(2),dy=((p.y-b.cy)/b.sy).toFixed(2);
+    const r=Math.min(b.r,p.peer.b.r);
+    return "radial-gradient(circle at calc(50% + "+dx+"px) calc(50% + "+dy+"px),transparent "+(1.05*r).toFixed(2)+"px,#000 "+(1.4*r).toFixed(2)+"px)";
+  }).join(",");
+  if(el.style.getPropertyValue("--lc-cut")!==mask) el.style.setProperty("--lc-cut",mask);
+}
 function lqgDraw(G){
   G.dirty = false;
   const B = G.members.map(lqgBox), wOf = B.map(()=>0), links = B.map(()=>0);
-  let light = null, active = false;
-  for(const p of G.pairs){
+  const group=G.chart ? lqgChart(G,B,wOf) : null;
+  let light=null, active=!!group?.d;
+  if(!group) for(const p of G.pairs){
     const a=G.members[p.a].el, b=G.members[p.b].el;
     if(!_glass.has(a) && !_glass.has(b)) continue;
     const A=B[p.a], C=B[p.b];
@@ -17084,7 +17200,7 @@ function lqgDraw(G){
   G.members.forEach(({el},i)=>{ if(!wOf[i] && el._lqLens) lqgGive(el); });
   if(!active){ G.layer.style.visibility=G.edge.style.visibility="hidden"; return; }
   G.layer.style.visibility=G.edge.style.visibility="visible";
-  const d=lqgContour(B,links,G.pairs[0].horizontal);
+  const d=group ? group.d : lqgContour(B,links,G.pairs[0].horizontal);
   // ONE LIGHT: the press's milk leaves the pressed button for the whole drop as the neck thickens (the drop's own light,
   // --nk, from the finger), so the drop is lit as one and the pressed part is never lit twice
   const wMax = Math.max(...wOf);
@@ -17103,8 +17219,11 @@ function lqgDraw(G){
     const el = M.el;
     if(el._lqLens && (!el._lqLens.isConnected || !el._lqLens.depth.isConnected)) lqgGive(el);
     if(!el._lqLens) lqgTake(M); else lqgLens(el);
-    el.classList.toggle("lq-prev",!!links[i-1]);
-    el.classList.toggle("lq-next",!!links[i]);
+    if(group) lqgCut(el,group.pills[i]);
+    else{
+      el.classList.toggle("lq-prev",!!links[i-1]);
+      el.classList.toggle("lq-next",!!links[i]);
+    }
     const w = wOf[i].toFixed(3);
     el.classList.toggle("lq-joined",wOf[i]>.999);
     if(el.style.getPropertyValue("--lqw") !== w) el.style.setProperty("--lqw", w);
@@ -17114,7 +17233,7 @@ function lqgDraw(G){
   if(G.layer._np !== clip){ G.layer._np = clip; G.layer.style.setProperty("--np", clip); }
   if(G.hair._d!==d){
     G.hair._d=d; G.hair.setAttribute("d",d);
-    const mask=lqgMask(B,links,G.pairs[0].horizontal);
+    const mask=group ? group.mask : lqgMask(B,links,G.pairs[0].horizontal);
     G.edge.style.maskImage=mask;
     G.edge.style.webkitMaskImage=mask;
   }
@@ -17126,7 +17245,8 @@ function lqgClear(G){
 }
 function lqgFlush(){
   for(const G of _lqg){
-    if(!G.box.isConnected || G.box.matches(".chpills.goo") || !glassOn("drops") || !G.members.some(m => _glass.has(m.el))){
+    if(!G.box.isConnected || !glassOn("drops") || !G.members.some(m => _glass.has(m.el)) ||
+       (G.chart && G.members.some(m=>m.el.classList.contains("lq-on") && m.el.closest(".chpills.goo")))){
       lqgClear(G); _lqg.delete(G); continue;
     }
     if(G.dirty) lqgDraw(G);
@@ -17821,6 +17941,7 @@ function drawChart(){
   const SL = chart._rowSlide || (chart._rowSlide = { v: 0, vel: 0, t: pNow });
   const SH = chart._lastShift || (chart._lastShift = { v: 0, vel: 0, t: pNow });
   const NR = chart._symNarrow || (chart._symNarrow = { v: 0, vel: 0, t: pNow });
+  const movingGroup=c.parentElement?._lqg, oldSlide=SL.v, oldShift=SH.v, oldTrim=NR.v;
   const slide = spring(SL, slideT, -3, SLIDE_MAX + 4, 0.15);
   const shift = spring(SH, shiftT, -1, SHIFT_MAX + 2, 0.15);
   const narrow = spring(NR, narrowT, -1, NARROW_MAX + 2, 0.15);
@@ -17852,6 +17973,8 @@ function drawChart(){
       if(rowEl.classList.contains("goo")) pmDraw(rowEl);
     }
   }
+  if(movingGroup?.chart) lqgChartMove(movingGroup, (slide<.2?0:slide)-(oldSlide<.2?0:oldSlide),
+    (shift<.2?0:shift)-(oldShift<.2?0:oldShift), narrowPx-clamp(oldTrim,0,38*.58));
   // each drop's own speed: «XAUUSD» rides the slide, «м1» the slide plus «XAUUSD» narrowing, «›|» its step
   if(rowEl){
     jellyFeed(symEl, -SL.vel);

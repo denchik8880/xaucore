@@ -80,6 +80,7 @@ try{
   // the two facing ends, sharing its geometry with the inner highlight.
   const checkEdge=async (vertical=false)=>{
     const rim=await page.locator('.lq-edge').first().evaluate(e=>{
+      const chart=e.parentElement.matches('.chartbox');
       const path=e.querySelector('path'), line=e.querySelector('.lq-line'), glint=e.querySelector('.lq-glint');
       const members=e.parentElement._lqg.members.map(m=>m.el).filter(el=>el.classList.contains('lq-on'));
       const oneShape=[line,glint,e.querySelector('clipPath use')].every(u=>u.getAttribute('href')==='#'+path.id);
@@ -89,9 +90,9 @@ try{
           && getComputedStyle(el._lqLens).maskImage!=='none';
       });
       return {oneShape,intact,paths:e.querySelectorAll('path').length,size:path.getAttribute('d').length,
-        ends:members[0].classList.contains('lq-next')&&members.at(-1).classList.contains('lq-prev'),
+        ends:chart?members.every(b=>b.style.getPropertyValue('--lc-cut').includes('radial-gradient')):members[0].classList.contains('lq-next')&&members.at(-1).classList.contains('lq-prev'),
         line:getComputedStyle(line).stroke,clip:getComputedStyle(glint).clipPath,mask:getComputedStyle(e).maskImage,
-        vertical:members.every(el=>el.classList.contains('lq-vert'))};
+        vertical:chart && members.length===2 && members.every(el=>el.closest('.chzoom'))};
     });
     assert.ok(rim.oneShape && rim.paths===1 && rim.size<1200 && rim.ends && rim.intact);
     assert.equal(rim.vertical,vertical);
@@ -131,6 +132,18 @@ try{
   await joint('.wl-logo','.wl-search',36);
   await joint('.wl-search','.wl-logo',-36);
   await screen('positions');
+  // A slow renderer may skip displacement but must retain the same brightness.
+  const filters=[];
+  for(const lite of [false,true]){
+    await page.evaluate(lite=>{lgBusyUntil=lite?performance.now()+60000:0;lgLateFrames=0;},lite);
+    const a=await press('.wl-search'); await pull(a,30,6);
+    filters.push(await page.locator('.wl-topbar .lq-neck').evaluate(b=>getComputedStyle(b).backdropFilter));
+    await cancel();
+  }
+  assert.ok(filters[0].includes('brightness('));
+  assert.equal(filters[0],filters[1]);
+  await page.evaluate(()=>{lgBusyUntil=0;});
+
   await joint('.ab-bal','.wl-tool',35);
   await screen('markets');
   await page.evaluate(()=>{S.ui.marketOpen=true; S.ui.subtab='overview';render();});
@@ -221,6 +234,55 @@ try{
   assert.ok(lens.y>5 && lens.joint>.1);
   await checkEdge(true);
   await page.mouse.up();await rest();
+  // The two zoom buttons and gear have separate layout containers.
+  // Their surface can turn a corner, or meet a pill on the next row.
+  const minus='[data-chz="out"]', gear='.chset';
+  const barWidth=await page.evaluate(()=>chart.barW);
+  const checkContact=async (selector,dx,dy,expected,label)=>{
+    const a=await press(selector);
+    await pull(a,dx,dy);
+    const state=await page.evaluate(s=>{
+      const el=document.querySelector(s), group=el._lqg, path=group.hair;
+      const d=path.getAttribute('d')||'', origin=group.edge.getBoundingClientRect();
+      const joined=group.members.filter(m=>m.el.classList.contains("lq-on")).map(m=>m.el);
+      const inside=b=>{
+        const r=b.getBoundingClientRect();
+        return path.isPointInFill(new DOMPoint(r.left+r.width/2-origin.left,r.top+r.height/2-origin.top));
+      };
+      return {keys:joined.map(b=>b.dataset.chz||b.dataset.act).sort(),inside:joined.every(inside),
+        loops:(d.match(/M/g)||[]).length,valid:!d.includes('NaN') && d.endsWith('Z'),
+        onChart:group.box.matches('.chartbox') && group.layer.style.visibility==='visible'};
+    },selector);
+    assert.deepEqual(state.keys,expected.slice().sort());
+    assert.ok(state.onChart && state.valid && state.inside && state.loops===1, JSON.stringify(state));
+    await checkEdge();
+    if(process.env.XAUCORE_CAPTURE && label){
+      const p=await center(minus);
+      await page.screenshot({path:path.join(process.env.XAUCORE_CAPTURE,label+'-'+theme+'.png'),
+        clip:{x:0,y:Math.floor(p.y)-90,width:225,height:170}});
+    }
+    await page.mouse.up(); await rest();
+    assert.equal(await page.locator('.chartbox .lq-on,.chartbox .lq-neck,.chartbox .lq-edge,.chartbox .lq-depth').count(),0);
+    assert.equal(await page.locator('.modal').count(),0);
+    assert.deepEqual(await page.evaluate(()=>orders),[]);
+  };
+  await checkContact(minus,29,0,['out','chartset'],'gear');
+  await checkContact(gear,-26,0,['out','chartset']);
+  await checkContact(minus,18,-16,['in','out','chartset'],'corner');
+  await checkContact(minus,0,33,['out','chartsym'],'under');
+  await checkContact(gear,-22,22,['out','chartset','chartsym']);
+  // Exercise real touch delivery as well as mouse movement. A cancelled drag
+  // must not zoom the chart, open settings or leave a mask on a neighbour.
+  for(const [s,dx,dy,n] of [[gear,-24,0,2],[minus,18,-16,3]]){
+    const pt=await center(s);
+    await touch('touchStart',pt);
+    await touch('touchMove',{x:pt.x+dx,y:pt.y+dy});
+    await page.waitForFunction(n=>document.querySelectorAll('.chartbox .lq-on').length===n,n,{timeout:4000});
+    await touch(s===gear?'touchEnd':'touchCancel'); await rest();
+    assert.equal(await page.locator('.chartbox .lq-on,.chartbox .lq-depth,.modal').count(),0);
+  }
+  assert.equal(await page.evaluate(()=>chart.barW),barWidth);
+  console.log("chart contacts passed");
   const symbol=await press('.chpill.sym');
   await pull(symbol,32,0);
   const neck=await info('.chpill.sym');
