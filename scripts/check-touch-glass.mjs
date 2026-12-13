@@ -127,6 +127,50 @@ try{
     await page.mouse.up();await rest();
     assert.equal(await page.locator('.lq-on,.lq-edge,.lq-neck,.lq-lens,.lq-depth,.lq-prev,.lq-next,.lq-vert').count(),0);
   };
+  {
+  // A partial contact used to mask the last 14 px of the finger light before
+  // the shared reflection became visible. Include both directions of travel.
+  const search=page.locator('.wl-search'), box=await search.boundingBox();
+  const home={x:box.x+box.width*.72,y:box.y+box.height/2+3};
+  await page.mouse.move(home.x,home.y);await page.mouse.down();
+  await page.waitForTimeout(280);
+  assert.equal(await page.locator('.wl-topbar .lq-on').count(),0);
+  const sampleEnd=async()=>{
+    const r=await search.boundingBox();
+    const clip={x:Math.round(r.x+r.width)-28,y:Math.round(r.y+r.height/2),width:23,height:4};
+    const png=await page.screenshot({clip});
+    return page.evaluate(async bytes=>{
+      const im=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:'image/png'}));
+      const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;
+      const g=cv.getContext('2d');g.drawImage(im,0,0);im.close();
+      const data=g.getImageData(0,0,cv.width,cv.height).data;
+      const line=Array.from({length:cv.width},(_,x)=>{
+        let sum=0;
+        for(let y=0;y<cv.height;y++)sum+=data[4*(y*cv.width+x)+1];
+        return sum/cv.height;
+      });
+      const span=Math.round(5*devicePixelRatio);
+      return {end:line.at(-1),drop:Math.max(...line.slice(span).map((v,i)=>line[i]-v))};
+    },[...png]);
+  };
+  const initial=await sampleEnd();
+  for(const dx of [5,20,5]){
+    await pull(home,dx,0);
+    const state=await search.evaluate(el=>{
+      const group=el._lqg, spot=group.layer.querySelector('.lq-spot');
+      return {loops:(group.hair.getAttribute('d')||'').split('M').length-1,
+        amount:+el.style.getPropertyValue('--lqw'),light:spot && +getComputedStyle(spot).opacity};
+    });
+    assert.equal(state.loops,dx===5?2:1);
+    assert.ok(state.light>.98 && (dx===5 ? state.amount>0 && state.amount<.6 : state.amount>.99));
+    const pixels=await sampleEnd();
+    console.log('contact',theme,dx,initial,pixels);
+    assert.ok(pixels.drop<16 && pixels.end>=initial.end-12,'Dark strip on the illuminated end');
+  }
+  await pull(home,0,0);
+  assert.equal(await page.locator('.wl-topbar .lq-on,.wl-topbar .lq-spot').count(),0);
+  await cancel();
+  }
   await joint('.wl-search','#abBal',36);
   await joint('#abBal','.wl-search',-36);
   await joint('.wl-logo','.wl-search',36);
