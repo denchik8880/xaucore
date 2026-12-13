@@ -1404,13 +1404,6 @@ html.route-wallet{background:#0c0a08}
 /* 2. the Markets subtabs: a frosted bar the page scrolls under; the current tab sits on a drop that
    flows to the next one (its leading edge runs ahead, the trailing one catches up — dropFrame) */
 .sub-bub,.seg-bub,.sub-lens,.seg-lens,.lw-lens,.mq-lens{display:none}
-:root[data-glass="on"]:not([data-lgoff~="lots"]) .miniquick{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-:root[data-glass="on"]:not([data-lgoff~="lots"]) .mq-lens{display:block;position:absolute;left:0;top:0;pointer-events:none;z-index:2;isolation:isolate;border-radius:11px;
-  transform:translate(var(--qx,0px),var(--qy,0px)) scale(var(--qsx,1),var(--qsy,1));width:var(--qw,0px);height:var(--qh,0px);opacity:var(--qf,0);will-change:transform,width,height,opacity;
-  background:linear-gradient(180deg,var(--lg-sheen) 0%,transparent 55%),rgba(255,255,255,.06);
-  -webkit-backdrop-filter:blur(.5px) saturate(1.5) brightness(1.05);backdrop-filter:blur(.5px) saturate(1.5) brightness(1.05);
-  box-shadow:0 0 0 .5px var(--lg-line),var(--lg-lift1),var(--lg-body)}
-:root[data-glass="on"]:not([data-lgoff~="lots"]) .mq-lens.idle{visibility:hidden}
 :root[data-glass="on"]:not([data-lgoff~="drops"]) .subtabs button{position:relative;z-index:1;border-bottom-color:transparent}
 /* THE TOP TABS CARRY THE BOTTOM BAR'S DROP (user 2026-09-25: «та же схема … кристальная чистота должна
    работать»). Same build as .nav-bub: a box of one fixed width scaled into place, so the lens map drawn for it
@@ -1945,14 +1938,13 @@ body.amenu-open .wl-logo{opacity:0}
     inset 1.2px 1.6px 1.2px -.8px rgba(255,255,255,.6),inset -1.2px -1.6px 1.4px -.8px rgba(255,255,255,.3),inset 0 0 8px -2px rgba(0,0,0,.35);
   --drop-rim:linear-gradient(var(--lit-a,151deg),rgba(255,255,255,.75) 0%,rgba(255,255,255,0) 24%,rgba(0,0,0,.2) 50%,rgba(255,255,255,0) 76%,rgba(255,255,255,.45) 100%);
   --drop-sheen:rgba(255,255,255,.1)}
-:root[data-glass="on"]:not([data-lgoff~="lots"]) .mq-lens{border-radius:999px;background:linear-gradient(180deg,var(--drop-sheen) 0%,transparent 50%),rgba(255,255,255,.03)}
 /* the lots are capsules as their drop is (they were 9 px boxes under a round drop: «сами цифры квадратные чуть-чуть,
    а капля круглая») */
 :root[data-glass="on"]:not([data-lgoff~="lots"]) .miniquick > button{border-radius:999px}
-:root[data-glass="on"]:not([data-lgoff~="lots"]) .mq-lens,:root[data-glass="on"]:not([data-lgoff~="lots"]) .lw-lens,
+:root[data-glass="on"]:not([data-lgoff~="lots"]) .lw-lens,
 :root[data-glass="on"]:not([data-lgoff~="drops"]) .sub-lens,:root[data-glass="on"]:not([data-lgoff~="drops"]) .seg-lens,
 :root[data-glass="on"]:not([data-lgoff~="drops"]) .seg-bub,:root[data-glass="on"]:not([data-lgoff~="nav"]) .nav-lens{box-shadow:var(--drop-sh)}
-:root[data-glass="on"]:not([data-lgoff~="lots"]) .mq-lens::after,:root[data-glass="on"]:not([data-lgoff~="lots"]) .lw-lens::after,
+:root[data-glass="on"]:not([data-lgoff~="lots"]) .lw-lens::after,
 :root[data-glass="on"]:not([data-lgoff~="drops"]) .sub-lens::after,:root[data-glass="on"]:not([data-lgoff~="drops"]) .seg-lens::after,
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .nav-lens::after{background:var(--drop-rim)}
 .pk-drop.idle{visibility:hidden}
@@ -2640,7 +2632,6 @@ body.amenu-open .wl-logo{opacity:0}
 :root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="drops"]) .seg-lens,
 :root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="drops"]) .sub-lens,
 :root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="nav"]) .nav-lens,
-:root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="lots"]) .mq-lens,
 :root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="lots"]) .lw-lens{background:var(--wd-glint),rgba(255,255,255,.02)}
 :root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="drops"]) .ot-g .seg.seg-drag>.seg-lens{background:var(--wd-glint),rgba(255,255,255,.03);box-shadow:var(--drop-sh)}
 /* 3. THE KNOBS - a bead of water on the track: what is under it shows through, lit and bent at its edge */
@@ -3168,8 +3159,12 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
   background:transparent;color:var(--ink);font-size:13px;font-weight:600;line-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;
   transition:background-color var(--mo-std),transform var(--mo-std)}
 .mini-ranges>button{font-weight:500;font-size:14px;color:var(--ink2)}
-.miniquick>button{padding:0 2px;font-size:12.5px}
-.miniquick>button:last-of-type{flex:0 0 auto;padding:0 9px}                     /* «MAX 30» as wide as it is written */
+/* Quick picks. Give each value its natural width first (10.00, MAX, localized speeds). */
+.miniquick,.tps-presets{container-type:inline-size}
+.miniquick>button{flex:1 0 auto;padding:0 2px;font-size:12.5px;font-size:clamp(10px,4.35cqi,13px)}
+.miniquick>button:last-of-type{padding-inline:5px}
+.tps-presets>button{padding-inline:1px;font-size:clamp(10px,4cqi,13px)}
+.pill-toggle>button[data-ts="1"]{flex-basis:auto;padding-inline:10px}
 /* the hairlines of the edit menu, between two options - never beside the chosen one */
 :is(.miniquick,.af-quick,.pill-toggle,.tps-presets,.mini-ranges)>button+button::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:.5px;
   background:var(--opt-div);pointer-events:none;transition:opacity var(--mo-std)}
@@ -3183,6 +3178,34 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 :root[data-glass="on"]:not([data-lgoff~="lots"]) .miniquick>button:active{background:transparent;transform:none}   /* glass: the lens drop is the press */
 .af-quick{margin:-2px 0 12px}
 .af-quick>button{background:transparent;color:var(--ink)}
+/* The moving glass is below the real buttons. A clipped ink layer follows the
+   outline on dark tracks. Neither layer of type is stretched or refracted. */
+.mq-track{position:relative;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
+  --mq-white:linear-gradient(165deg,#fff 6%,rgba(255,255,255,.76) 54%,rgba(245,248,255,.84));
+  --mq-shadow:0 0 0 .65px rgba(26,38,60,.18),0 2px 4px rgba(18,32,57,.11),0 6px 14px -4px rgba(18,32,57,.19),
+    inset 0 1px 1px white,inset 0 -1px 1px rgba(255,255,255,.9),inset 0 -3px 6px -2px rgba(48,71,110,.12)}
+:root[data-theme="dark"] .mq-track{
+  --mq-white:linear-gradient(165deg,rgba(255,255,255,.97),rgba(250,251,254,.89) 65%,rgba(255,255,255,.94));
+  --mq-shadow:0 0 0 .6px rgba(255,255,255,.44),0 3px 10px rgba(0,0,0,.32),inset 0 1px 1px white,inset 0 -1px 2px rgba(255,255,255,.86)}
+:root[data-theme="dark"][data-tone="aurora"] .mq-track{
+  --mq-white:linear-gradient(155deg,#fff,rgba(255,255,255,.88) 65%,rgba(238,253,255,.95));
+  --mq-shadow:0 0 0 .65px rgba(200,246,255,.62),0 3px 10px rgba(5,18,49,.3),0 0 12px rgba(155,229,255,.22),
+    inset 0 1px 1px white,inset 0 -1px 2px rgba(192,240,255,.65)}
+.mq-track>button{z-index:2;touch-action:pan-y pinch-zoom;transition:none;text-align:center}
+:root[data-glass="on"] .mq-track>button:active{transform:none;background:transparent;filter:none}
+.mq-track.mini-ranges>button{font-weight:600}
+.mq-track:not(.mq-moving)>button.on{background:var(--mq-white);box-shadow:var(--mq-shadow);color:#101217}
+.mq-track.mq-moving>button.on{background:transparent;box-shadow:none;color:var(--ink)}
+.mq-track.mq-moving>button+button::before{opacity:0}
+.mq-track>.mq-lens,.mq-ink{position:absolute;inset:0;display:block;pointer-events:none;visibility:hidden}
+.mq-track.mq-moving>.mq-lens,.mq-moving>.mq-ink{visibility:visible}
+.mq-track>.mq-lens{z-index:1;inset:0 auto auto 0;border-radius:999px;transform-origin:0 0;
+  background:var(--mq-white);box-shadow:var(--mq-shadow);-webkit-backdrop-filter:saturate(1.12);backdrop-filter:saturate(1.12)}
+.mq-track>.mq-lens::before{content:"";position:absolute;inset:0;border-radius:inherit;
+  background:radial-gradient(64% 42% at var(--lit-x,28%) 8%,rgba(255,255,255,.95),transparent)}
+.mq-ink{z-index:3;color:#101217;font-variant-numeric:tabular-nums}
+.mq-ink>span{position:absolute;display:grid;place-items:center;height:34px;line-height:34px;white-space:nowrap}
+:root:not([data-theme="dark"]) .mq-ink{display:none}
 .wm-quick{display:flex;flex-wrap:nowrap;gap:0;padding:3px;border-radius:999px;background:rgba(201,191,168,.1);box-shadow:inset 0 0 0 .5px rgba(201,191,168,.16)}
 .wm-quick>button{position:relative;flex:1 1 0;min-width:0;height:34px;padding:0 4px;border-radius:999px;background:transparent;color:#d8cdb4;font-size:12.5px;line-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wm-quick>button+button::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:.5px;background:rgba(201,191,168,.24)}
@@ -8921,8 +8944,9 @@ function lgFeat(el){
   if(el.matches(".bignew, .fabnew")) return "newbtn";
   if(el.matches(".toast")) return "toasts";
   if(el.closest(".appbar, .wl-topbar") || el.matches(".sub-glass")) return "headers";
+  if(el.matches(".mq-lens")) return el.closest(".miniquick") ? "lots" : "drops";
   if(el.closest(".sheet")) return "sheets";
-  if(el.matches(".mq-lens, .lw-lens")) return "lots";
+  if(el.matches(".lw-lens")) return "lots";
   if(el.matches(".sub-lens, .seg-lens")) return "drops";
   if(el.closest(".switch")) return "switches";
   return null;
@@ -12222,21 +12246,21 @@ function navSample(values, f){
 }
 // Dragging has no fixed duration. Follow velocity in tabs/s. When the finger stops or
 // reverses, the previous speed persists as transverse compression for a fraction of a second.
-function navDragShape(dt, lifted){
-  if(!lifted && !NB.dl){ NB.flow = NB.peak = NB.strain = NB.strainV = 0; return; }
-  const v = lifted ? (NB.va + NB.vb) * .5 : 0;
-  NB.flow = navEaseTo(NB.flow || 0, v, .018, dt);
-  const speed = Math.abs(NB.flow);
-  NB.peak = Math.max(speed, (NB.peak || 0) * Math.exp(-dt / .32));
+function navDragShape(dt, lifted, state = NB){
+  if(!lifted && !state.dl){ state.flow = state.peak = state.strain = state.strainV = 0; return; }
+  const v = lifted ? (state.va + state.vb) * .5 : 0;
+  state.flow = navEaseTo(state.flow || 0, v, .018, dt);
+  const speed = Math.abs(state.flow);
+  state.peak = Math.max(speed, (state.peak || 0) * Math.exp(-dt / .32));
   const run = speed * speed / (speed * speed + 31);
-  const brake = clamp((NB.peak - speed) / 5, 0, 1);
+  const brake = clamp((state.peak - speed) / 5, 0, 1);
   const target = lifted ? .29 * run - .165 * brake * (1 - run) : 0;
-  let q = NB.strain || 0, dq = NB.strainV || 0;
+  let q = state.strain || 0, dq = state.strainV || 0;
   for(let n = MO.steps(dt), h = dt / n; n > 0; n--){
     dq += (46 * 46 * (target - q) - 2 * .74 * 46 * dq) * h;
     q += dq * h;
   }
-  NB.strain = clamp(q, -.18, .30); NB.strainV = dq;
+  state.strain = clamp(q, -.18, .30); state.strainV = dq;
 }
 function navBox(a, b){
   const u = (a + b) / 2 - .5, p = navTrackAt(u), t = p.track;
@@ -13256,146 +13280,162 @@ function subDragBind(bar){
   bar.addEventListener("pointerup", e => end(e, true));
   bar.addEventListener("pointercancel", e => end(e, false));
 }
-/* QUICK LOTS (0.01 … MAX): pressed, a glass lens appears on the chip under the finger and flows from chip to
-   chip after it; let go, that lot is set and the lens melts away (user: «…только что бы пропадало когда
-   выбрали лот»). Its place and fade survive the re-render the new lot causes (_mqMem). */
-let _mqMem = null, _mqRaf = 0;
-const _mq = new Map();
+/* Quick picks share the navigation drop's velocity and braking. Only the explicit
+   preset rows opt in. Sliding previews the value, releasing invokes its existing button. */
+const MQ_ROWS = [".miniquick", ".mini-ranges", ".pill-toggle", ".tps-presets", ".af-quick"];
+const _mq = new Set();
 function quickLens(root){
-  if(!glassOn("lots") || !root) return;
-  root.querySelectorAll(".miniquick").forEach(box => {
-    let lens = box.querySelector(":scope > .mq-lens");
-    if(!lens){ lens = document.createElement("span"); lens.className = "mq-lens idle"; box.appendChild(lens); }
-    const st = { x: 0, y: 0, w: 0, h: 0, vx: 0, vy: 0, vw: 0, vh: 0, tx: 0, ty: 0, tw: 0, th: 0, f: 0, box, lens, t: 0, drag: null };
-    if(_mqMem && _mqMem.f > .01){
-      Object.assign(st, _mqMem, { box, lens, t: 0, drag: null });
-      if(_mqMem.tx == null){ st.tx = st.x; st.ty = st.y; st.tw = st.w; st.th = st.h; }
-      st.tf = st.hold ? 1 : 0;                                     // still on its way: it shows until it lands
-      box._mqSt = st; _mq.set(box, st); mqKick();
-    }
-    mqApply(st);
-    if(box._mqBound) return;
-    box._mqBound = true;
-    const chips = () => [...box.querySelectorAll(":scope > button")];
-    // the chip the lens sits on changes only when the finger is ON another chip (its box + half the gap);
-    // in a gap it stays where it is (user: «нужно именно в числе»). A press takes the nearest chip.
-    const aim = (s, x, y, press) => {
-      const r = box.getBoundingClientRect(), lx = x - r.left, ly = y - r.top;
-      // the current chip holds the lens 10 px past its edge (the gaps are 6 px); another one takes it only with the finger inside
-      // it — so a finger trembling over a gap doesn't flick the lens back and forth
-      const inBox = (c, m) => Math.abs(lx - (c.offsetLeft + c.offsetWidth / 2)) <= c.offsetWidth / 2 + m && Math.abs(ly - (c.offsetTop + c.offsetHeight / 2)) <= c.offsetHeight / 2 + m;
-      const held = !press && s.cur && s.cur.isConnected;
-      let best = null, bd = 1e9, hit = held && inBox(s.cur, 10) ? s.cur : null;
-      for(const c of chips()){
-        if(!hit && inBox(c, 0)) hit = c;
-        const dx = lx - (c.offsetLeft + c.offsetWidth / 2), dy = (ly - (c.offsetTop + c.offsetHeight / 2)) * 1.6, d = dx * dx + dy * dy; if(d < bd){ bd = d; best = c; }
+  if(!root) return;
+  root.querySelectorAll(MQ_ROWS.join(",")).forEach(box => {
+    const first = box.querySelector(":scope > button");
+    if(!first || box._mqSt) return;
+    const key = ["lot","lsv","minirange","ts","tps","afq"].find(k => k in first.dataset);
+    const feature = box.matches(".miniquick") ? "lots" : "drops";
+    if(!key || !glassOn(feature)) return;
+    box.classList.add("mq-track");
+    const layer = name => {
+      const el = document.createElement("span");
+      el.className = name; el.setAttribute("aria-hidden","true"); el.inert = true;
+      box.appendChild(el); return el;
+    };
+    const s = box._mqSt = { box, lens:layer("mq-lens"), ink:layer("mq-ink"),
+      f:0, dl:0, vx:0, vw:0, drag:null, block:0 };
+    s.lens._lgStretch = true;
+    const aim = (e, release) => {
+      const d = s.drag, dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+      const x = (e.clientX - s.left) / s.sx;
+      const items = s.items, last = items[items.length-1];
+      const hit = items.find(c => x < c.x + c.w / 2) || last;
+      if(Math.abs(dx) > 4) d.sliding = true;
+      s.out = x < -6 || x > s.width + 6 || Math.abs(dy) > 32 || (!d.sliding && Math.abs(dy) > 12);
+      s.pick = d.sliding ? hit : d.start;
+      s.tx = release || !d.sliding ? s.pick.x : clamp(x, items[0].x, last.x);
+      s.tw = s.pick.w;
+      mqWake(s);
+    };
+    const cancel = () => end(null, false);
+    const end = (e, go) => {
+      if(!s.drag || (e && e.pointerId !== s.drag.id)) return;
+      window.removeEventListener("blur", cancel);
+      if(go) aim(e, true);
+      s.drag = null; s.block = performance.now() + 450;
+      go = go && !s.out && s.box.isConnected && !s.pick.b.disabled && glassOn(feature);
+      s.until = go && !MO.soft ? performance.now() + 110 : 0;
+      mqWake(s);
+      if(!go){
+        const on = s.items.find(c => c.b.classList.contains("on"));
+        if(on){ s.tx = on.x; s.tw = on.w; }
+        return;
       }
-      const c = hit || (held ? s.cur : best);
-      if(!c) return null;
-      if(c !== s.cur){
-        const hop = s.cur && s.cur.isConnected && s.f > .05;
-        const dx = c.offsetLeft - (s.cur ? s.cur.offsetLeft : c.offsetLeft), dy = c.offsetTop - (s.cur ? s.cur.offsetTop : c.offsetTop);
-        s.cur = c;
-        s.tx = c.offsetLeft - 3; s.ty = c.offsetTop - 3; s.tw = c.offsetWidth + 6; s.th = c.offsetHeight + 6;
-        // it TRAVELS to the new number instead of being put on it — the same thing the drop under the tabs does,
-        // leading edge first and the trailing one catching up (user 2026-09-21). Only a lens appearing from
-        // nothing starts where it lands.
-        if(!hop){ s.x = s.tx; s.y = s.ty; s.w = s.tw; s.h = s.th; s.vx = s.vy = s.vw = s.vh = 0; }
-        else { s.p = 1; s.pv = 0; s.jx = Math.abs(dx) >= Math.abs(dy); }
-      }
-      return c;
+      s.pick.b.click();
     };
     box.addEventListener("pointerdown", e => {
-      if(!glassOn("lots") || e.button > 0) return;
-      const s = _mq.get(box) || box._mqSt || st; box._mqSt = s;
-      if(s.f < .05 || s.melt){ s.cur = null; s.p = s.pv = 0; s.melt = false; }   // a fresh press (or one on a drop dissolving): it comes up on the chip under the finger
-      const c = aim(s, e.clientX, e.clientY, true); if(!c) return;
-      s.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false }; s.tf = 1;
+      if(!glassOn(feature) || !e.isPrimary || e.button !== 0 || s.drag) return;
+      const b = e.target.closest("button");
+      if(!b || b.disabled) return;
+      mqMeasure(s);
+      const start = s.items.find(c => c.b === b);
+      if(!start) return;
+      s.drag = { id:e.pointerId, x0:e.clientX, y0:e.clientY, start };
+      s.out = false; s.until = 0;
+      if(s.f < .05){
+        const on = s.items.find(c => c.b.classList.contains("on"));
+        s.x = (on || start).x; s.w = (on || start).w;
+        s.f = on ? 1 : 0; s.dl = s.vx = s.vw = s.strain = s.strainV = s.flow = s.peak = 0;
+      }
       try{ box.setPointerCapture(e.pointerId); }catch(_){}
-      _mq.set(box, s); mqKick();
+      window.addEventListener("blur", cancel);
+      aim(e, false);
     });
-    box.addEventListener("pointermove", e => {
-      const s = box._mqSt, d = s && s.drag;
-      if(!d || e.pointerId !== d.id) return;
-      if(Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 6) d.moved = true;
-      aim(s, e.clientX, e.clientY); _mq.set(box, s); mqKick();
-    });
-    const end = (e, go) => {
-      const s = box._mqSt, d = s && s.drag;
-      if(!d || e.pointerId !== d.id) return;
-      s.drag = null; _mq.set(box, s); mqKick();
-      const c = aim(s, e.clientX, e.clientY);
-      s.hold = true;                                               // it must arrive before it is allowed to go
-      s.tf = 1;
-      if(go) _mqMem = { x: s.x, y: s.y, w: s.w, h: s.h, tx: s.tx, ty: s.ty, tw: s.tw, th: s.th, hold: true, f: s.f, p: s.p || 0, pv: s.pv || 0, jx: s.jx };   // the re-render the new lot causes keeps it flying, and it lands on the number
-      if(go && c){ box._mqPick = performance.now(); box._mqSelf = true; c.click(); box._mqSelf = false; }   // drag or tap: the chip under the lens
-    };
+    box.addEventListener("pointermove", e => { if(s.drag && e.pointerId === s.drag.id) aim(e, false); });
+    // Stop a horizontal fling from swallowing the next tap in Chromium.
+    // Vertical scroll, pinch zoom and taps stay native.
+    box.addEventListener("touchmove", e => {
+      if(!s.drag || !e.cancelable || e.touches.length !== 1) return;
+      const t = e.touches[0], dx = Math.abs(t.clientX - s.drag.x0);
+      if(dx > 4 && dx > Math.abs(t.clientY - s.drag.y0)) e.preventDefault();
+    }, { passive:false });
     box.addEventListener("pointerup", e => end(e, true));
     box.addEventListener("pointercancel", e => end(e, false));
-    // the browser's own click after that release would set the lot twice
-    box.addEventListener("click", e => { if(!box._mqSelf && performance.now() - (box._mqPick || 0) < 450){ e.stopPropagation(); e.preventDefault(); } }, true);
+    box.addEventListener("lostpointercapture", e => end(e, false));
+    box.addEventListener("click", e => {
+      if(e.detail && performance.now() < s.block){ e.preventDefault(); e.stopPropagation(); }
+    }, true);
   });
 }
-function mqKick(){ if(!_mqRaf){ _mqRaf = 1; moAdd(mqFrame); } }
-function mqApply(s){
-  const l = s.lens, p = s.p || 0, jx = s.jx !== false;
-  // ITS BOX IS THE CHIP IT IS GOING TO (2026-09-28: laid out anew every frame and given a new lens every 2 px of its
-  // flight, it rebuilt a filter many times a hop): the stretch of the flight is a scale about its middle, the corners
-  // divided back by it so they stay round
-  const bw = Math.max(8, Math.round(s.tw / 2) * 2), bh = Math.max(8, Math.round(s.th / 2) * 2);
-  if(l._bw !== bw || l._bh !== bh){ l._bw = bw; l._bh = bh; l.style.setProperty("--qw", bw + "px"); l.style.setProperty("--qh", bh + "px"); }
-  const fx = (jx ? 1 + .14 * p : 1 - .1 * p) * Math.max(0, s.w) / bw, fy = (jx ? 1 - .1 * p : 1 + .14 * p) * Math.max(0, s.h) / bh;
-  l.style.setProperty("--qx", (s.x + s.w / 2 - bw / 2).toFixed(1) + "px"); l.style.setProperty("--qy", (s.y + s.h / 2 - bh / 2).toFixed(1) + "px");
-  // landing: spread flat along the hop, then a taller rebound, then still — and a quick fade-in with it
-  l.style.setProperty("--qsx", Math.max(.05, fx).toFixed(4)); l.style.setProperty("--qsy", Math.max(.05, fy).toFixed(4));
-  const rr = Math.min(s.w, s.h) / 2;
-  l.style.borderRadius = (rr / Math.max(.05, fx)).toFixed(2) + "px / " + (rr / Math.max(.05, fy)).toFixed(2) + "px";
-  l.style.setProperty("--qf", (s.f * (1 - .3 * Math.max(0, p))).toFixed(3));
-  const idle = s.f < .01; if(l._idle !== idle){ l._idle = idle; l.classList.toggle("idle", idle); }
-  // a real lens, as the tab bar's drop is: a capsule that magnifies its middle and bends at its rim (a band a third of
-  // its height), no blur, so the lot under it is bigger and sharp - the iOS glass the user asked for (a size-picked
-  // lens of strength 4 bent nothing one could see: «нету даже эффекта стекла»). Maps per 2 px of size, cached
-  if(!idle && (l._lw !== bw || l._lh !== bh)){ l._lw = bw; l._lh = bh; lgGlass(l, bw, bh, 9, 0, false, true, 0, -Math.max(4, Math.round(bh * .32)), false); }
+// One layout read phase on grab, including fractional widths and a scaled sheet.
+function mqMeasure(s){
+  const r = s.box.getBoundingClientRect();
+  s.left = r.left; s.width = s.box.offsetWidth; s.height = s.box.offsetHeight;
+  s.sx = r.width / s.width || 1;
+  const sy = r.height / s.height || 1;
+  s.items = [...s.box.querySelectorAll(":scope > button")].map(b => {
+    const a = b.getBoundingClientRect(), cs = getComputedStyle(b);
+    return { b, x:(a.left + a.width / 2 - r.left) / s.sx, w:a.width / s.sx, y:(a.top - r.top) / sy,
+      font:cs.fontWeight + " " + cs.fontSize + "/" + cs.lineHeight + " " + cs.fontFamily, spacing:cs.letterSpacing };
+  });
+  s.unit = s.width / s.items.length;
+  s.ink.replaceChildren(...s.items.map(c => {
+    const label = document.createElement("span");
+    label.textContent = c.b.textContent;
+    Object.assign(label.style, { left:(c.x - c.w / 2)+"px", width:c.w+"px", top:c.y+"px",
+      font:c.font, letterSpacing:c.spacing, fontVariantNumeric:"tabular-nums" });
+    return label;
+  }));
+  s.lens._lgTail = " saturate(1.06)";
+  if(!MO.soft) lgGlass(s.lens, Math.round(s.unit), s.height, 4, 0, false, true, s.height / 2, 4, false);
+  else s.lens.style.removeProperty("backdrop-filter");
+}
+function mqPaint(s){
+  const strain = (s.strain || 0) * s.dl;
+  const alpha = Math.min(1, s.f * 1.6), scale = .84 + .16 * alpha;
+  const w = (s.w + Math.min(8, s.w * (NAV_LIFT.w - 1)) * s.dl) * (1 + strain) * scale;
+  const h = (34 + (s.height - 34) * s.dl) * scale / (1 + (strain < 0 ? 1.08 : .72) * strain);
+  const x = clamp(s.x - w / 2, -2, s.width - w + 2), y = (s.height - h) / 2;
+  const a = s.lens.style, ink = s.ink.style;
+  a.transform = "translate("+x+"px,"+y+"px)"; a.width = w+"px"; a.height = h+"px";
+  ink.clipPath = "inset("+y+"px "+(s.width-x-w)+"px "+y+"px "+x+"px round 999px)";
+  // Cross-fading black and white ink together produces grey-on-grey glyphs.
+  a.opacity = alpha;
+  ink.opacity = alpha >= .43 ? "1" : "0";
+  s.box.classList.add("mq-moving");
+}
+function mqWake(s){
+  if(!_mq.has(s)){ s.t = 0; _mq.add(s); moAdd(mqFrame); }
 }
 function mqFrame(now){
-  _mqRaf = 0;
-  for(const [box, s] of _mq){
-    if(!box.isConnected){ _mq.delete(box); continue; }
-    const dt = s.t ? Math.min(Math.max((now - s.t) / 1000, 0), 1 / 30) : MO.dt0;
+  for(const s of _mq){
+    if(!s.box.isConnected){ _mq.delete(s); continue; }
+    const dt = s.t ? clamp((now-s.t)/1000,.001,.04) : MO.dt0;
     s.t = now;
-    // it flows to the number it is going to: the edge that leads is stiffer than the one that follows, so the
-    // lens stretches on its way and gathers itself again when it lands — one drop, not a lamp being switched
-    const l = s.x, r = s.x + s.w, tl = s.tx, tr = s.tx + s.tw;
-    if(s._tk !== tl + tr){ s._tk = tl + tr; s._rt = (tl + tr) > (l + r); }
-    const right = s._rt;
-    let vl = s.vl || 0, vr = s.vr || 0, nl = l, nr = r;
-    const mw = Math.max(10, s.tw * .6);                            // never a stick: 60 % of the chip, round its middle
-    for(let n = MO.steps(dt), h = dt / n; n > 0; n--){
-      vl = MO.sp(vl, nl, tl, right ? MO.P.trail : MO.P.lead, h); nl += vl * h;
-      vr = MO.sp(vr, nr, tr, right ? MO.P.lead : MO.P.trail, h); nr += vr * h;
-      if(nr - nl < mw){ const c = (nl + nr) / 2, v = (vl + vr) / 2; nl = c - mw / 2; nr = c + mw / 2; vl = vr = v; }
+    const held = !!s.drag && !s.out;
+    const returning = !s.drag && s.items.some(c => c.x === s.tx && c.b.classList.contains("on"));
+    const visible = held || now < s.until || returning;
+    if(MO.soft){
+      s.x = s.tx; s.w = s.tw; s.f = visible ? 1 : 0; s.dl = s.strain = s.vx = s.vw = 0;
+    }else{
+      for(let n = MO.steps(dt), h = dt/n; n > 0; n--){
+        s.vx = MO.sp(s.vx, s.x, s.tx, held ? LG_PULL : MO.P.grab, h); s.x += s.vx*h;
+        s.vw = MO.sp(s.vw, s.w, s.tw, MO.P.grab, h); s.w += s.vw*h;
+      }
+      s.va = s.vb = s.vx / s.unit;
+      navDragShape(dt, held, s);
+      s.dl = navEaseTo(s.dl, held || now < s.until ? 1 : 0, held ? .045 : .066, dt);
+      s.f = navEaseTo(s.f, visible ? 1 : 0, visible ? .041 : .067, dt);
     }
-    s.vl = vl; s.vr = vr; s.x = nl; s.w = nr - nl;
-    s.vy = MO.sp(s.vy || 0, s.y, s.ty, MO.P.fluid, dt); s.y += s.vy * dt;
-    s.vh = MO.sp(s.vh || 0, s.h, s.th, MO.P.fluid, dt); s.h += s.vh * dt;
-    s.pv = MO.sp(s.pv || 0, s.p || 0, 0, MO.P.jelly, dt);
-    s.p = (s.p || 0) + s.pv * dt;
-    const home = Math.abs(s.x - s.tx) < .25 && Math.abs(s.w - s.tw) < .25 && Math.abs(s.y - s.ty) < .25 && Math.abs(s.h - s.th) < .25
-      && Math.abs(s.vl || 0) < 4 && Math.abs(s.vr || 0) < 4 && Math.abs(s.vy || 0) < 4 && Math.abs(s.vh || 0) < 4;
-    if(home){ s.x = s.tx; s.y = s.ty; s.w = s.tw; s.h = s.th; s.vl = s.vr = s.vy = s.vh = 0; }
-    // landed on the number: now it DISSOLVES INTO it - drawing in to the lot's own capsule as it fades, instead of
-    // fading where it stood (user 2026-09-26: «чуть лучше растворение капли»)
-    if(s.hold && home){ s.hold = false; s.tf = 0; if(!s.melt){ s.melt = true; s.meltT = now; s.f0 = s.f; s.tx += 3; s.ty += 3; s.tw -= 6; s.th -= 6; } }
-    // and it is gone in a third of a second on an eased curve - on the old exponential it hung on at a fifth for most of a second
-    if(s.melt && !s.drag && !s.tf){ const u = clamp((now - s.meltT) / 320, 0, 1); s.f = (s.f0 || 1) * (1 - u * u * (3 - 2 * u)); }
-    else s.f += ((s.tf || 0) - s.f) * (1 - Math.exp(-dt / ((s.tf || 0) > s.f ? .05 : .22)));
-    if(_mqMem) _mqMem.f = s.f;
-    mqApply(s);
-    const still = home && Math.abs(s.p || 0) < .004 && Math.abs(s.pv || 0) < .05;
-    if(still && (s.drag || s.hold) && s.f > .99) continue;      // arrived, but the finger has it or it is still showing
-    if(!s.drag && s.f < .01 && still){ s.f = 0; s.p = s.pv = 0; mqApply(s); _mq.delete(box); if(_mqMem) _mqMem = null; }
+    if((!visible && s.f < .012) || (returning && s.dl < .02 && Math.abs(s.x-s.tx)+Math.abs(s.w-s.tw) < .08)){
+      s.box.classList.remove("mq-moving");
+      s.f = 0; _mq.delete(s); continue;
+    }
+    // A still finger holds the last frame. Only a move or release wakes it again.
+    if(held && (MO.soft || s.dl > .995) && Math.abs(s.tx-s.x)+Math.abs(s.tw-s.w) < .05 && Math.abs(s.vx)+Math.abs(s.vw) < 1
+      && Math.abs(s.strain) < .002 && s.f > .997){
+      s.x = s.tx; s.w = s.tw; s.f = 1; s.dl = MO.soft ? 0 : 1; s.vx = s.vw = s.strain = s.strainV = s.flow = s.peak = 0;
+      _mq.delete(s);
+    }
+    mqPaint(s);
   }
-  if(_mq.size){ _mqRaf = 1; moAdd(mqFrame); }
+  if(_mq.size) moAdd(mqFrame);
 }
 /* THE DROP UNDER THE FINGER IN A MENU - iOS 26.2 (user 2026-09-26, video of the drawer: «анимацию iOS26.2 когда так
    водим вкладки … должна как капля работать супер чистая, логики для обеих тем … Эту каплю нужно сделать для всех
@@ -13896,7 +13936,9 @@ function bindScreen(){
   root.querySelectorAll("[data-lot]").forEach(b=> b.onclick = ()=>{
     const raw = b.dataset.lot;
     S.ui.lot = raw==="max" ? VS().maxLot : roundTo(parseFloat(raw),2);
-    save(); render();
+    save();
+    setTxt("ovLot", fmt(S.ui.lot, 2));
+    setTxt("chLot", fmt(S.ui.lot, 2));
   });
 
   // cTrader fills straight from these buttons; the detailed path with SL/TP is
@@ -13908,7 +13950,11 @@ function bindScreen(){
   // Markets overview chart: period presets, the tf button (cycles), ⛶ (opens the Charts tab on that tf)
   root.querySelectorAll("[data-minirange]").forEach(b=> b.onclick = ()=>{
     const [tf, bars] = MINI_RANGES[b.dataset.minirange];
-    S.ui.miniTF = tf; S.ui.miniBars = bars; S.ui.miniRange = b.dataset.minirange; save(); render();
+    S.ui.miniTF = tf; S.ui.miniBars = bars; S.ui.miniRange = b.dataset.minirange; save();
+    root.querySelectorAll("[data-minirange]").forEach(c => c.classList.toggle("on", c === b));
+    const label = root.querySelector("[data-minitf]");
+    if(label) label.textContent = L(MINI_TF_LABEL[tf] || "м1");
+    drawMini();
   });
   root.querySelectorAll("[data-minitf]").forEach(b=> b.onclick = ()=>{
     const i = MINI_TFS.indexOf(S.ui.miniTF || "M1");
@@ -15001,7 +15047,7 @@ function sheetDrag(m){
   const sh = m.querySelector(".sheet"); if(!sh) return;
   const horiz = m.classList.contains("amodal");
   let d = null;
-  const NOPE = ".lgs, .lotwheel, .lw-wrap, input, textarea, select, canvas, .ot-vol, .ctp-lot, .seg, [data-lgui], [data-lgth], .disp-demo";
+  const NOPE = ".lgs, .lotwheel, .mq-track, .lw-wrap, input, textarea, select, canvas, .ot-vol, .ctp-lot, .seg, [data-lgui], [data-lgth], .disp-demo";
   sh.addEventListener("pointerdown", e => {
     if(e.button > 0 || (e.target.closest && e.target.closest(NOPE))) return;
     if(!horiz && (sh.scrollTop > 4 || e.clientY - sh.getBoundingClientRect().top > 64)) return;   // its head only
@@ -16658,7 +16704,7 @@ function jellyFrame(now){
 const LG_SHELL = ".chfs, .chzoom button, .chpill, .chlast, .bignew, .fabnew, .appbar .iconbtn, .mini-tools button, .sheet .close, .wl-logo";
 const LG_CALM = ".seg button, .wl-row, .menu-item, .lrow, .ptbl-row, .otbl-row, .mc-row, .mc-nrow, .pf-row, .lang-row, .tfsheet button, summary";
 const GLASS_SEL = "button, [role=button], [data-act], .mc-bal, .mc-tile, .ot-st, .ot-go, .ls-step, " + RIPPLE_SEL;
-const LG_OWN_GESTURE = ".bottomnav, .subtabs, .switch, .am-it, .lg-pop, .chpills.goo, .seg-lens, .lw-lens, .mq-lens, .ot-ck, .lg-dial";
+const LG_OWN_GESTURE = ".bottomnav, .subtabs, .switch, .am-it, .lg-pop, .chpills.goo, .seg-lens, .lw-lens, .mq-track, .ot-ck, .lg-dial";
 const LG_TOUCH_VARS = ["--psx", "--psy", "--pdx", "--pdy", "--pk", "--pcx", "--pcy", "--pcscale", "--pclabel", "--lx", "--ly", "--la"];
 const LG_TOUCH_CLASSES = ["pressing", "lg-relative", "lg-free", "lg-parallax", "lg-quiet"];
 const LG_PRESS = { k: 36 ** 2, z: .88 }, LG_RELEASE = { k: 23 ** 2, z: .66 };

@@ -152,6 +152,59 @@ try{
   await page.locator('[data-minifull]').scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
   await joint('[data-minifull]','[data-minitf]',32);
+  // A moving preset owns one pointer. The face moves below the type, even on dark glass.
+  const revealQuick=async selector=>{
+    await page.locator(selector).first().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await page.waitForTimeout(200);
+    return center(selector);
+  };
+  const lotStart=await revealQuick('[data-lot="0.5"]'),lotEnd=await center('[data-lot="10"]');
+  const oldLot=await page.evaluate(()=>{
+    window.lotPicks=0;
+    document.addEventListener('click',e=>{if(e.target.closest('[data-lot]'))window.lotPicks++;},true);
+    return S.ui.lot;
+  });
+  await touch('touchStart',lotStart);
+  await page.waitForFunction(()=>document.querySelector('.miniquick')?._mqSt?.f>.99 && !_mq.size,null,{timeout:3500});
+  assert.ok(await page.locator('.miniquick').evaluate(row=>{
+    const s=row._mqSt, b=row.querySelector('[data-lot="0.5"]'), ink=s.ink.children[2];
+    return s.drag && !b._gs && getComputedStyle(b).transform==='none'
+      && +getComputedStyle(s.lens).zIndex < +getComputedStyle(b).zIndex
+      && s.lens._lga[7]>0 && getComputedStyle(ink).fontSize===getComputedStyle(b).fontSize
+      && [...row.querySelectorAll('button')].every(c=>c.scrollWidth<=c.clientWidth)
+      && row.scrollWidth<=row.clientWidth+2;
+  }));
+  if(process.env.XAUCORE_CAPTURE)await page.screenshot({path:path.join(process.env.XAUCORE_CAPTURE,'quick-'+theme+'.png'),
+    clip:{x:0,y:Math.floor(lotStart.y)-48,width,height:96}});
+  await touch('touchMove',lotEnd);
+  await page.waitForTimeout(180);
+  assert.equal(await page.evaluate(()=>S.ui.lot),oldLot);
+  await touch('touchCancel');
+  await page.waitForTimeout(500);
+  assert.deepEqual(await page.evaluate(()=>[S.ui.lot,window.lotPicks,document.querySelectorAll('.mq-moving').length]),[oldLot,0,0]);
+  await touch('touchStart',lotStart);
+  await touch('touchMove',lotEnd);
+  await touch('touchEnd');
+  await page.waitForTimeout(620);
+  assert.deepEqual(await page.evaluate(()=>[S.ui.lot,window.lotPicks,document.getElementById('ovLot').value,_mq.size]),[10,1,'10.00',0]);
+  // Consecutive taps can arrive before the previous drop has faded.
+  for(const value of [1,0.1,10,0.5]){
+    const pt=await center('[data-lot="'+value+'"]');
+    await page.mouse.click(pt.x,pt.y);
+    await page.waitForTimeout(85);
+    assert.equal(await page.evaluate(()=>S.ui.lot),value);
+  }
+  assert.equal(await page.evaluate(()=>window.lotPicks),5);
+  const lastRange=await page.locator('[data-minirange]').last().getAttribute('data-minirange');
+  const rangeStart=await revealQuick('[data-minirange]'),rangeEnd=await center('[data-minirange="'+lastRange+'"]');
+  await touch('touchStart',rangeStart);
+  await touch('touchMove',rangeEnd);
+  await touch('touchEnd');
+  await page.waitForTimeout(650);
+  assert.deepEqual(await page.evaluate(()=>[S.ui.miniRange,document.querySelectorAll('.mq-moving').length]),[lastRange,0]);
+  assert.ok(await page.evaluate(()=>document.querySelector('[data-minirange].on')?.dataset.minirange===S.ui.miniRange &&
+    document.querySelector('[data-minitf]').textContent===L(MINI_TF_LABEL[S.ui.miniTF] || 'м1')));
+  await page.evaluate(v=>{S.ui.lot=v;setTxt('ovLot',fmt(v,2));},oldLot);
   await screen('markets');
   const logo=await center('.wl-logo');
   await page.evaluate(()=>{
