@@ -739,13 +739,25 @@ body.trade-locked .ctp-lot input{pointer-events:none;opacity:.5}
 /* «Тема оформления» with the mode on (user video 5): the two segments become ONE switch — a capsule with the name
    of the theme in it and a ball of glass that slides to the side that is on, the sun or the moon sunk into it.
    Its travel is a rAF spring (--thk 0 → 1): a phone set to «reduce motion» kills every CSS transition we have. */
-:root{--th-tr:rgba(118,122,134,.20);--th-hole:rgba(118,122,134,.42);--th-ink:var(--ink2)}
-:root[data-theme="dark"]{--th-tr:rgba(8,8,10,.66);--th-hole:rgba(0,0,0,.82);--th-ink:#c9c9cf}
-.thsw{--thk:0;position:relative;display:block;width:186px;height:58px;margin:10px 0 2px;padding:0;border:0;background:none}
-.thsw.th-dark{--thk:.5}
-.thsw.th-aurora{--thk:1}
+:root{--th-tr:rgba(118,122,134,.20);--th-hole:rgba(118,122,134,.42);--th-ink:var(--ink2);--th-on:#007aff;--th-back:#e4e5e9}
+:root[data-theme="dark"]{--th-tr:rgba(8,8,10,.66);--th-hole:rgba(0,0,0,.82);--th-ink:#c9c9cf;--th-on:#0894fc;--th-back:#101012}
+/* the icon under the knob: the bottom bar's chosen tab's blue, per theme; --th-back the track under it, opaque (its fringe) */
+:root[data-theme="dark"][data-tone="aurora"]{--th-on:#409cff;--th-back:#151b3c}
+/* the switch answers the finger itself (thDown): a slide along it is its own, a slide up or down scrolls the page.
+   --thx / --thw / --thh: the knob's middle and size (written per frame on .thsw-ics while it moves); --thm its magnifier */
+.thsw{--thk:0;--thx:29px;--thw:58px;--thh:58px;position:relative;display:block;width:186px;height:58px;margin:10px 0 2px;padding:0;border:0;background:none;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.thsw.th-dark{--thk:.5;--thx:93px}
+.thsw.th-aurora{--thk:1;--thx:157px}
 .thsw-tr{position:absolute;left:0;right:0;top:9px;height:40px;border-radius:20px;background:var(--th-tr)}
-.thsw-dot{position:absolute;top:0;width:58px;height:40px;display:flex;align-items:center;justify-content:center;color:var(--th-ink);opacity:.62}
+/* THE ICONS ARE THE BAR'S ROW (2026-12-15): the plain row with a hole where the knob is (.nav-neutral), and under the knob the
+   same row in the blue, cut to the knob's outline, each icon magnified about its own middle and bent by the knob's lens
+   (thLens: the bar's #xc-nav-optics chain) - the blue a window that travels with the knob, as the bar's drop carries its own */
+.thsw-ics{position:absolute;inset:0;pointer-events:none;color:var(--th-ink)}
+.thsw-row{position:absolute;inset:0}
+.thsw-ics>.thsw-row{opacity:.62;-webkit-mask:radial-gradient(calc(var(--thw) / 2) calc(var(--thh) / 2) at var(--thx) 29px,transparent calc(100% - .75px),#000 100%);mask:radial-gradient(calc(var(--thw) / 2) calc(var(--thh) / 2) at var(--thx) 29px,transparent calc(100% - .75px),#000 100%)}
+.thsw-acc{position:absolute;inset:0;color:var(--th-on);-webkit-clip-path:ellipse(calc(var(--thw) / 2) calc(var(--thh) / 2) at var(--thx) 29px);clip-path:ellipse(calc(var(--thw) / 2) calc(var(--thh) / 2) at var(--thx) 29px)}
+.thsw-acc svg{transform:scale(var(--thm,1))}
+.thsw-dot{position:absolute;top:9px;width:58px;height:40px;display:flex;align-items:center;justify-content:center}
 .thsw-dot:nth-child(2){left:64px}
 .thsw-dot:nth-child(3){left:128px}
 .thsw-dot svg{display:block;width:19px;height:19px}
@@ -753,14 +765,46 @@ body.trade-locked .ctp-lot input{pointer-events:none;opacity:.5}
 .thsw-st:nth-of-type(2){left:64px}
 .thsw-st:nth-of-type(3){left:128px}
 .thv{font-weight:600}
-.thsw-kb{position:absolute;left:0;top:0;width:58px;height:58px;border-radius:50%;isolation:isolate;
+/* THE KNOB IS THE BOTTOM BAR'S CLEAR LENS (user 2026-12-15, video u1215: «стекло должно быть похожим на то у нас работает нижняя
+   плашка»): no tint, no ball of white - the bar's .nav-lens (a whisper of white, its backdrop, --drop-sh, the lit rim) with the
+   skin of its clear drop (.nb-skin: a lit line under the top, soft bands inside, a crisp outline), in front of the chosen
+   icon, which shows through it bent and magnified (thLens: the bar's fitted lens, NAV_OPTICS). It used to hold a dark hole
+   with its own icon. Its size and place are written per frame by thFrame as width / height / translate - never a scale on a
+   backdrop-filter - and with nothing written it rests here, at its stop (--thk). */
+.thsw-kb{position:absolute;left:0;top:0;width:58px;height:58px;border-radius:50%;isolation:isolate;pointer-events:none;
   transform:translateX(calc(128px * var(--thk)));
-  background:radial-gradient(44px circle at 36% 26%,rgba(255,255,255,.55),transparent 68%),linear-gradient(var(--lg-tint),var(--lg-tint));
-  -webkit-backdrop-filter:blur(2px) saturate(1.4) brightness(1.04);backdrop-filter:blur(2px) saturate(1.4) brightness(1.04);
-  box-shadow:0 8px 20px var(--lg-shadow),inset 0 1.5px 1px var(--lg-spec),inset 0 -2px 4px var(--lg-glow)}
-.thsw-ic{position:absolute;inset:12px;border-radius:17px;display:flex;align-items:center;justify-content:center;background:var(--th-hole);color:#fff}
-.thsw-ic svg{display:block;width:22px;height:22px;filter:drop-shadow(0 0 4px rgba(255,255,255,.75))}
-.thsw:active .thsw-kb{filter:brightness(1.04)}
+  background:rgba(255,255,255,.025);
+  -webkit-backdrop-filter:blur(.5px) saturate(1.5) brightness(1.04);backdrop-filter:blur(.5px) saturate(1.5) brightness(1.04);
+  box-shadow:var(--drop-sh)}
+.thsw-kb::before,.thsw-kb::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.thsw-kb::before{box-shadow:inset 0 5px 5px -2px rgba(255,255,255,calc(.8 * var(--lgh,1))),
+  inset 0 calc(15px * var(--lgd,1)) calc(9px * var(--lgd,1)) calc(-4px * var(--lgd,1)) rgba(40,44,52,calc(.075 * var(--lgdk,1))),
+  inset calc(8px * var(--lgd,1)) 0 calc(8px * var(--lgd,1)) calc(-3px * var(--lgd,1)) rgba(40,44,52,calc(.075 * var(--lgdk,1))),inset calc(-8px * var(--lgd,1)) 0 calc(8px * var(--lgd,1)) calc(-3px * var(--lgd,1)) rgba(40,44,52,calc(.075 * var(--lgdk,1))),
+  0 0 0 .5px rgba(16,24,40,calc(.09 * var(--lgln,1)))}
+.thsw-kb::after{padding:1.5px;background:var(--drop-rim);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+:root[data-theme="dark"] .thsw-kb{background:rgba(255,255,255,.035)}
+:root[data-theme="dark"] .thsw-kb::before{box-shadow:inset 0 5px 5px -2px rgba(255,255,255,calc(.2 * var(--lgh,1))),
+  inset 0 calc(15px * var(--lgd,1)) calc(9px * var(--lgd,1)) calc(-4px * var(--lgd,1)) rgba(0,0,0,calc(.2 * var(--lgdk,1))),
+  inset calc(8px * var(--lgd,1)) 0 calc(8px * var(--lgd,1)) calc(-3px * var(--lgd,1)) rgba(0,0,0,calc(.2 * var(--lgdk,1))),inset calc(-8px * var(--lgd,1)) 0 calc(8px * var(--lgd,1)) calc(-3px * var(--lgd,1)) rgba(0,0,0,calc(.2 * var(--lgdk,1))),
+  0 0 0 .5px rgba(255,255,255,calc(.1 * var(--lgln,1)))}
+:root[data-theme="dark"][data-tone="aurora"] .thsw-kb{background:var(--wd-glint),rgba(199,213,236,.03)}
+/* THE THEME'S CROSS-DISSOLVE, as iOS changes Light / Dark (2026-12-15, the same video): the whole screen in one 0.45 s ease-in-out,
+   long enough to be seen as a dissolve (the glass switch's --mo-t3 on --mo-e3 below did 75 % of it in ~90 ms on the phone),
+   and the knob taken out of the picture (view-transition-name, smoothSwap): it is ONE knob riding its own live position
+   (no group animation), its old look and its new one dissolving in it in step with the page. Its group takes the lens's
+   backdrop-filter from the knob, so it gets the knob's round corner, or that filter shows as a square. */
+:root.vt-theme::view-transition-old(root),:root.vt-theme::view-transition-new(root),
+::view-transition-old(thsw-kb),::view-transition-new(thsw-kb){animation-duration:.45s;animation-timing-function:cubic-bezier(.42,0,.58,1)}
+::view-transition-group(thsw-kb){animation:none;border-radius:50%}
+/* (the group's animation:none also resets the fill its images inherit: without "both" the first frame - the dissolve still
+   pending - drew the old knob and the new one at full strength together; and both fill the group, or the old one kept the
+   round shape it was taken in while the live one squashed on landing: two outlines) */
+::view-transition-old(thsw-kb),::view-transition-new(thsw-kb){animation-fill-mode:both;height:100%;object-fit:fill}
+/* the icons are taken out of the picture too and drawn live, their old picture never shown: their hole and their blue
+   window follow the one knob (a frozen old row kept a hole and a blue icon where the knob had been); their colours are
+   walked from the old theme's to the new one's on the dissolve's clock (thGo) */
+::view-transition-group(thsw-ics),::view-transition-old(thsw-ics),::view-transition-new(thsw-ics){animation:none}
+::view-transition-old(thsw-ics){opacity:0}
 .lang-row{width:100%;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .lang-row .v{display:flex;align-items:center;gap:8px;font-weight:600}
 .lang-row .chev{color:var(--ink3);font-size:20px;line-height:1}
@@ -3185,40 +3229,46 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 :root[data-glass="on"]:not([data-lgoff~="lots"]) .miniquick>button:active{background:transparent;transform:none}   /* glass: the lens drop is the press */
 .af-quick{margin:-2px 0 12px}
 .af-quick>button{background:transparent;color:var(--ink)}
-/* A quiet selection when parked. During travel the track shows through the
-   middle, with the reflection on the crown and the caustic on the lower lip. */
+/* A quiet selection when parked. In motion, the bottom bar's drop (2026-12-15, quickLens): the grey pill under the labels
+   (.mq-rest = .nav-rest), the plain row with the drop's hole (.mq-ink = .nav-neutral), the accent copy through the drop
+   (.mq-red > .mq-opt = .nav-red > .nr-optics, bent by #xc-mq-optics) and the clear skin in front (.mq-lens = .nb-skin):
+   no tint, the bar's lit line under the top, its soft bands inside the top and the ends, an outline darkest at the round
+   ends and a short cast - the bar's numbers, the bands drawn for a drop as tall as this row (40 px against the bar's 55). */
 .mq-track{position:relative;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
-  --mq-accent:#0074ed;--mq-rest:rgba(56,63,76,.1);--mq-dye:rgba(244,248,253,.28);
-  --mq-high:rgba(255,255,255,.97);--mq-low:rgba(42,58,85,.15);--mq-edge:rgba(68,88,110,.13);--mq-cast:rgba(21,38,62,.18)}
-:root[data-theme="dark"] .mq-track{
-  --mq-accent:#54b4ff;--mq-rest:rgba(0,0,0,.53);--mq-dye:rgba(105,126,156,.13);
-  --mq-high:rgba(235,246,255,.51);--mq-low:rgba(0,0,0,.43);--mq-edge:rgba(205,221,255,.21);--mq-cast:rgba(0,0,0,.5)}
-:root[data-theme="dark"][data-tone="aurora"] .mq-track{
-  --mq-accent:#72e5ff;--mq-rest:rgba(5,14,47,.49);--mq-dye:linear-gradient(125deg,rgba(75,219,246,.15),rgba(105,131,229,.06) 54%,rgba(175,122,255,.21));
-  --mq-high:rgba(173,247,255,.68);--mq-low:rgba(10,19,65,.42);--mq-edge:rgba(177,203,255,.29);--mq-cast:rgba(3,10,45,.47)}
+  --mq-accent:#0074ed;--mq-rest:rgba(56,63,76,.1);--mq-hole:#fff;--mq-cast:rgba(30,36,45,calc(.14 * var(--lgsh,1)))}
+:root[data-theme="dark"] .mq-track{--mq-accent:#54b4ff;--mq-rest:rgba(0,0,0,.53);--mq-hole:#1d1d1f;--mq-cast:rgba(0,0,0,calc(.38 * var(--lgsh,1)))}
+:root[data-theme="dark"][data-tone="aurora"] .mq-track{--mq-accent:#72e5ff;--mq-rest:rgba(5,14,47,.49);--mq-hole:#2b3048;--mq-cast:rgba(4,8,24,calc(.36 * var(--lgsh,1)))}
 .mq-track>button{z-index:2;touch-action:pan-y pinch-zoom;transition:none;text-align:center}
 :root[data-glass="on"] .mq-track>button:active{transform:none;background:transparent;filter:none}
 .mq-track.mini-ranges>button{font-weight:600}
 :root[data-glass="on"] .mq-track:not(.mq-moving)>button.on{background:var(--mq-rest);color:var(--mq-accent);box-shadow:none}
 .mq-track>button.on::before,.mq-track>button.on+button::before,.mq-track.mq-moving>button+button::before{opacity:0}
 .mq-track.mq-moving>button.on{background:transparent;box-shadow:none;color:var(--mq-accent)}
-.mq-track>.mq-lens,.mq-ink{position:absolute;inset:0;display:block;pointer-events:none;visibility:hidden}
-.mq-track.mq-moving>.mq-lens,.mq-moving.mq-optical>.mq-ink{visibility:visible}
+.mq-track>:is(.mq-rest,.mq-lens,.mq-ink,.mq-red){position:absolute;inset:0;display:block;pointer-events:none;visibility:hidden}
+.mq-track.mq-moving>:is(.mq-rest,.mq-lens),.mq-moving.mq-optical>:is(.mq-ink,.mq-red){visibility:visible}
 .mq-track.mq-moving.mq-optical>button{color:transparent!important;-webkit-text-fill-color:transparent}
-.mq-track>.mq-lens{z-index:1;inset:0 auto auto 0;border-radius:999px;transform-origin:0 0;
-  background:var(--mq-rest);overflow:hidden}
-.mq-track>.mq-lens::before{content:"";position:absolute;inset:0;border-radius:inherit;opacity:var(--lift,0);
-  background:radial-gradient(48% 25% at var(--mq-light,30%) 0%,var(--mq-high),transparent),
-    radial-gradient(46% 18% at 67% 103%,var(--mq-high),transparent),var(--mq-dye);
-  box-shadow:inset 0 4px 7px -3px var(--mq-low),inset 0 -1.3px 1.5px -.5px var(--mq-high),
-    inset 1px 0 2px -.5px var(--mq-high),inset -1px 0 2px -.6px var(--mq-edge)}
-.mq-track>.mq-lens::after{opacity:var(--lift,0)}
+.mq-track>:is(.mq-rest,.mq-lens){inset:0 auto auto 0;border-radius:999px}
+.mq-track>.mq-rest{z-index:1;background:var(--mq-rest)}
+.mq-track>.mq-lens{z-index:4;background:transparent;
+  box-shadow:inset 0 3.5px 3.5px -1.5px rgba(255,255,255,calc(.8 * var(--lgh,1))),
+    inset 0 calc(10px * var(--lgd,1)) calc(6px * var(--lgd,1)) calc(-3px * var(--lgd,1)) rgba(40,44,52,calc(.075 * var(--lgdk,1))),
+    inset calc(5.5px * var(--lgd,1)) 0 calc(5.5px * var(--lgd,1)) calc(-2px * var(--lgd,1)) rgba(40,44,52,calc(.075 * var(--lgdk,1))),inset calc(-5.5px * var(--lgd,1)) 0 calc(5.5px * var(--lgd,1)) calc(-2px * var(--lgd,1)) rgba(40,44,52,calc(.075 * var(--lgdk,1))),
+    0 0 0 .5px rgba(16,24,40,calc(.09 * var(--lgln,1))),-1.25px 0 0 0 rgba(16,24,40,calc(.15 * var(--lgln,1))),1.25px 0 0 0 rgba(16,24,40,calc(.15 * var(--lgln,1))),
+    0 3px 7px -3.5px var(--mq-cast)}
+:root[data-theme="dark"] .mq-track>.mq-lens{background:rgba(255,255,255,.035);
+  box-shadow:inset 0 3.5px 3.5px -1.5px rgba(255,255,255,calc(.2 * var(--lgh,1))),
+    inset 0 calc(10px * var(--lgd,1)) calc(6px * var(--lgd,1)) calc(-3px * var(--lgd,1)) rgba(0,0,0,calc(.2 * var(--lgdk,1))),
+    inset calc(5.5px * var(--lgd,1)) 0 calc(5.5px * var(--lgd,1)) calc(-2px * var(--lgd,1)) rgba(0,0,0,calc(.2 * var(--lgdk,1))),inset calc(-5.5px * var(--lgd,1)) 0 calc(5.5px * var(--lgd,1)) calc(-2px * var(--lgd,1)) rgba(0,0,0,calc(.2 * var(--lgdk,1))),
+    0 0 0 .5px rgba(255,255,255,calc(.1 * var(--lgln,1))),-1.25px 0 0 0 rgba(255,255,255,calc(.16 * var(--lgln,1))),1.25px 0 0 0 rgba(255,255,255,calc(.16 * var(--lgln,1))),
+    0 3px 7px -3.5px var(--mq-cast)}
+:root[data-theme="dark"][data-tone="aurora"] .mq-track>.mq-lens{background:rgba(199,213,236,.03)}
 .mq-track:not(.mq-optical).mq-moving>button.mq-over{color:var(--mq-accent)}
-.mq-track:not(.mq-optical)>.mq-lens>canvas{display:none}
-.mq-lens>canvas{position:absolute;inset:0;width:100%;height:100%}
 .mq-ink{z-index:3;color:var(--ink);font-variant-numeric:tabular-nums}
 .mini-ranges>.mq-ink{color:var(--ink2)}
-.mq-ink>span{position:absolute;display:grid;place-items:center;height:34px;line-height:34px;white-space:nowrap}
+.mq-red{z-index:3;color:var(--mq-accent)}
+.mq-opt{position:absolute;inset:0;display:block;font-variant-numeric:tabular-nums}
+:is(.mq-ink,.mq-opt)>span{position:absolute;display:grid;place-items:center;height:34px;line-height:34px;white-space:nowrap}
+.mq-opt>span{transform:scale(var(--mqm,1))}   /* each value magnified about its own middle, as the bar's tabs (--nm) */
 .wm-quick{display:flex;flex-wrap:nowrap;gap:0;padding:3px;border-radius:999px;background:rgba(201,191,168,.1);box-shadow:inset 0 0 0 .5px rgba(201,191,168,.16)}
 .wm-quick>button{position:relative;flex:1 1 0;min-width:0;height:34px;padding:0 4px;border-radius:999px;background:transparent;color:#d8cdb4;font-size:12.5px;line-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wm-quick>button+button::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:.5px;background:rgba(201,191,168,.24)}
@@ -9092,11 +9142,12 @@ function toast(kind, msg){
     w.appendChild(t);
     requestAnimationFrame(() => { lgGlass(t, t.offsetWidth, t.offsetHeight, 0, 6); toastMat(t, true); });
     setTimeout(() => toastMat(t, false, () => t.remove()), 3200);
-    return;
+    return t;                                                      // (2026-12-15: the theme's toast lets its predecessor go)
   }
   t.textContent = msg;
   w.appendChild(t);
   setTimeout(()=>{ t.style.transition="opacity var(--mo-exit), transform var(--mo-std)"; t.style.opacity="0"; if(glassOn("toasts")) t.style.transform="translateY(-8px) scale(.9)"; setTimeout(()=>t.remove(),300); }, 3200);
+  return t;
 }
 
 // a glass toast comes in and goes as iOS's materialize does (CSS above): its glass by --tg, its frost and saturation
@@ -9608,14 +9659,27 @@ function lgsBind(el, v0, onInput, onDone){
   };
 }
 /* the switch to / from liquid glass re-draws every surface at once — a view transition cross-fades the whole screen
-   instead of snapping it (user 2026-09-20: «должно плавно все переходить между ячейками, а не рывком») */
-function smoothSwap(fn){
-  const d = document;
-  if(!d.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches){ fn(); return; }
+   instead of snapping it (user 2026-09-20: «должно плавно все переходить между ячейками, а не рывком»)
+   2026-12-15: it promises the end of the swap (the theme's toast waits for it). kind "theme" is the theme's own dissolve
+   (html.vt-theme, the CSS by .thsw-kb): the knob is named out of the picture in its old state and in its new one, and its
+   hop starts the moment the dissolve does (thGo) - so the two run together, whatever the render cost before it. */
+function smoothSwap(fn, kind){
+  const d = document, theme = kind === "theme";
+  const plain = () => { fn(); if(theme) thGo(null); return Promise.resolve(); };
+  if(!d.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return plain();
+  let vt;
   try{
-    const vt = d.startViewTransition(fn);
-    for(const p of ["finished", "ready", "updateCallbackDone"]) if(vt && vt[p] && vt[p].catch) vt[p].catch(() => {});
-  }catch(e){ fn(); }
+    if(theme){ d.documentElement.classList.add("vt-theme"); thVtName(true); }
+    vt = d.startViewTransition(theme ? () => { fn(); thVtName(true); } : fn);
+  }catch(e){ if(theme){ d.documentElement.classList.remove("vt-theme"); thVtName(false); } return plain(); }
+  for(const p of ["finished", "ready", "updateCallbackDone"]) if(vt && vt[p] && vt[p].catch) vt[p].catch(() => {});
+  if(!theme) return vt.finished.then(() => {}, () => {});
+  TH.vt = vt;
+  vt.ready.then(() => thGo(vt), () => thGo(vt));
+  return vt.finished.then(() => {}, () => {}).then(() => {
+    if(TH.vt !== vt) return;                                        // a newer switch has its own dissolve
+    TH.vt = null; d.documentElement.classList.remove("vt-theme"); thVtName(false);
+  });
 }
 function applyGlass(on){
   document.documentElement.dataset.glass = on ? "on" : "off";
@@ -9645,50 +9709,278 @@ function setGlass(on){
   save();
   toast("", S.ui.glass ? L("💧 Жидкое стекло включено") : L("Жидкое стекло выключено"));
 }
-/* the glass theme switch, and the slide it plays when it comes back in the other state (setTheme re-renders the
-   screen, so the node that animates is the NEW one: it is placed where the old one stood and springs across) */
+/* the glass theme switch (setTheme re-renders the screen, so the knob that moves is the NEW one: it is placed where the
+   old one stood, this very frame, and flies on from there - TH below) */
 const TH_SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.1" fill="currentColor"/><g stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 2.4v2.7M12 18.9v2.7M2.4 12h2.7M18.9 12h2.7M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></g></svg>';
 const TH_MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 15.1A8.7 8.7 0 0 1 8.9 3.4a8.7 8.7 0 1 0 11.7 11.7Z" fill="currentColor"/></svg>';
 // «Аврора»: the northern lights - three curtains of light rising, a star over them
 const TH_AUR = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.6 20.6c.3-5.2 2.1-9.8 5-14"/><path d="M10.3 20.6c.3-4.7 2-8.8 4.9-12"/><path d="M16 20.6c.4-3.7 1.8-6.8 4-9"/></g><circle cx="18.7" cy="4.7" r="1.5" fill="currentColor"/></svg>';
 const TH_ICO = { light: TH_SUN, dark: TH_MOON, aurora: TH_AUR };
 const TH_NAME = { light: "Светлая", dark: "Тёмная", aurora: "Сияние" };   // (the theme was «Аврора» until 2026-09-28; its key stays)
-let _thSlide = null;                    // the stop (0 … 1) the knob left, while a switch is under way
 function themeSwitchMarkup(){
   const t = currentTheme();
+  const row = `<span class="thsw-row">${TH_LIST.map(k => `<span class="thsw-dot">${TH_ICO[k]}</span>`).join("")}</span>`;
   return `<div class="thsw th-${t}" role="radiogroup" aria-label="${L("Тема оформления")}">
-    <span class="thsw-tr" aria-hidden="true">${TH_LIST.map(k => `<span class="thsw-dot">${TH_ICO[k]}</span>`).join("")}</span>
+    <span class="thsw-tr" aria-hidden="true"></span>
+    <span class="thsw-ics" aria-hidden="true">${row}<span class="thsw-acc">${row}</span></span>
     ${TH_LIST.map(k => `<button type="button" class="thsw-st" role="radio" aria-checked="${k === t}" aria-label="${L(TH_NAME[k])}" data-th="${k}"></button>`).join("")}
-    <span class="thsw-kb" aria-hidden="true"><span class="thsw-ic">${TH_ICO[t]}</span></span>
+    <span class="thsw-kb" aria-hidden="true"></span>
   </div>`;
 }
+/* THE KNOB MOVES AS THE BOTTOM BAR'S DROP DOES (2026-12-15, user video u1215: touched, a second glass circle came up round the
+   icon - the generic press - while the old knob stayed; then the frozen old knob, the press circle and a new knob sliding in
+   cross-faded, three circles at once). The switch is a gesture of its own now (LG_OWN_GESTURE) and its one knob answers the
+   finger with the bar's own numbers:
+   - touched, it lifts: NB's inflation (NAV_MO.inflIn / inflOut, its lag tallLag, held NAV_MO.holdMs) swells it to the bar's
+     lifted lens - NAV_HOP.liftTabs long and 1 + liftH tall, as a round lens of the same area 1.16× its size (thLift); it stays
+     up while it is away from home and lets the air out as it lands (NAV_HOP.home / landMs);
+   - let go on another stop, it flies there on NAV_HOP: a spring (ω 18, ζ .5) chasing a target eased in over 70 ms, its jelly
+     driven by its own acceleration (longer speeding up, a squashed ball braking, the front taking NAV_HOP.lead of it);
+   - slid along the switch it follows the finger on the bar's drag spring (ω 86, ζ .86) with its velocity strain
+     (navDragShape), lifted as the bar's NAV_LIFT, and lands on the nearest stop let go; a slide up or down scrolls the page.
+   Units are stops, TH_STEP px apart. The hop waits for the theme's dissolve to start (smoothSwap → thGo): one motion. */
+const TH_STEP = 64, TH_D = 58, TH_MAP = 104;
+const TH = { sw: null, c: null, cv: 0, cT: 0, home: 0, next: null, wait: false, hopHome: null, hopDir: 0, d: 0, dv: 0, infl: 0, it: 0, dl: 0,
+  va: 0, vb: 0, flow: 0, peak: 0, strain: 0, strainV: 0, energy: 0, pm: null, t: 0, raf: 0, drag: null, tapAt: 0, homeAt: 0, vt: null, skipClick: 0, lens: null, hold: 0, inks: null };
+const thLift = () => Math.sqrt(NAV_HOP.liftTabs * (1 + NAV_HOP.liftH)) - 1;
+function thSync(){ TH.c = TH.cT = TH.home = TH_LIST.indexOf(currentTheme()); TH.cv = 0; TH.next = null; TH.wait = false; }
+function thKick(){ if(!TH.raf){ TH.raf = 1; TH.t = 0; moAdd(thFrame); } }
+function thKnob(){ return TH.sw && TH.sw.isConnected ? TH.sw.querySelector(".thsw-kb") : null; }
+function thIcons(){ return TH.sw && TH.sw.isConnected ? TH.sw.querySelector(".thsw-ics") : null; }
+// the knob and the icons out of the dissolve's picture (smoothSwap): the old state and the new one carry the names in turn
+function thVtName(on){
+  const kb = thKnob(), ic = thIcons();
+  if(kb) kb.style.viewTransitionName = on ? "thsw-kb" : "";
+  if(ic) ic.style.viewTransitionName = on ? "thsw-ics" : "";
+}
+// the icons' two colours (the plain row's, the blue window's), to walk them from the old theme's to the new one's
+function thInks(){ const ic = thIcons(), a = ic && ic.querySelector(".thsw-acc"); return ic && a ? [getComputedStyle(ic).color, getComputedStyle(a).color] : null; }
+// a switch is asked for: lifted where it stands until the dissolve starts, then the hop
+function thHop(to){ if(TH.c == null) thSync(); TH.next = to; TH.wait = true; TH.hold = TH.c; thKick(); }   // (held where it was let go)
+function thGo(vt){
+  if(vt && TH.vt !== vt || TH.next == null) return;
+  TH.home = TH.next; TH.next = null; TH.wait = false; TH.tapAt = performance.now(); thKick();
+  // the icons are drawn live through the dissolve: their colours take the dissolve's own time and curve (the CSS by .thsw-kb)
+  const was = TH.inks, now = vt && thInks(), ic = thIcons();
+  TH.inks = null;
+  if(was && now && ic && ic.animate) [ic, ic.querySelector(".thsw-acc")].forEach((el, i) => {
+    if(was[i] !== now[i]) el.animate([{ color: was[i] }, { color: now[i] }], { duration: 450, easing: "cubic-bezier(.42,0,.58,1)" });
+  });
+}
+function thFrame(now){
+  TH.raf = 0;
+  const kb = thKnob();
+  if(!kb || TH.c == null){ thRest(); return; }
+  // in the theme's dissolve it keeps to the dissolve's clock (the compositor's): a long frame there - the new screen's first
+  // paint - is caught up, not slowed through, or the knob landed after the page had changed
+  const dt = TH.t ? Math.min(Math.max((now - TH.t) / 1000, 0), TH.vt ? .12 : 1 / 30) : MO.dt0;
+  TH.t = now;
+  const H = NAV_HOP, M = NAV_MO, dg = TH.drag, slid = !!(dg && dg.slid), home = slid ? dg.u : TH.wait ? TH.hold : TH.home;
+  if(TH.hopHome !== home){ TH.hopHome = home; if(Math.abs(home - TH.c) > .01) TH.hopDir = Math.sign(home - TH.c); }
+  for(let n = MO.steps(dt), h = dt / n; n > 0; n--){
+    if(slid){                                                      // under the finger: the bar's drag spring; the jelly lets go
+      const w = 86;
+      TH.cv += (w * w * (home - TH.c) - 2 * .86 * w * TH.cv) * h; TH.c += TH.cv * h; TH.cT = TH.c;
+      TH.dv += (-H.dW * H.dW * TH.d - 2 * H.dZ * H.dW * TH.dv) * h; TH.d += TH.dv * h;
+    }else{                                                         // navBubFrame's switch, step for step
+      TH.cT += (home - TH.cT) * (1 - Math.exp(-h / H.tau));
+      const acc = H.w * H.w * (TH.cT - TH.c) - 2 * H.z * H.w * TH.cv;
+      TH.cv += acc * h; TH.c += TH.cv * h;
+      let drive = H.dMax * Math.tanh(acc * (TH.hopDir || 0) / H.dAcc); if(drive > 0) drive *= H.dPos;
+      TH.dv += (H.dW * H.dW * (drive - TH.d) - 2 * H.dZ * H.dW * TH.dv) * h; TH.d += TH.dv * h;
+    }
+  }
+  TH.va = TH.vb = TH.cv;
+  // lifted under the finger, while it waits for its dissolve, while it is away from home and a moment after the tap
+  const away = !!dg || TH.wait || Math.abs(TH.c - TH.home) > H.home, age = now - TH.tapAt;
+  if(away) TH.homeAt = 0; else if(!TH.homeAt) TH.homeAt = now;
+  const landed = now - (TH.homeAt || now), active = away || age < M.holdMs || (age < 1000 && landed < H.landMs);
+  TH.infl = navEaseTo(TH.infl, active ? 1 : 0, active ? M.inflIn : M.inflOut, dt);
+  TH.it = Math.min(TH.infl, navEaseTo(TH.it, TH.infl, M.tallLag, dt));
+  TH.dl = navEaseTo(TH.dl, slid ? 1 : 0, slid ? NAV_LIFT.in : NAV_LIFT.out, dt);
+  if(!slid && TH.dl < .002) TH.dl = 0;
+  navDragShape(dt, slid, TH);
+  const speed = TH.pm != null && dt > 0 ? Math.abs(TH.c - TH.pm) * TH_STEP / dt : 0;   // px/s, for the lens (as NB.opticalEnergy)
+  TH.pm = TH.c;
+  TH.energy += (speed / (speed + 420) - TH.energy) * (1 - Math.exp(-dt / .06));
+  const settled = !dg && !TH.wait && Math.abs(TH.c - home) < .0005 && Math.abs(TH.cv) < .005 && Math.abs(TH.cT - home) < .0005
+    && Math.abs(TH.d) < .001 && Math.abs(TH.dv) < .01;
+  if(settled){ TH.c = TH.cT = home; TH.cv = TH.d = TH.dv = 0; }
+  if(settled && !active && TH.infl < .002 && TH.it < .002 && !TH.dl && TH.energy < .003 && Math.abs(TH.strain) < .001){ thRest(); return; }
+  thPut(kb);
+  TH.raf = 1; moAdd(thFrame);
+}
+// the knob's box this frame (switch px): navBox's lift, jelly and drag strain on a round lens
+function thShape(){
+  const H = NAV_HOP, I = clamp(TH.it, 0, 1), lift = clamp(TH.dl, 0, 1), dj = TH.d || 0;
+  let w = TH_D * (1 + thLift() * I), h = w, lead = 0;
+  if(dj){ const w0 = w; w *= 1 + dj; h *= 1 + (dj > 0 ? H.hS * dj : -H.hQ * dj); lead = (TH.hopDir || 0) * H.lead * Math.abs(w - w0) / 2; }
+  if(lift){
+    const s = TH.strain || 0, D = TH_D * (1 + thLift());
+    w += (D * (1 + s) - w) * lift; h += (D / (1 + (s < 0 ? 1.08 : .72) * s) - h) * lift;
+  }
+  // past an end stop it rams the end, which gives a few px (the bar's end yields 6-9 px), never a whole overshoot
+  const L = TH_LIST.length - 1;
+  let c = TH.c;
+  if(c < 0) c = -.12 * Math.tanh(-c / .12); else if(c > L) c = L + .12 * Math.tanh((c - L) / .12);
+  const cx = TH_D / 2 + c * TH_STEP + lead;
+  return { w, h, cx, x: cx - w / 2, y: (TH_D - h) / 2 };
+}
+function thPut(kb){
+  const s = thShape(), st = kb.style;
+  const tf = "translate(" + s.x.toFixed(2) + "px," + s.y.toFixed(2) + "px)", w = s.w.toFixed(2) + "px", h = s.h.toFixed(2) + "px";
+  if(st.transform !== tf) st.transform = tf;
+  if(st.width !== w) st.width = w;
+  if(st.height !== h) st.height = h;
+  const ic = thIcons();
+  if(ic){ const q = ic.style; q.setProperty("--thx", s.cx.toFixed(2) + "px"); q.setProperty("--thw", w); q.setProperty("--thh", h); }
+  thLens(s);
+}
+// home and still: the CSS places it (its stop, --thk / --thx), the lens at its resting strength
+function thRest(){
+  TH.t = 0; TH.pm = null; TH.energy = TH.infl = TH.it = TH.dl = TH.d = TH.dv = TH.cv = 0;
+  TH.strain = TH.strainV = TH.flow = TH.peak = 0;
+  if(TH.c != null && !TH.wait) TH.c = TH.cT = TH.home;
+  const kb = thKnob(), ic = thIcons();
+  if(kb) for(const p of ["transform", "width", "height"]) kb.style.removeProperty(p);
+  if(ic) for(const p of ["--thx", "--thw", "--thh"]) ic.style.removeProperty(p);
+  if(kb) thLens({ w: TH_D, h: TH_D, cx: TH_D / 2 + TH.home * TH_STEP });
+}
+/* ITS LENS IS THE BAR'S (NAV_OPTICS, navOpticsBind / navLens): over the blue window the row is bent by the fitted field - a pull
+   towards the middle growing as ρ^γ, its reach the clarity's (clarityRef) and more in motion - and magnified, each icon about
+   its own middle; the bar's dispersion with it: the red sample eroded over the track's colour, the pale cyan rim round each
+   glyph, coming with a touch or a flight (none at rest, where the bar shows its plain blue too). The knob itself keeps the
+   bar's clear .nav-lens backdrop. It is a filter of the icons, not of the knob's backdrop: Chrome draws a named element's
+   url() backdrop wrongly in a view transition (a dark ring round the knob, at any bend, measured 2026-12-15), and the icons
+   are drawn live through the dissolve. The field is drawn once for the lifted knob with room for its stretch and kept that
+   size - moved with the knob (the feImage's x / y), never stretched. Chromium only (LG_LENS); elsewhere the magnifier alone. */
+let _thMap = null;
+function thLensMap(){
+  if(_thMap) return _thMap;
+  const O = NAV_OPTICS, N = TH_MAP, R0 = TH_D * (1 + thLift()) / 2, G = O.gmax;
+  const c = document.createElement("canvas"); c.width = N; c.height = N;
+  const g = c.getContext("2d"), img = g.createImageData(N, N), px = img.data;
+  for(let y = 0; y < N; y++) for(let x = 0; x < N; x++){
+    // navLensMap's field on the knob's round box (u, v: ±1 at the lifted knob's rim)
+    const u = (x + .5 - N / 2) / R0, v = (y + .5 - N / 2) / R0, pull = Math.min(G, Math.pow(Math.hypot(u, v), O.gamma)), i = (y * N + x) * 4;
+    px[i] = Math.round(128 - 127 * clamp(pull * u / G, -1, 1)); px[i + 1] = Math.round(128 - 127 * clamp(pull * v / G, -1, 1)); px[i + 2] = 128; px[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return _thMap = c.toDataURL("image/png");
+}
+// the bar's #xc-nav-optics chain (navOpticsBind), its one bend and its red rim, over the track's colour (--th-back)
+function thLensBind(){
+  if(!LG_LENS || TH.lens) return;
+  lgDefsReady();
+  const NS = "http://www.w3.org/2000/svg", f = document.createElementNS(NS, "filter");
+  const add = (tag, at) => { const e = document.createElementNS(NS, tag); for(const k in at) e.setAttribute(k, at[k]); f.appendChild(e); return e; };
+  for(const [k, v] of Object.entries({ id: "xc-th-optics", filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB" })) f.setAttribute(k, v);
+  const img = add("feImage", { href: thLensMap(), width: TH_MAP, height: TH_MAP, preserveAspectRatio: "none", result: "field" });
+  const back = add("feFlood", { result: "backing" }); back.style.floodColor = "var(--th-back)";
+  const dm = add("feDisplacementMap", { in: "SourceGraphic", in2: "field", xChannelSelector: "R", yChannelSelector: "G", scale: 0, result: "ink" });
+  const sample = add("feMerge", { result: "sample" });
+  for(const i of ["backing", "ink"]){ const n = document.createElementNS(NS, "feMergeNode"); n.setAttribute("in", i); sample.appendChild(n); }
+  const er = add("feMorphology", { in: "sample", operator: "erode", radius: 0, result: "samplex" });
+  add("feColorMatrix", { in: "samplex", type: "matrix", values: "1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0", result: "c0" });
+  add("feColorMatrix", { in: "sample", type: "matrix", values: "0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0", result: "c1" });
+  add("feColorMatrix", { in: "sample", type: "matrix", values: "0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0", result: "c2" });
+  add("feBlend", { in: "c0", in2: "c1", mode: "screen", result: "rg" });
+  add("feBlend", { in: "rg", in2: "c2", mode: "screen", result: "spectrum" });
+  const di = add("feMorphology", { in: "ink", operator: "dilate", radius: 0, result: "inkx" });
+  add("feComposite", { in: "backing", in2: "inkx", operator: "out", result: "empty" });
+  add("feComposite", { in: "spectrum", in2: "empty", operator: "arithmetic", k1: 0, k2: 1, k3: -1, k4: 0 });
+  _lgDefs.appendChild(f);
+  TH.lens = { f, img, dm, er, di };
+}
+function thLens(s){
+  const ic = thIcons(), src = ic && ic.querySelector(".thsw-acc>.thsw-row");
+  if(!src) return;
+  const O = NAV_OPTICS, energy = clamp(TH.energy, 0, 1), strength = LG_UI.refract * LGQ.r / O.clarityRef;
+  const strain = (TH.strain || 0) * TH.dl + (TH.d || 0) * (1 - TH.dl), curvature = 1 - .52 * strain;   // a stretched lens is flatter
+  const m = (1 + curvature * (O.magnify + O.magnifyMotion * energy) * strength).toFixed(4);
+  if(ic.style.getPropertyValue("--thm") !== m) ic.style.setProperty("--thm", m);
+  const o = TH.lens, on = !!o && glassOn("refract") && glassOn("switches"), fl = on ? "url(#xc-th-optics)" : "";
+  if(src._thf !== fl){ src._thf = fl; src.style.filter = fl; }
+  if(!on) return;
+  const set = (n, a) => { for(const k in a){ const v = a[k].toFixed(3); if(n.getAttribute(k) !== v) n.setAttribute(k, v); } };
+  const reach = curvature * (O.reach + O.reachMotion * Math.min(1, energy / .5)) * strength, R0 = TH_D * (1 + thLift()) / 2;
+  const split = DISP.on && DISP.drops ? O.dispersion * DISP.str / 50 * (O.dispRest + (1 - O.dispRest) * Math.min(1, energy / .5)) : 0;
+  const x = s.cx - TH_MAP / 2, y = TH_D / 2 - TH_MAP / 2, rr = split * O.lightRim * Math.max(clamp(TH.it, 0, 1), Math.min(1, energy / .5));
+  set(o.f, { x, y, width: TH_MAP, height: TH_MAP });                  // the filter works on the field's square alone
+  set(o.img, { x, y });
+  set(o.dm, { scale: 2 * reach * R0 * O.gmax });
+  set(o.er, { radius: rr }); set(o.di, { radius: rr });
+}
+// the switch's own gesture (it is in LG_OWN_GESTURE): a tap picks the stop under the finger, a slide carries the knob
+function thStopAt(x, r){ return clamp(Math.round((x - r.left - TH_D / 2) / TH_STEP), 0, TH_LIST.length - 1); }
+function thDown(e){
+  if(e.button > 0 || (TH.drag && TH.drag.id !== e.pointerId)) return;
+  if(TH.c == null) thSync();
+  const r = TH.sw.getBoundingClientRect(), u0 = (e.clientX - r.left - TH_D / 2) / TH_STEP;
+  // taken by the knob, it keeps the place it was taken at; anywhere else the knob comes to the finger
+  TH.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, r, slid: false, u: TH.c, stop: thStopAt(e.clientX, r), grab: Math.abs(u0 - TH.c) < .5 ? TH.c - u0 : 0 };
+  TH.tapAt = performance.now();
+  thKick();
+}
+function thEnd(e, go){
+  const d = TH.drag;
+  if(!d || e.pointerId !== d.id) return;
+  TH.drag = null; TH.skipClick = performance.now();
+  const to = !go ? TH.home : d.slid ? clamp(Math.round(d.u), 0, TH_LIST.length - 1) : d.stop;
+  if(go && TH_LIST[to] !== currentTheme()){ tapTick(); setTheme(TH_LIST[to]); }
+  thKick();                                                         // otherwise it flies back home, from where it is
+}
+window.addEventListener("pointermove", e => {
+  const d = TH.drag;
+  if(!d || e.pointerId !== d.id) return;
+  const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+  if(!d.slid){
+    if(Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ thEnd(e, false); return; }   // the page's scroll, not the switch's
+    if(Math.abs(dx) < 6) return;
+    d.slid = true;
+  }
+  const L = TH_LIST.length - 1, u = (e.clientX - d.r.left - TH_D / 2) / TH_STEP + d.grab;
+  d.u = u < 0 ? -.2 * Math.tanh(-u / .5) : u > L ? L + .2 * Math.tanh((u - L) / .5) : u;   // a rubber band past the ends (navUAt)
+  thKick();
+}, { passive: true });
+window.addEventListener("pointerup", e => thEnd(e, true));
+window.addEventListener("pointercancel", e => thEnd(e, false));
+// in the dissolve the page is a picture and a touch lands on <html>: one on the switch is still the switch's (a quick second tap)
+window.addEventListener("pointerdown", e => {
+  if(!TH.vt || e.target !== document.documentElement || !TH.sw || !TH.sw.isConnected) return;
+  const r = TH.sw.getBoundingClientRect();
+  if(e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom) thDown(e);
+}, { capture: true, passive: true });
 function themeSwitchWire(root){
   const sw = root.querySelector(".thsw"); if(!sw) return;
-  sw.querySelectorAll(".thsw-st").forEach(b => b.onclick = () => {
-    if(b.dataset.th === currentTheme()) return;
-    _thSlide = TH_LIST.indexOf(currentTheme()) / 2; setTheme(b.dataset.th);
+  TH.sw = sw;
+  if(TH.c == null || (!TH.raf && !TH.drag && !TH.wait)) thSync();
+  // a key (Enter / Space) still picks a stop; a finger's click is thEnd's
+  sw.querySelectorAll(".thsw-st").forEach(b => b.onclick = e => {
+    if(e.detail && performance.now() - TH.skipClick < 600) return;
+    if(b.dataset.th !== currentTheme()) setTheme(b.dataset.th);
   });
-  if(_thSlide == null) return;
-  const to = TH_LIST.indexOf(currentTheme()) / 2;
-  let x = _thSlide, v = 0, t0 = performance.now();
-  _thSlide = null;
-  sw.style.setProperty("--thk", x.toFixed(4));
-  const step = now => {
-    if(!sw.isConnected) return;
-    const dt = Math.min(Math.max((now - t0) / 1000, 0), 1 / 30); t0 = now;
-    v = MO.sp(v, x, to, MO.P.std, dt); x += v * dt;
-    if(Math.abs(x - to) < .002 && Math.abs(v) < .02){ sw.style.removeProperty("--thk"); return; }
-    sw.style.setProperty("--thk", clamp(x, -.1, 1.1).toFixed(4));
-    requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
+  sw.onpointerdown = thDown;
+  thLensBind();
+  const kb = sw.querySelector(".thsw-kb");
+  if(TH.vt) thVtName(true);
+  if(TH.raf) thPut(kb); else thLens({ w: TH_D, h: TH_D, cx: TH_D / 2 + TH.home * TH_STEP });   // under way: the new knob stands where the old one was, this frame
 }
+let _thToast = null;
 function setTheme(t){
   if(!S.ui) S.ui = {};
-  S.ui.theme = thOk(t);
-  smoothSwap(() => { applyTheme(S.ui.theme); applyClarity(glassClarity()); applyTint(glassTint()); render(); });   // the theme's own clarity comes with it
+  TH.inks = thInks();                                               // the icons' colours as they are, for the dissolve (thGo)
+  const th = S.ui.theme = thOk(t);
+  thHop(TH_LIST.indexOf(th));
+  delete _dropMem["seg:themeSeg"];   // the plain switch's drop: dissolved into its new place with the page, not flowing over a frozen old one
+  smoothSwap(() => { applyTheme(th); applyClarity(glassClarity()); applyTint(glassTint()); render(); }, "theme").then(() => {   // the theme's own clarity comes with it
+    // the toast once the screen has changed (it came up in glass at once, over the dissolve), one at a time
+    if(currentTheme() !== th) return;
+    const old = _thToast;
+    if(old && old.isConnected){ if(old.querySelector(".toast-tx")) toastMat(old, false, () => old.remove()); else old.remove(); }
+    _thToast = toast("", th === "aurora" ? L("🌌 Тема «Сияние»") : th === "dark" ? L("🌙 Тёмная тема") : L("☀️ Светлая тема"));
+  });
   save();
-  toast("", S.ui.theme === "aurora" ? L("🌌 Тема «Сияние»") : S.ui.theme === "dark" ? L("🌙 Тёмная тема") : L("☀️ Светлая тема"));
 }
 /* canvas can't read CSS vars directly — resolve them once per theme */
 function themeColors(){
@@ -13741,6 +14033,17 @@ function mqMarkLots(){
 }
 /* Quick picks share the navigation drop's velocity and braking. Only the explicit
    preset rows opt in. Sliding previews the value, releasing invokes its existing button. */
+/* THE BOTTOM BAR'S DROP, SCALED TO THE ROW (2026-12-15, the owner's video u1215: «стекло должно быть похожим на то у нас
+   работает нижняя плашка»). The old lens rose past the row (34 + 10 px in a 40 px row), a stretched backdrop map drew the
+   row's own edge inside it, its canvas copy split the digits into purple blobs at its rim, and on a slow frame it crawled.
+   Now it is built as the bar's drop is, layer for layer: the grey resting pill under the labels (.mq-rest = .nav-rest), the
+   plain row with the drop's hole cut out (.mq-ink = .nav-neutral), the accent copy shown only through the drop, each label
+   magnified about its own middle and bent by the bar's own field and dispersion (.mq-red > .mq-opt = .nav-red > .nr-optics,
+   #xc-mq-optics = the graph of #xc-nav-optics built again), and the clear skin in front (.mq-lens = .nb-skin). It moves as
+   the bar's drop: a tap from rest flies on NAV_TAP_X/W/H, a press swells it, a drag holds NAV_LIFT's capsule with
+   navDragShape's strain, a release hops home on NAV_HOP's springs and lets the glass go on NAV_MO's clocks. Lifted it is as
+   tall as the row, never taller (the bar's drag capsule is as tall as the bar). No backdrop pass: under the drop there is
+   only the row's own fill. */
 const MQ_ROWS = [".miniquick", ".mini-ranges", ".pill-toggle", ".tps-presets", ".af-quick"];
 const _mq = new Set();
 function quickLens(root){
@@ -13752,24 +14055,23 @@ function quickLens(root){
     const feature = box.matches(".miniquick") ? "lots" : "drops";
     if(!key || !glassOn(feature)) return;
     box.classList.add("mq-track");
-    const layer = name => {
+    const layer = (name, parent = box) => {
       const el = document.createElement("span");
       el.className = name; el.setAttribute("aria-hidden","true"); el.inert = true;
-      box.appendChild(el); return el;
+      parent.appendChild(el); return el;
     };
-    const s = box._mqSt = { box, lens:layer("mq-lens"), ink:layer("mq-ink"),
-      f:0, dl:0, vx:0, vw:0, drag:null, block:0 };
+    const s = box._mqSt = { box, rest:layer("mq-rest"), ink:layer("mq-ink"), red:layer("mq-red"), lens:layer("mq-lens"),
+      f:0, drag:null, block:0, released:0, c:0, cv:0, cT:0, d:0, dv:0, dl:0, clear:0, cs:0, infl:0, it:0, en:0, tapAt:0, homeAt:0, trip:null };
+    s.opt = layer("mq-opt", s.red);
+    mqOptics();                                                      // the field decodes before the first touch
     if(feature === "lots") mqMarkLots();
-    s.canvas = document.createElement("canvas");
-    s.lens.appendChild(s.canvas);
-    s.lens._lgStretch = true;
     const aim = (e, release) => {
       const d = s.drag, dx = e.clientX - d.x0, dy = e.clientY - d.y0;
       const x = (e.clientX - s.left) / s.sx;
       const items = s.items, last = items[items.length-1];
       const hit = items.find(c => x < c.x + c.w / 2) || last;
       if(Math.abs(dx) > 4) d.sliding = true;
-      if(d.sliding || s.out) s.hop = null;
+      if(d.sliding) s.trip = null;                                   // the finger takes the drop over from the tap's flight
       s.out = x < -6 || x > s.width + 6 || Math.abs(dy) > 32 || (!d.sliding && Math.abs(dy) > 12);
       if(!s.optical) s.pick?.b.classList.remove("mq-over");
       s.pick = d.sliding ? hit : d.start;
@@ -13784,18 +14086,18 @@ function quickLens(root){
       window.removeEventListener("blur", cancel);
       if(go) aim(e, true);
       s.pick?.b.classList.remove("mq-over");
+      // A fling hands the hop at most 8 values a second (2026-12-15): these values are 1.7 times narrower than the bar's
+      // tabs, and the full speed of a flick carried the drop onto the next value and back before it settled.
+      if(s.drag.sliding) s.cv = clamp(s.cv, -8 * s.unit, 8 * s.unit);
       s.drag = null; s.released = performance.now(); s.block = s.released + 450;
       go = go && !s.out && s.box.isConnected && !s.pick.b.disabled && glassOn(feature);
-      if(!go) s.hop = null;
-      s.until = go && !MO.soft && !s.hop ? s.released + 95 : 0;
-      mqWake(s);
       if(!go){
+        s.trip = null;
         const on = s.items.find(c => c.b.classList.contains("on"));
         if(on){ s.tx = on.x; s.tw = on.w; }
-        return;
       }
-      if(s.hop && !box.classList.contains("mq-moving")) mqPaint(s);
-      s.pick.b.click();
+      mqWake(s);
+      if(go) s.pick.b.click();
     };
     box.addEventListener("pointerdown", e => {
       if(!glassOn(feature) || !e.isPrimary || e.button !== 0 || s.drag) return;
@@ -13804,18 +14106,23 @@ function quickLens(root){
       mqMeasure(s);
       const start = s.items.find(c => c.b === b);
       if(!start) return;
+      const now = performance.now(), idle = !_mq.has(s);
       s.drag = { id:e.pointerId, x0:e.clientX, y0:e.clientY, start };
-      s.out = false; s.until = 0;
-      if(s.f < .05){
-        const on = s.items.find(c => c.b.classList.contains("on"));
-        s.x = (on || start).x; s.w = (on || start).w;
-        s.f = on ? 1 : 0; s.dl = s.vx = s.vw = s.strain = s.strainV = s.flow = s.peak = 0;
+      s.out = false;
+      if(idle){
+        // from rest: the drop is the chosen value's grey pill (or, with none chosen, nothing yet where the finger is)
+        const on = s.items.find(c => c.b.classList.contains("on")), from = on || start;
+        s.c = s.cT = from.x; s.f = on ? 1 : 0;
+        s.cv = s.d = s.dv = s.dl = s.strain = s.strainV = s.flow = s.peak = s.clear = s.cs = s.infl = s.it = s.en = 0;
+        s.homeAt = s.wfT = 0; s.hh = null; s.pc = null; s.land = false;
       }
+      s.tapAt = now;
       try{ box.setPointerCapture(e.pointerId); }catch(_){}
       window.addEventListener("blur", cancel);
       aim(e, false);
-      s.hop = !MO.soft && s.f > .05 && Math.abs(s.tx - s.x) > 2
-        ? { at:performance.now(), x:s.x, w:s.w, lift:s.dl } : null;
+      // a tap from rest flies on the bar's measured trajectory; a drop already moving keeps its springs
+      s.trip = !MO.soft && idle && Math.abs(s.tx - s.c) > 2 ? { at:now, from:s.c, to:s.tx } : null;
+      mqPaint(s, now);                                               // the static pill hands over in this very frame
     });
     box.addEventListener("pointermove", e => { if(s.drag && e.pointerId === s.drag.id) aim(e, false); });
     // Stop a horizontal fling from swallowing the next tap in Chromium.
@@ -13839,199 +14146,274 @@ function mqMeasure(s){
   s.left = r.left; s.width = s.box.offsetWidth; s.height = s.box.offsetHeight;
   s.sx = r.width / s.width || 1;
   const sy = r.height / s.height || 1;
+  const text = document.createRange();
   s.items = [...s.box.querySelectorAll(":scope > button")].map(b => {
     const a = b.getBoundingClientRect(), cs = getComputedStyle(b);
-    return { b, x:(a.left + a.width / 2 - r.left) / s.sx, w:a.width / s.sx, y:(a.top - r.top) / sy,
+    text.selectNodeContents(b);
+    return { b, x:(a.left + a.width / 2 - r.left) / s.sx, w:a.width / s.sx, y:(a.top - r.top) / sy, h:a.height / sy,
+      tw:Math.min(a.width, text.getBoundingClientRect().width) / s.sx,
       font:cs.fontWeight + " " + cs.fontSize + "/" + cs.lineHeight + " " + cs.fontFamily, spacing:cs.letterSpacing };
   });
   s.unit = s.width / s.items.length;
-  s.ink.replaceChildren(...s.items.map(c => {
-    const label = document.createElement("span");
-    label.textContent = c.b.textContent;
-    Object.assign(label.style, { left:(c.x - c.w / 2)+"px", width:c.w+"px", top:c.y+"px",
-      font:c.font, letterSpacing:c.spacing, fontVariantNumeric:"tabular-nums" });
-    return label;
-  }));
-  // Only the surface behind the text goes through the browser's backdrop pass.
-  // The optical strip below also works where SVG backdrop filters don't.
-  s.lens._lgTail = " saturate(1.12)";
+  s.restH = Math.min(s.height, Math.max(...s.items.map(c => c.h)));
+  // The plain row and the accent copy are the same spans at the buttons' own boxes, so the two never part by a pixel.
+  const key = s.items.map(c => [c.x, c.w, c.y, c.h, c.font, c.spacing, c.b.textContent].join(":")).join("|");
+  if(s.inkKey !== key){
+    s.inkKey = key;
+    const labels = () => s.items.map(c => {
+      const label = document.createElement("span");
+      label.textContent = c.b.textContent;
+      Object.assign(label.style, { left:(c.x - c.w / 2)+"px", width:c.w+"px", top:c.y+"px", height:c.h+"px", lineHeight:c.h+"px",
+        font:c.font, letterSpacing:c.spacing, fontVariantNumeric:"tabular-nums" });
+      return label;
+    });
+    s.ink.replaceChildren(...labels()); s.opt.replaceChildren(...labels());
+  }
+  // the bar's strength (navLens); the fill the bar's graph backs its letters with is the row's own (--mq-hole)
   s.power = !MO.soft && glassOn("refract") && !matchMedia("(prefers-reduced-transparency: reduce)").matches
-    ? clamp(LG_UI.refract * LGQ.r / NAV_OPTICS.clarityRef, 0, 1.4) : 0;
-  if(s.power && !LG_LOW) lgGlass(s.lens, Math.round(s.unit), s.height, 7, 0, false, true, s.height/2, 6, false);
-  else s.lens.style.removeProperty("backdrop-filter");
-  s.optical = !MO.soft && CSS.supports("clip-path",'path(evenodd,"M0 0H1V1Z")') && mqCacheInk(s);
+    ? LG_UI.refract * LGQ.r / NAV_OPTICS.clarityRef : 0;
+  s.hole = getComputedStyle(s.box).getPropertyValue("--mq-hole").trim() || "#fff";
+  s.optical = !MO.soft && CSS.supports("clip-path",'path(evenodd,"M0 0H1V1Z")');
   s.box.classList.toggle("mq-optical", !!s.optical);
 }
-// Rasterize a single alpha strip once per layout/font. No readback, label
-// measurement, channel allocation or SVG construction on the motion path.
-function mqCacheInk(s){
-  const d = Math.min(window.devicePixelRatio || 1, LG_LOW ? 1.5 : 2.5);
-  const css = getComputedStyle(s.box), color = css.getPropertyValue("--mq-accent").trim();
-  const key = [d, color, s.width, s.height, ...s.items.map(c => c.x + ":" + c.font + ":" + c.b.textContent)].join("|");
-  if(s.optical && s.optical.key === key) return s.optical;
-  const source = document.createElement("canvas");
-  const ratio = LG_LOW ? 2 : Math.max(3, d), pad = 8;
-  source.width = Math.ceil((s.width + 2*pad)*ratio);
-  source.height = Math.ceil((s.height + 2*pad)*ratio);
-  const g = source.getContext("2d",{willReadFrequently:true}), ctx = s.canvas.getContext("2d");
-  if(!g || !ctx) return null;
-  g.scale(ratio,ratio);
-  g.textAlign = "center"; g.textBaseline = "alphabetic";
-  for(const c of s.items){
-    g.font = c.font;
-    const text = c.b.textContent, m = g.measureText(text);
-    const baseline = (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent)/2;
-    g.fillText(text, pad + c.x, pad + s.height/2 + (Number.isFinite(baseline) ? baseline : m.actualBoundingBoxAscent/2));
+// The bar's foreground lens (navOpticsBind), the same fifteen primitives in the same order: one bend for the three
+// channels, the red sample's letters a little bolder for the pale cyan rim, the coverage grown with it. One filter
+// serves every row; the row in motion owns it. Its field is the bar's (navLensMap), decoded before it is used.
+let _mqOpt = null, _mqMapReady = false;
+function mqOptics(){
+  if(_mqOpt && _mqOpt.filter.isConnected) return _mqMapReady ? _mqOpt : null;
+  if(!LG_LENS) return null;
+  lgDefsReady();
+  const NS = "http://www.w3.org/2000/svg", filter = document.createElementNS(NS, "filter");
+  for(const [k,v] of Object.entries({ id: "xc-mq-optics", filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB" })) filter.setAttribute(k,v);
+  const add = (tag, attrs, parent = filter) => { const node = document.createElementNS(NS, tag); if(tag === "feImage") node.setAttribute("crossorigin", "anonymous"); for(const [k,v] of Object.entries(attrs)) node.setAttribute(k,v); parent.appendChild(node); return node; };
+  const merge = (result, inputs) => { const node = add("feMerge", { result }); for(const input of inputs) add("feMergeNode", { in: input }, node); return node; };
+  const image = add("feImage", { href: navLensMap(), preserveAspectRatio: "none", result: "field" });
+  const axes = add("feColorMatrix", { in: "field", type: "matrix", values: "1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0", result: "normals" });
+  const flood = add("feFlood", { "flood-color": "#fff", result: "navigationBacking" });
+  const dm = add("feDisplacementMap", { in: "SourceGraphic", in2: "normals", xChannelSelector: "R", yChannelSelector: "G", scale: 0, result: "inkSample0" });
+  merge("sample0", ["navigationBacking", "inkSample0"]);
+  const erode = add("feMorphology", { in: "sample0", operator: "erode", radius: 0, result: "sample0x" });
+  for(let i = 0; i < 3; i++){
+    const matrix = Array(20).fill(0); matrix[i * 6] = 1; matrix[18] = 1;
+    add("feColorMatrix", { in: i ? "sample0" : "sample0x", type: "matrix", values: matrix.join(" "), result: "channel" + i });
   }
-  const pixels = g.getImageData(0,0,source.width,source.height).data;
-  const alpha = new Uint8Array(pixels.length/4);
-  for(let i=0; i<alpha.length; i++) alpha[i] = pixels[4*i+3];
-  const width = Math.min(LG_LOW ? 150 : 288, Math.ceil(Math.max(...s.items.map(c=>c.w))*1.27*d));
-  const height = Math.ceil((s.height + 8)*d);
-  s.canvas.width = width; s.canvas.height = height;
-  const field = new Float32Array(width * height);
-  // Same sixth-power field as the bottom bar. The inner face magnifies,
-  // the perimeter turns the rays back in towards the centre of the lens.
-  for(let j=0; j<height; j++){
-    const y = Math.abs((2*j+1-height)/height) / NAV_OPTICS.fieldY;
-    for(let i=0; i<width; i++){
-      const x = Math.abs((2*i+1-width)/width) / NAV_OPTICS.fieldX;
-      const r = x*x*x + y*y*y;
-      field[j*width+i] = Math.min(NAV_OPTICS.gmax, r*r);
+  add("feBlend", { in: "channel0", in2: "channel1", mode: "screen", result: "rg" });
+  add("feBlend", { in: "rg", in2: "channel2", mode: "screen", result: "spectrum" });
+  const dilate = add("feMorphology", { in: "inkSample0", operator: "dilate", radius: 0, result: "inkSample0x" });
+  merge("inkCoverage", ["inkSample0x", "inkSample0", "inkSample0"]);
+  add("feComposite", { in: "navigationBacking", in2: "inkCoverage", operator: "out", result: "navigationEmpty" });
+  add("feComposite", { in: "spectrum", in2: "navigationEmpty", operator: "arithmetic", k2: 1, k3: -1, result: "navigationRGBA" });
+  _lgDefs.appendChild(filter);
+  if(!_mqMapReady){ const map = new Image(); map.onload = () => { _mqMapReady = true; }; map.src = navLensMap(); }
+  _mqOpt = { filter, image, axes, flood, dm, erode, dilate, owner: null, key: "", hole: "" };
+  return _mqMapReady ? _mqOpt : null;
+}
+// navLens for a row: the magnifier on each label, the bend and the rim on its accent copy, from the same numbers
+function mqLens(s, x, y, w, h, mag){
+  const OP = NAV_OPTICS, k = s.power ? clamp(s.clear, 0, 1) : 0, energy = clamp(s.en || 0, 0, 1);
+  const strain = (s.strain || 0) * (s.dl || 0) + (s.d || 0) * (1 - (s.dl || 0)), curvature = 1 - .52 * strain;
+  const magnify = mag.toFixed(4);
+  if(s.mm !== magnify){ s.mm = magnify; s.opt.style.setProperty("--mqm", magnify); }
+  // The filter is on for the whole of a motion, a zero bend at rest, and only comes off once the row is still again
+  // (android-glass-pitfalls: no filter switched on and off on an animated layer); the row that moves owns it.
+  const o = s.useOpt ? mqOptics() : null;
+  if(!o) return;
+  const set = (node, values) => { for(const [a,v] of Object.entries(values)){ const t = typeof v === "number" ? v.toFixed(4) : v; if(node.getAttribute(a) !== t) node.setAttribute(a,t); } };
+  if(o.owner !== s){
+    if(o.owner && o.owner.opt) o.owner.opt.style.filter = "";
+    o.owner = s; o.key = "";
+  }
+  if(o.hole !== s.hole){ o.hole = s.hole; o.flood.setAttribute("flood-color", s.hole); }
+  const reachS = k * curvature * (OP.reach + OP.reachMotion * Math.min(1, energy / .5)) * s.power, sgn = reachS < 0 ? -1 : 1, reach = Math.abs(reachS);
+  const reachX = reach * OP.gmax * w / 2, reachY = reach * OP.gmax * h / 2, bend = 2 * Math.max(reachX, reachY);
+  const split = DISP.on && DISP.drops ? OP.dispersion * DISP.str / 50 * (OP.dispRest + (1 - OP.dispRest) * Math.min(1, energy / .5)) : 0;
+  const key = [x, y, w, h, sgn * bend, k * split].map(v => v.toFixed(3)).join(",");
+  if(key !== o.key){
+    o.key = key;
+    const padding = sgn < 0 ? Math.ceil(Math.max(reachX, reachY)) + 4 : 2;
+    const region = { x: x - padding, y: y - padding, width: w + padding * 2, height: h + padding * 2 };
+    set(o.filter, region);
+    const mx = OP.mapM / (OP.mapW - 2 * OP.mapM), my = OP.mapM / (OP.mapH - 2 * OP.mapM);
+    set(o.image, { x: x - w * mx, y: y - h * my, width: w * (1 + 2 * mx), height: h * (1 + 2 * my) });
+    set(o.dm, { ...region, scale: sgn * bend });
+    const rr = k * split * OP.lightRim;
+    set(o.erode, { radius: rr }); set(o.dilate, { radius: rr });
+    const kx = bend ? 2 * reachX / bend : 1, ky = bend ? 2 * reachY / bend : 1, f = v => v.toFixed(4);
+    set(o.axes, { values: `${f(kx)} 0 0 0 ${f(.5 - kx / 2)} 0 ${f(ky)} 0 0 ${f(.5 - ky / 2)} 0 0 1 0 0 0 0 0 1 0` });
+  }
+  if(!s.opt.style.filter) s.opt.style.filter = "url(#xc-mq-optics)";
+}
+// the resting pill's width (w) or its value's (tw) under a centre between two values (the bar's navTrackAt blends its
+// tabs' widths the same way)
+function mqAt(s, x, k){
+  const it = s.items;
+  if(x <= it[0].x) return it[0][k];
+  for(let i = 1; i < it.length; i++) if(x <= it[i].x){ const a = it[i-1], b = it[i]; return a[k] + (b[k] - a[k]) * (x - a.x) / (b.x - a.x); }
+  return it[it.length-1][k];
+}
+// the bar's magnifier (navLens: --nm) at this drop's glass, strain and speed
+function mqMag(s){
+  const k = s.power ? clamp(s.clear, 0, 1) : 0, strain = (s.strain || 0) * (s.dl || 0) + (s.d || 0) * (1 - (s.dl || 0));
+  return 1 + k * (1 - .52 * strain) * (NAV_OPTICS.magnify + NAV_OPTICS.magnifyMotion * clamp(s.en || 0, 0, 1)) * s.power;
+}
+// navBox for a row: the resting pill, swollen by a press, the drag's capsule, the hop's jelly and a tap's measured
+// silhouette - every height the bar lifts its drop to (NAV_HOP.liftH over the pill) is the row's full height here
+function mqPaint(s, now){
+  const H = NAV_HOP, rowH = s.height, restH = s.restH, rest = mqAt(s, s.c, "w");
+  const I = clamp(s.it, 0, 1), lift = clamp(s.dl, 0, 1), fit = r => restH + (rowH - restH) * (r - 1) / H.liftH;
+  let width = rest + (Math.max(rest * 1.02, H.liftTabs * rest) - rest) * I * (1 - lift);
+  let height = fit(1 + H.liftH * I), lead = 0;
+  if(lift > 0){
+    width = Math.max(width, rest + (Math.max(rest, NAV_LIFT.w * rest) - rest) * lift);
+    height += (rowH - height) * lift;
+  }
+  const dj = s.d || 0;
+  if(dj){
+    const w0 = width;
+    width *= 1 + dj; height *= 1 + (dj > 0 ? H.hS * dj : -H.hQ * dj);
+    lead = (s.dir || 0) * H.lead * Math.abs(width - w0) / 2;
+  }
+  if(s.trip && !lift){
+    const f = (now - s.trip.at) * .03;
+    if(f > 0 && f < NAV_TAP_H.length - 1){
+      const mix = Math.min(1, f / 2, (16 - f) / 3), tw = navSample(NAV_TAP_W, Math.max(1, f));
+      const flight = Math.max(rest * 1.02, H.liftTabs * rest) * tw / 113, landing = rest * tw / 100;
+      width += (flight + (landing - flight) * clamp((f - 7) / 3, 0, 1) - width) * mix;
+      height += (fit(navSample(NAV_TAP_H, f) / 72) - height) * mix;
     }
   }
-  const rgb = parseInt(color.slice(1),16);
-  return {key, ctx, field, alpha, pad, ratio, stride:source.width, frame:ctx.createImageData(width,height),
-    dark:document.documentElement.dataset.theme === "dark", r:rgb>>16, g:rgb>>8&255, b:rgb&255};
-}
-function mqRead(data, stride, x, y){
-  const ix = x|0, iy = y|0, i = iy*stride+ix, a = x-ix, b = y-iy;
-  return (data[i]*(1-a)+data[i+1]*a)*(1-b) + (data[i+stride]*(1-a)+data[i+stride+1]*a)*b;
-}
-function mqRefract(s, centre, w, h, lift, velocity){
-  const o = s.optical, {field, alpha, ratio, stride, frame} = o;
-  const {width, height, data} = frame, power = lift*s.power;
-  const body = 1 / (1 + power*(NAV_OPTICS.magnify + NAV_OPTICS.magnifyMotion*velocity));
-  const curve = power*(NAV_OPTICS.reach*.43 + NAV_OPTICS.reachMotion*2.65*velocity);
-  const split = power * dispDropSp() * (.045 + .39*velocity);
-  const cx = (centre+o.pad)*ratio-.5, cy = (s.height/2+o.pad)*ratio-.5;
-  const dx = w*ratio/width, dy = h*ratio/height;
-  for(let j=0,k=0; j<height; j++){
-    const y = (j+.5-height/2)*dy;
-    for(let i=0; i<width; i++,k++){
-      const x = (i+.5-width/2)*dx, f = field[k], reach = body - f*curve;
-      const sx = cx+x*reach, sy = cy+y*reach, p = 4*k;
-      const green = mqRead(alpha,stride,sx,sy);
-      const gap = f*split;
-      if(gap < .001){
-        data[p]=o.r; data[p+1]=o.g; data[p+2]=o.b; data[p+3]=green;
-        continue;
-      }
-      const red = mqRead(alpha,stride,sx+x*gap,sy+y*gap);
-      const blue = mqRead(alpha,stride,sx-x*gap,sy-y*gap);
-      const a = Math.max(red,green,blue);
-      data[p+3] = green + (a-green)*.54;
-      if(!a) continue;
-      // In light mode a letter absorbs light. On black and aurora it emits it.
-      // Only the unequal parts of the samples form a fringe.
-      const common = Math.min(red,green,blue), grey = o.dark ? common : a, sign = o.dark ? 255 : -255;
-      // Desaturate isolated samples towards the local accent. This leaves a
-      // narrow spectral border instead of flat patches of primary colours.
-      const tint = .6/a, base = .4 + common*tint;
-      data[p]   = o.r*base + (red-grey)*sign*tint;
-      data[p+1] = o.g*base + (green-grey)*sign*tint;
-      data[p+2] = o.b*base + (blue-grey)*sign*tint;
-    }
+  if(lift > 0){
+    const strain = s.strain || 0, heldW = Math.max(rest, NAV_LIFT.w * rest);
+    width += (heldW * (1 + strain) - width) * lift;
+    height += (rowH / (1 + (strain < 0 ? 1.08 : .72) * strain) - height) * lift;
   }
-  o.ctx.putImageData(frame,0,0);
-}
-function mqPaint(s){
-  const lift = clamp(s.dl,0,1), strain = (s.strain || 0)*lift;
-  const velocity = clamp(Math.abs(s.vx)/(s.unit*5) + Math.abs(strain)*2, 0, 1);
-  const h = (34 + 10*lift) / (1 + (strain < 0 ? .58 : .72)*strain);
-  const w = Math.max(Math.min(s.w,34) + 10*lift, (s.w + Math.min(15,s.w*.27)*lift) * (1 + strain));
-  const x = clamp(s.x - w/2, -5, s.width-w+5), y = (s.height-h)/2;
-  const a = s.lens.style;
-  a.transform = "translate("+x+"px,"+y+"px)"; a.width = w+"px"; a.height = h+"px";
-  a.setProperty("--lift", lift.toFixed(3));
-  a.setProperty("--mq-light", (30 - clamp(s.vx/s.unit,-10,10)*1.8)+"%");
-  a.background = "color-mix(in srgb, var(--mq-rest) "+(100-98*lift)+"%, transparent)";
-  a.boxShadow = "0 0 0 "+(.65*lift)+"px var(--mq-edge),0 "+(5*lift)+"px "+(12*lift)+"px "+(-4*lift)+"px var(--mq-cast)";
-  a.opacity = Math.min(1, s.f*1.6);
+  height = clamp(height, 8, rowH);                                 // it fits the row, as the bar's drop fits the bar
+  // NO VALUE BROKEN AT THE RIM: the bar's captions have a third of the bar to spare each side of them, these values nearly
+  // fill their pills. Clear, the drop keeps the value under it, magnified, inside the inner 0.7 of its half-width (where
+  // the ρ⁶ field moves it by under 3 %), landing just past it too; at rest it is the pill, exactly.
+  const f = clamp(s.f, 0, 1), k = clamp(s.clear, 0, 1), mag = mqMag(s), cx = s.c + lead;
+  // (how far out the value may reach: where k·ρ⁶ stays at the clear drop's 0.7 - further out as the glass goes)
+  const reach = Math.min(.98, .95 * Math.pow(.16 / Math.max(k, .01), 1 / 6)), hold = v => Math.min(v, rest + k * v);
+  // (overshooting its value - past it the way it came - it stays long enough to hold it; against an end of the row,
+  // where its outer end stays put, from there)
+  const off = Math.abs(cx - s.tx), past = (s.tx - cx) * (s.dir || 0) <= 0, near = past ? clamp(2 - off / (.25 * s.unit), 0, 1) : 0;
+  const T = mqAt(s, s.tx, "tw") * mag;
+  let floor = hold(mqAt(s, cx, "tw") * mag / reach);
+  if(near){
+    floor = Math.max(floor, near * hold((2 * off + T) / reach));
+    const W = Math.max(width, floor);
+    if(cx < W / 2) floor = Math.max(floor, near * hold((2 * s.tx + T) / (1 + reach)));
+    if(cx > s.width - W / 2) floor = Math.max(floor, near * hold((2 * (s.width - s.tx) + T) / (1 + reach)));
+  }
+  // (eased over ~30 ms, so passing its value the drop does not jump; it has long caught up when the glass is gone)
+  const fdt = s.wfT ? clamp((now - s.wfT) / 1000, 0, .05) : 0;
+  s.wf = fdt ? navEaseTo(s.wf, floor, .03, fdt) : floor; s.wfT = now;
+  width = Math.max(width, s.wf);
+  width = clamp(width, height, s.width);
+  const x = clamp(cx, width / 2, s.width - width / 2) - width / 2, y = (rowH - height) / 2;
+  const box = "translate(" + x.toFixed(2) + "px," + y.toFixed(2) + "px)", ws = width.toFixed(2) + "px", hs = height.toFixed(2) + "px";
+  for(const el of [s.rest, s.lens]){ const a = el.style; if(a.transform !== box) a.transform = box; if(a.width !== ws) a.width = ws; if(a.height !== hs) a.height = hs; }
+  const og = ((1 - clamp(s.cs, 0, 1)) * f).toFixed(3), ol = (k * f).toFixed(3);
+  if(s.rest.style.opacity !== og) s.rest.style.opacity = og;
+  if(s.lens.style.opacity !== ol) s.lens.style.opacity = ol;
   if(s.optical){
-    // When the finger slows, make a little room for the raised rim. Only
-    // the visible labels move. Pointer targets and the ink strip stay fixed.
-    const space = 2.6 * lift * (1-velocity);
-    for(let i=0; i<s.items.length; i++){
-      const c = s.items[i], delta = (c.x-s.x)*2/(s.w+c.w);
-      const nudge = space * Math.sign(delta) * clamp(1.8-1.8*Math.abs(Math.abs(delta)-1),0,1);
-      const shift = Math.round(nudge*4)/4;
-      if(c.shift !== shift){
-        c.shift = shift;
-        s.ink.children[i].style.transform = shift ? "translateX("+shift+"px)" : "";
-      }
-    }
-    // Cut out the very same capsule the lens occupies. The regular row and
-    // the refracted image never draw the same glyph on top of each other.
-    const r = Math.min(w,h)/2, arc = "A"+r+" "+r+" 0 0 1 ";
-    const cut = "M"+(x+r)+" "+y+"h"+(w-2*r)+arc+(x+w)+" "+(y+r)+"v"+(h-2*r)+arc+
-      (x+w-r)+" "+(y+h)+"h"+(2*r-w)+arc+x+" "+(y+h-r)+"v"+(2*r-h)+arc+(x+r)+" "+y+"Z";
-    s.ink.style.clipPath = s.f < .32 ? "none" : 'path(evenodd,"M-32 -32H'+(s.width+32)+'V96H-32Z '+cut+'")';
-    s.canvas.style.visibility = s.f < .32 ? "hidden" : "";
-    mqRefract(s, x+w/2, w, h, lift, velocity);
+    // the plain row and the accent copy are cut by the very same capsule: no glyph is ever drawn twice
+    const q = v => v.toFixed(2), r = height / 2, arc = "A"+q(r)+" "+q(r)+" 0 0 1 ";
+    const cut = "M"+q(x+r)+" "+q(y)+"h"+q(width-2*r)+arc+q(x+width)+" "+q(y+r)+arc+q(x+width-r)+" "+q(y+height)+"h"+q(2*r-width)+arc+q(x)+" "+q(y+r)+arc+q(x+r)+" "+q(y)+"Z";
+    // a drop with no chosen value under it leaves as it came: below a third of its opacity the row is whole again
+    const shown = f >= .32 || s.land;
+    const hole = shown ? 'path(evenodd,"M-32 -32H'+(s.width+32)+'V'+(rowH+32)+'H-32Z '+cut+'")' : "none", win = shown ? 'path("'+cut+'")' : "inset(50%)";
+    if(s.holeKey !== hole){ s.holeKey = hole; s.ink.style.clipPath = hole; s.red.style.clipPath = win; }
+    if(!s.moving) s.useOpt = !!(s.power && mqOptics());              // decided once a motion: see mqLens
+    mqLens(s, x, y, width, height, mag);
   }
-  s.box.classList.add("mq-moving");
+  if(!s.moving){ s.moving = true; s.box.classList.add("mq-moving"); }
 }
 function mqWake(s){
   if(!_mq.has(s)){ s.t = 0; _mq.add(s); moAdd(mqFrame); }
 }
+// the committed state: the chosen value's own grey pill (land), or the plain row
+function mqStop(s, land){
+  s.moving = false; s.box.classList.remove("mq-moving");
+  s.f = land ? 1 : 0; s.clear = s.cs = s.infl = s.it = s.dl = s.en = s.wfT = 0; s.trip = null;
+  if(s.opt.style.filter) s.opt.style.filter = "";
+  if(_mqOpt && _mqOpt.owner === s) _mqOpt.owner = null;
+  _mq.delete(s);
+}
 function mqFrame(now){
+  const H = NAV_HOP;
   for(const s of _mq){
     if(!s.box.isConnected){ _mq.delete(s); continue; }
-    const dt = s.t ? clamp((now-s.t)/1000,.001,.04) : MO.dt0;
+    const dt = s.t ? clamp((now-s.t)/1000, 0, 1/30) : MO.dt0;
     s.t = now;
-    const held = !!s.drag && !s.out;
-    const returning = !s.drag && s.items.some(c => c.x === s.tx && c.b.classList.contains("on"));
-    const visible = held || now < s.until || returning;
+    const held = !!s.drag && !s.out, slid = held && s.drag.sliding, unit = s.unit;
+    // slid off the row the drop goes back to the chosen value, as a release there would
+    const on = s.items.find(c => c.b.classList.contains("on")), home = s.drag && s.out && on ? on.x : s.tx;
+    // where it lands has a chosen value: it turns back into that value's grey pill there and hands over to it
+    const land = s.land = !held && !!on && on.x === home;
+    if(s.hh !== home){ s.hh = home; if(Math.abs(home - s.c) > .5) s.dir = Math.sign(home - s.c); }
     if(MO.soft){
-      s.x = s.tx; s.w = s.tw; s.f = visible ? 1 : 0; s.dl = s.strain = s.vx = s.vw = 0;
-    }else if(s.hop){
-      // Use the measured tap trajectory rather than a shortened drag. The
-      // leading edge arrives first, then height peaks while the tail catches up.
-      const hop = s.hop, t = clamp((now-hop.at)*.06, .01, 15);
-      const u = navSample(NAV_TAP_X,t), next = hop.x+(s.tx-hop.x)*u;
-      const rise = (navSample(NAV_TAP_H,t)-72)/50;
-      s.vx = (next-s.x)/dt; s.x = next;
-      s.w = hop.w+(s.tw-hop.w)*clamp(u,0,1);
-      s.f = 1; s.vw = 0;
-      s.dl = Math.max(rise, hop.lift*(1-t/15), held ? Math.min(t/9,1) : 0);
-      s.strain = (navSample(NAV_TAP_W,t)/100-1)*.94;
-      if(t >= 15){ s.hop = null; s.vx = s.strain = 0; }
+      s.c = s.cT = home; s.cv = s.d = s.dv = s.dl = s.strain = s.clear = s.cs = s.infl = s.it = s.en = 0; s.trip = null;
+      s.f = held || land ? 1 : 0;
     }else{
       for(let n = MO.steps(dt), h = dt/n; n > 0; n--){
-        s.vx = MO.sp(s.vx, s.x, s.tx, held ? LG_PULL : MO.P.grab, h); s.x += s.vx*h;
-        s.vw = MO.sp(s.vw, s.w, s.tw, MO.P.grab, h); s.w += s.vw*h;
+        if(slid){
+          // under the finger the bar's drag spring (ω 86, ζ .86); the jelly lets go
+          s.cv += (86*86*(home - s.c) - 2*.86*86*s.cv)*h; s.c += s.cv*h; s.cT = s.c;
+          s.dv += (-H.dW*H.dW*s.d - 2*H.dZ*H.dW*s.dv)*h; s.d += s.dv*h;
+        }else{
+          // a press, a tap, a release: NAV_HOP's spring after a target that eases in, the jelly driven by its acceleration
+          s.cT += (home - s.cT)*(1 - Math.exp(-h/H.tau));
+          const acc = H.w*H.w*(s.cT - s.c) - 2*H.z*H.w*s.cv;
+          s.cv += acc*h; s.c += s.cv*h;
+          let drive = H.dMax*Math.tanh(acc/unit*(s.dir || 0)/H.dAcc); if(drive > 0) drive *= H.dPos;
+          s.dv += (H.dW*H.dW*(drive - s.d) - 2*H.dZ*H.dW*s.dv)*h; s.d += s.dv*h;
+        }
       }
-      s.va = s.vb = s.vx / s.unit;
-      navDragShape(dt, held, s);
-      s.dl = navEaseTo(s.dl, held || now < s.until ? 1 : 0, held ? .045 : .066, dt);
-      s.f = navEaseTo(s.f, visible ? 1 : 0, visible ? .041 : .067, dt);
+      // a tap from rest: the centre on the measured keyframes, timed from the press (the shape follows in mqPaint)
+      if(s.trip){
+        const f = clamp((now - s.trip.at)*.03, 0, 16), T = s.trip;
+        if(!T.done){
+          const u = navSample(NAV_TAP_X, Math.min(15, f)), nu = navSample(NAV_TAP_X, Math.min(15, f + .01));
+          s.c = T.from + (T.to - T.from)*u; s.cv = f < 15 ? (T.to - T.from)*(nu - u)*3000 : 0;
+          if(f >= 15){ T.done = true; s.c = s.cT = T.to; }
+        }
+        if(f >= 16) s.trip = null;
+      }
+      const away = held || Math.abs(s.c - home) > H.home*unit, age = now - s.tapAt;
+      if(away) s.homeAt = 0; else if(!s.homeAt) s.homeAt = now;
+      const landed = now - (s.homeAt || now);
+      const active = away || age < NAV_MO.holdMs || (age < 1000 && landed < H.landMs);
+      const glass = away || age < NAV_MO.clearMs || (age < 1000 && landed < H.landMs - 50);
+      s.infl = navEaseTo(s.infl, active ? 1 : 0, active ? NAV_MO.inflIn : NAV_MO.inflOut, dt);
+      s.it = Math.min(s.infl, navEaseTo(s.it, s.infl, NAV_MO.tallLag, dt));
+      s.clear = navEaseTo(s.clear, glass ? 1 : 0, glass ? NAV_MO.clearIn : NAV_MO.clearOut, dt);
+      s.cs = navEaseTo(s.cs, glass ? 1 : 0, glass ? NAV_MO.greyIn : NAV_MO.greyOut, dt);
+      s.dl = navEaseTo(s.dl, slid ? 1 : 0, slid ? NAV_LIFT.in : NAV_LIFT.out, dt);
+      if(!slid && s.dl < .002) s.dl = 0;
+      s.va = s.vb = s.cv / unit;
+      navDragShape(dt, slid, s);
+      const speed = s.pc != null && dt > 0 ? Math.abs(s.c - s.pc) / dt : 0;
+      s.pc = s.c;
+      s.en += (speed / (speed + 420) - s.en) * (1 - Math.exp(-dt / .06));
+      if(!active && s.infl < .001 && s.it < .001) s.infl = s.it = 0;
+      if(!glass){ if(s.clear < .003) s.clear = 0; if(s.cs < .01) s.cs = 0; }
+      if(s.en < .001 && speed < 1) s.en = 0;
+      s.f = navEaseTo(s.f, held || land || active ? 1 : 0, held || land || active ? .041 : .067, dt);
     }
+    const settled = !s.drag && !s.trip && Math.abs(s.c - home) < .05 && Math.abs(s.cT - home) < .05 && Math.abs(s.cv) < 1
+      && Math.abs(s.d) < .001 && Math.abs(s.dv) < .01;
+    if(settled){ s.c = s.cT = home; s.cv = s.d = s.dv = 0; }
+    const flat = !s.infl && !s.it && !s.clear && !s.cs && !s.dl && Math.abs(s.strain || 0) < .001;
     // Spring integration caps dt for stability. A slow device resuming after
     // a blocked frame should show the committed state, not replay old motion.
-    const expired = !s.drag && now - s.released > 430;
-    const landed = !s.hop && returning && s.dl < .02 && Math.abs(s.x-s.tx)+Math.abs(s.w-s.tw) < .08;
-    if(expired || landed || (!visible && s.f < .012)){
-      s.box.classList.remove("mq-moving");
-      s.f = 0; _mq.delete(s); continue;
-    }
+    const expired = !s.drag && now - s.released > 1400;
+    if(expired || (settled && flat && land) || (!held && !land && s.f < .012)){ mqStop(s, land); continue; }
+    mqPaint(s, now);
     // A still finger holds the last frame. Only a move or release wakes it again.
-    if(held && !s.hop && (MO.soft || s.dl > .995) && Math.abs(s.tx-s.x)+Math.abs(s.tw-s.w) < .05 && Math.abs(s.vx)+Math.abs(s.vw) < 1
-      && Math.abs(s.strain) < .002 && s.f > .997){
-      s.x = s.tx; s.w = s.tw; s.f = 1; s.dl = MO.soft ? 0 : 1; s.vx = s.vw = s.strain = s.strainV = s.flow = s.peak = 0;
-      _mq.delete(s);
-    }
-    mqPaint(s);
+    if(held && !s.trip && Math.abs(s.c - home) < .05 && Math.abs(s.cv) < 1 && Math.abs(s.d) + Math.abs(s.dv) < .002 && s.clear > .997 && s.cs > .997
+      && s.it > .997 && s.f > .997 && (slid ? s.dl > .995 : !s.dl) && Math.abs(s.strain || 0) < .002 && !s.en) _mq.delete(s);
   }
   if(_mq.size) moAdd(mqFrame);
 }
@@ -17420,7 +17802,9 @@ function jellyFrame(now){
 const LG_SHELL = ".chfs, .chzoom button, .chpill, .chlast, .bignew, .fabnew, .appbar .iconbtn, .mini-tools button, .sheet .close, .wl-logo";
 const LG_CALM = ".seg button, .wl-row, .menu-item, .lrow, .ptbl-row, .otbl-row, .mc-row, .mc-nrow, .pf-row, .lang-row, .tfsheet button, summary";
 const GLASS_SEL = "button, [role=button], [data-act], .mc-bal, .mc-tile, .ot-st, .ot-go, .ls-step, " + RIPPLE_SEL;
-const LG_OWN_GESTURE = ".bottomnav, .subtabs, .switch, .am-it, .lg-pop, .chpills.goo, .seg-lens, .lw-lens, .mq-track, .ot-ck, .lg-dial";
+// (.thsw since 2026-12-15: the press drew a clear circle of its own round the touched icon, the glass that came too early -
+// its knob is the press now, thDown)
+const LG_OWN_GESTURE = ".bottomnav, .subtabs, .switch, .am-it, .lg-pop, .chpills.goo, .seg-lens, .lw-lens, .mq-track, .ot-ck, .lg-dial, .thsw";
 const LG_TOUCH_VARS = ["--psx", "--psy", "--pdx", "--pdy", "--pk", "--pcx", "--pcy", "--pcscale", "--pclabel", "--lx", "--ly", "--la"];
 const LG_TOUCH_CLASSES = ["pressing", "lg-relative", "lg-free", "lg-parallax", "lg-quiet"];
 const LG_PRESS = { k: 36 ** 2, z: .88 }, LG_RELEASE = { k: 23 ** 2, z: .66 };
