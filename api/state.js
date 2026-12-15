@@ -26,6 +26,8 @@ import { json, allow, readJson } from "./_lib/http.js";
 
 const LEASE_MS = 20000;          // a lease outlives a couple of missed pushes
 const MAX_STATE_BYTES = 4 * 1024 * 1024;
+// 2026-12-14 (backend-9): an order is a few hundred bytes; only the queue's length was capped (50 × 4.5 MB an account)
+const MAX_ORDER_BYTES = 4 * 1024;
 // Check ownership in the write itself: a SELECT followed by an UPDATE lets a
 // stale request overwrite a lease another device acquired between the two.
 const MAY_WRITE = `(states.lease_sid IS NULL OR states.lease_sid = '' OR
@@ -100,6 +102,7 @@ export default async function handler(req, res) {
       const order = body.order;
       if (!order || typeof order !== "object") return json(res, 400, { error: "bad order" });
       const entry = JSON.stringify({ ...order, _id: `${now}-${Math.random().toString(36).slice(2, 8)}`, _at: now, _from: String(body.sid || "") });
+      if (entry.length > MAX_ORDER_BYTES) return json(res, 413, { error: "order too large" });
       const r = await db.execute({
         sql: `INSERT INTO states(user_id, data, updated_at, ops, rev) VALUES(?,'null',0,json_array(json(?)),0)
               ON CONFLICT(user_id) DO UPDATE SET ops = json_insert(${ORDER_QUEUE}, '$[#]', json(?))
@@ -192,6 +195,10 @@ export default async function handler(req, res) {
     const exp = now + LEASE_MS;
     const applied = Array.isArray(state.appliedOps)
       ? state.appliedOps.slice(-100).filter(id => typeof id === "string" && id.length <= 64) : [];
+    // 2026-12-14 (backend-1/5): a state the client took from its own cache (not read from the server this session) says
+    // which rev it came from ("base"). It is refused once another device has written after that rev - unless the account
+    // holds no market yet - so an old or offline copy never replaces a newer market. Without base: as before.
+    const base = body && Number.isInteger(body.base) ? body.base : null;
     // The lease check, snapshot and removal of exactly these operations are
     // one SQLite write. Orders added after the heartbeat remain queued.
     const written = await db.execute({
@@ -211,13 +218,16 @@ export default async function handler(req, res) {
                                                    )
                                                  ) END,
                                                rev        = states.rev + 1
-            WHERE ${MAY_WRITE}
+            WHERE ${MAY_WRITE} AND (? IS NULL OR states.rev <= ? OR states.data = 'null')
             RETURNING rev`,
-      args: [user.id, data, now, sid || null, exp, now, applied.length, JSON.stringify(applied), now, sid],
+      args: [user.id, data, now, sid || null, exp, now, applied.length, JSON.stringify(applied), now, sid, base, base],
     });
     if (!written.rows.length) {
       const row = await readRow(user.id);
-      return json(res, 409, { error: "Симуляция запущена в другой сессии", lease: leaseOf(row, sid, Date.now()), rev: row ? Number(row.rev || 0) : 0 });
+      const lease = leaseOf(row, sid, Date.now()), rev = row ? Number(row.rev || 0) : 0;
+      // stale: the lease was free or this session's, only the copy was older than the account's
+      const stale = base != null && !!row && rev > base && String(row.data) !== "null" && (lease.free || lease.mine);
+      return json(res, 409, { error: "Симуляция запущена в другой сессии", lease, rev, stale });
     }
     return json(res, 200, { updatedAt: now, rev: Number(written.rows[0].rev), lease: { holder: sid, exp, mine: true, free: false } });
   }

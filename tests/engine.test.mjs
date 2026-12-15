@@ -122,7 +122,7 @@ test('limits, double stop triggers and armed stop-limit orders fill at their exp
   e.addPending({ type: 'buy_limit', volume: 0.1, price: 4699 });
   e.processPendings(); assert.equal(s.positions.length, 0);
   s.price.ask = 4698.8; s.price.bid = 4698.58; e.processPendings();
-  near(s.positions[0].entry, 4699); assert.equal(s.pendings.length, 0);
+  near(s.positions[0].entry, 4698.8); assert.equal(s.pendings.length, 0);   // at its price or better (2026-12-14)
   e.addPending({ type: 'sell_stop', volume: 0.1, price: 4698, trig: 'dtrade' });
   s.price.bid = 4697.8; s.price.ask = 4698.02;
   e.processPendings(); e.processPendings(); assert.equal(s.pendings.length, 1);

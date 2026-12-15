@@ -274,9 +274,12 @@ test('follower pending modification queues the edit and leaves the mirrored orde
   const { ctx } = context(pendingFunctions, {
     guardMirror: (kind, payload) => { queued.push({ kind, ...plain(payload) }); return true; },
     guardLock: () => false,
+    // (2026-12-14: the mirror checks the edit on the order's quote before it sends it)
+    roundTo: (value, digits) => Number(value.toFixed(digits)), symOf: () => 'XAUUSD', specOf: () => ({ digits: 2 }),
+    quoteOf: () => ({ bid: 4899.78, ask: 4900 }), chartPx: String, toast() {}, L: x => x,
   });
   ctx.XC.follower = true;
-  ctx.S.pendings = [{ id: 9, price: 4700, sl: null, tp: null }];
+  ctx.S.pendings = [{ id: 9, type: 'buy_limit', price: 4700, sl: null, tp: null }];
   ctx.modifyPending(9, 4800, 4790, 4810);
   assert.equal(ctx.S.pendings[0].price, 4700);
   assert.deepEqual(queued, [{ kind: 'modifyPending', id: 9, price: 4800, sl: 4790, tp: 4810 }]);
@@ -289,13 +292,14 @@ test('the driver applies a queued pending edit through the same locked trading p
     guardLock: () => locked,
     roundTo: (value, digits) => Number(value.toFixed(digits)),
     symOf: x => (x && x.symbol) || 'XAUUSD', specOf: () => ({ digits: 2 }),   // an order rounds to its own instrument's digits
+    quoteOf: () => ({ bid: 4899.78, ask: 4900 }), chartPx: String,          // (2026-12-14: an edit is checked on the order's quote)
     toast() {}, L: x => x,
     save: () => { saves++; },
     xcPushState: () => { pushed++; },
   });
-  ctx.S.pendings = [{ id: 9, price: 4700, sl: null, tp: 4900 }];
+  ctx.S.pendings = [{ id: 9, type: 'buy_limit', price: 4700, sl: null, tp: 4900 }];
   ctx.execRemoteOps([{ kind: 'modifyPending', id: 9, price: 4800.125, sl: 4790, tp: null }]);
-  assert.deepEqual(plain(ctx.S.pendings[0]), { id: 9, price: 4800.13, sl: 4790, tp: null });
+  assert.deepEqual(plain(ctx.S.pendings[0]), { id: 9, type: 'buy_limit', price: 4800.13, sl: 4790, tp: null });
   locked = true;
   ctx.execRemoteOps([{ kind: 'modifyPending', id: 9, price: 4500, sl: null, tp: null }]);
   assert.equal(ctx.S.pendings[0].price, 4800.13);
@@ -328,7 +332,8 @@ test('follower account funding UI queues a request without a false balance updat
     'af-err': {}, 'af-go': {},
   };
   const ui = section('function acctFundsModal(kind){', 'function screenMarketsList(){');
-  const { ctx, calls } = fundsContext(ui, {
+  const parse = section('function parseNumInput(s, mode, sym){', '/* one cached Intl.NumberFormat');   // its amount reader (2026-12-14)
+  const { ctx, calls } = fundsContext(parse + ui, {
     document: { getElementById: id => elements[id] },
     modalEl: { querySelectorAll: () => [] },
     openSheet() {}, closeModal() {},

@@ -102,7 +102,8 @@ const server = http.createServer(async (req, res) => {
       await mod.default(req, res);
     } catch (e) {
       console.error("[api]", key, e);
-      if (!res.headersSent) res.status(500).json({ error: String((e && e.message) || e) });
+      // the details are in the log above; the screen gets words the app translates (2026-12-14: the raw text was shown)
+      if (!res.headersSent) res.status(500).json({ error: "Ошибка сервера — попробуйте позже" });
     }
     return;
   }

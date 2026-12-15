@@ -17,7 +17,7 @@ function engine() {
   const ctx = { Math: math, console, window: {}, location: { hostname: 'localhost' }, setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     requestAnimationFrame: () => 1, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, XC: { token: null, follower: false }, modalEl: null,
     document: { body: { classList: { toggle() {} } } }, L: (m, ...v) => m.replace(/\{(\d+)\}/g, (_, n) => v[n]), toast: (c, m) => toasts.push(m), ordTypeName: v => v,
-    closeModal() {}, render() {}, xcPushState() {}, fetch() { throw new Error('no network'); } };
+    closeModal() {}, render() {}, xcPushState() {}, xcSession: () => ({}), xcSessionCurrent: () => false, fetch() { throw new Error('no network'); } };
   vm.createContext(ctx);
   vm.runInContext(core + `
     save = () => {}; saveNow = () => {};
@@ -91,6 +91,7 @@ test('SL / TP and pending orders trigger on their own instrument', () => {
   const { E } = engine(), S = E.S();
   setQuote(E, 'EURUSD', 1.1, 1.10006);
   const p = E.openPosition('buy', 1, { sym: 'EURUSD', sl: 1.099, tp: 1.102 });
+  setQuote(E, 'BOOM1000', 14900, 14901.7);                              // above the limit, whatever the seeded market did
   const o = E.addPending({ sym: 'BOOM1000', type: 'buy_limit', volume: .2, price: 14800 });
   assert.equal(o.symbol, 'BOOM1000');
   S.price.bid = 1; S.price.ask = 1.2;                                   // gold far below: nothing of the others moves
@@ -104,7 +105,7 @@ test('SL / TP and pending orders trigger on their own instrument', () => {
   E.processPendings();
   assert.equal(S.pendings.length, 0);
   const filled = S.positions.find(x => x.symbol === 'BOOM1000');
-  assert.ok(filled); near(filled.entry, 14800);
+  assert.ok(filled); near(filled.entry, 14799.7);                      // a limit fills at its price or better (2026-12-14)
 });
 
 test('swaps at the roll-over: FxPro\'s points for EURUSD, Deriv\'s % a year for Boom', () => {

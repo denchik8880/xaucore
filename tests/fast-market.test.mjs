@@ -266,6 +266,9 @@ test('Friday close pauses gold and EURUSD and keeps live BOOM1000 moving', () =>
   delete S.genTo;
   S.market.forceOpen = false;
   S.simClock = Date.UTC(2026, 11, 11, 20, 59, 59);
+  // a live market's wall clock is with its game clock at the Friday close (2026-12-14: a clock days behind the real
+  // one, in its weekend while the real market is open, now goes straight to the reopen - an idle account's case)
+  S.clockAhead = S.simClock + 2000 - Date.now();                  // (the wall a second past 21:00)
   for (const market of Object.values(S.ins)) market.t = S.simClock;
   E.normalTickFire();
   assert.equal(E.instrumentClosed('EURUSD'), true);
