@@ -868,6 +868,7 @@ body.route-chart .cht-lot{background:var(--chart-bg)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pl-tbl .row{padding:5px 0;border-bottom:1px dashed var(--line)}
 .pl-tbl .row:last-child{border-bottom:none}
+.row.tj-bal>.k{flex:none}
 /* a new market's first month being played (simGenerate): one card, a bar */
 .gen-wait{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box}
 .gen-wait .card{width:100%;max-width:380px;text-align:center;padding:24px 18px}
@@ -2020,6 +2021,38 @@ body.amenu-open .wl-logo{opacity:0}
 :root:not([data-theme="dark"]) .lg-pop.lq::after{box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9)}
 .lg-pop .lq-sep{height:.5px;margin:4px 10px;background:var(--line)}
 .lg-pop .lq-n{font-style:normal;font-size:12px;font-weight:600;margin-left:8px;padding:1px 7px;border-radius:9px;background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue-ink)}
+/* «Мой cTrader»'s ▾ (2026-12-15, two accounts): a row per account - its coin, its name over «№… · Live · code», its balance,
+   the tick of the one on screen; with two, «Добавить счёт» dimmed */
+.mc-pop button{gap:10px}
+.mc-pop .mc-pt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.mc-pop .mc-pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc-pop .mc-pt small{margin-top:1px;font-size:12px;font-weight:500;line-height:16px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.mc-pop .mc-pic{flex:none;width:30px;height:30px;margin-left:-3px}
+.mc-pop .mc-pic svg{display:block;width:100%;height:100%}
+.mc-pop .mc-pl{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.mc-pop .mc-pl .mc-pn{flex:0 1 auto;min-width:0}
+.mc-pop button.two{padding-top:8px;padding-bottom:8px}
+.mc-pop button.two b{flex:none;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mc-pop button.on .mc-pn{font-weight:600}
+.mc-pop .mc-ck{flex:none;width:14px;margin-left:-4px;font-style:normal;font-weight:700;color:var(--blue-ink);text-align:right}
+.mc-pop button.off .mc-pn,.mc-pop button.off b{color:var(--ink3)}
+/* an account currency's coin (curIconSVG) */
+.cur-ic{display:inline-block;flex:none;width:28px;height:28px}
+.cur-ic svg{display:block;width:100%;height:100%}
+/* «Новый счёт» (2026-12-15): the fifteen currencies as coins, five a row, the chosen one ringed in the accent; the round
+   sums are the funds sheet's quick row (the quick-pick lens), the chosen one parked as a pill-toggle's */
+.acn-cur{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.acn-cur button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:8px 2px 7px;border:0;border-radius:14px;
+  background:var(--sheet-card,var(--line));color:var(--ink2);font-size:12px;font-weight:600;letter-spacing:.02em;box-shadow:inset 0 0 0 1.5px transparent;
+  transition:background-color var(--mo-std),box-shadow var(--mo-std),color var(--mo-std)}
+.acn-cur button:active{background:var(--press);transition:background-color 0s}
+.acn-cur button.on{color:var(--ink);box-shadow:inset 0 0 0 2px var(--blue)}
+.acn-cur .cur-ic{width:26px;height:26px}
+.acn-curname{margin-top:8px;font-size:13px;color:var(--ink2)}
+.af-quick.acn-quick>button.on{background:var(--opt-thumb);box-shadow:var(--opt-thumb-sh)}
+.acn-quick>button.on::before,.acn-quick>button.on+button::before{opacity:0}
+.acn-type{margin:0 0 2px}
+.acc-ttl{overflow-wrap:anywhere}
 .appbar .ttl[data-act="symmenu"]{cursor:pointer}
 /* (and the symbol's «График» wears the very same glass bar, in its card: user 2026-09-28 «сделайте одинаковые везде
    в жидкой теме выбор лотов с графиками, что бы не были один такой, второй такой» - only the Charts tab's floats) */
@@ -2888,6 +2921,14 @@ body.amenu-open .wl-logo{opacity:0}
 .ptbl.hist .ptbl-row{grid-template-columns:minmax(0,1fr) 12% minmax(0,26%) minmax(0,24%);padding-right:14px}
 .ptbl-row>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ptbl-row .r{text-align:right;font-size:15px;font-variant-numeric:tabular-nums}
+.ptbl-row .r.pl-s1{font-size:14px}.ptbl-row .r.pl-s2{font-size:12.5px}.ptbl-row .r.pl-s3{font-size:11.5px}.ptbl-row .r.pl-s4{font-size:10.5px}
+.ptbl-row .r.pl-s5{font-size:9.5px}.ptbl-row .r.pl-s6,.ptbl-row .r.pl-s7,.ptbl-row .r.pl-s8{font-size:9px}
+/* a figure of 12+ characters (a million in roubles, hryvnias, dongs…): the P/L column takes the lot's spare room and some of the ✕'s */
+.ptbl.pl-wide:not(.hist) .ptbl-row{grid-template-columns:minmax(0,1fr) 9% minmax(0,20%) minmax(0,27%) 12%}
+.ptbl.pl-wide:not(.hist) .ptbl-row .r.pl-s1,.ptbl.pl-wide:not(.hist) .ptbl-row .r.pl-s2,.ptbl.pl-wide:not(.hist) .ptbl-row .r.pl-s3{font-size:15px}.ptbl.pl-wide:not(.hist) .ptbl-row .r.pl-s4{font-size:14px}
+.ptbl.pl-wide:not(.hist) .ptbl-row .r.pl-s5{font-size:12.5px}.ptbl.pl-wide:not(.hist) .ptbl-row .r.pl-s6{font-size:11.5px}.ptbl.pl-wide:not(.hist) .ptbl-row .r.pl-s7{font-size:10.5px}
+.ptbl.hist .ptbl-row .r.pl-s1{font-size:15px}.ptbl.hist .ptbl-row .r.pl-s2,.ptbl.hist .ptbl-row .r.pl-s3{font-size:14px}.ptbl.hist .ptbl-row .r.pl-s4{font-size:12px}
+.ptbl.hist .ptbl-row .r.pl-s5{font-size:11px}.ptbl.hist .ptbl-row .r.pl-s6{font-size:10px}.ptbl.hist .ptbl-row .r.pl-s7{font-size:9px}.ptbl.hist .ptbl-row .r.pl-s8{font-size:8px}
 .ptbl-row .pos{color:var(--buy)}
 .ptbl-row .neg{color:var(--sell)}
 .ptbl-row:active{background:var(--press)}
@@ -2953,6 +2994,7 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 .dl-st .dl-ic{width:28px;height:28px;color:var(--ink);margin-bottom:9px}
 .dl-ic svg{display:block;width:100%;height:100%}
 .dl-v{font-size:21px;font-weight:500;line-height:1.15;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl-v.s1{font-size:18px}.dl-v.s2{font-size:15.5px}.dl-v.s3{font-size:13px}.dl-v.s4{font-size:11px}
 .dl-v.neg{color:var(--sell)}
 .dl-v.pos{color:var(--buy)}
 .dl-u,.dl-l{font-size:12.5px;color:var(--ink3);line-height:1.35}
@@ -4240,7 +4282,50 @@ const I18N = {
 "Открыто позиций":["Positions open","Відкрито позицій","Positions ouvertes","Açık pozisyonlar"],
 "Новостей не было":["No news came out","Новин не було","Aucune annonce","Haber çıkmadı"],
 "Рынок ведёт другое устройство":["Another device is driving the market","Ринок веде інший пристрій","Un autre appareil pilote le marché","Piyasayı başka bir cihaz yönetiyor"],
-"Подождите — рынок ещё строится":["Please wait — the market is still being built","Зачекайте — ринок ще будується","Patientez — le marché est encore en construction","Bekleyin — piyasa hâlâ oluşturuluyor"]
+"Подождите — рынок ещё строится":["Please wait — the market is still being built","Зачекайте — ринок ще будується","Patientez — le marché est encore en construction","Bekleyin — piyasa hâlâ oluşturuluyor"],
+// two trading accounts per login and their currencies (2026-12-15)
+"Переключено на счёт №{0}":["Switched to account #{0}","Перемкнено на рахунок №{0}","Compte n° {0} activé","{0} numaralı hesaba geçildi"],
+"Можно не больше двух счетов":["Two accounts at most","Не більше двох рахунків","Deux comptes au maximum","En fazla iki hesap"],
+"Выберите валюту счёта":["Choose the account currency","Виберіть валюту рахунку","Choisissez la devise du compte","Hesap para birimini seçin"],
+"Начальный баланс: больше 0 и не больше {0}":["Initial balance: more than 0 and at most {0}","Початковий баланс: більше 0 і не більше {0}","Solde initial : plus de 0 et au plus {0}","Başlangıç bakiyesi: 0'dan fazla, en çok {0}"],
+"Счёт №{0} создан":["Account #{0} created","Рахунок №{0} створено","Compte n° {0} créé","{0} numaralı hesap oluşturuldu"],
+"Счёт №{0} удалён":["Account #{0} deleted","Рахунок №{0} видалено","Compte n° {0} supprimé","{0} numaralı hesap silindi"],
+"Основной счёт удалить нельзя":["The main account cannot be deleted","Основний рахунок видалити не можна","Le compte principal ne peut pas être supprimé","Ana hesap silinemez"],
+"Счёт не найден":["Account not found","Рахунок не знайдено","Compte introuvable","Hesap bulunamadı"],
+"№{0}":["#{0}","№{0}","n° {0}","No. {0}"],
+"Ведущее устройство не обновлено — обновите на нём страницу":["The device running the market is out of date — reload the page on it","Пристрій, що веде ринок, не оновлено — оновіть на ньому сторінку","L'appareil qui pilote le marché n'est pas à jour — rechargez la page sur celui-ci","Piyasayı yöneten cihaz güncel değil — o cihazda sayfayı yenileyin"],
+"Сначала закройте позиции и ордера этого счёта":["Close this account's positions and orders first","Спершу закрийте позиції та ордери цього рахунку","Clôturez d'abord les positions et ordres de ce compte","Önce bu hesabın pozisyonlarını ve emirlerini kapatın"],
+"Сумма ({0})":["Amount ({0})","Сума ({0})","Montant ({0})","Tutar ({0})"],
+"Баланс ({0})":["Balance ({0})","Баланс ({0})","Solde ({0})","Bakiye ({0})"],
+"Добавленный счёт №{0} будет удалён — останется один счёт.":["The added account #{0} will be deleted — one account will remain.","Доданий рахунок №{0} буде видалено — залишиться один рахунок.","Le compte ajouté n° {0} sera supprimé — il ne restera qu'un compte.","Eklenen {0} numaralı hesap silinecek — tek hesap kalacak."],
+"Новый счёт":["New account","Новий рахунок","Nouveau compte","Yeni hesap"],
+"Создать счёт":["Create account","Створити рахунок","Créer le compte","Hesap oluştur"],
+"Название счёта":["Account name","Назва рахунку","Nom du compte","Hesap adı"],
+"Валюта счёта":["Account currency","Валюта рахунку","Devise du compte","Hesap para birimi"],
+"Начальный баланс ({0})":["Initial balance ({0})","Початковий баланс ({0})","Solde initial ({0})","Başlangıç bakiyesi ({0})"],
+"Номер счёта":["Account number","Номер рахунку","Numéro de compte","Hesap numarası"],
+"Удалить счёт":["Delete account","Видалити рахунок","Supprimer le compte","Hesabı sil"],
+"Удалить счёт №{0}?":["Delete account #{0}?","Видалити рахунок №{0}?","Supprimer le compte n° {0} ?","{0} numaralı hesap silinsin mi?"],
+"Баланс, позиции, ордера и история этого счёта будут удалены навсегда. Рынок и другой счёт не изменятся.":["This account's balance, positions, orders and history will be deleted for good. The market and the other account stay as they are.","Баланс, позиції, ордери та історію цього рахунку буде видалено назавжди. Ринок і інший рахунок не зміняться.","Le solde, les positions, les ordres et l'historique de ce compte seront supprimés définitivement. Le marché et l'autre compte restent inchangés.","Bu hesabın bakiyesi, pozisyonları, emirleri ve geçmişi kalıcı olarak silinecek. Piyasa ve diğer hesap değişmeyecek."],
+"Тот же рынок — свой баланс, позиции и история":["Same market — its own balance, positions and history","Той самий ринок — свій баланс, позиції та історія","Même marché — solde, positions et historique propres","Aynı piyasa — kendi bakiyesi, pozisyonları ve geçmişi"],
+"Тип счёта":["Account type","Тип рахунку","Type de compte","Hesap türü"],
+"Хеджинг":["Hedging","Хеджинг","Couverture","Hedging"],
+"Валюта выбирается при создании счёта и не меняется.":["The currency is chosen when the account is created and never changes.","Валюта обирається під час створення рахунку і не змінюється.","La devise est choisie à la création du compte et ne change jamais.","Para birimi hesap oluşturulurken seçilir ve değişmez."],
+"Доллар США":["US Dollar","Долар США","Dollar américain","ABD Doları"],
+"Евро":["Euro","Євро","Euro","Euro"],
+"Фунт стерлингов":["Pound Sterling","Фунт стерлінгів","Livre sterling","İngiliz Sterlini"],
+"Швейцарский франк":["Swiss Franc","Швейцарський франк","Franc suisse","İsviçre Frangı"],
+"Японская иена":["Japanese Yen","Японська єна","Yen japonais","Japon Yeni"],
+"Польский злотый":["Polish Zloty","Польський злотий","Zloty polonais","Polonya Zlotisi"],
+"Австралийский доллар":["Australian Dollar","Австралійський долар","Dollar australien","Avustralya Doları"],
+"Южноафриканский рэнд":["South African Rand","Південноафриканський ранд","Rand sud-africain","Güney Afrika Randı"],
+"Российский рубль":["Russian Ruble","Російський рубль","Rouble russe","Rus Rublesi"],
+"Украинская гривна":["Ukrainian Hryvnia","Українська гривня","Hryvnia ukrainienne","Ukrayna Grivnası"],
+"Нигерийская найра":["Nigerian Naira","Нігерійська найра","Naira nigérian","Nijerya Nairası"],
+"Вьетнамский донг":["Vietnamese Dong","В'єтнамський донг","Dong vietnamien","Vietnam Dongu"],
+"Тайский бат":["Thai Baht","Тайський бат","Baht thaïlandais","Tayland Bahtı"],
+"Малайзийский ринггит":["Malaysian Ringgit","Малайзійський рингіт","Ringgit malaisien","Malezya Ringgiti"],
+"Индонезийская рупия":["Indonesian Rupiah","Індонезійська рупія","Roupie indonésienne","Endonezya Rupisi"]
 };
 function L(s, ...a){
   let t = s;
@@ -4578,7 +4663,8 @@ function migrateState(){
   if(!S.day) startNewDay(S.price.mid);
   // EURUSD's ticket pips are pips since 2026-12-14 (0.0001; they were its points, 0.00001): a stop-limit saved before kept
   // its range in points and filled up to 10× past its stop. Read once in pips, the fraction kept (2026-12-15)
-  if(!S.pipV){ for(const o of S.pendings || []) if(o && o.symbol === "EURUSD" && o.lim > 0) o.lim /= 10; S.pipV = 1; }
+  acctMigrate();                                                   // the accounts (two per login since 2026-12-15)
+  if(!S.pipV){ for(const bk of allBooks()) for(const o of bk.pendings || []) if(o && o.symbol === "EURUSD" && o.lim > 0) o.lim /= 10; S.pipV = 1; }
 }
 let saveTimer = null;
 const _idle = window.requestIdleCallback
@@ -4643,6 +4729,7 @@ function stateJSON(){
     if(k === "candles") continue;
     if(k === "ins" && S.ins && typeof S.ins === "object"){ rows.push('"ins":' + insJSON(S.ins)); continue; }
     if(ROWS_CACHED.includes(k) && Array.isArray(S[k])){ rows.push(JSON.stringify(k) + ":" + rowsJSON(S[k])); continue; }
+    if(k === "books" && S.books && typeof S.books === "object" && !Array.isArray(S.books)){ rows.push('"books":' + booksJSON(S.books)); continue; }
     rest[k] = S[k];
   }
   for(const tf of Object.keys(C)){
@@ -4655,6 +4742,20 @@ function stateJSON(){
   if(snapshot) Object.assign(rest, snapshot);
   const head = JSON.stringify(rest);
   return (head === "{}" ? "{" : head.slice(0, -1) + ",") + (rows.length ? rows.join(",") + "," : "") + '"candles":{' + parts.join(",") + "}}";
+}
+// the second account's book for the save: its closed trades through the same per-row cache as the first account's (up to
+// 500 rows, ~150 KB, are not re-serialised on every save and push), the rest as it is
+function booksJSON(box){
+  const parts = [];
+  for(const id of Object.keys(box)){
+    const bk = box[id];
+    if(bk === undefined || typeof bk === "function") continue;
+    if(!bk || typeof bk !== "object" || !Array.isArray(bk.history)){ parts.push(JSON.stringify(id) + ":" + JSON.stringify(bk)); continue; }
+    const head = {}; for(const k of Object.keys(bk)) if(k !== "history") head[k] = bk[k];
+    const h = JSON.stringify(head);
+    parts.push(JSON.stringify(id) + ":" + h.slice(0, -1) + (h === "{}" ? "" : ",") + '"history":' + rowsJSON(bk.history) + "}");
+  }
+  return "{" + parts.join(",") + "}";
 }
 /* the body of PUT /api/state — the same JSON as { state: S, sid: XC.sid } */
 function statePutBody(){
@@ -5212,9 +5313,11 @@ function shiftSimTime(ms){
   if(S.ins) insShift(S.ins, ms);
   if(S.hist) S.hist.shift = (S.hist.shift || 0) + sec;             // the kept chunks carry their time before every shift
   histShiftLoaded(sec);
-  for(const p of (S.positions || [])){ p.openTime += ms; p.lastSwapDay = day(p.lastSwapDay); }
-  for(const o of (S.pendings || [])) if(o.createTime) o.createTime += ms;
-  for(const h of (S.history || [])){ if(h.openTime) h.openTime += ms; if(h.closeTime) h.closeTime += ms; }
+  for(const bk of allBooks()){                                     // every account's trades, shown or not (2026-12-15)
+    for(const p of (bk.positions || [])){ p.openTime += ms; p.lastSwapDay = day(p.lastSwapDay); }
+    for(const o of (bk.pendings || [])) if(o.createTime) o.createTime += ms;
+    for(const h of (bk.history || [])){ if(h.openTime) h.openTime += ms; if(h.closeTime) h.closeTime += ms; }
+  }
   // the news and the days played, in game time as the chart (2026-12-15: «Финансовые новости» drifted off it a day a shift)
   for(const r of (S.newsLog || [])) if(r && r.endedAt) r.endedAt += ms;
   for(const r of (S.dayLog || [])) if(r && r.endedAt) r.endedAt += ms;
@@ -5358,8 +5461,7 @@ function engineFrame(){
         applyPriceDerived();
         pushTick();
         updateCandles();
-        processPendings();
-        processPositionSLTP();
+        acctTick(true, false);
       }
     }
   }else{
@@ -5376,8 +5478,7 @@ function finishFrame(nowR, newsOn){
   if(!newsOn && !S.news.active && !S.manual.enabled && !S.manual.impulse && !(S.news.decayUntil && nowR < S.news.decayUntil)
      && !marketClosed() && Math.random() < RT_MS / 1000 * QUOTE_FLICKER_HZ * simSpeed()) quoteFlicker();   // the spread breathes faster too
   if(Math.random() < 0.02 || (S._evNext && S.simClock >= S._evNext)) checkEvents();
-  recalcAccount();
-  checkStopOut();
+  acctTick(false, true);
   save();
 }
 
@@ -5433,7 +5534,7 @@ function normalTickFire(){
         const open = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (wd === 5 ? 2 : wd === 6 ? 1 : 0), 21, 0, 0);
         if(open > S.simClock) S.simClock = Math.min(open, wall);
       }
-      insTick(); processPendings(); processPositionSLTP(); recalcAccount(); checkStopOut(); save();
+      insTick(); acctTick(true, true); save();
       return;
     }
     if(S._shut){ S._shut = 0; marketReopen(); }                   // the week opens with a gap
@@ -5460,10 +5561,7 @@ function normalTickFire(){
         updateCandles();
       }
     }
-    processPendings();
-    processPositionSLTP();
-    recalcAccount();
-    checkStopOut();
+    acctTick(true, true);
     save();
     // the market's pace changed (an hour turned, a busier spell): the next ticks come at the new rate
     const ms = Math.max(40, Math.round(1000 / normalTickRate()));
@@ -5475,8 +5573,7 @@ function normalTickFire(){
 function marketTick(){
   for(let i=0;i<40;i++){ priceStep(4); applyPriceDerived(); pushTick(); }
   S.simClock += 160000;
-  updateCandles(); processPendings(); processPositionSLTP();
-  recalcAccount(); checkStopOut(); save();
+  updateCandles(); acctTick(true, true); save();
 }
 
 /* ---- the price step (dt in GAME seconds).  No anchor. ----
@@ -5763,7 +5860,7 @@ function goldImpulse(){ const im = S.manual.impulse; return !!im && (!im.sym || 
 function manualSyncAll(){
   if(S.manual.enabled) manualClockStep();          // a manual tick is one of the candle's five
   applyPriceDerived(); pushTick(); updateCandles(); trackDayExtremes();
-  processPendings(); processPositionSLTP(); recalcAccount(); checkStopOut();
+  acctTick(true, true);
   save();
 }
 // an instrument's price set by hand: the clock steps as a manual tick does, the instruments follow it (each on its own
@@ -5773,7 +5870,7 @@ function manualInsSync(sym, mid, vol){
   insTick();
   insManualSet(S.ins[sym], mid, vol, S.simClock);
   applyPriceDerived(); pushTick(); updateCandles(); trackDayExtremes();
-  processPendings(); processPositionSLTP(); recalcAccount(); checkStopOut();
+  acctTick(true, true);
   save();
 }
 function manualSetPrice(v){
@@ -5942,7 +6039,7 @@ function quoteFlicker(){
   P.spread = s;
   P.bid = roundTo(P.mid - s/2, d);
   P.ask = roundTo(P.bid + s, d);                                // Ask − Bid is exactly the quoted spread
-  processPendings(); processPositionSLTP();
+  acctTick(true, false);
   uiKick();
 }
 function pushTick(){
@@ -7243,7 +7340,7 @@ function marginFor(sym, lots, price, openLots){
   if(!sym || sym === GOLD || !INS[sym]) return lots * S.symbol.contractSize * price / S.symbol.leverage;
   return insMargin(INS[sym], lots, price, S.symbol.leverage, openLots || 0);
 }
-function openLotsOf(sym){ let n = 0; for(const p of S.positions) if(symOf(p) === sym) n += p.volume; return n; }
+function openLotsOf(sym, bk){ let n = 0; for(const p of (bk || B()).positions) if(symOf(p) === sym) n += p.volume; return n; }   // (an account's own)
 // the other instruments move with gold's clock - after its every step (updateCandles); EURUSD stands still while gold's
 // market is closed, Boom never does
 function insTick(){
@@ -7272,6 +7369,327 @@ function insJSON(box){
   return "{" + parts.join(",") + "}";
 }
 /* ======== END ONE ACCOUNT ======== */
+/* ======== TWO TRADING ACCOUNTS PER LOGIN (2026-12-15) ========
+   The owner: «Добавьте возможность хранения двух счетов на одном аккаунте чтобы создавать можно было их, добавьте валюты
+   те которые дает FxPro рубль и украинская гривна тоже, соответсвенно, при открытии позиций тоже гривны были но не
+   показывалось именно, только там где баланс». One login holds at most two trading accounts on ONE market (one price
+   engine, one chart history, one calendar); each has its own currency, balance, positions, orders, history and stats.
+   An account's data is its BOOK: { account:{balance, initialBalance, currency}, positions, pendings, history, _acc }.
+   The first account's (the primary's, id "1") is S itself, where it always was - a save, a push and a client that has
+   not reloaded read it as before; a second one is S.books[id] (S.books exists only while there is one). S.accts lists
+   them: { id, no, name, cur, createdAt }. Nothing is ever swapped into S's own fields: a function working on an account
+   takes its book, or finds it by a position's / an order's id, or (a tap on the screen) works on B(), the account this
+   device shows. The engine's own work - the ticks, the roll-over's swaps, the time shift, the stop-out - walks every
+   book (allBooks), shown or not. Ids stay one counter for the login (S.seq), so an id names one position or order. */
+const PRIMARY_ACCT = "1", ACCT_MAX = 2, ACCT_NO_FALLBACK = "1000001", ACCT_NAME_MAX = 24, ACCT_NAME0 = "Denis Goldman";
+const ownKey = (o, k) => !!o && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
+// the book of an account id: S for the primary, for an id that is not there, or for a state with one account
+function bookOf(id){ return id == null || id === PRIMARY_ACCT || !S.books || !ownKey(S.books, id) || !S.books[id] ? S : S.books[id]; }
+// every account's book, the primary's first
+function allBooks(){
+  const out = [S], b = S.books;
+  if(b && typeof b === "object") for(const k in b) if(ownKey(b, k) && b[k] && typeof b[k] === "object" && b[k] !== S) out.push(b[k]);
+  return out;
+}
+// the id of a book
+function bkId(bk){
+  if(!bk || bk === S || !S.books) return PRIMARY_ACCT;
+  for(const k in S.books) if(ownKey(S.books, k) && S.books[k] === bk) return k;
+  return PRIMARY_ACCT;
+}
+// the book holding a position / a pending order (ids are unique across the login), or null
+function bookOfPos(id){ for(const b of allBooks()) if((b.positions || []).some(p => p.id === id)) return b; return null; }
+function bookOfOrder(id){ for(const b of allBooks()) if((b.pendings || []).some(o => o.id === id)) return b; return null; }
+
+/* ---- the account currencies: FxPro's main list, then the two asked for, then FxPro's in some jurisdictions. Every
+        instrument is quoted in USD: money meets an account in its currency at these rates (units per 1 USD, the same
+        on every device; 2026-12-15). EUR is live, from the market's own EURUSD. Two decimals for every currency. ---- */
+const CUR_ORDER = ["USD", "EUR", "GBP", "CHF", "JPY", "PLN", "AUD", "ZAR", "RUB", "UAH", "NGN", "VND", "THB", "MYR", "IDR"];
+const CUR = Object.freeze({
+  USD: { mark: "$",    name: "Доллар США",            rate: 1 },
+  EUR: { mark: "€",    name: "Евро",                  rate: null },     // 1 / EURUSD
+  GBP: { mark: "£",    name: "Фунт стерлингов",       rate: 0.75 },
+  CHF: { mark: "CHF ", name: "Швейцарский франк",     rate: 0.84 },
+  JPY: { mark: "¥",    name: "Японская иена",         rate: 160 },
+  PLN: { mark: "zł ",  name: "Польский злотый",       rate: 3.80 },
+  AUD: { mark: "A$",   name: "Австралийский доллар",  rate: 1.52 },
+  ZAR: { mark: "R ",   name: "Южноафриканский рэнд",  rate: 16.6 },
+  RUB: { mark: "₽",    name: "Российский рубль",      rate: 82.5 },
+  UAH: { mark: "₴",    name: "Украинская гривна",     rate: 45.24 },
+  NGN: { mark: "₦",    name: "Нигерийская найра",     rate: 1360 },
+  VND: { mark: "₫",    name: "Вьетнамский донг",      rate: 26300 },
+  THB: { mark: "฿",    name: "Тайский бат",           rate: 33.9 },
+  MYR: { mark: "RM ",  name: "Малайзийский ринггит",  rate: 4.15 },
+  IDR: { mark: "Rp ",  name: "Индонезийская рупия",   rate: 18380 }
+});
+const EURUSD_FALLBACK = 1.06;                                      // EUR's rate with no quote, and its fixed one for the scale
+const curCode = c => CUR_ORDER.includes(c) ? c : "USD";            // a code of the table, else USD (what the figures always were)
+// a book's currency. The first account's is always USD (review 2026-12-15): its figures always were dollars, and a code
+// that reached its free-text label (the 2026-12-14 field, a tab that has not reloaded) must never re-read them as another money
+const curOf = bk => bk === S ? "USD" : curCode(bk && bk.account && bk.account.currency);
+// units of a currency per 1 USD: 1 for USD and for a missing or unknown code
+function fxRate(cur){
+  if(!cur || cur === "USD" || !CUR_ORDER.includes(cur)) return 1;
+  if(cur === "EUR"){ const q = S && S.ins && S.ins.EURUSD && S.ins.EURUSD.price, m = q && q.mid; return m > 0 ? 1 / m : 1 / EURUSD_FALLBACK; }
+  return CUR[cur].rate;
+}
+const bookRate = bk => fxRate(curOf(bk));                          // a book's dollars to its own money
+// a sum booked into an account at rate r: in its money's cents (review 2026-12-15: a converted commission, swap or result
+// kept the fractions, and the rows shown in cents did not add up to the balance); USD (r 1) exactly as it always was
+const bookAmt = (x, r) => r === 1 ? x : roundTo(x, 2);
+// the size of an account's round amounts (presets, caps): 10^round(log10 rate) - 1 for USD / EUR / GBP / CHF / AUD, 10 for
+// PLN / ZAR / MYR, 100 for JPY / RUB / UAH / THB, 1000 for NGN, 10000 for VND / IDR (EUR's from its fixed rate: no jumps)
+function curScale(cur){ const r = cur === "EUR" ? 1 / EURUSD_FALLBACK : fxRate(cur); return Math.pow(10, Math.round(Math.log10(r))); }
+const curMark = cur => CUR[curCode(cur)].mark;
+const curName = cur => L(CUR[curCode(cur)].name);
+// account money WITH its mark - only where the balance is (balance, equity, margin rows and pills): «₴12,345.60»
+function accMoney(x, cur){ const s = x < 0 ? "-" : ""; return s + curMark(cur) + fmt(Math.abs(x), 2); }
+function accSignMoney(x, cur){ const s = x > 0 ? "+" : (x < 0 ? "-" : ""); return s + curMark(cur) + fmt(Math.abs(x), 2); }
+// account money WITHOUT a mark - a trade's figures (P/L, commission, swap) in the account's currency: «-10.75», «+2.20»
+function accNum(x){ return (x < 0 ? "-" : "") + fmt(Math.abs(x), 2); }
+function accSigned(x){ return (x > 0 ? "+" : x < 0 ? "-" : "") + fmt(Math.abs(x), 2); }
+
+/* ---- the accounts' list ---- */
+// the primary's number: seven digits from the user id, the same on every device (1000001 with no user)
+function acctPrimaryNo(uid){
+  if(!uid) return ACCT_NO_FALLBACK;
+  let h = 2166136261;
+  for(const ch of String(uid)){ h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return String(1000000 + h % 9000000);
+}
+function acctUid(){ return (typeof XC !== "undefined" && XC && XC.uid) || (S && S.sync && S.sync.uid) || ""; }
+const acctNameOk = s => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, ACCT_NAME_MAX);
+function acctPrimaryMeta(){ return { id: PRIMARY_ACCT, no: acctPrimaryNo(acctUid()), name: ACCT_NAME0, cur: curOf(S), createdAt: S.createdAt || 0 }; }
+// the accounts, the primary first: [{ id, no, name, cur, createdAt }]
+function acctList(){ return S && Array.isArray(S.accts) && S.accts.length && S.accts[0].id === PRIMARY_ACCT ? S.accts : [acctPrimaryMeta()]; }
+function acctMeta(id){ id = id == null ? PRIMARY_ACCT : String(id); return acctList().find(a => a.id === id) || null; }
+const acctLabel = m => m ? L("№{0}", m.no) : "";                  // «№5104827» (EN «#5104827», FR «n° 5104827»)
+// what a toast about an account this device does not show starts with: «№5104827 · »
+function acctPre(bk){ return !bk || bk === B() ? "" : acctLabel(acctMeta(bkId(bk))) + " · "; }
+// a book's fields, whatever an older or a hand-edited state left
+function bookFix(bk, cur){
+  if(!bk.account || typeof bk.account !== "object") bk.account = { initialBalance: 10000, balance: 10000, currency: cur || "USD" };
+  const A = bk.account;
+  if(!Number.isFinite(A.balance)) A.balance = Number.isFinite(+A.balance) ? +A.balance : 0;
+  if(!Number.isFinite(A.initialBalance)) A.initialBalance = A.balance;
+  A.currency = curCode(cur || A.currency);
+  for(const k of ["positions", "pendings", "history"]) if(!Array.isArray(bk[k])) bk[k] = [];
+  return bk;
+}
+/* every adoption of a state: the primary's meta from what S always had, a second book checked, the list in a fixed order -
+   idempotent, and the same on every device (no random). The primary is USD, whatever its old free-text label says (review
+   2026-12-15: «UAH» / «EUR» typed there in the 2026-12-14 field, or by a tab that has not reloaded, re-read its dollars -
+   balance, commissions, swaps, history - as that money, and the margin × the rate stopped the account out on the next tick) */
+function acctMigrate(){
+  if(!S) return;
+  const uid = acctUid(), old = Array.isArray(S.accts) ? S.accts.filter(a => a && typeof a === "object" && a.id != null) : [];
+  bookFix(S, "USD");
+  const p0 = old.find(a => String(a.id) === PRIMARY_ACCT) || {};
+  const list = [{ id: PRIMARY_ACCT, no: /^\d{7}$/.test(p0.no) && !(p0.no === ACCT_NO_FALLBACK && uid) ? p0.no : acctPrimaryNo(uid),
+    name: acctNameOk(p0.name) || ACCT_NAME0, cur: "USD", createdAt: Number.isFinite(p0.createdAt) ? p0.createdAt : (S.createdAt || 0) }];
+  const books = S.books && typeof S.books === "object" && !Array.isArray(S.books) ? S.books : null, keep = {};
+  if(books) for(const id of Object.keys(books).sort()){
+    const bk = books[id];
+    if(id === PRIMARY_ACCT || !bk || typeof bk !== "object") continue;
+    const m = old.find(a => String(a.id) === id) || {};
+    bookFix(bk, bk.account && CUR_ORDER.includes(bk.account.currency) ? bk.account.currency : m.cur);   // (the book's own first)
+    keep[id] = bk;
+    // a book without its line in the list (never written so, but kept): its number from its id, as on every device
+    list.push({ id, no: /^\d{7}$/.test(m.no) ? m.no : acctPrimaryNo("acct:" + id), name: acctNameOk(m.name) || ACCT_NAME0,
+      cur: curOf(bk), createdAt: Number.isFinite(m.createdAt) ? m.createdAt : 0 });
+  }
+  list.sort((a, b) => a.id === PRIMARY_ACCT ? -1 : b.id === PRIMARY_ACCT ? 1 : (a.createdAt - b.createdAt) || (a.id < b.id ? -1 : 1));
+  if(Object.keys(keep).length) S.books = keep; else delete S.books;
+  S.accts = list;
+}
+
+/* ---- which account this device shows: its own (a phone on one, a laptop on the other), per user in localStorage
+        "xc_acct_<uid>" - never in the state, which syncs, nor in S.ui alone (a boot adopts another device's S.ui) ---- */
+let _acctView = null;                                              // { uid, id, pend } once read
+const acctViewKey = uid => "xc_acct_" + (uid || "local");
+function acctViewRead(){
+  const uid = (typeof XC !== "undefined" && XC && XC.uid) || "";
+  if(!_acctView || _acctView.uid !== uid){                         // another user signed in, or out: their own choice
+    let id = null; try{ id = localStorage.getItem(acctViewKey(uid)); }catch(e){}
+    _acctView = { uid, id: typeof id === "string" && id ? id : PRIMARY_ACCT, pend: null };
+  }
+  return _acctView;
+}
+function acctViewStore(id){ const v = acctViewRead(); v.id = id; try{ localStorage.setItem(acctViewKey(v.uid), id); }catch(e){} }
+const acctHas = id => id === PRIMARY_ACCT || (!!S && !!S.books && ownKey(S.books, id) && !!S.books[id]);
+// the id of the account this device shows (the primary when its choice is not there). Only a read: a mirror's new account
+// is shown by acctShownCheck once its book has come (review 2026-12-15: flipped here, inside a getter, it changed the
+// account under an open sheet - a sum typed for one went to the other)
+function acctView(){
+  const v = acctViewRead();
+  return v.id !== PRIMARY_ACCT && acctHas(v.id) ? v.id : PRIMARY_ACCT;
+}
+function B(){ return bookOf(acctView()); }                         // the book this device shows
+// normalizeState: a choice of an account that is gone falls back to the primary
+function acctViewCheck(){ const v = acctViewRead(), id = acctView(); if(v.id !== id && !v.pend) acctViewStore(id); }
+// the account the screen is drawn for: { uid, id, no } (acctShownCheck tells a change it did not make)
+let _acctShown = null;
+function acctShownSet(id){ const m = acctMeta(id); _acctShown = { uid: acctViewRead().uid, id, no: m ? m.no : "" }; }
+/* THE ACCOUNT SHOWN CHANGED WITHOUT A SWITCH HERE (review 2026-12-15) - a mirror's new account came (its book in a frame),
+   the one shown was removed on another device, or a state adopted from the server has it no more. Done as a switch: the
+   ticket and the sheets of the one that was shown close, a deal of its history is left, the screen is drawn again and
+   it is said - so nothing typed or shown for one account is ever sent for the other. Run where such a change lands
+   (a mirror's beat, the queued orders run here) and on every UI frame; true when it changed. */
+function acctShownCheck(){
+  if(!S) return false;
+  const v = acctViewRead();
+  if(v.pend){                                                      // a mirror's new account: shown once its book has come
+    if(acctHas(v.pend.id)){
+      const id = v.pend.id; v.pend = null;
+      setAcctView(id, true);
+      toast("g", L("Счёт №{0} создан", (acctMeta(id) || {}).no || id));
+      return true;
+    }
+    if(Date.now() > v.pend.until) v.pend = null;
+  }
+  const id = acctView();
+  if(!_acctShown || _acctShown.uid !== v.uid){ acctShownSet(id); return false; }   // (the first look, or another user)
+  if(_acctShown.id === id){ if(!_acctShown.no) acctShownSet(id); return false; }
+  const was = _acctShown;
+  acctShownSet(id);
+  if(v.id === was.id && !acctHas(was.id)) acctViewStore(id);       // (its choice gone: back to the one shown)
+  if(typeof modalEl !== "undefined" && modalEl && typeof closeModal === "function") closeModal(true);
+  if(S.ui){ if(S.ui.tab === "deal") S.ui.tab = "history"; S.ui.deal = null; }
+  recalcAccount(B());
+  toast("o", acctHas(was.id) ? L("Переключено на счёт №{0}", _acctShown.no) : L("Счёт №{0} удалён", was.no || was.id));
+  if(typeof render === "function") render();
+  return true;
+}
+/* show another account on this device: the ticket and the sheets of the one shown close, a deal of its history is
+   left; true when shown. (2nd argument true: no toast) */
+function setAcctView(id){
+  id = id == null ? PRIMARY_ACCT : String(id);
+  if(!acctHas(id)) return false;
+  const was = acctView(), v = acctViewRead();
+  v.pend = null;
+  acctViewStore(id);
+  acctShownSet(id);
+  if(id === was) return true;
+  if(typeof modalEl !== "undefined" && modalEl && typeof closeModal === "function") closeModal(true);
+  if(S.ui){ if(S.ui.tab === "deal") S.ui.tab = "history"; S.ui.deal = null; }
+  recalcAccount(B());
+  if(arguments[1] !== true) toast("", L("Переключено на счёт №{0}", acctMeta(id).no));
+  if(typeof render === "function") render();
+  return true;
+}
+
+/* ---- a second account: made, removed ---- */
+// what is wrong with a new account, or null: { name, cur, balance } (the name may be empty: ACCT_NAME0)
+function acctNewError(o){
+  o = o || {};
+  if(acctList().length >= ACCT_MAX) return L("Можно не больше двух счетов");
+  if(!CUR_ORDER.includes(o.cur)) return L("Выберите валюту счёта");
+  // the sum as it is stored (cents, review 2026-12-15: «0.004» passed and made an account of 0.00)
+  const b = roundTo(Number(o.balance), 2);
+  if(!(Number.isFinite(b) && b >= .01 && b <= 1e12)) return L("Начальный баланс: больше 0 и не больше {0}", accMoney(1e12, o.cur));
+  return null;
+}
+// a book for a new account, put in (the driving device's engine, or the account's only device)
+function acctAdd(meta, balance){
+  const bal = roundTo(balance, 2);
+  if(!S.books) S.books = {};
+  S.books[meta.id] = { account: { initialBalance: bal, balance: bal, currency: meta.cur }, positions: [], pendings: [], history: [], _acc: null };
+  S.accts = acctList().concat([meta]);
+  recalcAccount(S.books[meta.id]);
+}
+/* «Создать счёт»: { name, cur, balance } → the new account's line { id, no, name, cur, createdAt }, or null (refused,
+   said). This device then shows it. A mirror asks the driving device (acctNew) and shows it once its book comes. */
+function acctCreate(o){
+  o = o || {};
+  const err = acctNewError(o);
+  if(err){ toast("r", err); return null; }
+  const taken = new Set(acctList().map(a => a.no));
+  let no; do no = String(1000000 + Math.floor(Math.random() * 9000000)); while(taken.has(no));
+  const meta = { id: "a" + Date.now().toString(36) + Math.floor(Math.random() * 1679616).toString(36), no,
+    name: acctNameOk(o.name) || ACCT_NAME0, cur: o.cur, createdAt: Date.now() };
+  const balance = roundTo(Number(o.balance), 2), g = guardMirror("acctNew", { id: meta.id, no: meta.no, name: meta.name, cur: meta.cur, balance });
+  if(g === "refused") return null;                                 // (a driving device that has not reloaded: said)
+  if(g){
+    acctViewRead().pend = { id: meta.id, until: Date.now() + 120000 };
+    return meta;
+  }
+  acctAdd(meta, balance);
+  setAcctView(meta.id, true);
+  toast("g", L("Счёт №{0} создан", meta.no));
+  saveNow(); if(typeof xcPushState === "function") xcPushState(true);
+  return meta;
+}
+// the driving device runs a mirror's acctNew: the two-account limit and the fields checked again here
+function acctApplyNew(o){
+  const id = typeof o.id === "string" && /^[A-Za-z0-9_-]{1,24}$/.test(o.id) && o.id !== PRIMARY_ACCT ? o.id : null;
+  if(!id || acctHas(id)) return false;                             // (a replay: already made)
+  const err = acctNewError(o);
+  if(err){ toast("r", err); return false; }
+  const taken = new Set(acctList().map(a => a.no));
+  const no = /^\d{7}$/.test(o.no) && !taken.has(o.no) ? o.no : acctPrimaryNo("acct:" + id);
+  acctAdd({ id, no, name: acctNameOk(o.name) || ACCT_NAME0, cur: o.cur, createdAt: Number.isFinite(o.createdAt) ? o.createdAt : Date.now() }, Number(o.balance));
+  toast("g", L("Счёт №{0} создан", no));
+  save();
+  return true;
+}
+// what stops an account from being removed, or null: the primary never is, nor one with a position or an order open
+function acctDelError(id){
+  if(id == null || String(id) === PRIMARY_ACCT) return L("Основной счёт удалить нельзя");
+  if(!acctHas(String(id))) return L("Счёт не найден");
+  const bk = S.books[String(id)];
+  if(bk.positions.length || bk.pendings.length) return L("Сначала закройте позиции и ордера этого счёта");
+  return null;
+}
+function acctRemove(id){
+  const meta = acctMeta(id);
+  delete S.books[id];
+  if(!Object.keys(S.books).length) delete S.books;
+  S.accts = acctList().filter(a => a.id !== id);
+  if(acctViewRead().id === id) acctViewStore(PRIMARY_ACCT);
+  marginCallShown.delete(id);
+  return meta;
+}
+/* «Удалить счёт» (after the screen's confirmSheet): only the added account, and only with nothing open; true when removed
+   or asked for. A device showing it goes back to the primary. */
+function acctDelete(id){
+  id = id == null ? null : String(id);
+  const err = acctDelError(id);
+  if(err){ toast("r", err); return false; }
+  const g = guardMirror("acctDel", { id });
+  if(g) return g !== "refused";
+  const shown = acctView() === id, meta = acctRemove(id);
+  if(shown) setAcctView(PRIMARY_ACCT, true);                       // (the screen's account: told it is the primary now)
+  if(shown && S.ui && S.ui.tab === "deal"){ S.ui.tab = "history"; S.ui.deal = null; }
+  toast("g", L("Счёт №{0} удалён", meta ? meta.no : id));
+  saveNow(); if(typeof xcPushState === "function") xcPushState(true);
+  if(typeof render === "function") render();
+  return true;
+}
+function acctApplyDel(id){
+  id = id == null ? null : String(id);
+  const err = acctDelError(id);
+  if(err){ if(acctHas(String(id))) toast("r", err); return false; }   // (a replay of one gone already: nothing to say)
+  const meta = acctRemove(id);
+  save();
+  // the one this device shows: its sheets and its ticket close at once, the screen is drawn for the primary and it is
+  // said there (review 2026-12-15: only a render was asked for - it waited for the open sheet, whose «Пополнить» then
+  // went to the primary); one not shown: said
+  if(!acctShownCheck()) toast("g", L("Счёт №{0} удалён", meta ? meta.no : id));
+  return true;
+}
+
+/* ---- every account on the market's tick: fill = its pending orders and SL / TP, risk = its figures and the stop-out.
+        The primary always (as it always ran); a second account only while it has something open ---- */
+function acctTick(fill, risk){
+  for(const bk of allBooks()){
+    if(bk !== S && !bk.positions.length && !bk.pendings.length){ marginCallShown.delete(bkId(bk)); continue; }
+    if(fill){ processPendings(bk); processPositionSLTP(bk); }
+    if(risk){ recalcAccount(bk); checkStopOut(bk); }
+  }
+}
+// positions opened per account (a jump's summary counts each account's fills)
+let _posMade = new Map();
+function newPosId(bk){ const id = bkId(bk); _posMade.set(id, (_posMade.get(id) || 0) + 1); return S.seq.pos++; }
 
 
 /* ---------------- commission ---------------- */
@@ -7296,9 +7714,12 @@ function grossPL(pos, bid, ask){
   else                    return (pos.entry - a) * pos.volume * cs;
 }
 function closePriceFor(pos){ const q = quoteOf(symOf(pos)); return pos.side === "buy" ? q.bid : q.ask; }
-function posMetrics(pos){
-  const gross = grossPL(pos);
-  const closeComm = commissionFor(pos.volume, closePriceFor(pos), symOf(pos));
+// a position's figures in its account's money (bk: the book holding it; the one shown when not given): the gross and the
+// closing commission at today's rate, the opening commission and the swap as they were booked
+function posMetrics(pos, bk){
+  const r = bookRate(bk || B());
+  const gross = grossPL(pos) * r;
+  const closeComm = commissionFor(pos.volume, closePriceFor(pos), symOf(pos)) * r;
   const comm = pos.openCommission + closeComm;
   const swap = pos.swap;
   const net = gross + swap - comm;
@@ -7306,25 +7727,29 @@ function posMetrics(pos){
 }
 
 /* ---------------- account / margin ---------------- */
-function usedMargin(){
+// an account's used margin, in USD (its own positions)
+function usedMargin(bk){
   const by = {};
-  for(const p of S.positions){ const k = symOf(p); by[k] = (by[k] || 0) + p.volume; }
+  for(const p of (bk || B()).positions){ const k = symOf(p); by[k] = (by[k] || 0) + p.volume; }
   let m = 0;
   for(const k in by) m += marginFor(k, by[k], quoteOf(k).mid, 0);   // gold: Σ lots × 100 × mid / leverage, as it always was
   return m;
 }
-function recalcAccount(){
+// an account's figures (bk: its book; the one shown when not given), in its own money: the market's dollars at today's rate
+function recalcAccount(bk){
+  bk = bk || B();
+  const r = bookRate(bk), A = bk.account;
   let floating = 0, swaps = 0;
-  for(const p of S.positions){ floating += grossPL(p); swaps += p.swap; }
-  S._acc = {
-    balance: S.account.balance,
+  for(const p of bk.positions){ floating += grossPL(p) * r; swaps += p.swap; }
+  const a = bk._acc = {
+    balance: A.balance,
     floating,
     swaps,
-    equity: S.account.balance + floating + swaps,
-    margin: usedMargin()
+    equity: A.balance + floating + swaps,
+    margin: usedMargin(bk) * r
   };
-  S._acc.freeMargin = S._acc.equity - S._acc.margin;
-  S._acc.marginLevel = S._acc.margin > 0 ? (S._acc.equity / S._acc.margin * 100) : Infinity;
+  a.freeMargin = a.equity - a.margin;
+  a.marginLevel = a.margin > 0 ? (a.equity / a.margin * 100) : Infinity;
 }
 
 /* ---------------- slippage ----------------
@@ -7364,8 +7789,19 @@ function validateLot(v, sym){
 function guardMirror(kind, payload){
   if(!XC.follower) return false;
   // (2026-12-14: a price alert set or deleted on a mirror is a request too, not an order)
-  const session = xcSession(), funds = kind === "accountFunds" || kind === "alertAdd" || kind === "alertDel";
-  xcApi("POST", "/api/state", { op:"order", sid: XC.sid, order: Object.assign({ kind }, payload) })
+  const session = xcSession(), funds = kind === "accountFunds" || kind === "alertAdd" || kind === "alertDel" || kind === "acctNew" || kind === "acctDel";
+  // the account it is for rides beside the order, never in it (2026-12-15, two accounts): the one the request was made
+  // for (3rd argument - review 2026-12-15: read when it was sent, a sheet's sum went to an account shown since), else
+  // the one this device shows
+  const acct = arguments[2] != null ? String(arguments[2]) : typeof acctView === "function" ? acctView() : undefined;
+  // a driving device that has not reloaded since there are two accounts (its frames carry no books, xcPollLive) runs
+  // every request on the first account, takes a sum in hryvnias as dollars and drops acctNew / acctDel: nothing for the
+  // other account goes to it - it is said here instead (review 2026-12-15). "refused" is truthy too: nothing runs here
+  if(XC._drvOld && kind !== "alertAdd" && kind !== "alertDel" && (kind === "acctNew" || kind === "acctDel" || (acct != null && acct !== "1"))){
+    toast("r", L("Ведущее устройство не обновлено — обновите на нём страницу"));
+    return "refused";
+  }
+  xcApi("POST", "/api/state", { op:"order", sid: XC.sid, acct, order: Object.assign({ kind }, payload) })
     .then(()=> { if(xcSessionCurrent(session)) toast("", L(funds ? "Запрос отправлен — исполняется" : "Ордер отправлен — исполняется")); })
     .catch(()=> { if(xcSessionCurrent(session)) toast("r", L(funds ? "Не удалось отправить запрос — нет связи" : "Не удалось отправить ордер — нет связи")); });
   return true;
@@ -7378,12 +7814,17 @@ function execRemoteOps(ops){
   const applied = S.appliedOps || (S.appliedOps = []);
   for(const o of ops){
     if(o._id && applied.includes(o._id)) continue;
+    _remoteOp = o;                                                 // (a refusal said while it runs goes back to its device)
     try{
-      if(o.kind === "open")               openPosition(o.side, o.volume, { sym:o.sym, sl:o.sl, tp:o.tp, slPips:o.slPips, tpPips:o.tpPips, tp1:o.tp1, range:o.range, ref:o.ref, pip:o.pip, remote:true });
+      // the account it is for (2026-12-15, two accounts): close / modify / an order's edit find theirs by the id; the others
+      // name it (_acct, from the server) - none from a client older than that: the first account. One gone meanwhile: dropped
+      const bk = acctOpBook(o);
+      if(!bk){ console.warn("[remote order] no such account", o._acct); remoteRefused("r", L("Счёт не найден")); }
+      else if(o.kind === "open")          openPosition(o.side, o.volume, { sym:o.sym, sl:o.sl, tp:o.tp, slPips:o.slPips, tpPips:o.tpPips, tp1:o.tp1, range:o.range, ref:o.ref, pip:o.pip, remote:true, book:bk });
       else if(o.kind === "close")         closePosition(o.id, o.reason || "manual");
       else if(o.kind === "modify")        modifyPosition(o.id, o.sl, o.tp);
       else if(o.kind === "pending"){
-        const ord = addPending(o.order), od = o.order;
+        const ord = addPending(o.order, bk), od = o.order;
         // 2026-12-15: a stop-limit's range is in the sender's pips - points (10^-digits) from a client older than EURUSD's
         // 0.0001 pip - kept to the fraction (an old 5 points is 0.5 pip; addPending keeps whole ones)
         if(ord && ord.lim != null){
@@ -7395,29 +7836,76 @@ function execRemoteOps(ops){
       else if(o.kind === "cancelPending") cancelPending(o.id);
       else if(o.kind === "modifyPending") modifyPending(o.id, o.price, o.sl, o.tp);
       // 2026-12-15: a mirror's «Всё» is all that is free when it runs here, and a refusal is said (it vanished unseen)
-      else if(o.kind === "accountFunds"){ const r = accountFunds(o.action, o.amount, o.all === true); if(r && !r.ok) toast("r", r.msg); }
+      else if(o.kind === "accountFunds"){ const r = accountFunds(o.action, o.amount, o.all === true, bk); if(r && !r.ok) toast("r", (typeof acctPre === "function" ? acctPre(bk) : "") + r.msg); }
       // 2026-12-14: a mirror's «Закрыть все» (it queued an empty order before) and its price alerts. 2026-12-15: it renders
       // once nothing is typed or open (uiFrame), as alertAdd does - it rebuilt the screen under this device's user
-      else if(o.kind === "closeAll"){ if(!guardLock()) closeAllTrading(true); }
+      else if(o.kind === "closeAll"){ if(!guardLock()) closeAllTrading(true, bk); }
       else if(o.kind === "alertAdd")      alertAdd(o.sym, o.price, true);
       else if(o.kind === "alertDel")      alertDel(o.id, true);
+      // a mirror's new account and its removal (2026-12-15): the limit and the rules checked again here
+      else if(o.kind === "acctNew")       acctApplyNew(o);
+      else if(o.kind === "acctDel")       acctApplyDel(o.id);
       if(o._id){ applied.push(o._id); if(applied.length > 100) applied.shift(); }
     }catch(e){ console.error("[remote order]", e); }
+    finally{ _remoteOp = null; }
   }
+  // a mirror's acctDel of the account shown here: its sheets close now, before a tap on them (review 2026-12-15)
+  if(typeof acctShownCheck === "function") acctShownCheck();
   xcPushState(true);          // let the other devices see the result immediately
+}
+/* A REFUSED REQUEST IS SAID ON THE DEVICE THAT SENT IT (review 2026-12-15): a mirror heard «Запрос отправлен — исполняется»
+   and the driving device's «Можно не больше двух счетов», «Недостаточно свободной маржи» or «Счёт не найден» stayed on
+   the driving device's screen. Every red toast said while a queued order runs here (toast calls remoteRefused) is kept a
+   short while - the last 10, 30 s - and rides in the live frame (rej); the device it came from says it once. */
+let _remoteOp = null, _remoteRej = [];
+function remoteRefused(kind, msg){
+  const o = _remoteOp;
+  if(!o || kind !== "r" || !o._from || !msg) return;
+  _remoteRej.push({ id: String(o._id || ""), from: String(o._from), kind: String(o.kind || ""),
+    acct: o.kind === "acctNew" ? String(o.id || "") : o._acct != null ? String(o._acct) : "", msg: String(msg).slice(0, 300), at: Date.now() });
+  if(_remoteRej.length > 10) _remoteRej.splice(0, _remoteRej.length - 10);
+}
+function remoteRejFrame(){ const t = Date.now() - 30000; _remoteRej = _remoteRej.filter(r => r.at > t); return _remoteRej.slice(); }
+// a mirror: the refusals of its own requests in a frame, each said once (its new account asked for is not waited for)
+let _rejSeen = new Set();
+function remoteRejShow(list){
+  if(!Array.isArray(list) || typeof XC === "undefined" || !XC) return;
+  for(const r of list){
+    if(!r || typeof r !== "object" || r.from !== XC.sid || !r.msg) continue;
+    const k = r.id + "|" + r.at + "|" + r.msg;
+    if(_rejSeen.has(k)) continue;
+    _rejSeen.add(k); if(_rejSeen.size > 60) _rejSeen = new Set([..._rejSeen].slice(-30));
+    toast("r", String(r.msg));
+    if(r.kind === "acctNew" && typeof acctViewRead === "function"){ const v = acctViewRead(); if(v.pend && v.pend.id === r.acct) v.pend = null; }
+  }
+}
+// the book a queued order is for: an id-based one finds its own (closePosition, modifyPosition, …); the rest name theirs
+function acctOpBook(o){
+  if(["close", "modify", "cancelPending", "modifyPending", "acctNew", "acctDel", "alertAdd", "alertDel"].includes(o.kind)) return S;
+  const a = o._acct;
+  if(a == null || String(a) === PRIMARY_ACCT) return S;
+  return acctHas(String(a)) ? S.books[String(a)] : null;
 }
 function openPosition(side, volume, opts){
   opts = opts || {};
   const sym = opts.sym && INS[opts.sym] ? opts.sym : GOLD, Q = quoteOf(sym), SP = specOf(sym);
+  // the account it opens on (2026-12-15): a mirror's order for its own (execRemoteOps), the one a tap was made on (acct:
+  // its id, review 2026-12-15 - a market order fills a beat after the tap, and the account shown may have changed), else
+  // the one shown here. One gone meanwhile: refused
+  const aid = opts.acct != null ? String(opts.acct) : null;
+  const bk = opts.book || (aid == null ? B() : acctHas(aid) ? bookOf(aid) : null);
+  if(!bk){ toast("r", L("Счёт не найден")); return null; }
+  const pre = acctPre(bk), r = bookRate(bk);
   // 2026-12-15: a shut market and a wrong volume are said here first, as closePosition does - a mirror queued the order,
   // said «ордер отправлен», and the driver dropped it. Both are checked again there. null: refused
-  if(instrumentClosed(sym)){ toast("r", L("Рынок закрыт — исполнение недоступно")); return null; }   // Boom trades 24/7
+  if(instrumentClosed(sym)){ toast("r", pre + L("Рынок закрыт — исполнение недоступно")); return null; }   // Boom trades 24/7
   const err = validateLot(volume, sym);
-  if(err){ toast("r", err); return null; }
+  if(err){ toast("r", pre + err); return null; }
   // false: queued for the driving device. Its pips go with their unit (2026-12-15, EURUSD's pip was a point before)
-  if(guardMirror("open", { sym, side, volume, sl:opts.sl, tp:opts.tp, slPips:opts.slPips, tpPips:opts.tpPips, tp1:opts.tp1, range:opts.range, ref:opts.ref, pip:insPip(sym) })) return false;
+  const g = guardMirror("open", { sym, side, volume, sl:opts.sl, tp:opts.tp, slPips:opts.slPips, tpPips:opts.tpPips, tp1:opts.tp1, range:opts.range, ref:opts.ref, pip:insPip(sym) }, aid != null ? aid : bkId(bk));
+  if(g) return g === "refused" ? null : false;
   if(guardLock()) return null;
-  recalcAccount();
+  recalcAccount(bk);
   let px = side === "buy" ? Q.ask : Q.bid;
   const slip = slippage(sym);
   if(slip>0) px = roundTo(px + (side==="buy" ? slip : -slip), SP.digits);
@@ -7427,15 +7915,15 @@ function openPosition(side, volume, opts){
   // the market range (the ticket's «Макс. проскальзывание»): a fill further than that from the price the order was
   // sent at is refused, as cTrader does
   if(opts.range != null && isFinite(opts.ref) && (px - opts.ref) * dir > opts.range * pip + 1e-9){
-    toast("r", L("Ордер отклонён: цена ушла на {0} п. — больше допустимых {1} п.", Math.round((px - opts.ref) * dir / pip), opts.range));
+    toast("r", pre + L("Ордер отклонён: цена ушла на {0} п. — больше допустимых {1} п.", Math.round((px - opts.ref) * dir / pip), opts.range));
     return null;
   }
 
-  // margin check
-  const reqM = marginFor(sym, volume, Q.mid, openLotsOf(sym));
-  if(SP.volumeLimit && openLotsOf(sym) + volume > SP.volumeLimit + 1e-9){ toast("r", L("Максимальный объём {0}", fmt(SP.volumeLimit, 0))); return null; }
-  if(reqM > S._acc.freeMargin + 1e-6){
-    toast("r", L("Недостаточно свободной маржи (нужно {0})", money(reqM)));
+  // margin check (the account's own money)
+  const reqM = marginFor(sym, volume, Q.mid, openLotsOf(sym, bk)) * r;
+  if(SP.volumeLimit && openLotsOf(sym, bk) + volume > SP.volumeLimit + 1e-9){ toast("r", pre + L("Максимальный объём {0}", fmt(SP.volumeLimit, 0))); return null; }
+  if(reqM > bk._acc.freeMargin + 1e-6){
+    toast("r", pre + L("Недостаточно свободной маржи (нужно {0})", accNum(reqM)));
     return null;
   }
   // SL / TP given in points are set from the fill (cTrader: relative to the opening price)
@@ -7445,35 +7933,35 @@ function openPosition(side, volume, opts){
   let tp1 = null;
   if(opts.tp1){
     const t1 = opts.tp1, p1 = t1.pips != null ? roundTo(px + dir * t1.pips * pip, SP.digits) : t1.price, v1 = roundTo(t1.volume, 2);
-    if(!(isFinite(p1) && (p1 - px) * dir > 0)){ toast("r", L("Тейк-профит 1 должен быть за ценой входа")); return null; }
-    if(validateLot(v1, sym) || v1 > volume - SP.minLot + 1e-9){ toast("r", L("Неверный объём тейк-профита 1")); return null; }
+    if(!(isFinite(p1) && (p1 - px) * dir > 0)){ toast("r", pre + L("Тейк-профит 1 должен быть за ценой входа")); return null; }
+    if(validateLot(v1, sym) || v1 > volume - SP.minLot + 1e-9){ toast("r", pre + L("Неверный объём тейк-профита 1")); return null; }
     tp1 = { price: p1, volume: v1 };
   }
   // validate SL/TP sides
   if(opts.sl != null){
-    if(side==="buy"  && opts.sl >= px){ toast("r", L("SL для BUY должен быть ниже цены входа")); return null; }
-    if(side==="sell" && opts.sl <= px){ toast("r", L("SL для SELL должен быть выше цены входа")); return null; }
+    if(side==="buy"  && opts.sl >= px){ toast("r", pre + L("SL для BUY должен быть ниже цены входа")); return null; }
+    if(side==="sell" && opts.sl <= px){ toast("r", pre + L("SL для SELL должен быть выше цены входа")); return null; }
     // 2026-12-14: nor inside the spread - a buy's SL watches the sell price, a sell's the buy price, so it closed the
     // new position on the next tick (the ticket's own rule)
-    if(side==="buy"  && opts.sl >= Q.bid){ toast("r", L("Стоп-лосс должен быть ниже текущей цены продажи ({0})", chartPx(Q.bid, sym))); return null; }
-    if(side==="sell" && opts.sl <= Q.ask){ toast("r", L("Стоп-лосс должен быть выше текущей цены покупки ({0})", chartPx(Q.ask, sym))); return null; }
+    if(side==="buy"  && opts.sl >= Q.bid){ toast("r", pre + L("Стоп-лосс должен быть ниже текущей цены продажи ({0})", chartPx(Q.bid, sym))); return null; }
+    if(side==="sell" && opts.sl <= Q.ask){ toast("r", pre + L("Стоп-лосс должен быть выше текущей цены покупки ({0})", chartPx(Q.ask, sym))); return null; }
   }
   if(opts.tp != null){
-    if(side==="buy"  && opts.tp <= px){ toast("r", L("TP для BUY должен быть выше цены входа")); return null; }
-    if(side==="sell" && opts.tp >= px){ toast("r", L("TP для SELL должен быть ниже цены входа")); return null; }
+    if(side==="buy"  && opts.tp <= px){ toast("r", pre + L("TP для BUY должен быть выше цены входа")); return null; }
+    if(side==="sell" && opts.tp >= px){ toast("r", pre + L("TP для SELL должен быть ниже цены входа")); return null; }
   }
-  const openComm = commissionFor(volume, px, sym);
+  const openComm = bookAmt(commissionFor(volume, px, sym) * r, r); // booked in the account's money
   const pos = {
-    id: S.seq.pos++, symbol: sym, side, volume: roundTo(volume,2),
+    id: newPosId(bk), symbol: sym, side, volume: roundTo(volume,2),
     entry: px, openTime: S.simClock, sl: opts.sl||null, tp: opts.tp||null, tp1,
     openCommission: openComm, swap: 0, slippage: slip,
     lastSwapDay: simDateStr()
   };
-  S.account.balance -= openComm;   // commission charged on OPEN
-  S.positions.push(pos);
-  recalcAccount();
+  bk.account.balance = bookAmt(bk.account.balance - openComm, r);   // commission charged on OPEN
+  bk.positions.push(pos);
+  recalcAccount(bk);
   if(!opts.quiet)                  // the quick-trade pill is the confirmation there
-    toast("g", (sym !== GOLD ? sym + " " : "")+(side==="buy"?"BUY":"SELL")+" "+fmt(volume,2)+L(" по ")+pxfmt(px, sym)+"  •  comm "+money(openComm)+(slip>0?"  •  slip "+pxfmt(slip, sym):""));
+    toast("g", pre + (sym !== GOLD ? sym + " " : "")+(side==="buy"?"BUY":"SELL")+" "+fmt(volume,2)+L(" по ")+pxfmt(px, sym)+"  •  comm "+accNum(openComm)+(slip>0?"  •  slip "+pxfmt(slip, sym):""));
   save();
   return pos;
 }
@@ -7483,78 +7971,84 @@ function closePosition(id, reason){
   // 2026-12-14: a manual close waits for its market as an open does (cTrader): it filled at the frozen weekend quote and
   // dodged the reopen gap. SL / TP / stop out are the engine's own; a mirror's close is checked here and by the driver.
   // «Закрыть все» says it once for all it leaves (closeAllTrading)
+  const bk = bookOfPos(id), pre = acctPre(bk);                    // the account holding it (2026-12-15)
   if(!reason || reason === "manual" || reason === "Закрыто всё"){
-    const p0 = S.positions.find(p => p.id === id);
-    if(p0 && instrumentClosed(symOf(p0))){ if(reason !== "Закрыто всё") toast("r", L("Рынок закрыт — исполнение недоступно")); return; }
+    const p0 = bk && bk.positions.find(p => p.id === id);
+    if(p0 && instrumentClosed(symOf(p0))){ if(reason !== "Закрыто всё") toast("r", pre + L("Рынок закрыт — исполнение недоступно")); return; }
   }
   if(guardMirror("close", { id, reason })) return;
-  const i = S.positions.findIndex(p=>p.id===id);
+  if(!bk) return;
+  const i = bk.positions.findIndex(p=>p.id===id);
   if(i<0) return;
-  const pos = S.positions[i];
-  const m = posMetrics(pos);
+  const pos = bk.positions[i];
+  const m = posMetrics(pos, bk), r = bookRate(bk);                 // (the account's money)
+  // (another money than USD: the result and the closing commission in its cents, the row adding up to what the balance took)
+  if(r !== 1){ m.gross = bookAmt(m.gross, r); m.closeComm = bookAmt(m.closeComm, r); m.comm = bookAmt(m.openComm + m.closeComm, r); }
   const exit = closePriceFor(pos);
-  S.account.balance += m.gross + m.swap - m.closeComm;   // openComm already taken at open
-  S.positions.splice(i,1);
-  S.history.unshift({
+  bk.account.balance = bookAmt(bk.account.balance + (m.gross + m.swap - m.closeComm), r);   // openComm already taken at open
+  bk.positions.splice(i,1);
+  const net = bookAmt(m.gross + m.swap - m.comm, r);
+  bk.history.unshift({
     id: pos.id, symbol: pos.symbol, side: pos.side, volume: pos.volume,
     entry: pos.entry, exit,
     openTime: pos.openTime, closeTime: S.simClock,
-    gross: m.gross, commission: m.comm, swap: m.swap, net: m.gross + m.swap - m.comm,
+    gross: m.gross, commission: m.comm, swap: m.swap, net,
     reason: reason || "manual", slippage: pos.slippage
   });
-  if(S.history.length > 500) S.history.pop();
-  recalcAccount();
-  const cls = m.gross + m.swap - m.comm >= 0 ? "g":"r";
-  toast(cls, L("Закрыта #{0}", pos.id)+"  "+signMoney(m.gross+m.swap-m.comm)+closeWhy(reason));
+  if(bk.history.length > 500) bk.history.pop();
+  recalcAccount(bk);
+  const cls = net >= 0 ? "g":"r";
+  toast(cls, pre + L("Закрыта #{0}", pos.id)+"  "+accSigned(net)+closeWhy(reason));
   save();
 }
 /* «Закрыть все» on the device that drives - a tap there or a mirror's queued «closeAll» (2026-12-14). A position whose
    market is shut stays, said once and not in a toast per position. remote: a mirror's (its screen waits, 2026-12-15) */
-function closeAllTrading(remote){
-  const held = S.positions.some(p => instrumentClosed(symOf(p)));
-  closeAllPositions(remote);
-  if(held) toast("r", L("Рынок закрыт — исполнение недоступно"));
+function closeAllTrading(remote, bk){
+  bk = bk || B();                                                  // (a mirror's: the account it named)
+  const held = bk.positions.some(p => instrumentClosed(symOf(p)));
+  closeAllPositions(remote, bk);
+  if(held) toast("r", acctPre(bk) + L("Рынок закрыт — исполнение недоступно"));
 }
 /* a part of a position closes (take profit 1): its share of the gross, the swap and the opening commission goes to the
    balance with the closing commission, a history row for it, the rest runs on */
 function closePartial(id, vol, reason){
   if(XC.follower) return;                                          // the device driving the market does it
-  const pos = S.positions.find(p => p.id === id);
+  const bk = bookOfPos(id), pos = bk && bk.positions.find(p => p.id === id);
   if(!pos) return;
   vol = roundTo(Math.min(vol, pos.volume), 2);
   if(vol >= pos.volume - 1e-9){ closePosition(id, reason); return; }
-  const k = vol / pos.volume, exit = closePriceFor(pos);
-  const gross = grossPL(pos) * k, swap = pos.swap * k, openC = pos.openCommission * k, closeC = commissionFor(vol, exit, symOf(pos));
-  S.account.balance += gross + swap - closeC;                      // its opening commission was taken at open
-  pos.volume = roundTo(pos.volume - vol, 2); pos.swap -= swap; pos.openCommission -= openC;
-  S.history.unshift({
+  const k = vol / pos.volume, exit = closePriceFor(pos), r = bookRate(bk);   // (the account's money; not USD: in its cents)
+  const gross = bookAmt(grossPL(pos) * k * r, r), swap = bookAmt(pos.swap * k, r), openC = bookAmt(pos.openCommission * k, r), closeC = bookAmt(commissionFor(vol, exit, symOf(pos)) * r, r);
+  bk.account.balance = bookAmt(bk.account.balance + (gross + swap - closeC), r);   // its opening commission was taken at open
+  pos.volume = roundTo(pos.volume - vol, 2); pos.swap = bookAmt(pos.swap - swap, r); pos.openCommission = bookAmt(pos.openCommission - openC, r);
+  bk.history.unshift({
     id: pos.id, symbol: pos.symbol, side: pos.side, volume: vol, entry: pos.entry, exit,
     openTime: pos.openTime, closeTime: S.simClock,
-    gross, commission: openC + closeC, swap, net: gross + swap - openC - closeC,
+    gross, commission: bookAmt(openC + closeC, r), swap, net: bookAmt(gross + swap - openC - closeC, r),
     reason: reason || "manual", slippage: pos.slippage
   });
-  if(S.history.length > 500) S.history.pop();
-  recalcAccount();
-  const net = gross + swap - openC - closeC;
-  toast(net >= 0 ? "g" : "r", L("Частично закрыта #{0}: {1} лот", pos.id, fmt(vol, 2)) + "  " + signMoney(net) + closeWhy(reason));
+  if(bk.history.length > 500) bk.history.pop();
+  recalcAccount(bk);
+  const net = bookAmt(gross + swap - openC - closeC, r);
+  toast(net >= 0 ? "g" : "r", acctPre(bk) + L("Частично закрыта #{0}: {1} лот", pos.id, fmt(vol, 2)) + "  " + accSigned(net) + closeWhy(reason));
   save();
 }
 function modifyPosition(id, sl, tp){
   // 2026-12-14: checked before it is queued too, so a mirror hears «не изменена» on the spot (the leader checks again);
   // true = applied or queued
-  const p = S.positions.find(x=>x.id===id);
+  const bk = bookOfPos(id), p = bk && bk.positions.find(x=>x.id===id), pre = acctPre(bk);   // (the account holding it)
   if(!p && !XC.follower) return;
   if(p){
   // Reject an SL/TP that already sits on the wrong side of the market — that would
   // trigger on the very next tick. Editing a position must NEVER auto-close it.
   const ps = symOf(p), pq = quoteOf(ps), bid = pq.bid, ask = pq.ask;
   if(sl != null && isFinite(sl)){
-    if(p.side === "buy"  && sl >= bid){ toast("r", L("SL для BUY должен быть ниже текущей цены {0} — позиция не изменена", pxfmt(bid, ps))); return; }
-    if(p.side === "sell" && sl <= ask){ toast("r", L("SL для SELL должен быть выше текущей цены {0} — позиция не изменена", pxfmt(ask, ps))); return; }
+    if(p.side === "buy"  && sl >= bid){ toast("r", pre + L("SL для BUY должен быть ниже текущей цены {0} — позиция не изменена", pxfmt(bid, ps))); return; }
+    if(p.side === "sell" && sl <= ask){ toast("r", pre + L("SL для SELL должен быть выше текущей цены {0} — позиция не изменена", pxfmt(ask, ps))); return; }
   }
   if(tp != null && isFinite(tp)){
-    if(p.side === "buy"  && tp <= bid){ toast("r", L("TP для BUY должен быть выше текущей цены {0} — позиция не изменена", pxfmt(bid, ps))); return; }
-    if(p.side === "sell" && tp >= ask){ toast("r", L("TP для SELL должен быть ниже текущей цены {0} — позиция не изменена", pxfmt(ask, ps))); return; }
+    if(p.side === "buy"  && tp <= bid){ toast("r", pre + L("TP для BUY должен быть выше текущей цены {0} — позиция не изменена", pxfmt(bid, ps))); return; }
+    if(p.side === "sell" && tp >= ask){ toast("r", pre + L("TP для SELL должен быть ниже текущей цены {0} — позиция не изменена", pxfmt(ask, ps))); return; }
   }
   }
   if(guardMirror("modify", { id, sl, tp })) return true;
@@ -7562,23 +8056,24 @@ function modifyPosition(id, sl, tp){
   const ps = symOf(p);
   p.sl = (sl != null && isFinite(sl)) ? sl : null;
   p.tp = (tp != null && isFinite(tp)) ? tp : null;
-  toast("g", L("Позиция #{0} изменена — SL {1} · TP {2}", id, (p.sl?pxfmt(p.sl, ps):"—"), (p.tp?pxfmt(p.tp, ps):"—")));
+  toast("g", pre + L("Позиция #{0} изменена — SL {1} · TP {2}", id, (p.sl?pxfmt(p.sl, ps):"—"), (p.tp?pxfmt(p.tp, ps):"—")));
   save();
   return true;
 }
 
 /* ---------------- SL / TP ---------------- */
-function processPositionSLTP(){
+function processPositionSLTP(bk){
   // 2026-12-15: the driving device closes them on the real quote - a mirror's own (a God panel nudge of its copy) queued
-  // real closes there
+  // real closes there. bk: the account (the engine passes each; the one shown when not given)
   if(XC.follower) return;
-  for(const p of [...S.positions]){
+  bk = bk || B();
+  for(const p of [...bk.positions]){
     if(instrumentClosed(symOf(p))) continue;
     const pq = quoteOf(symOf(p)), bid = pq.bid, ask = pq.ask;
     // take profit 1 closes its part first; the rest runs on to TP (2) / SL
     if(p.tp1 && !XC.follower && (p.side === "buy" ? bid >= p.tp1.price : ask <= p.tp1.price)){
       const v = p.tp1.volume; p.tp1 = null; closePartial(p.id, v, "TP1");
-      if(!S.positions.includes(p)) continue;
+      if(!bk.positions.includes(p)) continue;
     }
     if(p.side === "buy"){
       if(p.sl != null && bid <= p.sl){ closePosition(p.id, "SL"); continue; }
@@ -7591,12 +8086,13 @@ function processPositionSLTP(){
 }
 
 /* ---------------- pending orders ---------------- */
-function addPending(o){
-  if(guardMirror("pending", { order:o })) return null;
+function addPending(o, bk){                                        // bk: the account (a mirror's order: the one it named)
+  if(guardMirror("pending", { order:o }, bk ? bkId(bk) : undefined)) return null;   // (an account given: its own, 2026-12-15 review)
   if(guardLock()) return null;
-  const osym = o.sym && INS[o.sym] ? o.sym : (o.symbol && INS[o.symbol] ? o.symbol : GOLD);
+  bk = bk || B();
+  const osym = o.sym && INS[o.sym] ? o.sym : (o.symbol && INS[o.symbol] ? o.symbol : GOLD), pre = acctPre(bk);
   const err = validateLot(o.volume, osym);
-  if(err){ toast("r", err); return null; }
+  if(err){ toast("r", pre + err); return null; }
   const ord = {
     id: S.seq.ord++, symbol: osym, type: o.type, volume: roundTo(o.volume,2),
     price: o.price, sl: o.sl||null, tp: o.tp||null, createTime: S.simClock
@@ -7604,25 +8100,28 @@ function addPending(o){
   if(o.type.includes("stop")) ord.trig = o.trig || "trade";                     // which price sets it off (cTrader's trigger)
   if(o.type.endsWith("stop_limit")) ord.lim = Math.max(0, Math.round(o.lim || 0));   // the limit range, points
   if(o.tp1 && o.tp1.price && o.tp1.volume) ord.tp1 = { price: o.tp1.price, volume: roundTo(o.tp1.volume, 2) };
-  S.pendings.push(ord);
-  toast("", (osym !== GOLD ? osym + " " : "")+ordTypeName(o.type)+" "+fmt(o.volume,2)+L(" по ")+pxfmt(o.price, osym));
+  bk.pendings.push(ord);
+  toast("", pre + (osym !== GOLD ? osym + " " : "")+ordTypeName(o.type)+" "+fmt(o.volume,2)+L(" по ")+pxfmt(o.price, osym));
   save();
   return ord;
 }
 function cancelPending(id){
   if(guardMirror("cancelPending", { id })) return;
   if(guardLock()) return;
-  const i = S.pendings.findIndex(o=>o.id===id);
-  if(i>=0){ S.pendings.splice(i,1); toast("", L("Ордер отменён")); save(); }
+  const bk = bookOfOrder(id); if(!bk) return;                      // (the account holding it)
+  const i = bk.pendings.findIndex(o=>o.id===id);
+  if(i>=0){ bk.pendings.splice(i,1); toast("", acctPre(bk) + L("Ордер отменён")); save(); }
 }
 /* A limit fills at its price or better. A stop is set off by its trigger side — the trade side (a buy stop watches the buy
    price) or the opposite one; «double» wants two ticks in a row past the price — and fills at the market with
    slippage. A stop-limit set off becomes a limit at its price ± its range: it fills at the market only inside it,
    else it waits there (armed). */
-function processPendings(){
+function processPendings(bk){
   if(XC.follower) return;                                          // the driving device fills them (2026-12-15)
+  bk = bk || B();                                                  // the account (the engine passes each; the one shown when not given)
+  const r = bookRate(bk);
   let acc = false;                                                 // the account brought up to date once a fill is near
-  for(const o of [...S.pendings]){
+  for(const o of [...bk.pendings]){
     const osym = symOf(o), oq = quoteOf(osym), osp = specOf(osym), bid = oq.bid, ask = oq.ask, pip = insPip(osym);   // (the stop-limit range is in the ticket's pips)
     if(instrumentClosed(osym)) continue;
     const side = o.type.startsWith("buy") ? "buy" : "sell", buy = side === "buy", dir = buy ? 1 : -1;
@@ -7651,24 +8150,24 @@ function processPendings(){
       }
     }
     if(px == null) continue;
-    const i = S.pendings.findIndex(x=>x.id===o.id);
-    if(i>=0) S.pendings.splice(i,1);
-    const openComm = commissionFor(o.volume, px, osym);
-    if(!acc){ recalcAccount(); acc = true; }                        // what the fills before this one took is counted
-    if(osp.volumeLimit && openLotsOf(osym) + o.volume > osp.volumeLimit + 1e-9){
-      toast("r", L("Максимальный объём {0}", fmt(osp.volumeLimit, 0))); save(); continue;
+    const i = bk.pendings.findIndex(x=>x.id===o.id);
+    if(i>=0) bk.pendings.splice(i,1);
+    const openComm = bookAmt(commissionFor(o.volume, px, osym) * r, r);   // (the account's money)
+    if(!acc){ recalcAccount(bk); acc = true; }                      // what the fills before this one took is counted
+    if(osp.volumeLimit && openLotsOf(osym, bk) + o.volume > osp.volumeLimit + 1e-9){
+      toast("r", acctPre(bk) + L("Максимальный объём {0}", fmt(osp.volumeLimit, 0))); save(); continue;
     }
-    if(marginFor(osym, o.volume, oq.mid, openLotsOf(osym)) > (S._acc?S._acc.freeMargin:1e9)+1e-6){
-      toast("r", L("Ордер #{0} не исполнен — недостаточно маржи", o.id)); save(); continue;
+    if(marginFor(osym, o.volume, oq.mid, openLotsOf(osym, bk)) * r > (bk._acc?bk._acc.freeMargin:1e9)+1e-6){
+      toast("r", acctPre(bk) + L("Ордер #{0} не исполнен — недостаточно маржи", o.id)); save(); continue;
     }
-    S.account.balance -= openComm;
-    S.positions.push({
-      id: S.seq.pos++, symbol: osym, side, volume: o.volume, entry: px,
+    bk.account.balance = bookAmt(bk.account.balance - openComm, r);
+    bk.positions.push({
+      id: newPosId(bk), symbol: osym, side, volume: o.volume, entry: px,
       openTime: S.simClock, sl: o.sl, tp: o.tp, tp1: o.tp1 || null, openCommission: openComm, swap: 0,
       slippage: isStop?roundTo(Math.abs(px-o.price),osp.digits):0, lastSwapDay: simDateStr()
     });
-    recalcAccount();
-    toast("g", L("Исполнен {0} #{1} по {2}", (osym !== GOLD ? osym + " " : "") + ordTypeName(o.type), o.id, pxfmt(px, osym)));
+    recalcAccount(bk);
+    toast("g", acctPre(bk) + L("Исполнен {0} #{1} по {2}", (osym !== GOLD ? osym + " " : "") + ordTypeName(o.type), o.id, pxfmt(px, osym)));
     save();
   }
 }
@@ -7690,50 +8189,59 @@ function checkRollover(){
   if(wd === S.trading.tripleSwapDay) mult = 3;
   mult += (daysCrossed - 1); // accumulate any skipped days simply
 
+  // the market's night is counted once (above); every account takes its swaps (2026-12-15: two accounts, shown or not)
+  for(const bk of allBooks()) rolloverSwaps(bk, day, daysCrossed, wd, mult);
+  save();
+}
+// one account's swaps for the night(s) checkRollover counted: booked in the account's money
+function rolloverSwaps(bk, day, daysCrossed, wd, mult){
+  const r = bookRate(bk);
   let anySwap = false;
-  for(const p of S.positions){
+  for(const p of bk.positions){
     const ps = symOf(p), spec = INS[ps];
     // gold: the account's swap a lot a night; EURUSD: FxPro's points (triple on its own day); Boom: Deriv's % a year, every night
     const m = spec ? 1 + (daysCrossed - 1) + (spec.tripleDay === wd ? 2 : 0) : mult;
     const amt = spec ? insSwap(spec, p.side, p.volume, quoteOf(ps).mid) * m
                      : (p.side === "buy" ? S.trading.swapLong : S.trading.swapShort) * p.volume * mult;   // USD per lot per day
-    p.swap += amt;
+    p.swap = r === 1 ? p.swap + amt : bookAmt(p.swap + amt * r, r);   // (USD as it always was; another money in its cents)
     p.lastSwapDay = day;
     anySwap = true;
   }
   if(anySwap){
-    toast("o", L("🌙 Rollover — swap начислен")+(mult>=3?" (x"+mult+")":""));
+    toast("o", acctPre(bk) + L("🌙 Rollover — swap начислен")+(mult>=3?" (x"+mult+")":""));
   }
-  recalcAccount();
-  save();
+  recalcAccount(bk);
 }
 
 /* ---------------- stop out / margin call ---------------- */
-let marginCallShown = false;
-function checkStopOut(){
+// the margin call said once an episode - for each account on its own (account id -> true; 2026-12-15)
+let marginCallShown = new Map();
+function checkStopOut(bk){
   // 2026-12-15: the driving device stops out on the real quote - on a mirror closePosition only queues, so its loop sent
-  // the same close up to 50 times
+  // the same close up to 50 times. bk: the account (the engine passes each; the one shown when not given)
   if(XC.follower) return;
-  recalcAccount();
-  const ml = S._acc.marginLevel;
-  if(!isFinite(ml)){ marginCallShown = false; return; }
+  bk = bk || B();
+  recalcAccount(bk);
+  const id = bkId(bk), ml = bk._acc.marginLevel;
+  if(!isFinite(ml)){ marginCallShown.delete(id); return; }
   if(ml < S.trading.marginCallLevel && ml >= S.trading.stopOutLevel){
     // (2026-12-14: «Margin Level» in the UI's language, as the banner says it; MARGIN CALL / STOP OUT stay the terms)
-    if(!marginCallShown){ toast("o", "⚠ MARGIN CALL — "+L("Уровень маржи")+" "+fmt(ml,1)+"%"); marginCallShown = true; }
+    if(!marginCallShown.get(id)){ toast("o", acctPre(bk) + "⚠ MARGIN CALL — "+L("Уровень маржи")+" "+fmt(ml,1)+"%"); marginCallShown.set(id, true); }
   }else if(ml >= S.trading.marginCallLevel){
-    marginCallShown = false;
+    marginCallShown.delete(id);
   }
+  const r = bookRate(bk);
   let guard = 0;
-  while(S._acc.marginLevel < S.trading.stopOutLevel && S.positions.length && guard++ < 50){
-    // close most losing position first
+  while(bk._acc.marginLevel < S.trading.stopOutLevel && bk.positions.length && guard++ < 50){
+    // close most losing position first (its gross in the account's money, as its swap)
     let worst = null, worstPL = Infinity;
-    for(const p of S.positions){
-      const pl = grossPL(p) + p.swap;
+    for(const p of bk.positions){
+      const pl = grossPL(p) * r + p.swap;
       if(pl < worstPL){ worstPL = pl; worst = p; }
     }
-    toast("r", L("🛑 STOP OUT — закрыта позиция #{0}", worst.id)+" ("+L("Уровень маржи")+" "+fmt(S._acc.marginLevel,1)+"%)");
+    toast("r", acctPre(bk) + L("🛑 STOP OUT — закрыта позиция #{0}", worst.id)+" ("+L("Уровень маржи")+" "+fmt(bk._acc.marginLevel,1)+"%)");
     closePosition(worst.id, "Stop Out");
-    recalcAccount();
+    recalcAccount(bk);
   }
 }
 
@@ -7805,8 +8313,8 @@ let _simBusy = null;                  // the foreground job running now: { kind,
 
 /* the engine's state that is not in S - to run another market (a month being filled in) between two of the live one's
    ticks and put everything back exactly */
-function simCtx(){ return { S, sj: _sessJitter, sjh: _sessJitterHour, sh: _lastShockMin, sp: _spr.pts, sd: _spr.hold, gs: gSpare, mc: marginCallShown, sim: _sim, ff: insFoldFrom }; }
-function simCtxSet(c){ S = c.S; _sessJitter = c.sj; _sessJitterHour = c.sjh; _lastShockMin = c.sh; _spr.pts = c.sp; _spr.hold = c.sd; gSpare = c.gs; marginCallShown = c.mc; _sim = c.sim; insFoldFrom = c.ff; }
+function simCtx(){ return { S, sj: _sessJitter, sjh: _sessJitterHour, sh: _lastShockMin, sp: _spr.pts, sd: _spr.hold, gs: gSpare, mc: marginCallShown, pm: _posMade, sim: _sim, ff: insFoldFrom }; }
+function simCtxSet(c){ S = c.S; _sessJitter = c.sj; _sessJitterHour = c.sjh; _lastShockMin = c.sh; _spr.pts = c.sp; _spr.hold = c.sd; gSpare = c.gs; marginCallShown = c.mc instanceof Map ? c.mc : new Map(); _posMade = c.pm instanceof Map ? c.pm : new Map(); _sim = c.sim; insFoldFrom = c.ff; }
 // a run's slice begins / ends: the engine reads the run's clock, the candles fold (see candleFoldBar / insFold)
 function simEnter(sm){ _sim = sm; insFoldFrom = sm.foldFrom; }
 function simLeave(){ _sim = null; insFoldFrom = Infinity; }
@@ -7839,9 +8347,12 @@ function consumePriceAlerts(hit){
 }
 function simAccount(){
   if(S.alerts && S.alerts.length) consumePriceAlerts(a => _sim.hits.push(a));
-  processPendings();
-  processPositionSLTP();
-  if(S.positions.length) checkStopOut();                          // (it brings the account up to date first)
+  for(const bk of allBooks()){                                     // every account, shown or not (2026-12-15); an empty one costs nothing
+    if(!bk.positions.length && !bk.pendings.length) continue;
+    processPendings(bk);
+    processPositionSLTP(bk);
+    if(bk.positions.length) checkStopOut(bk);                     // (it brings the account up to date first)
+  }
 }
 // one ordinary tick, as normalTickFire makes it (the accelerator does not change the game time a tick covers)
 function simGoldTick(){
@@ -7935,7 +8446,7 @@ function simClose(sm){
   simFlushCut(sm);
   simRebase(S, sm);
   S.manual.enabled = sm.keep.en; S.manual.frozen = sm.keep.fr;
-  recalcAccount();
+  for(const bk of allBooks()) recalcAccount(bk);
 }
 /* a foreground run to `until`: slices of SIM_SLICE_MS with the page painting between them. job.cancel stops it where it
    is (the market is whole at every tick). onProgress(0..1) */
@@ -8051,25 +8562,40 @@ async function simJump(target, onProgress, job){
   return { ...simSummary(before), alerts: job.hits, failed: !!job.error };
 }
 // the account and the market before a jump: what the summary is counted against
+// (each account's: bal, top, swaps, made; the one shown also at the top level, as before - two accounts since 2026-12-15)
 function simBefore(){
   const px = {}; for(const sym of SYMS) px[sym] = quoteOf(sym).mid;
-  return { t: S.simClock, bal: S.account.balance, hl: S.history.length, top: S.history[0] || null,
-    swaps: S.positions.reduce((a, p) => a + (p.swap || 0), 0), pos: S.seq.pos, pend: S.pendings.length,
-    news: S.newsLog.length, ntop: S.newsLog[0] || null, days: S.daySeq || 0, px };
+  const acc = {};
+  for(const bk of allBooks()){ const id = bkId(bk);
+    acc[id] = { bal: bk.account.balance, hl: bk.history.length, top: bk.history[0] || null,
+      swaps: bk.positions.reduce((a, p) => a + (p.swap || 0), 0), made: _posMade.get(id) || 0, pend: bk.pendings.length }; }
+  const v = acc[acctView()] || acc[PRIMARY_ACCT];
+  return { t: S.simClock, bal: v.bal, hl: v.hl, top: v.top, swaps: v.swaps, pos: S.seq.pos, pend: v.pend,
+    news: S.newsLog.length, ntop: S.newsLog[0] || null, days: S.daySeq || 0, px, acc, view: acctView() };
 }
-function simSummary(b){
-  let n = 0; while(n < S.history.length && S.history[n] !== b.top) n++;      // the rows closed on the way (newest first)
-  const closed = S.history.slice(0, n);
-  let nn = 0; while(nn < S.newsLog.length && S.newsLog[nn] !== b.ntop) nn++;
-  const px = {}; for(const sym of SYMS) px[sym] = [b.px[sym], quoteOf(sym).mid];
-  recalcAccount();
-  return {
-    from: b.t, to: S.simClock, days: (S.daySeq || 0) - b.days,
+// what a jump did to one account (in its own money), counted against simBefore's figures of it
+function simBookSummary(bk, b){
+  const id = bkId(bk), b0 = (b.acc && b.acc[id]) || { bal: bk.account.balance, top: bk.history[0] || null, swaps: 0, made: _posMade.get(id) || 0 };
+  let n = 0; while(n < bk.history.length && bk.history[n] !== b0.top) n++;      // the rows closed on the way (newest first)
+  const closed = bk.history.slice(0, n);
+  recalcAccount(bk);
+  const meta = acctMeta(id);
+  return { id, no: meta ? meta.no : "", cur: curOf(bk),
     closed: closed.length, pl: closed.reduce((a, r) => a + (r.net || 0), 0),
     stopOut: closed.filter(r => r.reason === "Stop Out").length,
-    swaps: S.positions.reduce((a, p) => a + (p.swap || 0), 0) + closed.reduce((a, r) => a + (r.swap || 0), 0) - b.swaps,
-    filled: S.seq.pos - b.pos - 0, open: S.positions.length, pend: S.pendings.length,
-    bal: S.account.balance - b.bal, balance: S.account.balance, equity: S._acc ? S._acc.equity : S.account.balance,
+    swaps: bk.positions.reduce((a, p) => a + (p.swap || 0), 0) + closed.reduce((a, r) => a + (r.swap || 0), 0) - b0.swaps,
+    filled: (_posMade.get(id) || 0) - b0.made, open: bk.positions.length, pend: bk.pendings.length,
+    bal: bk.account.balance - b0.bal, balance: bk.account.balance, equity: bk._acc ? bk._acc.equity : bk.account.balance };
+}
+// the jump's summary: the account shown at the top level (its figures in its money, .cur), every account in .accts
+function simSummary(b){
+  let nn = 0; while(nn < S.newsLog.length && S.newsLog[nn] !== b.ntop) nn++;
+  const px = {}; for(const sym of SYMS) px[sym] = [b.px[sym], quoteOf(sym).mid];
+  const accts = allBooks().map(bk => simBookSummary(bk, b)), v = accts.find(a => a.id === (b.view || acctView())) || accts[0];
+  return {
+    from: b.t, to: S.simClock, days: (S.daySeq || 0) - b.days,
+    closed: v.closed, pl: v.pl, stopOut: v.stopOut, swaps: v.swaps, filled: v.filled, open: v.open, pend: v.pend,
+    bal: v.bal, balance: v.balance, equity: v.equity, cur: v.cur, acct: v.id, accts,
     news: S.newsLog.slice(0, nn).map(r => ({ type: r.type, label: r.label, move: r.finalMove, at: r.endedAt })).reverse(),
     px
   };
@@ -8147,7 +8673,7 @@ function histBackfillMarket(fromMs, need){
   T.simClock = fromMs; T.lastSimDay = null; T.clockAhead = 0;
   T.hist = { gen: "bf", k: {}, lo: {}, shift: 0, sink: [] };
   try{
-    simCtxSet({ S: T, sj: 1, sjh: -1, sh: -1, sp: 16, sd: 0, gs: null, mc: false, sim: null, ff: Infinity });
+    simCtxSet({ S: T, sj: 1, sjh: -1, sh: -1, sp: 16, sd: 0, gs: null, mc: new Map(), pm: new Map(), sim: null, ff: Infinity });
     T.ins = {};
     for(const sym of INS_ORDER){
       const st = T.ins[sym] = insNewState(sym, fromMs, Math.floor(Math.random() * 4294967296));
@@ -9132,6 +9658,7 @@ function openSymMenu(ttl){
 }
 
 function toast(kind, msg){
+  remoteRefused(kind, msg);                                       // (a mirror's queued request refused here: said there too)
   if(_sim) return;                                                // the fast market plays without a screen: its summary says what happened
   const w = document.getElementById("toasts");
   const t = document.createElement("div");
@@ -10241,9 +10768,10 @@ function topBanner(){
     b += `<div class="warn-banner">${L("Рынки по этому инструменту закрыты. Торговля ограничена.")}</div>`;
   }
   // a news release locks trading silently — the trade buttons show a cross (.trade-locked)
-  recalcAccount();
-  if(isFinite(S._acc.marginLevel) && S._acc.marginLevel < S.trading.marginCallLevel){
-    b += `<div class="err-banner">MARGIN CALL — ${L("Уровень маржи")} ${fmt(S._acc.marginLevel,1)}% (Stop Out ${S.trading.stopOutLevel}%)</div>`;
+  const A = B();                                                   // (the account on screen)
+  recalcAccount(A);
+  if(isFinite(A._acc.marginLevel) && A._acc.marginLevel < S.trading.marginCallLevel){
+    b += `<div class="err-banner">MARGIN CALL — ${L("Уровень маржи")} ${fmt(A._acc.marginLevel,1)}% (Stop Out ${S.trading.stopOutLevel}%)</div>`;
   }
   return b;
 }
@@ -10355,16 +10883,27 @@ function symIconSVG(sym){
     + `<mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="36" height="36"><rect width="36" height="36" fill="#fff"/><circle cx="${fx}" cy="${fy}" r="${R + 1.6}" fill="#000"/></mask></defs>`
     + `<g mask="url(#${id}m)"><g clip-path="url(#${id}c)">${flag}</g></g>${front}</svg>`;
 }
+/* AN ACCOUNT CURRENCY'S COIN (2026-12-15, two accounts and their currencies): the instruments' r=16 disc in the country's
+   colour with the currency's sign in white (the hryvnia's in the flag's gold) - no emoji flags, Windows draws those as
+   their two letters. [disc, sign, sign's colour] */
+const CUR_IC = { USD: ["#26397c", "$"], EUR: ["#0f47af", "€"], GBP: ["#c8102e", "£"], CHF: ["#d52b1e", "Fr"], JPY: ["#bc002d", "¥"],
+  PLN: ["#dc143c", "zł"], AUD: ["#012169", "A$"], ZAR: ["#007749", "R"], RUB: ["#0039a6", "₽"], UAH: ["#0057b7", "₴", "#ffd700"],
+  NGN: ["#008751", "₦"], VND: ["#da251d", "₫"], THB: ["#3b3a8f", "฿"], MYR: ["#13238f", "RM"], IDR: ["#ce1126", "Rp"] };
+function curIconSVG(code){
+  const [disc, sign, ink] = CUR_IC[code] || CUR_IC.USD;
+  return `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="${disc}"/>`
+    + `<text x="18" y="18.5" text-anchor="middle" dominant-baseline="central" font-size="${sign.length > 1 ? 13.5 : 18}" font-weight="700" fill="${ink || "#fff"}">${sign}</text></svg>`;
+}
 /* open positions on XAUUSD — pending orders do NOT count until they fill */
-function xauOpenCount(sym){ sym = sym || curSym(); return S.positions.filter(p => symOf(p) === sym).length; }
+function xauOpenCount(sym){ sym = sym || curSym(); return B().positions.filter(p => symOf(p) === sym).length; }   // (the account on screen)
 function wlCountBadge(sym){ const n = xauOpenCount(sym || GOLD); return n > 0 ? ` <span class="wl-count">${n}</span>` : ""; }
-function xauOrderCount(sym){ sym = sym || curSym(); return S.pendings.filter(o => symOf(o) === sym).length; }
+function xauOrderCount(sym){ sym = sym || curSym(); return B().pendings.filter(o => symOf(o) === sym).length; }
 function fabNewMarkup(){
   return `<button class="fabnew" data-act="newticket"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 3h6a1 1 0 0 1 1 1v1h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2V4a1 1 0 0 1 1-1z" fill="currentColor"/><path d="M8 11h8M8 14.5h8M8 18h5" stroke="var(--fab-bg)" stroke-width="1.8" stroke-linecap="round"/></svg>${L("Новый ордер")}</button>`;
 }
 /* watchlist header money pill = live EQUITY (balance + floating P/L + swaps), so it
    moves with open positions. tint pos/neg while a trade is running. */
-function abBalCls(){ const a = S._acc; if(!a) return ""; const v = (a.floating || 0) + (a.swaps || 0); return Math.abs(v) < 0.005 ? "" : (v > 0 ? "pos" : "neg"); }
+function abBalCls(){ const a = B()._acc; if(!a) return ""; const v = (a.floating || 0) + (a.swaps || 0); return Math.abs(v) < 0.005 ? "" : (v > 0 ? "pos" : "neg"); }
 /* Direction of each price's last change, cTrader's: ПРОДАТЬ follows the Bid and КУПИТЬ the Ask,
    EACH ON ITS OWN — the watchlist box colours, the ▲/▼ under ПРОДАТЬ / КУПИТЬ on the Markets panel
    and the ↑/↓ on the Charts bar. A spread change moves the two apart, so a green ПРОДАТЬ can sit
@@ -10410,7 +10949,7 @@ function appMenuMarkup(){
     </div>
     <div class="am-acct"><div class="am-ids">${mail ? `<b>${escHtml(mail)}</b><span>${escHtml(nick)}</span>` : `<span>${L("Не выполнен вход")}</span>`}</div>
       <button type="button" class="am-prof" data-amenu="prefs" aria-label="${L("Настройки профиля")}">${AM_PROF}</button></div>
-    <button type="button" class="am-acrow" data-amenu="acct"><span class="am-acl" aria-hidden="true">${xcLogoSVG()}</span><span class="am-live">Live</span><span class="am-acn">${MC_NAME}</span><svg class="am-tri" viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.2h10L6 7z" fill="currentColor"/></svg></button>
+    <button type="button" class="am-acrow" data-amenu="acct"><span class="am-acl" aria-hidden="true">${xcLogoSVG()}</span><span class="am-live">Live</span><span class="am-acn">${escHtml(mcAcct().name)}</span><svg class="am-tri" viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.2h10L6 7z" fill="currentColor"/></svg></button>
     <div class="am-grp">
       ${amRow("deposit", "dep", L("Пополнить счёт"), true)}
       ${amRow("withdraw", "wdr", L("Снять средства"), true)}
@@ -10600,38 +11139,58 @@ function aboutModal(){
 function accountFunds(action, amount){
   if(!["deposit", "withdraw", "set"].includes(action) || !Number.isFinite(amount)) return { ok:false, msg:L("Введите сумму") };
   const isDep = action === "deposit", isSet = action === "set", all = arguments[2] === true && action === "withdraw";   // (3rd: «Всё»)
+  // 4th: the account (a mirror's request names its own, 2026-12-15), else the one shown; amounts in its money - the cap of a
+  // deposit sized to it (curScale). (Without the accounts' core - a test of this alone - the one account in dollars.)
+  const core = typeof accMoney === "function", bk = arguments[3] || (core ? B() : S), A = bk.account;
+  // a book that is no longer this state's (review 2026-12-15: a sheet kept the one it opened on, and after a takeover or a
+  // full pull its deposit went into a copy nobody saves - «Счёт пополнен» and no money)
+  if(core && !allBooks().includes(bk)) return { ok:false, msg:L("Счёт не найден") };
+  const cur = core ? curOf(bk) : "USD", cap = 1e7 * (core ? curScale(cur) : 1), mny = core ? x => accMoney(x, cur) : money;
   let v = isSet ? clamp(amount, 0, 1e12) : amount;
-  recalcAccount();
-  const free = Math.max(0, Math.min(S.account.balance, S._acc.freeMargin));
+  recalcAccount(bk);
+  const free = Math.max(0, Math.min(A.balance, bk._acc.freeMargin));
   // «Всё» (2026-12-15): the cent at or under what is free when it runs - a mirror's figure is its copy's of a beat ago, the
   // free margin moves with every tick, and the driving device refused it unseen
   if(all && free >= .01){ const c = roundTo(free, 2); v = Math.min(v, c > free + 1e-9 ? c - .01 : c); }
   if(!isSet && !(v > 0)) return { ok:false, msg:L("Введите сумму") };
-  if(isDep && v > 1e7) return { ok:false, msg:L("Не больше {0} за раз", money(1e7)) };
-  if(action === "withdraw" && v > free + 1e-9) return { ok:false, msg:L("Доступно для снятия: {0}", money(free)) };
+  if(isDep && v > cap) return { ok:false, msg:L("Не больше {0} за раз", mny(cap)) };
+  if(action === "withdraw" && v > free + 1e-9) return { ok:false, msg:L("Доступно для снятия: {0}", mny(free)) };
   // Mirrors submit the operation; only the market's driver changes its account balance.
   // Repeating the same validation there uses the authoritative, current free margin.
-  if(guardMirror("accountFunds", all ? { action, amount: v, all } : { action, amount: v })) return { ok:true, queued:true };
-  S.account.balance = isSet ? roundTo(v, 2) : Math.round((S.account.balance + (isDep ? v : -v)) * 100) / 100;
-  if(isSet) S.account.initialBalance = S.account.balance;
-  recalcAccount();
+  // (the account it is for, by the book checked above - not by what is shown when it is sent)
+  const g = guardMirror("accountFunds", all ? { action, amount: v, all } : { action, amount: v }, core ? bkId(bk) : undefined);
+  if(g === "refused") return { ok:false, msg:L("Ведущее устройство не обновлено — обновите на нём страницу") };
+  if(g) return { ok:true, queued:true };
+  A.balance = isSet ? roundTo(v, 2) : Math.round((A.balance + (isDep ? v : -v)) * 100) / 100;
+  if(isSet) A.initialBalance = A.balance;
+  recalcAccount(bk);
   if(isSet){ saveNow(); if(typeof xcPushState === "function") xcPushState(true); }
   else save();
-  toast("g", isSet ? L("Баланс изменён: {0} · позиции сохранены", money(S.account.balance))
-    : isDep ? L("Счёт пополнен на {0}", money(v)) : L("Снято {0}", money(v)));
+  toast("g", (core ? acctPre(bk) : "") + (isSet ? L("Баланс изменён: {0} · позиции сохранены", mny(A.balance))
+    : isDep ? L("Счёт пополнен на {0}", mny(v)) : L("Снято {0}", mny(v))));
   return { ok:true };
 }
 function acctFundsModal(kind){
   const isDep = kind === "deposit";
-  recalcAccount();
-  const free = () => { recalcAccount(); return Math.max(0, Math.min(S.account.balance, S._acc.freeMargin)); };
+  // the account on screen, in its money: its mark on the figures, its code on the field, the presets sized to it (2026-12-15).
+  // Kept by its id, its book looked up each time (review 2026-12-15: the book object kept from the opening was a copy
+  // nobody saves after a takeover or a mirror's full pull - the deposit vanished behind «Счёт пополнен», the figures froze)
+  const core = typeof accMoney === "function", aid = core ? acctView() : null;
+  const book = () => !core ? S : acctHas(aid) ? bookOf(aid) : null;
+  const bk = book(), cur = core ? curOf(bk) : "USD", sc = core ? curScale(cur) : 1;
+  const mny = core ? x => accMoney(x, cur) : money;
+  recalcAccount(bk);
+  const free = () => { const b = book(); if(!b) return 0; recalcAccount(b); return Math.max(0, Math.min(b.account.balance, b._acc.freeMargin)); };
+  // the four-button row of a withdrawal with long round sums (¥ ₽ ₴ ฿ ₦ ₫ Rp: «+10,000,000» was cut) in short, the whole
+  // row alike: «+100K +1M +10M»
+  const short = !isDep && fmt(100000 * sc, 0).length > 9 && typeof acnShort === "function", qtxt = v => short ? acnShort(v) : fmt(v, 0);
   openSheet(`
     <h2>${isDep ? L("Пополнить счёт") : L("Снять средства")}</h2>
     <div class="hint" style="margin-bottom:10px">${L("Меняется только внутренний баланс симулятора.")}</div>
-    <div class="af-bal"><span>${L("Баланс")}</span><b id="afBal">${money(S.account.balance)}</b></div>
-    ${isDep ? "" : `<div class="af-bal"><span>${L("Свободная маржа")}</span><b id="afFree">${money(free())}</b></div>`}
-    <div class="field"><label>${L("Сумма (USD)")}</label><input id="af-amt" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
-    <div class="af-quick">${[1000, 10000, 100000].map(v=>`<button type="button" data-afq="${v}">+${fmt(v,0)}</button>`).join("")}${isDep ? "" : `<button type="button" data-afq="all">${L("Всё")}</button>`}</div>
+    <div class="af-bal"><span>${L("Баланс")}</span><b id="afBal">${mny(bk.account.balance)}</b></div>
+    ${isDep ? "" : `<div class="af-bal"><span>${L("Свободная маржа")}</span><b id="afFree">${mny(free())}</b></div>`}
+    <div class="field"><label>${L("Сумма ({0})", cur)}</label><input id="af-amt" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
+    <div class="af-quick">${[1000, 10000, 100000].map(v=>`<button type="button" data-afq="${v * sc}">+${qtxt(v * sc)}</button>`).join("")}${isDep ? "" : `<button type="button" data-afq="all">${L("Всё")}</button>`}</div>
     <div class="loterr" id="af-err" style="min-height:16px"></div>
     <button class="btn green" id="af-go">${isDep ? L("Пополнить") : L("Вывести")}</button>
     <button class="btn ghost" data-close>${L("Отмена")}</button>`);
@@ -10645,15 +11204,19 @@ function acctFundsModal(kind){
     err.textContent = ""; amt.focus();
   });
   modalEl._live = () => {                                         // the figures keep running while the sheet is open
-    const b = document.getElementById("afBal"), f = document.getElementById("afFree");
-    if(b) b.textContent = money(S.account.balance);
-    if(f) f.textContent = money(free());
+    const b = document.getElementById("afBal"), f = document.getElementById("afFree"), k = book();
+    if(b && k) b.textContent = mny(k.account.balance);
+    if(f) f.textContent = mny(free());
   };
   document.getElementById("af-go").onclick = () => {
+    // the account it was opened for, as it is now: gone, or no longer the one shown - nothing is sent (acctShownCheck
+    // closes such a sheet; a tap that came first is refused here)
+    const k = book();
+    if(!k || (core && acctView() !== aid)){ closeModal(true); if(!k) toast("r", L("Счёт не найден")); render(); return; }
     // «Всё» still in the field means all that is free NOW: the free margin moves with every tick of an open position,
     // and the figure taken a moment ago was refused as a cent too much (2026-12-14)
     const all = !isDep && allTxt != null && amt.value === allTxt, v = all ? Math.min(read(), allOf()) : read();
-    const result = accountFunds(isDep ? "deposit" : "withdraw", v, all);   // (2026-12-15: a mirror's goes as «Всё»)
+    const result = accountFunds(isDep ? "deposit" : "withdraw", v, all, k);   // (2026-12-15: a mirror's goes as «Всё»)
     if(!result.ok) return err.textContent = "⚠ " + result.msg;
     closeModal();
     render();
@@ -10667,7 +11230,7 @@ function wlTopbar(tool){
   return `<div class="wl-topbar">
       <button type="button" class="wl-logo" data-act="appmenu" aria-label="${L("Меню")}">${xcLogoSVG()}</button>
       <button class="wl-search" data-act="search"><svg class="wl-search-ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>${L("Поиск")}</span></button>
-      <button type="button" class="ab-bal mono ${abBalCls()}" id="abBal" data-act="accinfo"><span class="bal-value">${money(S._acc ? S._acc.equity : S.account.balance)}</span></button>${tool || ""}
+      <button type="button" class="ab-bal mono ${abBalCls()}" id="abBal" data-act="accinfo"><span class="bal-value">${(bk => accMoney(bk._acc ? bk._acc.equity : bk.account.balance, curOf(bk)))(B())}</span></button>${tool || ""}
     </div>`;
 }
 function screenMarketsList(){
@@ -10955,15 +11518,15 @@ function mktOverview(){
       ${dayCardMarkup()}
     </div>
 
-    <div class="card">
+    ${(bk => { const c = curOf(bk), bal = accMoney(bk.account.balance, c); return `<div class="card">
       <h3>${L("Счёт")}</h3>
-      <div class="row"><span class="k">${L("Баланс")}</span><span class="v mono" id="acBal">${money(S.account.balance)}</span></div>
-      <div class="row"><span class="k">${L("Средства")}</span><span class="v mono" id="acEq">${money(S.account.balance)}</span></div>
-      <div class="row"><span class="k">${L("Маржа")}</span><span class="v mono" id="acMar">$0.00</span></div>
-      <div class="row"><span class="k">${L("Свободная маржа")}</span><span class="v mono" id="acFree">${money(S.account.balance)}</span></div>
+      <div class="row"><span class="k">${L("Баланс")}</span><span class="v mono" id="acBal">${bal}</span></div>
+      <div class="row"><span class="k">${L("Средства")}</span><span class="v mono" id="acEq">${bal}</span></div>
+      <div class="row"><span class="k">${L("Маржа")}</span><span class="v mono" id="acMar">${accMoney(0, c)}</span></div>
+      <div class="row"><span class="k">${L("Свободная маржа")}</span><span class="v mono" id="acFree">${bal}</span></div>
       <div class="row"><span class="k">${L("Уровень маржи")}</span><span class="v mono" id="acML">—</span></div>
-      <div class="row"><span class="k">${L("Плавающая П/У")}</span><span class="v mono" id="acFloat">$0.00</span></div>
-    </div>
+      <div class="row"><span class="k">${L("Плавающая П/У")}</span><span class="v mono" id="acFloat">${accNum(0)}</span></div>
+    </div>`; })(B())}
 
   </div>`;
 }
@@ -11132,6 +11695,42 @@ function subPick(k){                                         // a subtab picked:
   render(); save();
 }
 function plTxt(x){ return (x < 0 ? "-" : "") + fmt(Math.abs(x), 2); }
+// a figure too long for its column at the row's size (2026-12-15: an account in hryvnias, roubles, dongs… - «-11,671.23»
+// was cut to «-11,671…»): a smaller size, decided in the markup as mcBalCls does. By the figure's width against its
+// column at this window's width, not by its length alone (2026-12-15: the steps had been measured at 412 px, and at
+// 375 «21,036.60» was cut - the user's phone is 360): the figure's width from its characters in the page's Inter with
+// tabular digits (a digit and the minus .647 em, the comma and the point .267 em; the phones' other fonts are narrower),
+// the column's from the page's (at most 520 px): positions 20 % of the row less its 10 px, history 24 % less its 24.
+// A figure that no longer fits at 12.5 px draws its positions table wide (plWide: 27 %, the lot's and the ✕'s spare
+// room), where its class reads 15 / 14 / 12.5 / 11.5 / 10.5 / 9 px (pl-s3…s8); the history's classes read their own sizes
+const PL_FIT = ["pl-s1", "pl-s2", "pl-s3", "pl-s4", "pl-s5", "pl-s6", "pl-s7", "pl-s8"];
+const plEm = t => { let e = 0; for(const c of String(t)) e += c === "," || c === "." ? .267 : .647; return e; };
+const plPage = () => Math.min(typeof innerWidth === "number" && innerWidth > 0 ? innerWidth : 412, 520);
+const PL_POS = [["", 15], ["pl-s1", 14], ["pl-s2", 12.5]], PL_POS_WIDE = [["pl-s3", 15], ["pl-s4", 14], ["pl-s5", 12.5], ["pl-s6", 11.5], ["pl-s7", 10.5], ["pl-s8", 9]],
+  PL_HIST = [["", 15], ["pl-s2", 14], ["pl-s4", 12], ["pl-s5", 11], ["pl-s6", 10], ["pl-s7", 9], ["pl-s8", 8]];
+const plPick = (e, w, steps) => (steps.find(s => s[1] * e <= w) || steps[steps.length - 1])[0];
+function plCls(t, hist){
+  const e = plEm(t), W = plPage();
+  if(hist) return plPick(e, (W - 24) * .24, PL_HIST);
+  const n = (W - 10) * .20;
+  return PL_POS.some(s => s[1] * e <= n) ? plPick(e, n, PL_POS) : plPick(e, (W - 10) * .27, PL_POS_WIDE);
+}
+const plFit = (t, hist) => (c => c ? " " + c : "")(plCls(t, hist));
+// the positions table with a figure that needs the wide column (pl-s3 and smaller)
+const plWide = texts => texts.some(t => PL_FIT.indexOf(plCls(t)) >= 2);
+// a Deal screen tile's figure (21 px, weight 500, proportional digits): its width measured on a canvas in the page's font,
+// against its tile - a third of the page less 18 px (131 px at 412, 114 at the user's 360, where «-123,456.78» was cut);
+// without a canvas (the tests) its tabular width, a little wider
+let _dlCtx = null;
+function dlEm(v){
+  try{
+    if(_dlCtx === null) _dlCtx = (typeof document !== "undefined" && document.createElement("canvas").getContext("2d")) || false;
+    if(_dlCtx){ _dlCtx.font = `500 100px ${getComputedStyle(document.body).fontFamily}`; return _dlCtx.measureText(String(v)).width / 100; }
+  }catch(e){ _dlCtx = false; }
+  return plEm(v);
+}
+const DL_STEPS = [["", 21], ["s1", 18], ["s2", 15.5], ["s3", 13], ["s4", 11]];
+const dlCls = v => plPick(dlEm(v), (plPage() - 18) / 3 - 1, DL_STEPS);
 function sideArrow(side){                                    // cTrader's arrow of a deal: down in SELL's orange, up in BUY's green
   const up = side === "buy";
   return `<svg class="sarr ${up ? "buy" : "sell"}" viewBox="0 0 14 24" width="14" height="24" aria-hidden="true"><path d="${up ? "M7 2.2L13.2 10.6H8.5V21.8H5.5V10.6H.8z" : "M7 21.8L.8 13.4H5.5V2.2H8.5V13.4H13.2z"}"/></svg>`;
@@ -11148,12 +11747,12 @@ function screenTrades(t){
   const tab = (k, label, extra) => `<button data-sub="${k}" class="${t === k ? "on" : ""}">${L(label)}${extra || ""}</button>`;
   const body = t === "orders" ? listOrders() : t === "history" ? listDeals() : listPositions();
   return wlTopbar(tradesTool(t)) + `<div class="subtabs trtabs">
-      ${tab("positions", "Позиции", cnt("ptPos", S.positions.length))}${tab("orders", "Ордера", cnt("ptOrd", S.pendings.length))}${tab("history", "История")}
+      ${tab("positions", "Позиции", cnt("ptPos", B().positions.length))}${tab("orders", "Ордера", cnt("ptOrd", B().pendings.length))}${tab("history", "История")}
     </div>` + body + (t === "history" ? "" : fabNewMarkup());
 }
 function screenPositions(){ return screenTrades("positions"); }
 function sortedPositions(){
-  const k = S.ui.posSort || "time", list = S.positions.slice();
+  const k = S.ui.posSort || "time", list = B().positions.slice();   // (the account on screen)
   if(k === "sym") list.sort((a, b) => symOf(a).localeCompare(symOf(b)) || a.openTime - b.openTime);
   else if(k === "pl") list.sort((a, b) => posMetrics(b).net - posMetrics(a).net);
   return list;
@@ -11162,7 +11761,7 @@ function symCell(sym){ return `<span class="ptbl-sym"><span class="ptbl-ic">${sy
 function listPositions(){
   const list = sortedPositions();
   if(!list.length) return `<div class="wrap"><div class="muted">${L("Нет открытых позиций")}</div></div>`;
-  return `<div class="ptbl">
+  return `<div class="ptbl${plWide(list.map(p => plTxt(posMetrics(p).net))) ? " pl-wide" : ""}">
     <div class="ptbl-row ptbl-head"><span>${L("Инструмент")}</span><span>${L("Направление")}</span><span>${L("Размер")}</span><span class="r">${L("Чистая прибыль")}</span><span></span></div>
     ${list.map(posRow).join("")}
   </div>
@@ -11174,15 +11773,15 @@ function posRow(p){
     ${symCell(sym)}
     <span class="ptbl-dir">${sideArrow(p.side)}</span>
     <span class="ptbl-lot">${lotsTxt(p.volume)}</span>
-    <span class="r ${m.net >= 0 ? "pos" : "neg"}" id="pr-${p.id}-net">${plTxt(m.net)}</span>
+    <span class="r ${m.net >= 0 ? "pos" : "neg"}${plFit(plTxt(m.net))}" id="pr-${p.id}-net">${plTxt(m.net)}</span>
     <button type="button" class="x" data-closepos="${p.id}" aria-label="${L("Закрыть позицию #")}${p.id}">${X_ICON}</button>
   </div>`;
 }
 // the deal key of a history row: its position and the moment it closed (a take profit 1 leaves two rows of one position)
 function dealKey(t){ return t.id + ":" + t.closeTime; }
-function dealOf(k){ const [id, ct] = String(k || "").split(":").map(Number); return S.history.find(t => t.id === id && t.closeTime === ct) || null; }
+function dealOf(k){ const [id, ct] = String(k || "").split(":").map(Number); return B().history.find(t => t.id === id && t.closeTime === ct) || null; }
 function listDeals(){
-  const f = S.ui.histSym || "", h = f ? S.history.filter(t => symOf(t) === f) : S.history;
+  const hb = B().history, f = S.ui.histSym || "", h = f ? hb.filter(t => symOf(t) === f) : hb;
   if(!h.length) return `<div class="wrap"><div class="muted">${L("История пуста")}</div></div>`;
   return `<div class="ptbl hist">
     <div class="ptbl-row ptbl-head"><span>${L("Инструмент")}</span><span>${L("Направление")}</span><span>${L("Размер")}</span><span class="r">${L("Прибыль")}</span></div>
@@ -11190,7 +11789,7 @@ function listDeals(){
       ${symCell(symOf(t))}
       <span class="ptbl-dir">${sideArrow(t.side)}</span>
       <span class="ptbl-lot">${lotsTxt(t.volume)}</span>
-      <span class="r ${t.net >= 0 ? "pos" : "neg"}">${plTxt(t.net)}</span>
+      <span class="r ${t.net >= 0 ? "pos" : "neg"}${plFit(plTxt(t.net), true)}">${plTxt(t.net)}</span>
     </div>`).join("")}
   </div>`;
 }
@@ -11208,24 +11807,39 @@ function openHistFilter(){
     k => { S.ui.histSym = k; render(); save(); });
 }
 function openAccInfo(){                                      // the balance pill: the account as the old positions card showed it
-  recalcAccount();
-  const A = S._acc;
-  openSheet(`<h2>${L("Счёт")}</h2>
+  const bk = B(), c = curOf(bk);                              // (the account on screen, its money with its mark)
+  const id = acctView(), m = acctMeta(id) || acctMeta();      // (2026-12-15: its name, its number, its currency; the added one
+  recalcAccount(bk);                                          //  can be removed from here)
+  const A = bk._acc, extra = id !== PRIMARY_ACCT;
+  openSheet(`<h2 class="acc-ttl">${escHtml(m.name)}</h2>
     <div class="card pl-tbl">
-      <div class="row"><span class="k">${L("Баланс")}</span><span class="v mono" id="pBal">${money(A.balance)}</span></div>
-      <div class="row"><span class="k">${L("Средства")}</span><span class="v mono" id="pEq">${money(A.equity)}</span></div>
-      <div class="row"><span class="k">${L("Маржа")}</span><span class="v mono" id="pMar">${money(A.margin)}</span></div>
-      <div class="row"><span class="k">${L("Свободная маржа")}</span><span class="v mono" id="pFree">${money(A.freeMargin)}</span></div>
+      <div class="row"><span class="k">${L("Номер счёта")}</span><span class="v mono" id="pNo">${m.no} · Live</span></div>
+      <div class="row"><span class="k">${L("Валюта")}</span><span class="v" id="pCur">${c} · ${curName(c)}</span></div>
+    </div>
+    <div class="card pl-tbl">
+      <div class="row"><span class="k">${L("Баланс")}</span><span class="v mono" id="pBal">${accMoney(A.balance, c)}</span></div>
+      <div class="row"><span class="k">${L("Средства")}</span><span class="v mono" id="pEq">${accMoney(A.equity, c)}</span></div>
+      <div class="row"><span class="k">${L("Маржа")}</span><span class="v mono" id="pMar">${accMoney(A.margin, c)}</span></div>
+      <div class="row"><span class="k">${L("Свободная маржа")}</span><span class="v mono" id="pFree">${accMoney(A.freeMargin, c)}</span></div>
       <div class="row"><span class="k">${L("Уровень маржи")}</span><span class="v mono" id="pML">${isFinite(A.marginLevel) ? fmt(A.marginLevel, 1) + "%" : "—"}</span></div>
     </div>
+    ${extra ? `<button class="btn red" id="accDel">${L("Удалить счёт")}</button><div class="loterr" id="accDelErr"></div>` : ""}
     <button class="btn ghost" data-close>${L("Назад")}</button>`);
+  const del = document.getElementById("accDel");
+  // only the added account, only with nothing open (the core's refusal shown under the button), after a red confirm
+  if(del) del.onclick = () => {
+    const e = acctDelError(id);
+    if(e){ document.getElementById("accDelErr").textContent = "⚠ " + e; return; }
+    confirmSheet({ title: L("Удалить счёт №{0}?", m.no), danger: true, yes: L("Удалить"),
+      text: L("Баланс, позиции, ордера и история этого счёта будут удалены навсегда. Рынок и другой счёт не изменятся.") }, () => acctDelete(id));
+  };
 }
 
 /* ---------- THE DEAL (a history row) - cTrader's deal screen: «‹ DID…», a card in the brand's colour (Android's orange
    is our blue) with the symbol and share, six figures with their icons, the chart of the trade, then the sections
    Инструмент · Объем · Цена · Информация · Время · Реализ. прибыль и комиссии. */
 function dealIds(t){
-  const nth = S.history.filter(x => x.id === t.id && x.closeTime <= t.closeTime).length;   // a take profit 1, then the rest: 1, 2
+  const nth = B().history.filter(x => x.id === t.id && x.closeTime <= t.closeTime).length;   // a take profit 1, then the rest: 1, 2
   const n = 45380000 + t.id * 10;
   return { open: "DID" + n, close: "DID" + (n + nth), pos: "PID" + (156118000 + t.id), ord: "OID" + (49224000 + t.id * 10 + nth) };
 }
@@ -11258,8 +11872,10 @@ function screenDeal(){
   const sym = symOf(t), ids = dealIds(t), sp = specOf(sym), sell = t.side === "sell", q = quoteOf(sym);
   const sideW = sd => L(sd === "sell" ? "Продать" : "Купить"), pxW = (sd, px) => `<span class="dl-sub">${L(sd === "sell" ? "Продажа" : "Покупка")}</span> <b>${pxfmt(px, sym)}</b>`;
   const closeSide = sell ? "buy" : "sell", base = sym === "BOOM1000" ? "" : sym.slice(0, 3);
-  const units = t.volume * sp.contractSize, usd = units * t.exit;
-  const stat = (ic, v, unit, label, cls) => `<div class="dl-st"><span class="dl-ic">${DL_IC[ic]}</span><span class="dl-v ${cls || ""}">${v}</span>${unit ? `<span class="dl-u">${unit}</span>` : ""}<span class="dl-l">${L(label)}</span></div>`;
+  const units = t.volume * sp.contractSize, usd = units * t.exit, ac = curOf(B());   // (the deal's money: its account's code, no mark)
+  // (a long figure - an account in dongs or rupiahs: «-6,616,800.00» was cut - a smaller size by its length, review 2026-12-15)
+  const dlFit = v => (c => c ? " " + c : "")(dlCls(v));
+  const stat = (ic, v, unit, label, cls) => `<div class="dl-st"><span class="dl-ic">${DL_IC[ic]}</span><span class="dl-v ${cls || ""}${dlFit(v)}">${v}</span>${unit ? `<span class="dl-u">${unit}</span>` : ""}<span class="dl-l">${L(label)}</span></div>`;
   const sec = (ic, title, rows) => `<div class="card dl-sec"><div class="dl-sh"><span class="dl-ic">${DL_IC[ic]}</span><span>${L(title)}</span></div><div class="dl-rows">${
     rows.filter(Boolean).map(([k, v, cls]) => `<div class="dl-r"><span class="k">${L(k)}</span><span class="v ${cls || ""}">${v}</span></div>`).join("")}</div></div>`;
   const reason = t.reason && t.reason !== "manual" ? L(t.reason) : "";
@@ -11268,10 +11884,10 @@ function screenDeal(){
       <div class="dl-hd"><div class="dl-hd-t"><div class="dl-sym">${sym}</div><div class="dl-desc">${symDesc(sym)}</div></div>
         <button type="button" class="dl-share" data-act="dealshare" aria-label="${L("Поделиться")}">${DL_IC.share}</button></div>
       <div class="dl-stats">
-        ${stat("money", plTxt(t.net), "USD", "Чистая прибыль", t.net >= 0 ? "pos" : "neg")}
+        ${stat("money", plTxt(t.net), ac, "Чистая прибыль", t.net >= 0 ? "pos" : "neg")}
         ${stat("pips", pipsOf(t), "", "Пипы", pipsOf(t).startsWith("-") ? "neg" : pipsOf(t) === "0" ? "" : "pos")}
         ${stat("clock", fmtDur(Math.max(0, t.closeTime - t.openTime)), "", "Продолжительность")}
-        ${stat("pct", plTxt(-t.commission), "USD", "Комиссии")}
+        ${stat("pct", plTxt(-t.commission), ac, "Комиссии")}
         ${stat(sell ? "down" : "up", sideW(t.side), "", "Направление")}
         ${stat("bag", fmt(t.volume, 2), L("Лоты"), "Количество")}
       </div>
@@ -11285,8 +11901,8 @@ function screenDeal(){
     ${sec("info", "Информация", [["ID сделки", ids.close], ["Статус", "Filled", "pos"], ["Закрывает сделки", `<u>${ids.open}</u>`], ["Ордер сделки", ids.ord],
         ["Связанная позиция", ids.pos], ["Канал", "XAUCORE Web"], ["Комментарий", reason]])}
     ${sec("clock", "Время", [["Время открытия", fmtStamp(t.openTime)], ["Время закрытия", fmtStamp(t.closeTime)]])}
-    ${sec("usd", "Реализ. прибыль и комиссии", [["Свопы", Math.abs(t.swap) < .005 ? "–" : money(t.swap)], ["Комиссия брокера", money(-t.commission)],
-        ["Валовая прибыль", money(t.gross)], ["Чистая прибыль", money(t.net)]])}
+    ${sec("usd", "Реализ. прибыль и комиссии", [["Свопы", Math.abs(t.swap) < .005 ? "–" : accNum(t.swap)], ["Комиссия брокера", accNum(-t.commission)],
+        ["Валовая прибыль", accNum(t.gross)], ["Чистая прибыль", accNum(t.net)]])}
   </div>`;
 }
 /* the chart of a deal: the bars of the trade with room either side (the timeframe that holds it in ≤ 40 bars), the
@@ -11338,21 +11954,23 @@ function dealChart(t){
 }
 function dealShare(){
   const t = dealOf(S.ui.deal); if(!t) return;
-  const txt = `${symOf(t)} · ${L(t.side === "sell" ? "Продать" : "Купить")} ${lotsTxt(t.volume)} · ${plTxt(t.net)} USD · XAUCORE`;
+  const txt = `${symOf(t)} · ${L(t.side === "sell" ? "Продать" : "Купить")} ${lotsTxt(t.volume)} · ${plTxt(t.net)} ${curOf(B())} · XAUCORE`;
   if(navigator.share) navigator.share({ text: txt }).catch(() => {});
   else if(navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast("g", L("Скопировано"))).catch(() => toast("", txt));
   else toast("", txt);
 }
 function closeAllNet(){
+  const bk = arguments[0] || B();                            // (1st: the account; the one shown when not given)
   let net = 0;
-  for(const p of S.positions) net += posMetrics(p).net;
+  for(const p of bk.positions) net += posMetrics(p, bk).net;
   return net;
 }
-/* Close every open position at market, newest first. */
-function closeAllPositions(remote){
-  const ids = S.positions.map(p => p.id);
+/* Close every open position at market, newest first. (bk: the account; the one shown when not given) */
+function closeAllPositions(remote, bk){
+  bk = bk || B();
+  const ids = bk.positions.map(p => p.id);
   for(const id of ids) closePosition(id, "Закрыто всё");
-  recalcAccount();
+  recalcAccount(bk);
   // 2026-12-15: a mirror's request renders once nothing is typed or open here (uiFrame), as alertAdd does - render()
   // rebuilt this device's screen under its user's field, unsaved settings or chart drag
   save(); if(remote) S._needRender = true; else render();
@@ -11387,7 +12005,7 @@ function orderGlyph(type){
   return `<svg class="og ${buy ? "buy" : "sell"}" viewBox="0 0 12 21" width="12" height="21" aria-hidden="true"><g${flip}><rect x="0.3" width="11.4" height="2.3"/>${body}</g></svg>`;
 }
 function listOrders(sym){
-  const list = sym ? S.pendings.filter(o => symOf(o) === sym) : S.pendings;
+  const all = B().pendings, list = sym ? all.filter(o => symOf(o) === sym) : all;   // (the account on screen)
   if(!list.length) return `<div class="wrap"><div class="muted">${L("Нет отложенных ордеров")}<br><br>
     <button class="btn ghost" data-act="newticket" style="max-width:220px;margin:0 auto">${L("Создать ордер")}</button></div></div>`;
   return `<div class="ptbl">
@@ -11412,7 +12030,7 @@ function listOrders(sym){
    drawings (gradients and plain glyphs), the mark is XAUCORE's. Panels: inset, 26 px corners, iOS spacing - opaque
    cells flat, translucent cells with a lit rim in glass (no backdrop filter on a scrolling card: it would be redrawn
    every frame of a scroll). */
-const MC_NAME = "Denis Goldman";
+const MC_NAME = ACCT_NAME0;                                     // "Denis Goldman": the person, and a new account's default name
 const MC_IC = {
   plus:  '<path d="M12 5.2v13.6M5.2 12h13.6" stroke-width="2.2"/>',
   up:    '<path d="M12 18.8V5.6M6.4 11.2L12 5.6l5.6 5.6" stroke-width="2"/>',
@@ -11449,16 +12067,22 @@ const MC_TILE = {
   plug: '<svg class="mc-tile-art" viewBox="0 0 100 80" aria-hidden="true"><path d="M30 22h12a9 9 0 1 1 16 0h12a6 6 0 0 1 6 6v12a9 9 0 1 0 0 16v12a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6Z" fill="rgba(255,255,255,.26)" stroke="rgba(255,255,255,.82)" stroke-width="2" stroke-linejoin="round"/></svg>'
 };
 // the figure's size by its length, decided in the markup: a fit that measured the text would lay the page out again
-const mcBalCls = s => s.length <= 10 ? "" : s.length <= 13 ? " s1" : s.length <= 16 ? " s2" : " s3";
-const mcBalInner = (bal, num) => `${bal < 0 ? "−" : ""}<span class="mc-cur">$</span>${num}`;   // the figure; updateLive keeps it current
+const mcBalCls = (s, mark) => (n => n <= 10 ? "" : n <= 13 ? " s1" : n <= 16 ? " s2" : " s3")(s.length + (mark == null ? mcMark() : mark).length - 1);   // (a mark longer than «$» counts)
+// the mark of the account on screen (2026-12-15: its currency's; «$» for a screen drawn without the accounts' core)
+const mcMark = () => typeof B === "function" ? curMark(curOf(B())) : "$";
+// the line of the account on screen, { id, no, name, cur } - the pill's and the drawer's name ({ name: MC_NAME } likewise
+// without the accounts' core)
+const mcAcct = () => (typeof acctMeta === "function" && acctMeta(acctView())) || { id: "1", no: "", name: MC_NAME, cur: "USD" };
+const mcBalInner = (bal, num, mark) => `${bal < 0 ? "−" : ""}<span class="mc-cur">${mark == null ? mcMark() : mark}</span>${num}`;   // the figure; updateLive keeps it current
 function mcWalletRow(){
   return WALLET_SOON
     ? `<button type="button" class="mc-row is-soon" data-mcsoon="wallet">${mcIc("wallet")}<span class="mc-row-t">${L("Брокерский кошелёк")}<small class="mono">${walletFmt(S.wallet.balance)}${mcIc("lock", "mc-lock")}</small></span>${mcSoon()}</button>`
     : `<button type="button" class="mc-row" data-act="gotowallet">${mcIc("wallet")}<span class="mc-row-t">${L("Брокерский кошелёк")}<small class="mono">${walletFmt(S.wallet.balance)}</small></span>${mcIc("right", "mc-chev")}</button>`;
 }
 function screenMore(){
-  recalcAccount();
-  const bal = S.account.balance, num = fmt(Math.abs(bal), 2);
+  const bk = typeof B === "function" ? B() : S;                   // (the account on screen)
+  recalcAccount(bk);
+  const bal = bk.account.balance, num = fmt(Math.abs(bal), 2);
   const row = (act, ic, label, extra) => `<button type="button" class="mc-row" data-act="${act}">${mcIc(ic)}<span class="mc-row-t">${label}</span>${extra || ""}</button>`;
   const soon = (key, ic, label) => `<button type="button" class="mc-row is-soon" data-mcsoon="${key}">${mcIc(ic)}<span class="mc-row-t">${label}</span>${mcSoon()}</button>`;
   const mail = XC.email || "";
@@ -11470,7 +12094,7 @@ function screenMore(){
       <button type="button" class="mc-gear" data-act="gotoprefs" aria-label="${L("Настройки")}">${MC_GEAR}</button>
     </div>
     <section class="mc-card mc-acct">
-      <button type="button" class="mc-acsel" data-act="mcacct" aria-haspopup="menu"><span class="mc-logo">${xcLogoSVG()}</span><span class="mc-acname">${MC_NAME}</span><span class="mc-live">Live</span>${mcIc("down", "mc-acdn")}</button>
+      <button type="button" class="mc-acsel" data-act="mcacct" aria-haspopup="menu"><span class="mc-logo">${xcLogoSVG()}</span><span class="mc-acname">${escHtml(mcAcct().name)}</span><span class="mc-live">Live</span>${mcIc("down", "mc-acdn")}</button>
       <div class="mc-bal mono${mcBalCls(num)}" id="mcBal"><span class="bal-value">${mcBalInner(bal, num)}</span></div>
       <div class="mc-acts">
         <button type="button" class="mc-act" data-act="mcdeposit"><span class="mc-act-ic dark">${mcIc("plus")}</span><span class="mc-act-t">${L("Пополнение счёта")}</span></button>
@@ -11509,28 +12133,136 @@ function screenMore(){
   </div>`;
 }
 // a menu poured out of one of the card's buttons (the account's ▾, «Ещё»): the liquid menus' own machinery
-function mcMenu(key, anchor, items){
+/* An item: { t, b, on, go } or "-" (a separator); 2026-12-15 (two accounts) also ic (a picture before it), s (a small line
+   under it), ck (true / false: a tick column - the account shown), off (dimmed), later (the pick runs once the drop is back
+   in its button, as openLangMenu's - a switch of account re-renders the screen). w: the menu's width (248). */
+function mcMenu(key, anchor, items, w){
   // the drop is the round glass button itself (user 2026-11-21: «кнопка раньше появляется чем кончилась анимация»): poured
   // out of the whole column - circle and caption - it drained back into a box the circle sat in, and the circle was
   // already whole while the drop was still shrinking round it. The caption stays where it is, as on iOS.
   const act = anchor.dataset.act, ic = anchor.querySelector(".mc-act-ic") || anchor;
   lqMenu(key, ic, { sel: `[data-act="${act}"]` + (ic === anchor ? "" : " .mc-act-ic"), cls: "mc-pop",
     build: pop => {
-      pop.innerHTML = items.map((it, i) => it === "-" ? `<div class="lq-sep" role="separator"></div>`
-        : `<button type="button" role="menuitem" data-mci="${i}"${it.on ? ` class="on"` : ""}><span>${it.t}</span><b>${it.b || ""}</b></button>`).join("");
-      pop.querySelectorAll("[data-mci]").forEach(b => b.onclick = () => { lqMenuClose(key, true); items[+b.dataset.mci].go(); });
+      pop.innerHTML = items.map((it, i) => {
+        if(it === "-") return `<div class="lq-sep" role="separator"></div>`;
+        const cls = [it.on ? "on" : "", it.off ? "off" : "", it.s ? "two" : ""].filter(Boolean).join(" ");
+        const role = it.ck == null ? `role="menuitem"` : `role="menuitemradio" aria-checked="${!!it.ck}"`;
+        // (with a small line: the figure beside the name, the small line under both - the name keeps the width)
+        return `<button type="button" ${role} data-mci="${i}"${cls ? ` class="${cls}"` : ""}>${it.ic ? `<span class="mc-pic" aria-hidden="true">${it.ic}</span>` : ""}`
+          + (it.s ? `<span class="mc-pt"><span class="mc-pl"><span class="mc-pn">${it.t}</span><b>${it.b || ""}</b></span><small>${it.s}</small></span>`
+            : `<span class="mc-pt"><span class="mc-pn">${it.t}</span></span><b>${it.b || ""}</b>`)
+          + `${it.ck == null ? "" : `<i class="mc-ck" aria-hidden="true">${it.ck ? "✓" : ""}</i>`}</button>`;
+      }).join("");
+      pop.querySelectorAll("[data-mci]").forEach(b => b.onclick = () => {
+        const it = items[+b.dataset.mci];
+        if(it.later) lqMenuClose(key, false, it.go);              // (lqMenu turns a second tap meanwhile into this one)
+        else { lqMenuClose(key, true); it.go(); }
+      });
     },
     place: (pop, a) => {
-      const W = Math.min(248, innerWidth - 16); pop.style.width = W + "px";
+      const W = Math.min(w || 248, innerWidth - 16); pop.style.width = W + "px";
       const H = pop.offsetHeight; let top = a.bottom + 8; if(top + H > innerHeight - 8) top = Math.max(8, a.top - H - 8);
       pop.style.left = clamp(a.left + a.width / 2 - W / 2, 8, innerWidth - W - 8) + "px"; pop.style.top = top + "px";
     } });
 }
 function mcSoonToast(){ toast("o", L("Скоро будет доступно")); }
+/* «Мой cTrader»'s ▾ (2026-12-15, two accounts): each account - its coin, its name, «№… · Live · its code», its balance with
+   its mark, the one on screen ticked; a tap on the other shows that one on this device once the drop is back in the pill.
+   Then «Сведения о счёте» and «Добавить счёт» (with two: «2/2», and why not). */
+function mcAcctItems(){
+  const view = acctView(), list = acctList();
+  return list.map(m => {
+    const bk = bookOf(m.id), on = m.id === view, cur = curOf(bk);
+    return { ic: curIconSVG(cur), t: escHtml(m.name), s: `${acctLabel(m)} · Live · ${cur}`, b: accMoney(bk.account.balance, cur),
+      on, ck: on, later: true, go: () => { if(!on) setAcctView(m.id); } };
+  }).concat(["-",
+    // (the sheets too once the drop is home: opened in the tap, the browser's own click of that tap landed on the new
+    // sheet's shade and closed it at once)
+    { t: L("Сведения о счёте"), later: true, go: openAccInfo },
+    list.length < ACCT_MAX ? { t: L("Добавить счёт"), b: "+", later: true, go: openAccNew }
+      : { t: L("Добавить счёт"), b: list.length + "/" + ACCT_MAX, off: true, go: () => toast("o", L("Можно не больше двух счетов")) }]);
+}
+/* «Новый счёт» (2026-12-15): the same market - its own currency, balance, positions and history. A name (the person's by
+   default), the currency out of the fifteen coins (fixed once made, as cTrader's deposit currency), the initial balance
+   (typed, or one of five round sums sized to the currency - the quick-pick lens's row), the type (hedging, as every account
+   here). «Создать счёт» makes it and shows it on this device (a mirror asks the driving device). */
+const ACN_PRESETS = [1000, 5000, 10000, 50000, 100000];
+// a round sum in short, in the language's own words (review 2026-12-15: «1B» reads as one thousand in Turkish, where B is
+// «bin»): en 1K / 1M / 1B, ru «1 тыс.» / «1 млн» / «1 млрд», fr «1 k» / «1 M» / «1 Md», tr «1 B» / «1 Mn» / «1 Mr»; a sum
+// that is not round in full
+const ACN_LOCALE = { en: "en-US", ru: "ru-RU", uk: "uk-UA", fr: "fr-FR", tr: "tr-TR" }, _acnFmt = {};
+function acnShort(v){
+  const round = v >= 1e9 ? v % 1e9 === 0 : v >= 1e6 ? v % 1e6 === 0 : v >= 1e3 && v % 1e3 === 0;
+  if(!round) return fmt(v, 0);
+  const lang = typeof LANG === "string" && ACN_LOCALE[LANG] ? LANG : "en";
+  const f = _acnFmt[lang] || (_acnFmt[lang] = new Intl.NumberFormat(ACN_LOCALE[lang], { notation: "compact", maximumFractionDigits: 0 }));
+  return f.format(v);
+}
+const acnPresets = cur => ACN_PRESETS.map(v => v * curScale(cur));
+function acnMarkup(cur){
+  const ps = acnPresets(cur), def = ps[2];
+  return `<h2>${L("Новый счёт")}</h2>
+    <div class="hint" style="margin-bottom:12px">${L("Тот же рынок — свой баланс, позиции и история")}</div>
+    <div class="field"><label>${L("Название счёта")}</label><input id="acnName" value="${escHtml(ACCT_NAME0)}" maxlength="${ACCT_NAME_MAX}" autocomplete="off" spellcheck="false"></div>
+    <div class="field"><label>${L("Валюта счёта")}</label>
+      <div class="acn-cur" role="radiogroup" aria-label="${L("Валюта счёта")}">${CUR_ORDER.map(c => `<button type="button" role="radio" aria-checked="${c === cur}" data-acccur="${c}"${c === cur ? ` class="on"` : ""}><span class="cur-ic">${curIconSVG(c)}</span><span>${c}</span></button>`).join("")}</div>
+      <div class="acn-curname" id="acnCurName">${curName(cur)} · ${curMark(cur).trim()}</div></div>
+    <div class="field"><label id="acnBalL">${L("Начальный баланс ({0})", cur)}</label><input id="acnBal" inputmode="decimal" value="${fmt(def, 2)}" autocomplete="off"></div>
+    <div class="af-quick acn-quick">${ps.map(v => `<button type="button" data-afq="${v}"${v === def ? ` class="on"` : ""}>${acnShort(v)}</button>`).join("")}</div>
+    <div class="card pl-tbl acn-type"><div class="row"><span class="k">${L("Тип счёта")}</span><span class="v">${L("Хеджинг")}</span></div></div>
+    <div class="loterr" id="acnErr" style="min-height:16px"></div>
+    <button class="btn dark" id="acnGo">${L("Создать счёт")}</button>
+    <button class="btn ghost" data-close>${L("Отмена")}</button>`;
+}
+/* a moment in which a tap lands on nothing (review 2026-12-15: a double tap on «Создать счёт» - the sheet gone at once on
+   the driving device, sliding away untouchable on a mirror - opened whatever row of «Мой cTrader» lay under the button) */
+function tapShield(ms){
+  if(typeof document === "undefined" || typeof document.createElement !== "function" || !document.body) return;
+  const c = document.createElement("div"); c.className = "lg-pop-catch"; c.setAttribute("aria-hidden", "true");
+  const eat = e => { e.preventDefault(); e.stopPropagation(); };
+  c.addEventListener("pointerdown", eat); c.addEventListener("click", eat);
+  document.body.appendChild(c);
+  setTimeout(() => c.remove(), ms || 400);
+}
+function openAccNew(){
+  if(acctList().length >= ACCT_MAX){ toast("o", L("Можно не больше двух счетов")); return; }
+  let cur = "USD";
+  openSheet(acnMarkup(cur), "acn-sheet");
+  const m0 = modalEl, $ = id => document.getElementById(id);
+  const name = $("acnName"), bal = $("acnBal"), err = $("acnErr"), quick = m0.querySelector(".acn-quick");
+  const read = () => parseNumInput(bal.value, "money");
+  const marks = () => { const v = read(); quick.querySelectorAll("[data-afq]").forEach(b => b.classList.toggle("on", Number(b.dataset.afq) === v)); };
+  quick.querySelectorAll("[data-afq]").forEach(b => b.onclick = () => { bal.value = fmt(Number(b.dataset.afq), 2); err.textContent = ""; marks(); });
+  bal.addEventListener("input", () => { err.textContent = ""; marks(); });
+  name.addEventListener("input", () => { err.textContent = ""; });
+  m0.querySelectorAll("[data-acccur]").forEach(b => b.onclick = () => {
+    const c = b.dataset.acccur; if(c === cur) return;
+    const was = acnPresets(cur), now = acnPresets(c), v = read(), i = was.indexOf(v);
+    cur = c;
+    m0.querySelectorAll("[data-acccur]").forEach(x => { const on = x.dataset.acccur === c; x.classList.toggle("on", on); x.setAttribute("aria-checked", String(on)); });
+    $("acnCurName").textContent = curName(c) + " · " + curMark(c).trim();
+    $("acnBalL").textContent = L("Начальный баланс ({0})", c);
+    // the round sums follow the currency; a sum that was one of them becomes the same one of the new (10K $ → 1M ₴),
+    // a typed one stays as typed
+    quick.querySelectorAll("[data-afq]").forEach((x, k) => { x.dataset.afq = String(now[k]); x.textContent = acnShort(now[k]); });
+    if(i >= 0 || !bal.value.trim()) bal.value = fmt(now[i >= 0 ? i : 2], 2);
+    err.textContent = ""; marks();
+  });
+  let made = false;                                                // (a second tap while a mirror's sheet slides away: one request)
+  $("acnGo").onclick = () => {
+    if(made) return;
+    const v = read(), o = { name: name.value, cur, balance: v };
+    const e = Number.isFinite(v) ? acctNewError(o) : L("Введите сумму");
+    if(e){ err.textContent = "⚠ " + e; return; }
+    const meta = acctCreate(o);                                    // (shown here: it closes this sheet and draws the screen)
+    if(meta){ made = true; tapShield(450); if(modalEl === m0) closeModal(); }   // (a mirror: asked for - it comes with the next frame)
+  };
+  bal.addEventListener("keydown", e => { if(e.key === "Enter") $("acnGo").click(); });
+}
 // «Поделиться статистикой»: the original makes a public link; there is no server page to link to, so the figures go as text
 function mcStatsText(){
   const s = historyStats();
-  return L("Статистика XAUCORE (демо): сделок {0}, прибыльных {1}%, чистая прибыль {2}", s.total, fmt(s.winRate, 1), signMoney(s.net));
+  return L("Статистика XAUCORE (демо): сделок {0}, прибыльных {1}%, чистая прибыль {2}", s.total, fmt(s.winRate, 1), accSigned(s.net) + " " + curOf(B()));
 }
 function mcShareSheet(){
   openSheet(`<div class="mc-ill" aria-hidden="true">${MC_ILL.pie}</div>
@@ -11592,15 +12324,10 @@ function mcBind(root, act){
   act("mcnews", mcNewsSheet);
   act("mchelp", () => aboutModal());
   act("mctg", () => { const url = "https://t.me/" + OWNER_TG; const w = window.open(url, "_blank", "noopener"); if(!w) location.href = url; });
-  act("mcacct", e => mcMenu("mcacct", e.currentTarget, [
-    { t: MC_NAME + " · Live", b: money(S.account.balance), on: true, go: () => {} },
-    "-",
-    { t: L("Сведения о счёте"), go: openAccInfo },
-    { t: L("Добавить счёт"), b: L("Скоро"), go: mcSoonToast }
-  ]));
+  act("mcacct", e => mcMenu("mcacct", e.currentTarget, mcAcctItems(), 320));
   act("mcmore", e => mcMenu("mcmore", e.currentTarget, [
     { t: L("Статистика торговли"), go: () => nav("stats") },
-    { t: L("Сведения о счёте"), go: openAccInfo },
+    { t: L("Сведения о счёте"), later: true, go: openAccInfo },   // (its sheet once the drop is home, as the ▾'s: mcAcctItems)
     { t: L("Брокерский кошелёк"), b: WALLET_SOON ? L("Скоро") : "", go: () => WALLET_SOON ? mcSoonToast() : nav("wallet") }
   ]));
   root.querySelectorAll("[data-mcsoon]").forEach(b => b.onclick = mcSoonToast);
@@ -11984,19 +12711,19 @@ function screenStats(){
       <div class="row"><span class="k">${L("Всего сделок")}</span><span class="v mono">${stat.total}</span></div>
       <div class="row"><span class="k">${L("Прибыльные / Убыточные")}</span><span class="v mono">${stat.wins} / ${stat.losses}</span></div>
       <div class="row"><span class="k">${L("Доля прибыльных")}</span><span class="v mono">${fmt(stat.winRate,1)}%</span></div>
-      <div class="row"><span class="k">${L("Валовая прибыль")}</span><span class="v mono pos">${signMoney(stat.grossProfit)}</span></div>
-      <div class="row"><span class="k">${L("Валовой убыток")}</span><span class="v mono neg">${signMoney(stat.grossLoss)}</span></div>
-      <div class="row"><span class="k">${L("Чистая прибыль")}</span><span class="v mono ${stat.net>=0?"pos":"neg"}">${signMoney(stat.net)}</span></div>
-      <div class="row"><span class="k">${L("Всего комиссий")}</span><span class="v mono">${money(-stat.commission)}</span></div>
-      <div class="row"><span class="k">${L("Всего свопов")}</span><span class="v mono ${stat.swap>=0?"pos":"neg"}">${signMoney(stat.swap)}</span></div>
+      <div class="row"><span class="k">${L("Валовая прибыль")}</span><span class="v mono pos">${accSigned(stat.grossProfit)}</span></div>
+      <div class="row"><span class="k">${L("Валовой убыток")}</span><span class="v mono neg">${accSigned(stat.grossLoss)}</span></div>
+      <div class="row"><span class="k">${L("Чистая прибыль")}</span><span class="v mono ${stat.net>=0?"pos":"neg"}">${accSigned(stat.net)}</span></div>
+      <div class="row"><span class="k">${L("Всего комиссий")}</span><span class="v mono">${accNum(-stat.commission)}</span></div>
+      <div class="row"><span class="k">${L("Всего свопов")}</span><span class="v mono ${stat.swap>=0?"pos":"neg"}">${accSigned(stat.swap)}</span></div>
       <div class="row"><span class="k">${L("Общий объём")}</span><span class="v mono">${fmt(stat.volume,2)} ${L("лотов")}</span></div>
-      <div class="row"><span class="k">${L("Макс. прибыль / убыток")}</span><span class="v mono">${signMoney(stat.largestWin)} / ${signMoney(stat.largestLoss)}</span></div>
-      <div class="row"><span class="k">${L("Средняя сделка")}</span><span class="v mono ${stat.avg>=0?"pos":"neg"}">${signMoney(stat.avg)}</span></div>
+      <div class="row"><span class="k">${L("Макс. прибыль / убыток")}</span><span class="v mono">${accSigned(stat.largestWin)} / ${accSigned(stat.largestLoss)}</span></div>
+      <div class="row"><span class="k">${L("Средняя сделка")}</span><span class="v mono ${stat.avg>=0?"pos":"neg"}">${accSigned(stat.avg)}</span></div>
     </div>
   </div>`;
 }
-function historyStats(){
-  const h = S.history;
+function historyStats(){                                    // (the account on screen, in its money)
+  const h = B().history;
   const s = { total:h.length, wins:0, losses:0, winRate:0, grossProfit:0, grossLoss:0,
     net:0, commission:0, swap:0, volume:0, largestWin:0, largestLoss:0, avg:0 };
   for(const t of h){
@@ -12552,8 +13279,8 @@ function openChartTFSheet(){
 
 /* ---------- SETTINGS ---------- */
 function screenSettings(){
-  const T = S.trading, M = S.market, sym = S.symbol, A = S.account, NE = S.newsEngine;
-  const F = (id,label,val,hint)=>`<div class="field"><label>${L(label)}</label><input id="${id}" value="${escHtml(val)}">${hint?`<div class="hint">${hint}</div>`:""}</div>`;   // the value as text: the currency is typed (2026-12-14)
+  const T = S.trading, M = S.market, sym = S.symbol, A = B().account, NE = S.newsEngine;   // (A: the account on screen)
+  const F = (id,label,val,hint)=>`<div class="field"><label>${L(label)}</label><input id="${id}" value="${escHtml(val)}">${hint?`<div class="hint">${hint}</div>`:""}</div>`;   // the value as text (2026-12-14)
   const SEL=(id,label,opts,val)=>`<div class="field"><label>${L(label)}</label><select id="${id}">${opts.map(o=>`<option value="${o[0]}" ${String(o[0])===String(val)?"selected":""}>${L(String(o[1]))}</option>`).join("")}</select></div>`;
   const neCard = (ty)=>{
     const c = NE.perEvent[ty];
@@ -12574,9 +13301,10 @@ function screenSettings(){
   };
   return appbar(L("Настройки симулятора"),{back:true}) + `<div class="wrap">
     <div class="card" id="lockCard" style="display:none"></div>
-    <div class="card"><h3>${L("Счёт")}</h3>
-      ${F("set_bal","Баланс (USD)", fmt(A.balance,2))}
-      ${F("set_cur","Валюта", A.currency)}
+    <div class="card"><h3>${L("Счёт")} <span class="mono">${acctLabel(acctMeta(acctView()))}</span></h3>
+      ${F("set_bal", L("Баланс ({0})", curOf(B())), fmt(A.balance,2)).replace('id="set_bal"', 'id="set_bal" data-acct="' + escHtml(acctView()) + '"')}
+      <div class="row"><span class="k">${L("Валюта")}</span><span class="v" id="setCur">${curOf(B())} · ${curName(curOf(B()))}</span></div>
+      <div class="hint" style="margin-top:6px">${L("Валюта выбирается при создании счёта и не меняется.")}</div>
     </div>
     <div class="card"><h3>${L("Инструмент — XAUUSD")}</h3>
       ${F("set_cs","Размер контракта (унций в лоте)", sym.contractSize)}
@@ -13284,20 +14012,21 @@ function navBubFrame(now){
 }
 let _navCard = null;
 function navCardBody(){
-  if(!S._acc) recalcAccount();
-  const a = S._acc, fl = a.floating + a.swaps;
+  const bk = B(), c = curOf(bk);                              // (the account on screen: its balance rows with its mark)
+  if(!bk._acc) recalcAccount(bk);
+  const a = bk._acc, fl = a.floating + a.swaps;
   return `<div class="nc-sym"><span>${curSym()}</span><span class="mono" style="font-size:13px;color:var(--ink3)">${sessL(" · ")}</span></div>
     <div class="nc-q"><span class="s">${L("Продать")} <b class="mono">${vcx(VQ().bid)}</b></span><span class="b">${L("Купить")} <b class="mono">${vcx(VQ().ask)}</b></span></div>
     <div class="nc-meta"><span>${L("Спред")} <span class="mono">${vpx(VQ().spread)}</span></span></div>
     <div class="nc-rows"><p class="nc-h">${L("Счёт")}</p>
-      <div><span>${L("Баланс")}</span><span class="mono">${money(a.balance)}</span></div>
-      <div><span>${L("Средства")}</span><span class="mono">${money(a.equity)}</span></div>
-      <div><span>${L("Плавающая П/У")}</span><span class="mono ${Math.abs(fl) < .005 ? "" : fl > 0 ? "pos" : "neg"}">${money(fl)}</span></div>
-      <div><span>${L("Маржа")}</span><span class="mono">${money(a.margin)}</span></div>
-      <div><span>${L("Свободная маржа")}</span><span class="mono">${money(a.freeMargin)}</span></div>
+      <div><span>${L("Баланс")}</span><span class="mono">${accMoney(a.balance, c)}</span></div>
+      <div><span>${L("Средства")}</span><span class="mono">${accMoney(a.equity, c)}</span></div>
+      <div><span>${L("Плавающая П/У")}</span><span class="mono ${Math.abs(fl) < .005 ? "" : fl > 0 ? "pos" : "neg"}">${accNum(fl)}</span></div>
+      <div><span>${L("Маржа")}</span><span class="mono">${accMoney(a.margin, c)}</span></div>
+      <div><span>${L("Свободная маржа")}</span><span class="mono">${accMoney(a.freeMargin, c)}</span></div>
       <div><span>${L("Уровень маржи")}</span><span class="mono">${isFinite(a.marginLevel) ? fmt(a.marginLevel, 1) + "%" : "—"}</span></div>
     </div>
-    <div class="nc-cnt"><span>${L("Позиции")}<b>${S.positions.length}</b></span><span>${L("Ордера")}<b>${S.pendings.length}</b></span></div>`;
+    <div class="nc-cnt"><span>${L("Позиции")}<b>${bk.positions.length}</b></span><span>${L("Ордера")}<b>${bk.pendings.length}</b></span></div>`;
 }
 // the bar grows up into the card (a glass ghost from the bar's shape to the card's), the card's content fades in
 function openNavCard(){
@@ -14726,7 +15455,7 @@ function bottomNav(){
   else if(!NB.drag && NB.target !== ti) navGo(ti);
   // the accent copy of the row: the same five tabs again, shown only through the drop (see .nav-red), so the
   // colour travels with it instead of jumping from one tab to the next
-  const tag = { positions: S.positions.length, orders: S.pendings.length };
+  const nbk = typeof B === "function" ? B() : S, tag = { positions: nbk.positions.length, orders: nbk.pendings.length };   // (the account on screen)
   // the copy carries the count badge as well, or a tab's badge would vanish the moment the drop covered it
   const red = NAV_ICONS.map((x, i) => `<span class="nb" style="${navSlotStyle(i)}"${x[0] === "positions" ? " data-pnl" : ""}><span class="ic">${I(x[1])}${tag[x[0]] ? `<span class="navpill">${tag[x[0]]}</span>` : ""}</span>${L(x[2])}</span>`).join("");
   const row = NAV_ICONS.map((x, i) => `<button data-nav="${x[0]}" class="${x[3].includes(t) ? "on" : ""}" style="${navSlotStyle(i)}"><span class="ic">${I(x[1])}${tag[x[0]] ? `<span class="navpill">${tag[x[0]]}</span>` : ""}</span>${L(x[2])}</button>`).join("");
@@ -14815,24 +15544,32 @@ function bindScreen(){
     // 2026-12-14: a mirror asks the same, then queues one «closeAll» for the driver (a bare guardMirror() here sent an
     // empty order and nothing closed). The sheet counts what can close now: a position on a shut market waits for it
     if(guardLock()) return;
-    if(!S.positions.length) return;
-    const can = () => S.positions.filter(p => !instrumentClosed(symOf(p))), n = can().length;
+    // (the account on screen; its money without a mark) - by its id, its book looked up each time (review 2026-12-15: the
+    // book kept went stale after a full pull, and the request went to whatever account was shown when «Да» was tapped)
+    const aid = acctView(), book = () => acctHas(aid) ? bookOf(aid) : null, bk = book();
+    if(!bk.positions.length) return;
+    const can = () => (book() || { positions: [] }).positions.filter(p => !instrumentClosed(symOf(p))), n = can().length;
     if(!n){ toast("r", L("Рынок закрыт — исполнение недоступно")); return; }
     let net = 0, lots = 0;
-    for(const p of can()){ net += posMetrics(p).net; lots += p.volume; }
+    for(const p of can()){ net += posMetrics(p, bk).net; lots += p.volume; }
     confirmSheet({
       title: L("Закрыть {0}?", n + " " + LP(n, "позицию|позиции|позиций")),
-      text: `${L("Суммарный объём")} ${fmt(lots,2)} ${L("лот · результат")} <b id="ca-net" class="${net>=0?"pos":"neg"}">${signMoney(net)}</b>. `
+      text: `${L("Суммарный объём")} ${fmt(lots,2)} ${L("лот · результат")} <b id="ca-net" class="${net>=0?"pos":"neg"}">${accSigned(net)}</b>. `
           + `${L("Закрытие пройдёт по текущим рыночным ценам.")}`,
-      yes: `${L("Закрыть всё ·")} ${signMoney(net)}`, danger: net < 0
-    }, ()=>{ if(!guardMirror("closeAll", {})) closeAllTrading(); });
+      yes: `${L("Закрыть всё ·")} ${accSigned(net)}`, danger: net < 0
+    }, ()=>{
+      const k = book();
+      if(!k || acctView() !== aid){ if(!k) toast("r", L("Счёт не найден")); render(); return; }   // (gone, or another shown since)
+      if(!guardMirror("closeAll", {}, aid)) closeAllTrading(false, k);
+    });
     // the figure must not freeze at the moment the sheet opened — it is the
     // number the user is acting on
     if(modalEl) modalEl._live = ()=>{
-      const v = can().reduce((a, p) => a + posMetrics(p).net, 0);
+      const k = book();
+      const v = k ? can().reduce((a, p) => a + posMetrics(p, k).net, 0) : 0;
       const el = document.getElementById("ca-net"), go = document.getElementById("cf-yes");
-      if(el){ el.textContent = signMoney(v); el.className = v>=0 ? "pos" : "neg"; }
-      if(go) go.textContent = `${L("Закрыть всё ·")} ${signMoney(v)}`;
+      if(el){ el.textContent = accSigned(v); el.className = v>=0 ? "pos" : "neg"; }
+      if(go) go.textContent = `${L("Закрыть всё ·")} ${accSigned(v)}`;
     };
   });
   act("gotodebug", ()=> nav("debug"));
@@ -14855,7 +15592,8 @@ function bindScreen(){
   act("mknews", ()=> openNewsModal());
   act("reset", ()=> confirmSheet({
     title: L("Сбросить симулятор?"),
-    text: L("Цена, баланс, позиции, ордера, история, день и график вернутся к начальному состоянию."),
+    // (2026-12-15: a second account goes with it - the simulator starts again with its one account)
+    text: L("Цена, баланс, позиции, ордера, история, день и график вернутся к начальному состоянию.") + (acctList().length > 1 ? " " + L("Добавленный счёт №{0} будет удалён — останется один счёт.", acctList()[1].no) : ""),
     yes: L("Сбросить всё"), danger: true
   }, resetAll));
   act("triggerroll", ()=>{
@@ -15088,7 +15826,7 @@ function openLotSheet(){
     inp.value = fmt(S.ui.lot, 2);
     err.textContent = "";
     const m = document.getElementById("lsMargin");
-    if(m) m.textContent = money(marginFor(curSym(), S.ui.lot, VQ().mid, openLotsOf(curSym())));
+    if(m) m.textContent = accNum(marginFor(curSym(), S.ui.lot, VQ().mid, openLotsOf(curSym())) * bookRate(B()));   // (the account's money)
     setTxt("chLot", fmt(S.ui.lot, 2));
     mqMarkLots();
     setTxt("ovLot", fmt(S.ui.lot, 2));
@@ -15381,10 +16119,11 @@ function quickTrade(side){
   if(err){ toast("r", err); return; }
   execMark(side, true);
   execPill("run", v, sym);
-  const session = xcSession();
+  // the account tapped on: it fills a beat later, on that one even if another is shown by then (review 2026-12-15)
+  const session = xcSession(), acct = typeof acctView === "function" ? acctView() : undefined;
   setTimeout(()=>{
     if(!xcSessionCurrent(session)) return;
-    const p = openPosition(side, v, { quiet: true, sym });
+    const p = openPosition(side, v, { quiet: true, sym, acct });
     execMark(side, false);
     if(p){ execPill("ok", v, sym); render(); }
     // queued for the device driving the market (false); 2026-12-15: a mirror's refusal (a shut market) is no «отправлен»
@@ -15429,18 +16168,20 @@ function confirmMarket(side){
   const err = validateLot(v, curSym());
   if(err){ toast("r", err); return; }
   const px = side==="buy" ? quoteOf(sym).ask : quoteOf(sym).bid;
-  const comm = commissionFor(v, px, sym);
-  const reqM = marginFor(sym, v, quoteOf(sym).mid, openLotsOf(sym));
+  const bk = B(), rt = bookRate(bk), aid = typeof acctView === "function" ? acctView() : undefined;   // (the account on screen: its money, no mark)
+  recalcAccount(bk);
+  const comm = commissionFor(v, px, sym) * rt;
+  const reqM = marginFor(sym, v, quoteOf(sym).mid, openLotsOf(sym, bk)) * rt;
   openSheet(`
     <h2>${side==="buy"?L("КУПИТЬ (BUY)"):L("ПРОДАТЬ (SELL)")} ${sym}</h2>
     <div class="card">
       <div class="row"><span class="k">${L("Объём")}</span><span class="v mono">${fmt(v,2)} ${L("лот")}</span></div>
       <div class="row"><span class="k">${L("Цена")}</span><span class="v mono" id="ck-px">${vpx(px)}</span></div>
       <div class="row"><span class="k">${L("Исполнение")}</span><span class="v">${L("Рыночное")}${S.trading.slippageOn?" "+L("(± проскальзывание)"):""}</span></div>
-      <div class="row"><span class="k">${L("Комиссия (открытие)")}</span><span class="v mono">${money(comm)}</span></div>
-      <div class="row"><span class="k">${L("Комиссия туда-обратно")}</span><span class="v mono">${money(comm*2)}</span></div>
-      <div class="row"><span class="k">${L("Требуемая маржа")}</span><span class="v mono">${money(reqM)}</span></div>
-      <div class="row"><span class="k">${L("Свободная маржа")}</span><span class="v mono">${money(S._acc.freeMargin)}</span></div>
+      <div class="row"><span class="k">${L("Комиссия (открытие)")}</span><span class="v mono">${accNum(comm)}</span></div>
+      <div class="row"><span class="k">${L("Комиссия туда-обратно")}</span><span class="v mono">${accNum(comm*2)}</span></div>
+      <div class="row"><span class="k">${L("Требуемая маржа")}</span><span class="v mono">${accNum(reqM)}</span></div>
+      <div class="row"><span class="k">${L("Свободная маржа")}</span><span class="v mono">${accNum(bk._acc.freeMargin)}</span></div>
     </div>
     <div class="field"><label>${L("Stop Loss (цена, необязательно)")}</label><input id="ck-sl" inputmode="decimal" placeholder="—"></div>
     <div class="field"><label>${L("Take Profit (цена, необязательно)")}</label><input id="ck-tp" inputmode="decimal" placeholder="—"></div>
@@ -15452,7 +16193,7 @@ function confirmMarket(side){
   document.getElementById("ck-go").onclick = ()=>{
     const sl = parseNumInput(document.getElementById("ck-sl").value, "price", sym);   // (2026-12-14: a decimal comma kept)
     const tp = parseNumInput(document.getElementById("ck-tp").value, "price", sym);
-    const opts = { sym };
+    const opts = { sym, acct: aid };                             // (the account the sheet is for, review 2026-12-15)
     if(isFinite(sl)) opts.sl = sl;
     if(isFinite(tp)) opts.tp = tp;
     // sanity check SL/TP sides. 2026-12-14: a buy's SL against the sell price and a sell's against the buy price, as the
@@ -15497,6 +16238,7 @@ const otPts = x => { const n = Math.round(x); return (n < 0 ? "-" : "") + String
 function openTicket(){
   if(guardLock()) return;
   OT = otNew();
+  OT.acct = typeof acctView === "function" ? acctView() : null;     // (the account it is for, review 2026-12-15)
   const G = OT.G;
   delete _dropMem["seg:otTypes"]; delete _dropMem["seg:otSide"];     // a new ticket's drops start where they are
   otShow(G);
@@ -15622,17 +16364,17 @@ function otCalc(){
       E.sl = L(buy ? "Стоп-лосс должен быть ниже текущей цены продажи ({0})" : "Стоп-лосс должен быть выше текущей цены покупки ({0})", vcx(buy ? bid : ask));
   }
   // what each level makes / loses: its share of the balance and the gross amount (cTrader)
-  const bal = S.account.balance, cs = sym.contractSize;
+  const bk = B(), rt = bookRate(bk), bal = bk.account.balance, cs = sym.contractSize;   // (the account on screen, its money)
   const note = (pips, v, win) => {
     if(ve || !(pips >= 1) || !(v > 0)) return "";
-    const amt = pips * pip * v * cs, pct = bal > 0 ? amt / bal * 100 : 0;
-    return L(win ? "Баланс: ~ {0}%   Валовая прибыль: ~ {1}" : "Баланс: ~ -{0}%   Валовой убыток: ~ -{1}", fmt(pct, 2), money(amt));
+    const amt = pips * pip * v * cs * rt, pct = bal > 0 ? amt / bal * 100 : 0;
+    return L(win ? "Баланс: ~ {0}%   Валовая прибыль: ~ {1}" : "Баланс: ~ -{0}%   Валовой убыток: ~ -{1}", fmt(pct, 2), accNum(amt));
   };
   const vt1 = both ? v1 : vol, vt2 = both ? roundTo(vol - v1, 2) : vol;
   if(tp1) N.tp1 = (both && !ve ? L("Закроет {0}", lotsTxt(vt1)) + "   " : "") + note(OT.tp1.pips, vt1, true);
   if(tp2) N.tp2 = (both && !ve ? L("Закроет {0}", lotsTxt(vt2)) + "   " : "") + note(OT.tp2.pips, vt2, true);
   if(OT.sl.on) N.sl = note(OT.sl.pips, vol, false);
-  const margin = ve ? "" : L(buy ? "Маржа для покупки: ~ {0}" : "Маржа для продажи: ~ {0}", money(marginFor(curSym(), vol, t === "market" ? VQ().mid : (ok ? ent : cur), openLotsOf(curSym()))));
+  const margin = ve ? "" : L(buy ? "Маржа для покупки: ~ {0}" : "Маржа для продажи: ~ {0}", accNum(marginFor(curSym(), vol, t === "market" ? VQ().mid : (ok ? ent : cur), openLotsOf(curSym(), bk)) * rt));
   const dist = t !== "market" && ok ? L("Расстояние: {0}", otPts((ent - cur) / pip)) : "";
   return { E, N, vol, ent, v1, margin, dist, split, closed: t === "market" && instrumentClosed(curSym()), ok: Object.keys(E).length === 0 };
 }
@@ -15843,6 +16585,8 @@ const otMenuTrig = a => otMenu(a, OT_TRIG.map(([k, t]) => [k, L(t)]), OT.trig, v
 /* «Разместить ордер»: a market order goes through the execution pill like the quick trade; a pending one is placed */
 function otPlace(){
   if(!OT || OT.busy) return;
+  // another account shown since the ticket opened (acctShownCheck closes it; a tap that came first): nothing is placed
+  if(OT.acct != null && typeof acctView === "function" && OT.acct !== acctView()){ closeModal(); render(); return; }
   const R = otCalc();
   if(!R.ok || R.closed || guardLock()) return;
   const t = OT.type, side = OT.side, buy = side === "buy", vol = roundTo(R.vol, 2), d = VS().digits;
@@ -15852,7 +16596,8 @@ function otPlace(){
   OT.busy = true;
   if(S.ui.lot !== vol){ S.ui.lot = vol; save(); }
   if(t === "market"){
-    const opts = { quiet: true, sym: curSym(), ref: buy ? VQ().ask : VQ().bid };
+    // (the account the ticket is for: the order fills a beat after the tap - review 2026-12-15)
+    const opts = { quiet: true, sym: curSym(), ref: buy ? VQ().ask : VQ().bid, acct: typeof acctView === "function" ? acctView() : undefined };
     // (no market range any more: the ticket's maximum slippage is the stop-limit's alone, as in cTrader)
     if(OT.sl.on){ const l = lvl(OT.sl); if(l.pips != null) opts.slPips = l.pips; else opts.sl = l.price; }
     if(main){ const l = lvl(main); if(l.pips != null) opts.tpPips = l.pips; else opts.tp = l.price; }
@@ -15880,12 +16625,15 @@ function otPlace(){
 
 /* ---------- position detail ---------- */
 function openPosDetail(id){
-  const p = S.positions.find(x=>x.id===id);
-  if(!p) return;
+  // (the account on screen; its money without a mark) - the book holding the position looked up each time by its id
+  // (review 2026-12-15: the one kept went stale after a mirror's full pull - a position closed by its SL stayed on show)
+  const bkNow = () => typeof bookOfPos === "function" ? bookOfPos(id) : S;
+  const p0 = B().positions.find(x=>x.id===id);
+  if(!p0) return;
   const draw = ()=>{
-    const cur = S.positions.find(x=>x.id===id);
+    const bk = bkNow(), cur = bk && bk.positions.find(x=>x.id===id);
     if(!cur){ closeModal(); render(); return; }
-    const m = posMetrics(cur);
+    const m = posMetrics(cur, bk);
     openSheet(`
       <h2>${L("Позиция #")}${cur.id} · ${cur.symbol} <span class="tag ${cur.side}">${cur.side.toUpperCase()} ${fmt(cur.volume,2)}</span></h2>
       <div class="card pl-tbl">
@@ -15899,10 +16647,10 @@ function openPosDetail(id){
         <div class="row"><span class="k">TP</span><span class="v mono">${cur.tp?pxfmt(cur.tp, cur.symbol):"—"}</span></div>
       </div>
       <div class="card pl-tbl">
-        <div class="row"><span class="k">${L("Валовая П/У")}</span><span class="v mono ${m.gross>=0?"pos":"neg"}" id="pd-gross">${signMoney(m.gross)}</span></div>
-        <div class="row"><span class="k">${L("Комиссия (открытие+закрытие)")}</span><span class="v mono">${money(-m.comm)}</span></div>
-        <div class="row"><span class="k">${L("Своп")}</span><span class="v mono ${m.swap>=0?"pos":"neg"}">${signMoney(m.swap)}</span></div>
-        <div class="row"><span class="k"><b>${L("Чистая П/У")}</b></span><span class="v mono ${m.net>=0?"pos":"neg"}" id="pd-net"><b>${signMoney(m.net)}</b></span></div>
+        <div class="row"><span class="k">${L("Валовая П/У")}</span><span class="v mono ${m.gross>=0?"pos":"neg"}" id="pd-gross">${accSigned(m.gross)}</span></div>
+        <div class="row"><span class="k">${L("Комиссия (открытие+закрытие)")}</span><span class="v mono">${accNum(-m.comm)}</span></div>
+        <div class="row"><span class="k">${L("Своп")}</span><span class="v mono ${m.swap>=0?"pos":"neg"}">${accSigned(m.swap)}</span></div>
+        <div class="row"><span class="k"><b>${L("Чистая П/У")}</b></span><span class="v mono ${m.net>=0?"pos":"neg"}" id="pd-net"><b>${accSigned(m.net)}</b></span></div>
       </div>
       <div class="grid2">
         <div class="field"><label>Stop Loss</label><input id="pd-sl" inputmode="decimal" value="${cur.sl?pxfmt(cur.sl, cur.symbol):""}"></div>
@@ -15913,12 +16661,12 @@ function openPosDetail(id){
       <button class="btn ghost" data-close>${L("Назад")}</button>
     `);
     modalEl._live = ()=>{
-      const c = S.positions.find(x=>x.id===id); if(!c) return;
-      const mm = posMetrics(c);
+      const b = bkNow(), c = b && b.positions.find(x=>x.id===id); if(!c) return;
+      const mm = posMetrics(c, b);
       const g = document.getElementById("pd-gross"), n = document.getElementById("pd-net"),
             cu = document.getElementById("pd-cur"), du = document.getElementById("pd-dur");
-      if(g){ g.textContent = signMoney(mm.gross); g.className = "v mono "+(mm.gross>=0?"pos":"neg"); }
-      if(n){ n.innerHTML = "<b>"+signMoney(mm.net)+"</b>"; n.className = "v mono "+(mm.net>=0?"pos":"neg"); }
+      if(g){ g.textContent = accSigned(mm.gross); g.className = "v mono "+(mm.gross>=0?"pos":"neg"); }
+      if(n){ n.innerHTML = "<b>"+accSigned(mm.net)+"</b>"; n.className = "v mono "+(mm.net>=0?"pos":"neg"); }
       if(cu) cu.textContent = pxfmt(closePriceFor(c), c.symbol);
       if(du) du.textContent = fmtDur(S.simClock - c.openTime);
     };
@@ -15938,14 +16686,16 @@ function openPosDetail(id){
 function modifyPending(id, price, sl, tp){
   // 2026-12-14: an edit is checked as the ticket checks a new order and refused with the order kept (a buy limit typed
   // 47000 for 4650 filled there at once) - on a mirror before it is sent (the sheet stays to correct it), on the driver again
-  const o = S.pendings.find(x => x.id === id), e = o ? pendingEditError(o, price, sl, tp) : null;
+  // (the account holding it, 2026-12-15 - without the accounts' core, a test of this alone, the one account)
+  const bk = typeof bookOfOrder === "function" ? bookOfOrder(id) : S, o = bk ? bk.pendings.find(x => x.id === id) : null;
+  const e = o ? pendingEditError(o, price, sl, tp) : null;
   if(e){ toast("r", e); return false; }
   if(guardMirror("modifyPending", { id, price: Number.isFinite(price) ? price : null, sl, tp })) return true;
   if(guardLock()) return;
   if(!o) return;
   if(Number.isFinite(price)) o.price = roundTo(price, specOf(symOf(o)).digits);
   o.sl = Number.isFinite(sl) ? sl : null; o.tp = Number.isFinite(tp) ? tp : null;
-  toast("", L("Ордер #{0} изменён", o.id)); save();
+  toast("", (typeof acctPre === "function" ? acctPre(bk) : "") + L("Ордер #{0} изменён", o.id)); save();
   return true;
 }
 /* what is wrong with an edit of a pending order, or null (2026-12-14): otCalc's rules on the order's own quote - a limit
@@ -15967,7 +16717,7 @@ function pendingEditError(o, price, sl, tp){
   return null;
 }
 function openOrderModify(id){
-  const o = S.pendings.find(x=>x.id===id);
+  const o = B().pendings.find(x=>x.id===id);                  // (the account on screen)
   if(!o) return;
   openSheet(`
     <h2>${L("Изменить~modify")} ${ordTypeName(o.type)} #${o.id}</h2>
@@ -16280,22 +17030,23 @@ function num(id, def){ const v = parseNumInput(document.getElementById(id).value
 function saveSettingsFromForm(silent){
   // 2026-12-14: a mirror never runs the market — what it saved here was reverted at the leader's next push
   if(XC.follower){ toast("o", L("Рынок ведёт другое устройство")); return; }
-  const T = S.trading, M = S.market, sym = S.symbol, NE = S.newsEngine, A = S.account, bad = [];
-  // 2026-12-14: only a short plain code — the value is written raw into the settings markup and syncs to every device
-  const cur = (document.getElementById("set_cur").value || "").trim();
-  if(!cur) A.currency = "USD";
-  else if(/^[\p{L}\p{N}\p{Sc}]{1,8}$/u.test(cur)) A.currency = cur;
-  else bad.push(L("валюта — только буквы, цифры или знак валюты"));
+  // the balance is the account's on screen (2026-12-15: two accounts); its currency is fixed when it is made - never typed
+  // here (the free-text «Валюта» of 2026-12-14 is a read-only row now)
+  const bk = typeof B === "function" ? B() : S;
+  const T = S.trading, M = S.market, sym = S.symbol, NE = S.newsEngine, A = bk.account, bad = [];
   // Account balance — applied here (via the normal "Сохранить" button). Open
   // positions and pending orders are KEPT; only cash balance / equity change.
   // 2026-12-14: only when the user edited the field (bindScreen keeps what it was drawn with in data-orig): a TP / SL /
   // commission that moved the balance while this screen was open was set back by a plain save, initialBalance too
   const sb = document.getElementById("set_bal");
   const nb = num("set_bal", A.balance), edited = !sb || sb.dataset.orig === undefined || sb.value !== sb.dataset.orig;
-  if(edited && isFinite(nb) && nb >= 0 && Math.abs(nb - A.balance) > 0.005){
+  // (a field drawn for another account than the one shown now - removed on another device meanwhile - is not applied:
+  // review 2026-12-15, the sum typed for it became the first account's balance)
+  const sameAcct = !sb || !sb.dataset || sb.dataset.acct === undefined || typeof acctView !== "function" || sb.dataset.acct === acctView();
+  if(edited && sameAcct && isFinite(nb) && nb >= 0 && Math.abs(nb - A.balance) > 0.005){
     A.balance = roundTo(nb, 2);
     A.initialBalance = A.balance;
-    recalcAccount();
+    recalcAccount(bk);
   }
   if(sb) sb.dataset.orig = sb.value;                // saved: the same text is no edit on the next save
   // 2026-12-14: refused, the old value kept — contract 0 gave no P/L and no stop-out, a negative commission paid out
@@ -16364,7 +17115,9 @@ function saveSettingsFromForm(silent){
   if(bad.length) toast("r", L("Не сохранено: {0}", bad.join(" · ")));   // shown even on a silent save
 }
 function applyNewBalance(){
-  const b = clamp(num("set_bal", S.account.balance), 0, 1e12);
+  const sb = document.getElementById("set_bal");                  // (the field of another account than the one shown: not applied)
+  if(sb && sb.dataset && sb.dataset.acct !== undefined && sb.dataset.acct !== acctView()){ render(); return; }
+  const b = clamp(num("set_bal", B().account.balance), 0, 1e12);   // (the account on screen: accountFunds' own)
   if(accountFunds("set", b).ok) nav("markets");
 }
 function forceRollover(){
@@ -16476,6 +17229,8 @@ async function tjRun(){
 function tjSummary(r, stopped){
   const row = (k, v, cls) => `<div class="row"><span class="k">${k}</span><span class="v mono${cls ? " " + cls : ""}">${v}</span></div>`;
   const pn = x => x > 0 ? "pos" : x < 0 ? "neg" : "";
+  // a balance row: its label never squeezed into «Balanc/e» by a long figure in rupiahs (the figure wraps instead)
+  const brow = (k, v, cls) => row(k, v, cls).replace('<div class="row">', '<div class="row tj-bal">');
   const px = SYMS.map(sym => {
     const a = r.px[sym][0], b = r.px[sym][1], ch = a > 0 ? (b / a - 1) * 100 : 0;
     return row(`${sym}<small class="tj-pp">${pxfmt(a, sym)} → ${pxfmt(b, sym)}</small>`, (ch >= 0 ? "+" : "") + fmt(ch, 2) + "%", pn(ch));
@@ -16484,18 +17239,34 @@ function tjSummary(r, stopped){
                              : `<div class="row"><span class="k">${L("Новостей не было")}</span></div>`;
   const hits = (r.alerts || []).map(a => row(a.sym + " · " + fmtYMD(a.at) + " " + fmtHM(a.at),
     (a.up ? "↑ " : "↓ ") + pxfmt(a.price, a.sym))).join("");
+  // the other account, when the jump did something to it (review 2026-12-15: its fills, closes, swaps and even a stop-out
+  // were told nowhere - the toasts are silent in a jump): its number and code, the same rows in its money
+  const others = (Array.isArray(r.accts) ? r.accts : []).filter(a => a && a.id !== r.acct
+      && (a.closed || a.filled || a.stopOut || Math.abs(a.swaps) >= .005 || Math.abs(a.bal) >= .005)).map(a => {
+    const m = typeof acctMeta === "function" ? acctMeta(a.id) : null;
+    return `<div class="card pl-tbl"><h3>${m ? acctLabel(m) : escHtml(String(a.no || a.id))} · ${escHtml(String(a.cur))}</h3>
+      ${row(L("Закрыто позиций"), a.closed)}
+      ${a.closed ? row(L("Результат закрытых"), accSigned(a.pl), pn(a.pl)) : ""}
+      ${Math.abs(a.swaps) >= .005 ? row(L("Свопы"), accSigned(a.swaps), pn(a.swaps)) : ""}
+      ${a.filled ? row(L("Исполнено ордеров"), a.filled) : ""}
+      ${a.stopOut ? row(L("Стоп-аут"), a.stopOut, "neg") : ""}
+      ${brow(L("Баланс"), accMoney(a.balance, a.cur) + (a.bal ? " (" + accSignMoney(a.bal, a.cur) + ")" : ""), pn(a.bal))}
+    </div>`;
+  }).join("");
   openSheet(`<h2>${L(r.failed ? "Не удалось завершить расчёт" : stopped ? "Перемотка остановлена" : "Перемотка завершена")}</h2>
     <div class="tj-now mono">${fmtYMD(r.from)} ${fmtHM(r.from)} → ${fmtYMD(r.to)} ${fmtHM(r.to)} · ${fmtDur(Math.round((r.to - r.from) / 60000) * 60000)}</div>
     <div class="card pl-tbl">
+      ${others && typeof acctMeta === "function" && acctMeta(r.acct) ? `<h3>${acctLabel(acctMeta(r.acct))} · ${escHtml(String(r.cur))}</h3>` : ""}
       ${row(L("Закрыто позиций"), r.closed)}
-      ${row(L("Результат закрытых"), signMoney(r.pl), pn(r.pl))}
-      ${row(L("Свопы"), signMoney(r.swaps), pn(r.swaps))}
+      ${row(L("Результат закрытых"), accSigned(r.pl), pn(r.pl))}
+      ${row(L("Свопы"), accSigned(r.swaps), pn(r.swaps))}
       ${row(L("Исполнено ордеров"), r.filled)}
       ${r.stopOut ? row(L("Стоп-аут"), r.stopOut, "neg") : ""}
       ${row(L("Открыто позиций"), r.open)}
-      ${row(L("Баланс"), money(r.balance) + (r.bal ? " (" + signMoney(r.bal) + ")" : ""), pn(r.bal))}
-      ${row(L("Средства"), money(r.equity))}
+      ${brow(L("Баланс"), accMoney(r.balance, r.cur) + (r.bal ? " (" + accSignMoney(r.bal, r.cur) + ")" : ""), pn(r.bal))}
+      ${brow(L("Средства"), accMoney(r.equity, r.cur))}
     </div>
+    ${others}
     <div class="card pl-tbl">${px}</div>
     ${hits ? '<div class="card pl-tbl"><h3>' + L("Сработавшие оповещения") + '</h3>' + hits + '</div>' : ''}
     <div class="card pl-tbl">${news}</div>
@@ -16563,8 +17334,10 @@ function liveDrawKey(tf){
   const a = candlesOf(curSym(), tf) || [], b = a[a.length - 1] || {};
   let k = VQ().bid + "|" + VQ().ask + "|" + a.length + "|" + b.t + "|" + b.o + "|" + b.h + "|" + b.l + "|" + b.c
         + "|" + Math.floor(S.simClock / 1000) + "|" + (document.documentElement.dataset.theme || "") + (document.documentElement.dataset.tone || "");
-  for(const p of S.positions) k += "|" + p.id + ":" + p.side + ":" + p.entry + ":" + p.sl + ":" + p.tp + ":" + p.volume;
-  for(const o of S.pendings) k += "|" + o.id + ":" + o.type + ":" + o.price + ":" + o.sl + ":" + o.tp + ":" + o.volume;
+  const bk = B();                                                   // (the account on screen: its levels on the chart)
+  k += "|" + acctView();
+  for(const p of bk.positions) k += "|" + p.id + ":" + p.side + ":" + p.entry + ":" + p.sl + ":" + p.tp + ":" + p.volume;
+  for(const o of bk.pendings) k += "|" + o.id + ":" + o.type + ":" + o.price + ":" + o.sl + ":" + o.tp + ":" + o.volume;
   return k;
 }
 let _lgFly = 0;                                                    // a drop is in the air: hold the live updates
@@ -16578,9 +17351,11 @@ let _bgLiveT = 0;
 const CHART_LIVE_MS = 200;
 // «Позиции» is red while the open positions' net (as the table's «Чистая прибыль») is below zero
 function navLoss(){
-  if(!S || !S.positions.length) return false;
+  if(!S) return false;
+  const bk = B();                                                   // (the account on screen)
+  if(!bk.positions.length) return false;
   let net = 0;
-  for(const p of S.positions) net += posMetrics(p).net;
+  for(const p of bk.positions) net += posMetrics(p, bk).net;
   return net < 0;
 }
 function navPnlSync(){
@@ -16590,7 +17365,8 @@ function navPnlSync(){
 }
 function updateLive(){
   if(!S || _lgFly) return;
-  recalcAccount();
+  const bk = B(), ac = curOf(bk);                                   // the account on screen (2026-12-15: one of two)
+  recalcAccount(bk);
   navPnlSync();
   /* A SHEET OVER THE PAGE (user 2026-09-28: «лагает»): the page under an open sheet is seen only through the sheet's
      glass, and every change there - a price, the mini chart, the chart - makes that glass work over again. Under a
@@ -16600,7 +17376,7 @@ function updateLive(){
     if(now - _bgLiveT < 1000){ if(modalEl._live) modalEl._live(); return; }
     _bgLiveT = now;
   }
-  const A = S._acc;
+  const A = bk._acc;
   // overview
   setTxt("ovBid", vcx(VQ().bid));                           // no thousands separator, like cTrader's panel
   setTxt("ovAsk", vcx(VQ().ask));
@@ -16616,7 +17392,7 @@ function updateLive(){
   if(!document.getElementById("lotWheel")) setTxt("ovLot", fmt(S.ui.lot, 2));   // while the wheel is open it owns the field (it shows the value still rolling, not yet committed)
   setTxt("ovSpread", vpx(VQ().spread));
   setTxt("ovSess", sessL(" · "));
-  setTxt("abBal", money(A.equity), abBalCls());
+  setTxt("abBal", accMoney(A.equity, ac), abBalCls());
   if(document.getElementById("gpPx")){ const gs = manualSym(); setTxt("gpPx", pxfmt(quoteOf(gs).mid, gs)); setTxt("gpSub", godSubText(gs)); }
   const gpSt = document.getElementById("gpState");
   if(gpSt){
@@ -16639,18 +17415,22 @@ function updateLive(){
     setTxt("dClock", fmtYMD()+" "+fmtHM());
     const bar = document.getElementById("dBar"); if(bar) bar.style.width = (p*100).toFixed(1)+"%";
   }
-  setTxt("acBal", money(A.balance));
-  setTxt("acEq", money(A.equity));
-  setTxt("acMar", money(A.margin));
-  setTxt("acFree", money(A.freeMargin));
+  setTxt("acBal", accMoney(A.balance, ac));
+  setTxt("acEq", accMoney(A.equity, ac));
+  setTxt("acMar", accMoney(A.margin, ac));
+  setTxt("acFree", accMoney(A.freeMargin, ac));
   setTxt("acML", isFinite(A.marginLevel)? fmt(A.marginLevel,1)+"%" : "—");
-  setTxt("acFloat", signMoney(A.floating + A.swaps), (A.floating+A.swaps)>=0?"pos":"neg");
+  setTxt("acFloat", accSigned(A.floating + A.swaps), (A.floating+A.swaps)>=0?"pos":"neg");
   // «Мой cTrader»'s big balance follows a close by SL / TP, a stop-out or another device (2026-12-14): only the figure and
   // its size class change - the box keeps what the glass touch put in it and on it
+  // (2026-12-15: the account on screen - its balance and its mark; «$» where the accounts' core is not there)
   const mb = document.getElementById("mcBal");
-  if(mb && mb._bal !== S.account.balance){
-    const bal = mb._bal = S.account.balance, num = fmt(Math.abs(bal), 2), v = mb.querySelector(".bal-value"), sc = mcBalCls(num).trim();
-    if(v) v.innerHTML = mcBalInner(bal, num);
+  // (keyed on the account and its currency too: a switch to another account of the same balance redraws it all the same)
+  const mbk = typeof B === "function" ? B() : S, mk = mcMark(), mkey = (typeof acctView === "function" ? acctView() + "/" + curOf(mbk) + "/" : "") + mk;
+  if(mb && (mb._bal !== mbk.account.balance || mb._mk !== mkey)){
+    const bal = mb._bal = mbk.account.balance, num = fmt(Math.abs(bal), 2), v = mb.querySelector(".bal-value"), sc = mcBalCls(num, mk).trim();
+    mb._mk = mkey;
+    if(v) v.innerHTML = mcBalInner(bal, num, mk);
     for(const c of ["s1", "s2", "s3"]) if(mb.classList.contains(c) !== (c === sc)) mb.classList.toggle(c, c === sc);
   }
   setTxt("chBid", vcx(VQ().bid));
@@ -16667,20 +17447,25 @@ function updateLive(){
     if(el && el.className !== cls) el.className = cls;
   }
   // positions summary
-  setTxt("pBal", money(A.balance));
-  setTxt("pEq", money(A.equity));
-  setTxt("pMar", money(A.margin));
-  setTxt("pFree", money(A.freeMargin));
+  setTxt("pBal", accMoney(A.balance, ac));
+  setTxt("pEq", accMoney(A.equity, ac));
+  setTxt("pMar", accMoney(A.margin, ac));
+  setTxt("pFree", accMoney(A.freeMargin, ac));
   setTxt("pML", isFinite(A.marginLevel)? fmt(A.marginLevel,1)+"%":"—");
-  // per position rows
-  for(const p of S.positions){
-    const m = posMetrics(p);
-    setTxt(`pr-${p.id}-net`, plTxt(m.net), m.net>=0?"pos":"neg");
+  // per position rows (a figure that grew to 14 characters widens its table, one that shrank narrows it again)
+  const ptbs = new Map();
+  for(const p of bk.positions){
+    const m = posMetrics(p, bk);
+    const pt = plTxt(m.net), pe = document.getElementById(`pr-${p.id}-net`);
+    setTxt(`pr-${p.id}-net`, pt, m.net>=0?"pos":"neg");
+    if(pe){ const f = plFit(pt).trim(); if((pe._f || "") !== f){ pe.classList.remove(...PL_FIT); if(f) pe.classList.add(f); pe._f = f; }
+      const tb = pe.closest(".ptbl"); if(tb) ptbs.set(tb, ptbs.get(tb) || plWide([pt])); }
   }
+  for(const [tb, w] of ptbs) if(tb.classList.contains("pl-wide") !== w) tb.classList.toggle("pl-wide", w);
   // pending distances
-  for(const o of S.pendings) setTxt(`od-${o.id}`, pipsTxt(orderDist(o), symOf(o)));
+  for(const o of bk.pendings) setTxt(`od-${o.id}`, pipsTxt(orderDist(o), symOf(o)));
   alertsCheck();
-  for(const [id, n] of [["stPos", xauOpenCount()], ["stOrd", xauOrderCount()], ["ptPos", S.positions.length], ["ptOrd", S.pendings.length]]){   // the subtab counts (the overview isn't re-rendered when they change)
+  for(const [id, n] of [["stPos", xauOpenCount()], ["stOrd", xauOrderCount()], ["ptPos", bk.positions.length], ["ptOrd", bk.pendings.length]]){   // the subtab counts (the overview isn't re-rendered when they change)
     const e = document.getElementById(id);
     if(e){ if(e.hidden !== !n) e.hidden = !n; if(n) setTxt(id, String(n)); }
   }
@@ -19026,7 +19811,7 @@ function drawChart(){
   const priceTag = (yTag, col, label)=> axisTag(ctx, plotW + 2, yTag, padR - 4, 18, label, col, TC.tagBg);
 
   /* ---- OPEN POSITIONS + PENDING ORDERS ----------------------------------
-     Bound directly to S.positions / S.pendings — no separate viz state.
+     Bound directly to the shown account's positions / orders (B()) — no separate viz state.
      cTrader (2026-09-14 screenshots): every level runs from a pill on the left to an
      outlined price tag on the axis, all in the position's / order's colour.
      position = FILLED «0.01 Лоты ↑» pill, DASH-DOT line, a dot on the bar it opened in
@@ -19041,7 +19826,8 @@ function drawChart(){
   // the top edge and read like a price that is actually on screen.
   const inView = p => p >= lo && p <= hi;
 
-  for(const p of S.positions){
+  const vbk = B();                                                 // (the account on screen, 2026-12-15)
+  for(const p of vbk.positions){
     if(p.symbol !== sym) continue;
     const col = p.side === "buy" ? TC.up : TC.down, grp = [];
     if(inView(p.entry)){
@@ -19062,7 +19848,7 @@ function drawChart(){
     if(p.sl && inView(p.sl)) grp.push({ y: y(p.sl), ly: y(p.sl), price: p.sl, key: "s" + p.id, col, text: L("СЛ"), icon: "", filled: false, dash: "dash", dotX: null });
     for(const m of grp){ m.grp = grp; marks.push(m); }
   }
-  for(const o of S.pendings){
+  for(const o of vbk.pendings){
     if(o.symbol !== sym || !inView(o.price)) continue;
     const buy = o.type.includes("buy");
     marks.push({ y: y(o.price), ly: y(o.price), price: o.price, key: "o" + o.id, col: buy ? TC.up : TC.down,
@@ -19410,12 +20196,16 @@ function uiFrame(){
   _uiRaf = 0; _uiLast = performance.now();
   if(_uiLast < _lgOpenUntil) return;                               // a window is opening: the page waits a beat (lgOpening)
   try{
+    // the account shown changed under the screen (a mirror's new account came, the shown one removed elsewhere, a state
+    // adopted without it): as a switch - its sheets close, the screen is drawn again (review 2026-12-15)
+    if(typeof acctShownCheck === "function" && acctShownCheck()) return;
     const ae = document.activeElement, typing = !!(ae && ae.closest && ae.closest("#app") && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName));
     // (typing: after the field is left; review 2026-12-15: a finger down - a chart drag, a press - after it lifts: a deferred
     // render, a mirror's «Закрыть все» for one, cut the drag on the leader)
     const held = typeof _xcPtrs !== "undefined" && [..._xcPtrs.values()].some(at => Date.now() - at < 15000);
     if(S._needRender && !modalEl && !typing && !held){ S._needRender = false; render(); return; }
-    const key = S.positions.length+"/"+S.pendings.length+"/"+S.history.length+"/"+(tradingLocked()?1:0);
+    // (the account on screen, 2026-12-15 - the one account where the accounts' core is not there)
+    const ub = typeof B === "function" ? B() : S, key = (typeof acctView === "function" ? acctView() : "")+"/"+ub.positions.length+"/"+ub.pendings.length+"/"+ub.history.length+"/"+(tradingLocked()?1:0);
     if(key !== _lastCounts && !modalEl){
       _lastCounts = key;
       if(["positions","orders","history"].includes(S.ui.tab) ||
@@ -19767,15 +20557,28 @@ function xcLiveFrame(){
     simClock: S.simClock,
     price: S.price,
     day: S.day, regime: S.regime,
+    // the first account's book where it always was (a mirror that has not reloaded stays right)…
     account: S.account,
     positions: S.positions,
     pendings: S.pendings,
     histTop: S.history.slice(0, 15), histLen: S.history.length,
+    // …and every other one's (2026-12-15, two accounts), with the list: {} when there is none (one removed goes on a mirror)
+    books: xcLiveBooks(), accts: S.accts,
+    // the requests of other devices refused here a moment ago, each said on the device that sent it (review 2026-12-15)
+    rej: typeof remoteRejFrame === "function" ? remoteRejFrame() : [],
     walletBalance: S.wallet ? S.wallet.balance : null,
     lock: S.lock,
     news: { active: S.news.active, type: S.news.type, progress: S.news.progress },
     candles: tail
   };
+}
+function xcLiveBooks(){
+  const out = {};
+  for(const id of Object.keys(S.books || {})){
+    const bk = S.books[id]; if(!bk || typeof bk !== "object") continue;
+    out[id] = { account: bk.account, positions: bk.positions, pendings: bk.pendings, histTop: (bk.history || []).slice(0, 15), histLen: (bk.history || []).length };
+  }
+  return out;
 }
 /* Apply a frame onto this device's S. Only live fields are touched — the local
    chart history, settings and UI state stay as they are. */
@@ -19793,14 +20596,24 @@ function xcApplyLive(L){
   if(L.walletBalance != null && S.wallet) S.wallet.balance = L.walletBalance;
   if(L.news){ S.news.active = L.news.active; S.news.type = L.news.type; S.news.progress = L.news.progress; }
   // closed trades that happened on the driver
-  if(Array.isArray(L.histTop)){
-    // A partial close and its final close share the position id. Compare the close itself;
-    // at the 500-row cap a new close also leaves the total length unchanged.
-    const key = h => JSON.stringify([h.id, h.closeTime, h.volume, h.reason, h.entry, h.exit]);
-    const known = new Set(L.histTop.map(key));
-    const tail = S.history.filter(h => !known.has(key(h)));
-    const cap = Number.isInteger(L.histLen) ? Math.min(500, Math.max(0, L.histLen)) : 500;
-    S.history = L.histTop.concat(tail).slice(0, cap);
+  if(Array.isArray(L.histTop)) xcLiveHist(S, L.histTop, L.histLen);
+  // the other account (2026-12-15): every book the driver has, merged the same way; one it has no more is gone here too.
+  // A frame without books (a driver that has not reloaded) leaves them as they are
+  if(L.books && typeof L.books === "object" && !Array.isArray(L.books)){
+    const next = {};
+    for(const id of Object.keys(L.books)){
+      const f = L.books[id];
+      if(!f || typeof f !== "object" || id === "1") continue;
+      const bk = (S.books && Object.prototype.hasOwnProperty.call(S.books, id) && S.books[id]) || { account: { balance: 0, initialBalance: 0, currency: "USD" }, positions: [], pendings: [], history: [], _acc: null };
+      if(f.account) bk.account = f.account;
+      if(Array.isArray(f.positions)) bk.positions = f.positions;
+      if(Array.isArray(f.pendings)) bk.pendings = f.pendings;
+      if(!Array.isArray(bk.history)) bk.history = [];
+      if(Array.isArray(f.histTop)) xcLiveHist(bk, f.histTop, f.histLen);
+      next[id] = bk;
+    }
+    if(Object.keys(next).length) S.books = next; else delete S.books;
+    if(Array.isArray(L.accts) && L.accts.length) S.accts = L.accts;
   }
   // the other instruments: their quotes and candle tips (a mirror that has no history of one yet waits for the state)
   for(const sym of Object.keys(L.ins || {})){
@@ -19827,7 +20640,17 @@ function xcApplyLive(L){
     }
     // Only a full-state update can move the join with the archive. Never trim a live tail here.
   }
-  recalcAccount();
+  for(const bk of S.books ? [S].concat(Object.values(S.books)) : [S]) recalcAccount(bk);
+}
+/* a frame's newest closed trades merged into a book's history (the first account's, S, and the second's alike).
+   A partial close and its final close share the position id: the close itself is compared, and at the 500-row cap a new
+   close also leaves the total length unchanged. */
+function xcLiveHist(bk, top, len){
+  const key = h => JSON.stringify([h.id, h.closeTime, h.volume, h.reason, h.entry, h.exit]);
+  const known = new Set(top.map(key));
+  const tail = (bk.history || []).filter(h => !known.has(key(h)));
+  const cap = Number.isInteger(len) ? Math.min(500, Math.max(0, len)) : 500;
+  bk.history = top.concat(tail).slice(0, cap);
 }
 
 /* Turn this tab into a live MIRROR: the engine stops (only the driver may move
@@ -19837,6 +20660,7 @@ function xcBecomeFollower(lease){
   XC.lease = lease || { holder:"other", exp:0, mine:false, free:false };
   if(XC.follower) return;
   XC.follower = true;
+  XC._drvOld = false;                             // (what the driving device is, its next frame says - xcPollLive)
   XC._lostPrev = S ? { sync: S.sync ? Object.assign({}, S.sync) : null } : null;   // (xcLostChunks at the first full pull)
   if(S && S.sync) S.sync.rev = -1;                // what this device had not pushed is no longer the account's
   restartLoop();                                  // drops the engine timers, keeps the UI loop
@@ -19849,7 +20673,9 @@ function xcBecomeFollower(lease){
    the finger to lift; in a field, uiFrame renders once the field is left (S._needRender, the leader's own rule). */
 const _xcPtrs = new Map();                        // pointer id -> when it went down
 function xcSafeRender(){
-  if(modalEl || !S) return;
+  // under a sheet: drawn once it closes (uiFrame) - review 2026-12-15: dropped, the pill and the drawer kept another
+  // account's name over the new account's balance until something else drew the screen
+  if(modalEl || !S){ if(S) S._needRender = true; return; }
   const ae = document.activeElement, typing = !!(ae && ae.closest && ae.closest("#app") && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName));
   for(const [id, at] of _xcPtrs) if(Date.now() - at > 15000) _xcPtrs.delete(id);   // (a lift the page never heard of)
   if(_xcPtrs.size){ XC._renderDue = true; return; }
@@ -19870,7 +20696,9 @@ async function xcPollLive(){
   if(!XC.token || !XC.follower || XC._pollBusy || XC._takingOver || XC._leaving) return;
   const session = xcSession(), busy = XC._pollBusy = {};
   // what changes the screen's shape: trades, orders, closed trades (ui-4)
-  const shape = () => S ? [S.positions, S.pendings, S.history].map(a => a ? a.length : 0).join("/") : "";
+  // (every account's, and which accounts there are - 2026-12-15)
+  const shape = () => S ? (S.books ? [S].concat(Object.values(S.books)) : [S]).map(b => [b.positions, b.pendings, b.history].map(a => a ? a.length : 0).join("/")).join("|")
+    + ":" + Object.keys(S.books || {}).join(",") : "";
   try{
     const m = await xcApi("GET", "/api/state?live=1&sid=" + encodeURIComponent(XC.sid));
     if(!xcSessionCurrent(session) || !XC.follower) return;
@@ -19880,6 +20708,12 @@ async function xcPollLive(){
     if(m.lease && (m.lease.free || m.lease.mine) && !document.hidden){ XC._pollBusy = null; return xcTakeOver(false); }
     const was = shape();
     let full = false;
+    if(m.live){
+      // a driving device that has not reloaded since two accounts (2026-12-15) sends no books: nothing for the other account
+      // is queued for it (guardMirror). And the requests of this device it refused are said here (review 2026-12-15)
+      XC._drvOld = !(m.live.books && typeof m.live.books === "object" && !Array.isArray(m.live.books));
+      if(typeof remoteRejShow === "function") remoteRejShow(m.live.rej);
+    }
     if(m.live && (m.rev || 0) === XC.rev && (!m.updatedAt || m.liveAt >= m.updatedAt)) xcApplyLive(m.live);
     // the driver pushed a full state (new day, settings, long history) -> resync
     if((m.rev || 0) > XC.rev){
@@ -19892,6 +20726,8 @@ async function xcPollLive(){
     // 2026-12-15 (ui-4): the beat rebuilds the screen only when its shape changed - a full state came, a trade or an order
     // came or went, a render is due; else only the live figures move. A render every 1.2 s shut the open news-engine cards,
     // hid and re-fetched the lock card (/api/lock each beat) and wiped the test results right after they came
+    // (the account shown changed with it - a new one came, the one shown is gone: its sheets close before a tap lands on them)
+    if(typeof acctShownCheck === "function" && acctShownCheck()) return;
     if(full || shape() !== was || (S && S._needRender)) xcSafeRender(); else uiKick();
   }catch(e){ if(xcSessionCurrent(session)) XC.online = false; }
   finally{ if(XC._pollBusy === busy) XC._pollBusy = null; }
@@ -19904,7 +20740,8 @@ function xcStartLivePublish(){
     if(XC._liveBusy || XC._base != null) return;   // (a copy from this device's cache: published once the server took it)
     XC._liveBusy = true;
     const session = xcSession();
-    xcApi("POST", "/api/state", { op:"live", sid: XC.sid, delivery:"ack", live: xcLiveFrame() })
+    // (cv 2: a client of two trading accounts - the server hands it the orders for the second one, review 2026-12-15)
+    xcApi("POST", "/api/state", { op:"live", sid: XC.sid, delivery:"ack", cv: 2, live: xcLiveFrame() })
       .then(r=>{ if(!xcSessionCurrent(session)) return;
                  XC._liveBusy = false; XC.online = true;
                  if(r && r.ops && r.ops.length && !XC.follower && _loopRunning) execRemoteOps(r.ops); })
@@ -20222,7 +21059,9 @@ function normalizeState(){
   if(!Array.isArray(S.wallet.ledger)) S.wallet.ledger = [];
   if(!S.wallet.cardBrand) S.wallet.cardBrand = d.wallet.cardBrand;
   lockLotLimits();
-  recalcAccount();
+  acctMigrate();                                   // the accounts (a fresh DEFAULTS() has its one) and this device's choice of them
+  acctViewCheck();
+  for(const bk of allBooks()) recalcAccount(bk);
 }
 
 function finishBoot(){

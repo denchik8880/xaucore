@@ -35,6 +35,16 @@ const MAY_WRITE = `(states.lease_sid IS NULL OR states.lease_sid = '' OR
 const ORDER_QUEUE = `CASE WHEN json_valid(states.ops) THEN
                       CASE WHEN json_type(states.ops) = 'array' THEN states.ops ELSE '[]' END
                     ELSE '[]' END`;
+// 2026-12-15 (two trading accounts, review): a queued order for another account than the first (its _acct), and a new or
+// a removed account, are only for a driving client that knows accounts (its op:live says cv >= 2). A client that has not
+// reloaded runs every order on the first account - a sum in hryvnias as dollars - and drops acctNew / acctDel: they stay
+// queued for a client that knows them, whenever one drives again.
+// (a price alert is the login's, whatever account its device showed)
+const forOtherAcct = o => !!o && typeof o === "object" && (o.kind === "acctNew" || o.kind === "acctDel"
+  || (o._acct != null && String(o._acct) !== "1" && o.kind !== "alertAdd" && o.kind !== "alertDel"));
+const FOR_OTHER_ACCT = `(json_extract(q.value,'$.kind') IN ('acctNew','acctDel')
+                         OR (json_extract(q.value,'$._acct') IS NOT NULL AND CAST(json_extract(q.value,'$._acct') AS TEXT) <> '1'
+                             AND COALESCE(json_extract(q.value,'$.kind'),'') NOT IN ('alertAdd','alertDel')))`;
 
 async function readRow(userId) {
   const r = await db.execute({
@@ -101,7 +111,10 @@ export default async function handler(req, res) {
     if (body && body.op === "order") {
       const order = body.order;
       if (!order || typeof order !== "object") return json(res, 400, { error: "bad order" });
-      const entry = JSON.stringify({ ...order, _id: `${now}-${Math.random().toString(36).slice(2, 8)}`, _at: now, _from: String(body.sid || "") });
+      // the trading account it is for (two per login since 2026-12-15) comes beside the order and is kept on it as _acct;
+      // none from an older client (the driver takes the first account then)
+      const acct = typeof body.acct === "string" && /^[A-Za-z0-9_-]{1,24}$/.test(body.acct) ? body.acct : undefined;
+      const entry = JSON.stringify({ ...order, _acct: acct, _id: `${now}-${Math.random().toString(36).slice(2, 8)}`, _at: now, _from: String(body.sid || "") });
       if (entry.length > MAX_ORDER_BYTES) return json(res, 413, { error: "order too large" });
       const r = await db.execute({
         sql: `INSERT INTO states(user_id, data, updated_at, ops, rev) VALUES(?,'null',0,json_array(json(?)),0)
@@ -137,6 +150,7 @@ export default async function handler(req, res) {
       // of the corresponding account snapshot removes delivered orders.
       // Keep drain-on-read for pre-upgrade clients until they refresh.
       const durable = body.delivery === "ack";
+      const knowsAccts = Number(body.cv) >= 2;           // (a client of two accounts; see FOR_OTHER_ACCT)
       const [written, queued] = await db.batch([{
         sql: `INSERT INTO states(user_id, data, updated_at, live, live_at, lease_sid, lease_exp, lease_at, rev, ops)
               VALUES(?,'null',0,?,?,?,?,?,0,'[]')
@@ -150,8 +164,11 @@ export default async function handler(req, res) {
         sql: "SELECT ops FROM states WHERE user_id = ? AND lease_sid IS ?",
         args: [user.id, sid || null],
       }, {
-        sql: "UPDATE states SET ops = '[]' WHERE user_id = ? AND lease_sid IS ? AND ? = 0",
-        args: [user.id, sid || null, durable ? 1 : 0],
+        // (a drain-on-read client older than accounts keeps the orders it is not handed)
+        sql: `UPDATE states SET ops = CASE WHEN ? = 1 THEN '[]' ELSE (
+                SELECT json_group_array(json(q.value)) FROM json_each(${ORDER_QUEUE}) AS q WHERE ${FOR_OTHER_ACCT}) END
+              WHERE user_id = ? AND lease_sid IS ? AND ? = 0`,
+        args: [knowsAccts ? 1 : 0, user.id, sid || null, durable ? 1 : 0],
       }], "write");
       if (!written.rowsAffected) {
         const cur = leaseOf(await readRow(user.id), sid, Date.now());
@@ -159,6 +176,7 @@ export default async function handler(req, res) {
       }
       let ops = [];
       try { const q = JSON.parse((queued.rows[0] && queued.rows[0].ops) || "[]"); if (Array.isArray(q)) ops = q; } catch { /* corrupt queue */ }
+      if (!knowsAccts) ops = ops.filter(o => !forOtherAcct(o));
       return json(res, 200, { ok: true, liveAt: now, ops,
                               lease: { holder: sid, exp: now + LEASE_MS, mine: true, free: false } });
     }

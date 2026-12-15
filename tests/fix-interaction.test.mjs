@@ -136,23 +136,40 @@ test('contract size, commission and stop-out / margin-call levels: invalid value
   assert.equal(toasts.length, 0);
 });
 
-test('the currency takes only a short plain code', () => {
-  for(const [typed, kept] of [['EUR', 'EUR'], ['₴', '₴'], ['грн', 'грн'], ['USDT', 'USDT'], ['  GBP ', 'GBP'], ['', 'USD']]){
+// 2026-12-15 (two accounts, their currencies): an account's currency is chosen when it is made and never changes - the
+// settings card shows it read-only, and a save never takes one typed (the free-text field of 2026-12-14 is gone)
+test('the currency is fixed at the account\'s creation: a settings save never changes it', () => {
+  for(const typed of ['EUR', '₴', 'грн', 'USDT', '  GBP ', '', '"><img src=x onerror=alert(1)>', 'US D', 'VERYLONGCODE']){
     const { ctx, S, toasts } = settingsCtx();
-    S.account.currency = 'XAU';
-    ctx.els = form(S, { set_cur: typed });
-    ctx.saveSettingsFromForm(click);
-    assert.equal(S.account.currency, kept, JSON.stringify(typed));
-    assert.equal(toasts.length, 0);
-  }
-  for(const typed of ['"><img src=x onerror=alert(1)>', 'US D', "a'b", 'A&B', '<b>', 'VERYLONGCODE']){
-    const { ctx, S, toasts } = settingsCtx();
+    S.account.currency = 'UAH';
     ctx.els = form(S, { set_cur: typed, set_tps: 11 });
     ctx.saveSettingsFromForm(click);
-    assert.equal(S.account.currency, 'USD', JSON.stringify(typed));
-    assert.equal(S.market.ticksPerSecond, 11);
-    assert.match(toasts.find(t => t[0] === 'r')[1], /валюта/);
+    assert.equal(S.account.currency, 'UAH', JSON.stringify(typed));
+    assert.equal(S.market.ticksPerSecond, 11, 'the rest of the form is saved');
+    assert.equal(toasts.filter(t => t[0] === 'r').length, 0, 'nothing refused for a field that is not read');
   }
+  // the card without any currency field (the read-only row): the save runs as before
+  const { ctx, S, toasts } = settingsCtx();
+  ctx.els = form(S, { set_tps: 9, set_bal: '12000' }); delete ctx.els.set_cur;
+  ctx.saveSettingsFromForm(click);
+  assert.equal(S.market.ticksPerSecond, 9);
+  assert.equal(S.account.balance, 12000, 'the balance field still applies');
+  assert.equal(S.account.currency, 'USD');
+  assert.equal(toasts.length, 0);
+});
+
+// review 2026-12-15 (ui-F1): the field knows the account it was drawn for (data-acct); one removed on another device meanwhile
+// made the sum typed for it the first account's balance
+test('a balance typed for an account removed meanwhile is not applied to the one shown now', () => {
+  const { ctx, S } = settingsCtx();
+  ctx.acctView = () => '1'; ctx.B = () => S;
+  ctx.els = form(S, { set_bal: '5000000', set_tps: 9 }); ctx.els.set_bal.dataset.acct = 'a-gone';
+  ctx.saveSettingsFromForm(click);
+  assert.equal(S.account.balance, 10000, 'not taken');
+  assert.equal(S.market.ticksPerSecond, 9, 'the rest of the form is saved');
+  ctx.els = form(S, { set_bal: '12000' }); ctx.els.set_bal.dataset.acct = '1';
+  ctx.saveSettingsFromForm(click);
+  assert.equal(S.account.balance, 12000, 'its own account: applied');
 });
 
 test('on a mirror the simulator settings are refused and nothing changes locally', () => {
