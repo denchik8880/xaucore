@@ -32,6 +32,7 @@ test('the card is «DG Wallet» on black metal with a chip, and the old default 
   assert.match(html, /W01507396USD/);
   assert.match(html, /Denis Fx/);
   assert.doesNotMatch(html, /Core/);
+  assert.match(html, /<div class="wc-tag-l">Брокерский кошелёк<\/div>/);  // (was «Виртуальный кошелёк», 2026-12-16)
   ctx.S.wallet.cardBrand = '';                                      // (no name stored: today's default)
   assert.match(ctx.walletCardMarkup(), />DG Wallet</);
   // DEFAULTS and the migration: «Core Wallet» and «Zenin Core» become «DG Wallet», a name set by hand stays
@@ -128,4 +129,17 @@ test('the driving device runs a mirror\'s wallet request and says its refusal', 
   assert.deepEqual(toasts, [['r', 'Недостаточно средств']]);
   ctx.execRemoteOps([{ kind: 'walletOp', action: 'deposit', amount: 7, _id: 'a' }]);   // (a repeated batch runs once)
   assert.equal(ran.length, 2);
+});
+
+// 2026-12-16, user: «слово виртуальные исключено с проекта». Nothing the app shows may call anything virtual, in any of
+// the five languages: the I18N table (keys = Russian, values = EN / UK / FR / TR), every L("…") / LP(…, "…") literal and
+// the About texts. Code comments may still say "virtual wall clock".
+test('the word «виртуальный» is nowhere on screen, in any language', () => {
+  const VIRT = /виртуальн|віртуальн|virtual|virtuel|\bsanal/i;
+  const shown = [section('const I18N = {', '\n};\n'), section('const ABOUT_TXT = {', '\n};\n')];
+  for (const m of source.matchAll(/\bLP?\(\s*(?:[^,()"]+,\s*)?"((?:[^"\\]|\\.)*)"/g)) shown.push(m[1]);
+  const hits = shown.filter(t => VIRT.test(t)).map(t => t.split('\n').filter(l => VIRT.test(l)).join(' | ').slice(0, 120));
+  assert.deepEqual(hits, []);
+  assert.match(source, /<span class="wpi-row-k">\$\{L\("Номер кошелька"\)\}<\/span>/);
+  assert.match(source, /\n"Номер кошелька":\["Wallet number","Номер гаманця","Numéro du portefeuille","Cüzdan numarası"\],\n/);
 });
