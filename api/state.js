@@ -254,6 +254,8 @@ export default async function handler(req, res) {
   await db.batch([
     { sql: "DELETE FROM states WHERE user_id = ?", args: [user.id] },
     { sql: "DELETE FROM hist WHERE user_id = ?", args: [user.id] },
+    { sql: "DELETE FROM crowd WHERE user_id = ?", args: [user.id] },   // the crowd's population goes with it (2026-12-16)
+    { sql: "DELETE FROM crowd_chunk WHERE user_id = ?", args: [user.id] },   // ...its bytes too (2026-12-16: chunks)
   ], "write");
   return json(res, 200, { ok: true });
 }

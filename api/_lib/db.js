@@ -68,6 +68,33 @@ const SCHEMA = [
      at      INTEGER NOT NULL,
      PRIMARY KEY(user_id, gen, tf, k)
    )`,
+  // 2026-12-16: the crowd's population (10,000 virtual traders, one gzip stream of ~1.9-2.7 MB, growing with them) for a
+  // device that takes the market over, so it restores the same clients instead of seeding new ones (api/crowd.js). Never
+  // inside states.data: mirrors download that on every rev. Two slots a login, a new snapshot writes the one that is not
+  // the newest complete: the state still names the previous snapshot (S.crowd.snap.id) until its own next push lands,
+  // and a takeover in between must find it. A row is a snapshot's metadata: parts = its chunks, done = 1 once all are in
+  // (only then can it be read)
+  `CREATE TABLE IF NOT EXISTS crowd(
+     user_id TEXT NOT NULL,
+     slot    INTEGER NOT NULL CHECK(slot IN (0, 1)),
+     id      TEXT NOT NULL,
+     gen     TEXT NOT NULL,
+     t       INTEGER NOT NULL,
+     n       INTEGER NOT NULL,
+     parts   INTEGER NOT NULL,
+     done    INTEGER NOT NULL DEFAULT 0,
+     at      INTEGER NOT NULL,
+     PRIMARY KEY(user_id, slot)
+   )`,
+  // ...and its bytes, one row a chunk (k = 0..parts-1, up to 3 MiB each) instead of the whole stream in one blob: the
+  // stream travels in chunks, so it is never bound by one request (Vercel: 4.5 MB) nor by one row
+  `CREATE TABLE IF NOT EXISTS crowd_chunk(
+     user_id TEXT NOT NULL,
+     slot    INTEGER NOT NULL CHECK(slot IN (0, 1)),
+     k       INTEGER NOT NULL,
+     data    BLOB NOT NULL,
+     PRIMARY KEY(user_id, slot, k)
+   )`,
 ];
 
 /* Additive migrations for databases created before a column existed. SQLite has

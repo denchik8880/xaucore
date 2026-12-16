@@ -57,10 +57,12 @@ const server = http.createServer(async (req, res) => {
     decorate(req, res, u);
 
     if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
-      let raw = "";
-      for await (const c of req) raw += c;
-      const ct = req.headers["content-type"] || "";
-      req.body = raw && ct.includes("json") ? safeParse(raw) : raw;
+      // (2026-12-16: a binary body - the crowd's gzip snapshot, api/crowd.js - stays a Buffer, as Vercel hands it over)
+      const chunks = [];
+      for await (const c of req) chunks.push(typeof c === "string" ? Buffer.from(c) : c);
+      const buf = Buffer.concat(chunks), ct = req.headers["content-type"] || "";
+      if (ct.includes("application/octet-stream")) req.body = buf;
+      else { const raw = buf.toString("utf8"); req.body = raw && ct.includes("json") ? safeParse(raw) : raw; }
     }
   } catch {
     // A client may close the connection midway through its body. The async

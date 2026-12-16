@@ -554,7 +554,7 @@ test('review M2/F1: nothing for the other account is queued to a driving device 
   // a new driver's frame always carries books - {} with one account - so a mirror can tell an old one (no books)
   assert.deepEqual(plain(harness().E.xcLiveFrame().books), {});
   assert.ok(source.includes('XC._drvOld = !(m.live.books && typeof m.live.books === "object" && !Array.isArray(m.live.books));'), 'xcPollLive reads it from each frame');
-  assert.ok(source.includes('{ op:"live", sid: XC.sid, delivery:"ack", cv: 2, live: xcLiveFrame() }'), 'and a driver of two accounts says so to the server (it hands it their orders)');
+  assert.ok(source.includes('{ op:"live", sid: XC.sid, delivery:"ack", cv: 3, live: xcLiveFrame() }'), 'and a driver of two accounts says so to the server (it hands it their orders)');
   const m = harness({ follower: true });
   m.E.set(JSON.parse(d.E.stateJSON())); m.E.acctMigrate();
   m.ctx.XC._drvOld = true;

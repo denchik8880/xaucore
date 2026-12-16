@@ -166,8 +166,16 @@ test('wallet arithmetic rejects invalid amounts, overdrafts and the unfinished t
   near(s.wallet.balance, balance + 100); assert.equal(s.wallet.ledger.length, 2);
   for (const amount of [0, -1, NaN, Infinity]) assert.equal(e.walletDeposit(amount).ok, false);
   assert.equal(e.walletWithdraw(s.wallet.balance + 1).ok, false);
-  assert.equal(e.walletTransfer('recipient', 1).pending, true);
+  // 2026-12-16, the capital: a transfer is real - to an account that is not there it is refused, nothing moves
+  const tr = e.walletTransfer('recipient', 1);
+  assert.equal(tr.ok, false); assert.equal(tr.msg, 'Счёт не найден');
   near(s.wallet.balance, balance + 100);
+  // 500 from the capital to the first account, 200 back: the account's money is the client's, the capital the house's
+  const b0 = s.account.balance;
+  assert.equal(e.walletTransfer({ acct: '1', dir: 'out' }, 500).ok, true);
+  near(s.account.balance, b0 + 500); near(s.wallet.balance, balance - 400);
+  assert.equal(e.walletTransfer({ acct: '1', dir: 'in' }, 200).ok, true);
+  near(s.account.balance, b0 + 300); near(s.wallet.balance, balance - 200);
 });
 
 test('optimized state serialization retains the same trade/history data as native JSON', () => {

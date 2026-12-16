@@ -45,39 +45,51 @@ test('the card is «DG Wallet» on black metal with a chip, and the old default 
   assert.match(css, /#0b0a09/);
 });
 
+// the real engine's core (with XAUCORE's capital) and the wallet block, a fresh market (2026-12-16: the wallet is the capital)
+const core = section('const LS_LEGACY =', '/* =========================================================================\n   UI');
+const walletPart = section('function walletLog(type, amount, note){', 'function walletAmountModal(kind){');
 function walletHarness(guard) {
   const calls = { guard: [], toasts: [] };
   const ctx = vm.createContext({
-    L, roundTo, walletFmt: v => `${v} USD`, save() {}, render() {}, xcPushState() {},
-    toast: (k, m) => calls.toasts.push([k, m]),
-    guardMirror: (kind, payload, acct) => { calls.guard.push([kind, payload, acct]); return guard; },
-    S: { wallet: { balance: 1000, ledger: [] } }, Date
+    Math, console, window: {}, location: { hostname: 'localhost' }, setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
+    requestAnimationFrame: () => 1, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, XC: { token: null, follower: false }, modalEl: null,
+    document: { body: { classList: { toggle() {} } } }, L, toast: (k, m) => calls.toasts.push([k, m]), ordTypeName: v => v, closeModal() {}, render() {}, xcPushState() {},
+    fetch() { throw new Error('no network'); }
   });
-  vm.runInContext(section('function walletLog(type, amount, note){', '/* ПЕРЕВЕСТИ'), ctx);
-  return { ctx, calls };
+  vm.runInContext(core + walletPart + `
+    save = () => {}; saveNow = () => {};
+    S = DEFAULTS(); seedMarket(); S.trading.slippageOn = false; S.market.forceOpen = true;
+    globalThis.W = { get S(){ return S; } };`, ctx);
+  ctx.guardMirror = (kind, payload, acct) => { calls.guard.push([kind, payload, acct]); return guard; };
+  return { ctx, calls, S: () => ctx.W.S };
 }
 
-test('on the driving device a deposit and a withdrawal move the wallet', () => {
-  const { ctx, calls } = walletHarness(false);
+test('on the driving device a deposit and a withdrawal move XAUCORE\'s capital', () => {
+  const { ctx, calls, S } = walletHarness(false);
+  assert.equal(S().wallet.balance, 3e9);
   assert.equal(ctx.walletDeposit(250.5).ok, true);
   assert.equal(ctx.walletWithdraw(50.5).ok, true);
-  assert.equal(ctx.S.wallet.balance, 1200);
-  assert.equal(ctx.S.wallet.ledger.length, 2);
+  assert.equal(S().wallet.balance, 3000000200);
+  assert.equal(S().cap.in, 25050); assert.equal(S().cap.out, 5050);
+  assert.equal(S().wallet.ledger.length, 2);
   assert.deepEqual(calls.guard.map(g => [g[0], g[1].action, g[1].amount, g[2]]), [['walletOp', 'deposit', 250.5, '1'], ['walletOp', 'withdraw', 50.5, '1']]);
 });
 
 test('on a mirror they are requests to the driving device: nothing changes here', () => {
-  const { ctx, calls } = walletHarness(true);
+  const { ctx, calls, S } = walletHarness(true);
   const r = ctx.walletDeposit(100);
   assert.equal(r.ok, true); assert.equal(r.queued, true);
   assert.equal(ctx.walletWithdraw(100).queued, true);
-  assert.equal(ctx.S.wallet.balance, 1000);
-  assert.equal(ctx.S.wallet.ledger.length, 0);
-  assert.equal(calls.guard.length, 2);
+  assert.equal(ctx.walletTransfer({ acct: '1', dir: 'out' }, 100).queued, true);
+  assert.equal(S().wallet.balance, 3e9);
+  assert.equal(S().wallet.ledger.length, 0);
+  assert.equal(calls.guard.length, 3);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.guard[2][1])), { action: 'xferOut', amount: 100, acct: '1' });
   // the checks run first: a bad sum or more than there is never leaves the device
   assert.equal(ctx.walletDeposit(0).ok, false);
-  assert.equal(ctx.walletWithdraw(5000).ok, false);
-  assert.equal(calls.guard.length, 2);
+  assert.equal(ctx.walletWithdraw(5e9).ok, false);
+  assert.equal(ctx.walletTransfer({ acct: 'nope', dir: 'out' }, 1).ok, false);
+  assert.equal(calls.guard.length, 3);
 });
 
 function guardHarness(xc) {
@@ -109,9 +121,16 @@ test('a mirror sends the wallet request for the market, never to a driving devic
   h = guardHarness({ _drvNoWallet: true });
   assert.equal(h.ctx.guardMirror('open', { side: 'buy' }, '1'), true);
   assert.equal(h.calls.api.length, 1);
+  // a transfer is held back from a driving device from before the capital (it ran any wallet request as a deposit)
+  h = guardHarness({ _drvNoXfer: true });
+  assert.equal(h.ctx.guardMirror('walletOp', { action: 'xferOut', amount: 10, acct: '1' }, '1'), 'refused');
+  assert.equal(h.ctx.guardMirror('walletOp', { action: 'deposit', amount: 10 }, '1'), true);
+  assert.equal(h.calls.api.length, 1);
   // the driving device says it runs them; a mirror reads that from every frame
   assert.match(section('function xcLiveFrame(){', '\n}\n'), /\n\s*wop: 1,/);
+  assert.match(section('function xcLiveFrame(){', '\n}\n'), /\n\s*wx: 1,/);
   assert.match(source, /XC\._drvNoWallet = m\.live\.wop !== 1;/);
+  assert.match(source, /XC\._drvNoXfer = m\.live\.wx !== 1;/);
 });
 
 test('the driving device runs a mirror\'s wallet request and says its refusal', () => {
@@ -121,6 +140,7 @@ test('the driving device runs a mirror\'s wallet request and says its refusal', 
     S, L, console, acctOpBook: () => S, remoteRefused() {}, acctShownCheck() {}, xcPushState() {},
     walletDeposit: a => { ran.push(['deposit', a]); return { ok: true }; },
     walletWithdraw: a => { ran.push(['withdraw', a]); return { ok: false, msg: 'Недостаточно средств' }; },
+    walletTransfer: (r, a) => { ran.push(['xfer', r.acct, r.dir, a]); return { ok: true }; },
     toast: (k, m) => toasts.push([k, m])
   });
   vm.runInContext(section('function execRemoteOps(ops){', '/* A REFUSED REQUEST'), ctx);
@@ -129,6 +149,10 @@ test('the driving device runs a mirror\'s wallet request and says its refusal', 
   assert.deepEqual(toasts, [['r', 'Недостаточно средств']]);
   ctx.execRemoteOps([{ kind: 'walletOp', action: 'deposit', amount: 7, _id: 'a' }]);   // (a repeated batch runs once)
   assert.equal(ran.length, 2);
+  // every action by its name; one it does not know is refused, never booked as a deposit
+  ctx.execRemoteOps([{ kind: 'walletOp', action: 'xferIn', amount: 3, acct: 'a2', _id: 'c' }, { kind: 'walletOp', action: 'boom', amount: 4, _id: 'd' }]);
+  assert.deepEqual(ran.slice(2), [['xfer', 'a2', 'in', 3]]);
+  assert.deepEqual(toasts.at(-1), ['r', 'Недоступно']);
 });
 
 // 2026-12-16, user: «слово виртуальные исключено с проекта». Nothing the app shows may call anything virtual, in any of

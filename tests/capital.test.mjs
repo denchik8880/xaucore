@@ -1,0 +1,314 @@
+// XAUCORE'S CAPITAL (2026-12-16, CROWD-SPEC §2-§3): the broker wallet is XAUCORE's own money and takes the other side of
+// every client trade. The owner's rule: «приходят со своими деньгами… если зарабатывает 500 и выведет, брокер теряет 500;
+// если проиграл свои деньги либо часть и вывел, это плюс брокеру». The real engine core (with the capital's hooks), the
+// account-funds function and the wallet block run in a vm on a fresh market; prices are set by hand (God mode).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const source = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+function section(start, end) {
+  const a = source.indexOf(start), b = source.indexOf(end, a + start.length);
+  assert.ok(a >= 0 && b > a, `source section exists: ${start}`);
+  return source.slice(a, b);
+}
+const CODE = (section('const LANGS =', '/* =========================================================================\n   UI')
+  + section('function accountFunds(action, amount){', 'function acctFundsModal(kind){')
+  + section('function walletLog(type, amount, note){', 'function walletAmountModal(kind){'))
+  // (the owner's accounts alone: the crowd's money in the capital has its own tests, tests/crowd.test.mjs)
+  .replace('function crowdNew(t){', 'function crowdNew(t){ return null;');
+const NOW = Date.UTC(2026, 11, 2, 14, 37, 0), DAY = 86400000;
+
+function engine(seed = 11) {
+  let x = (seed * 2654435761) >>> 0;
+  const math = Object.create(Math); math.random = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
+  const clock = { now: NOW }, RealDate = Date;
+  class FD extends RealDate { constructor(...v) { if (v.length === 0) super(clock.now); else super(...v); } static now() { return clock.now; } }
+  const toasts = [];
+  const ctx = vm.createContext({
+    Math: math, Date: FD, console, window: { requestIdleCallback: () => 0 }, location: { hostname: 'localhost', search: '' },
+    localStorage: { getItem: k => k === 'xc_lang' ? 'ru' : null, setItem() {}, removeItem() {} }, XC: { token: null, follower: false }, modalEl: null,
+    document: { body: { classList: { toggle() {} } }, documentElement: {} }, toast: (k, m) => toasts.push([k, m]), ordTypeName: v => v,
+    closeModal() {}, render() {}, openSheet() {}, xcPushState() {}, xcSession: () => ({}), xcSessionCurrent: () => false,
+    indexedDB: undefined, performance, setTimeout: () => 0, clearTimeout() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {},
+    setInterval: () => 0, clearInterval() {}, fetch() { throw new Error('no network'); }
+  });
+  vm.runInContext(CODE + `
+    var _loopRunning = true; save = () => {}; saveNow = () => {}; histStoreMany = () => {}; histStore = () => {}; histFetch = async () => null;
+    globalThis.E = { get S(){ return S; }, set S(v){ S = v; }, DEFAULTS, seedMarket, simOpen, simClose, simAdvance, simEnter, simLeave,
+      manualSetPrice, manualNudge, manualPause, openPosition, closePosition, closePartial, addPending, acctCreate, acctDelete, acctDelError,
+      bookOf, allBooks, bookRate, bkId, quoteOf, recalcAccount, accountFunds, walletDeposit, walletWithdraw, walletTransfer, walletFmt,
+      capC, capFloatC, capAvailC, capInsolvent, capMigrate, capFrame, checkStopOut, saveNow: () => {} };`, ctx);
+  const E = ctx.E;
+  E.toasts = toasts; E.clock = clock;
+  E.S = E.DEFAULTS(); E.S.trading.slippageOn = false; E.seedMarket(); delete E.S.genTo; E.S.market.forceOpen = true;
+  E.S.trading.commission = 0; E.S.manual.enabled = true;
+  E.run = until => { const sm = E.simOpen(); E.simEnter(sm); try { E.simAdvance(until, Infinity); } finally { E.simLeave(); } E.simClose(sm); };
+  E.gold = () => E.quoteOf('XAUUSD').mid;
+  E.setEURUSD = m => { const p = E.S.ins.EURUSD.price; const h = (p.ask - p.bid) / 2; p.mid = m; p.bid = m - h; p.ask = m + h; };
+  return E;
+}
+const cents = v => Math.round(v * 100);
+
+// the identity of §2.1 on every book and on the whole: the hooks' own cents are the balance, each book's USD tally is what
+// it brought less what it took plus its result, and the capital (result form) equals the cash form
+function checkIdentity(E, label) {
+  const C = E.S.cap, ids = new Set();
+  for (const bk of E.allBooks()) {
+    const id = E.bkId(bk), o = C.own[id]; ids.add(id);
+    assert.ok(o, `${label}: book ${id} is booked`);
+    assert.equal(o.ab, cents(bk.account.balance), `${label}: book ${id} hook cents = balance`);
+    assert.equal(o.u, o.d - o.w + o.n + o.fx, `${label}: book ${id} tally = d - w + n + fx`);
+    for (const k of ['d', 'w', 'n', 'fx', 'P', 'ab', 'u']) assert.ok(Number.isSafeInteger(o[k]), `${label}: ${k} is whole cents`);
+  }
+  for (const id of Object.keys(C.own)) assert.ok(ids.has(id), `${label}: no tally left for a removed book ${id}`);
+  let sU = 0; for (const id of Object.keys(C.own)) sU += C.own[id].u;
+  const cash = C.base + C.in - C.out + C.dep - C.wd - sU;
+  assert.equal(cash, E.capC(), `${label}: capital = base + in - out + deposits - withdrawals - client money`);
+  assert.equal(E.S.wallet.balance, E.capC() / 100, `${label}: the wallet shows the capital`);
+}
+
+test('a fresh market: the capital is 3,000,000,000 USD and the first account\'s 10,000 is the client\'s money', () => {
+  const E = engine();
+  assert.equal(E.capC(), 300000000000);
+  assert.equal(E.S.wallet.balance, 3e9);
+  assert.equal(E.S.cap.own['1'].d, 1000000);
+  assert.equal(E.S.cap.dep, 1000000);
+  checkIdentity(E, 'fresh');
+  assert.equal(E.walletFmt(-1000), '−1,000 USD');
+  assert.equal(E.walletFmt(-1000.5), '−1,000.50 USD');
+});
+
+test('the owner\'s examples: a client\'s money is never the capital, its result is', () => {
+  // (a) deposit 1,000 → lose → withdraw the rest → account deleted: the capital keeps the loss, all of it «received»
+  let E = engine(), c0 = E.capC();
+  let m = E.acctCreate({ name: 'A', cur: 'USD', balance: 1000 }), bk = E.bookOf(m.id);
+  assert.equal(E.capC(), c0, 'a deposit moves nothing');
+  let p = E.openPosition('buy', 1, { book: bk, quiet: true });
+  E.manualSetPrice(E.gold() - 6); E.closePosition(p.id, 'manual');
+  const loss = 1000 - bk.account.balance;
+  assert.ok(loss > 500 && loss < 700, 'lost about 600: ' + loss);
+  assert.equal(E.capC() - c0, cents(loss), 'the capital takes the loss at the close');
+  E.accountFunds('withdraw', bk.account.balance, false, bk);
+  assert.equal(E.capC() - c0, cents(loss), 'the withdrawal moves nothing');
+  assert.equal(E.acctDelete(m.id), true);
+  assert.equal(E.capC() - c0, cents(loss));
+  assert.equal(E.S.cap.kept, cents(loss)); assert.equal(E.S.cap.paid, 0);
+  checkIdentity(E, '(a)');
+
+  // (b) deposit 1,000 → win → withdraw it all: the capital pays the win, «paid out» = the win
+  E = engine(); c0 = E.capC();
+  m = E.acctCreate({ name: 'B', cur: 'USD', balance: 1000 }); bk = E.bookOf(m.id);
+  p = E.openPosition('buy', 1, { book: bk, quiet: true });
+  E.manualSetPrice(E.gold() + 5.5); E.closePosition(p.id, 'manual');
+  const win = bk.account.balance - 1000;
+  assert.ok(win > 400 && win < 600, 'won about 500: ' + win);
+  assert.equal(c0 - E.capC(), cents(win));
+  E.accountFunds('withdraw', bk.account.balance, false, bk);
+  assert.equal(E.S.cap.paid, cents(win)); assert.equal(E.S.cap.kept, 0);
+  assert.equal(c0 - E.capC(), cents(win));
+  checkIdentity(E, '(b)');
+
+  // (d) the win kept on the account: the capital is down by it, the money is the client's (a liability), nothing paid yet
+  E = engine(); c0 = E.capC();
+  m = E.acctCreate({ name: 'D', cur: 'USD', balance: 1000 }); bk = E.bookOf(m.id);
+  p = E.openPosition('buy', 1, { book: bk, quiet: true });
+  E.manualSetPrice(E.gold() + 5); E.closePosition(p.id, 'manual');
+  assert.equal(c0 - E.capC(), cents(bk.account.balance - 1000));
+  assert.equal(E.S.cap.paid, 0); assert.equal(E.S.cap.kept, 0);
+  checkIdentity(E, '(d)');
+
+  // (c) deposit 50 → stopped out → deleted: the capital keeps what was lost, as «received»
+  E = engine(); c0 = E.capC();
+  m = E.acctCreate({ name: 'C', cur: 'USD', balance: 50 }); bk = E.bookOf(m.id);
+  E.openPosition('buy', 0.05, { book: bk, quiet: true });
+  for (let i = 0; i < 40 && bk.positions.length; i++) E.manualNudge(-0.5);
+  assert.equal(bk.positions.length, 0, 'stopped out');
+  assert.ok(bk.account.balance >= 0, 'no debt: ' + bk.account.balance);
+  const rest = bk.account.balance;
+  assert.equal(E.acctDelete(m.id), true);
+  assert.equal(E.capC() - c0, cents(50 - rest));
+  assert.equal(E.S.cap.kept, cents(50 - rest)); assert.equal(E.S.cap.paid, 0);
+  checkIdentity(E, '(c)');
+
+  // (EUR) €1,000 at EURUSD 1.08, no trade, EURUSD 1.20, withdraw €1,000: the client's exchange result is paid out
+  E = engine(); c0 = E.capC();
+  E.setEURUSD(1.08);
+  m = E.acctCreate({ name: 'E', cur: 'EUR', balance: 1000 }); bk = E.bookOf(m.id);
+  assert.equal(E.S.cap.own[m.id].u, 108000);
+  E.setEURUSD(1.20);
+  assert.equal(E.capC(), c0, 'an exchange rate alone moves nothing');
+  assert.equal(E.accountFunds('withdraw', 1000, false, bk).ok, true);
+  assert.equal(c0 - E.capC(), 12000, 'the capital pays the client\'s +$120 exchange result');
+  assert.equal(E.S.cap.paid, 12000); assert.equal(E.S.cap.fx, 12000);
+  assert.equal(E.acctDelete(m.id), true);
+  assert.equal(c0 - E.capC(), 12000); assert.equal(E.S.cap.kept, 0);
+  checkIdentity(E, '(EUR)');
+
+  // a gap stop-out into debt: the account cannot be deleted until it is repaid; then the capital keeps all it brought
+  E = engine(); c0 = E.capC();
+  m = E.acctCreate({ name: 'F', cur: 'USD', balance: 1000 }); bk = E.bookOf(m.id);
+  E.openPosition('buy', 2, { book: bk, quiet: true });
+  E.manualSetPrice(E.gold() - 8);
+  assert.equal(bk.positions.length, 0, 'stopped out through the gap');
+  const debt = -bk.account.balance;
+  assert.ok(debt > 0, 'in debt: ' + debt);
+  assert.equal(E.acctDelError(m.id), 'Пополните счёт до нуля, чтобы удалить его');
+  assert.equal(E.acctDelete(m.id), false);
+  E.accountFunds('deposit', debt, false, bk);
+  assert.equal(Math.abs(bk.account.balance) < .005, true);
+  assert.equal(E.acctDelete(m.id), true);
+  assert.equal(E.capC() - c0, cents(1000 + debt));
+  assert.equal(E.S.cap.kept, cents(1000 + debt)); assert.equal(E.S.cap.paid, 0);
+  checkIdentity(E, 'debt');
+});
+
+test('the identity holds after every step of mixed trading on three accounts in three currencies', () => {
+  const E = engine(), g = E.gold;
+  const B1 = () => E.bookOf('1');
+  E.S.trading.commission = 7;                                     // (a commission this time: it is income)
+  checkIdentity(E, 'start');
+  const m2 = E.acctCreate({ name: 'EUR', cur: 'EUR', balance: 2000 }), B2 = () => E.bookOf(m2.id); checkIdentity(E, 'EUR book');
+  E.accountFunds('deposit', 3000, false, B1()); E.accountFunds('deposit', 500, false, B2()); checkIdentity(E, 'deposits');
+  E.accountFunds('set', 14000, false, B1()); checkIdentity(E, 'set balance');
+  const p1 = E.openPosition('buy', 1.0, { book: B1(), quiet: true, tp: g() + 25 });
+  const p2 = E.openPosition('sell', 0.5, { book: B1(), quiet: true });
+  E.openPosition('buy', 0.4, { book: B2(), quiet: true, sym: 'EURUSD' });
+  E.openPosition('sell', 0.3, { book: B2(), quiet: true, sl: g() + 15 });
+  E.addPending({ type: 'buy_limit', volume: 0.7, price: g() - 10, sym: 'XAUUSD' }, B1());
+  checkIdentity(E, 'opens');
+  E.closePartial(p2.id, 0.2, 'manual'); checkIdentity(E, 'partial close');
+  E.manualNudge(-12); checkIdentity(E, 'the limit fills');
+  E.manualNudge(+30); checkIdentity(E, 'TP and SL');
+  if (B1().positions.some(p => p.id === p2.id)) E.closePosition(p2.id, 'manual');
+  checkIdentity(E, 'close');
+  const commBefore = E.S.cap.comm;
+  assert.ok(commBefore > 0, 'commission booked');
+  E.run(E.S.simClock + 3 * DAY); checkIdentity(E, '3-day jump');
+  assert.ok(E.S.cap.days.length >= 2, 'the jump closed trading days: ' + E.S.cap.days.length);
+  E.accountFunds('withdraw', 600, false, B2()); checkIdentity(E, 'EUR withdrawal after EURUSD moved');
+  for (const p of [...B2().positions]) E.closePosition(p.id, 'manual');
+  for (const p of [...B1().positions]) E.closePosition(p.id, 'manual');
+  checkIdentity(E, 'all closed');
+  // a wallet transfer both ways (the capital ↔ the EUR account)
+  const c0 = E.capC(), e0 = B2().account.balance;
+  assert.equal(E.walletTransfer({ acct: m2.id, dir: 'out' }, 1000).ok, true); checkIdentity(E, 'transfer out');
+  assert.equal(c0 - E.capC(), 100000);
+  assert.ok(B2().account.balance > e0 + 800, 'the EUR account took it in euros');
+  assert.equal(E.walletTransfer({ acct: m2.id, dir: 'in' }, 500).ok, true); checkIdentity(E, 'transfer in');
+  assert.equal(E.acctDelete(m2.id), true); checkIdentity(E, 'EUR deleted');
+  const m3 = E.acctCreate({ name: 'UAH', cur: 'UAH', balance: 100000 }), B3 = () => E.bookOf(m3.id);   // (two accounts a login)
+  assert.ok(m3, 'the UAH account');
+  E.openPosition('buy', 0.5, { book: B3(), quiet: true }); E.manualNudge(+8);
+  for (const p of [...B3().positions]) E.closePosition(p.id, 'manual');
+  E.accountFunds('withdraw', 20000, false, B3()); checkIdentity(E, 'UAH');
+  assert.equal(E.acctDelete(m3.id), true); checkIdentity(E, 'UAH deleted');
+  // a departed client: what it took out less what it left behind is its result
+  const C = E.S.cap;
+  assert.ok(Number.isSafeInteger(C.paid) && Number.isSafeInteger(C.kept));
+});
+
+test('departed clients: paid out less received equals their result, over random lives', () => {
+  for (let k = 0; k < 40; k++) {
+    const E = engine(100 + k), C0 = { paid: E.S.cap.paid, kept: E.S.cap.kept };
+    let x = 1000 + k * 7919;
+    const rnd = () => (x = (x * 48271) % 2147483647) / 2147483647;
+    const cur = ['USD', 'EUR', 'UAH'][k % 3];
+    if (cur === 'EUR') E.setEURUSD(1.05 + rnd() * .1);
+    const m = E.acctCreate({ name: 'R', cur, balance: Math.round((100 + rnd() * 5000) * 100) / 100 }), bk = E.bookOf(m.id);
+    const fxBefore = E.S.cap.fx;
+    for (let i = 0; i < 4; i++) {
+      const p = E.openPosition(rnd() < .5 ? 'buy' : 'sell', .01 + Math.floor(rnd() * 20) / 100, { book: bk, quiet: true });
+      E.manualNudge((rnd() - .5) * 8);
+      if (p && bk.positions.some(q => q.id === p.id)) E.closePosition(p.id, 'manual');
+      if (rnd() < .4) E.accountFunds('deposit', Math.round(rnd() * 500 * 100) / 100 + 1, false, bk);
+      if (rnd() < .4 && bk.account.balance > 2) E.accountFunds('withdraw', Math.floor(bk.account.balance * rnd() * 50) / 100, false, bk);
+      if (cur === 'EUR') E.setEURUSD(1.05 + rnd() * .1);
+    }
+    for (const p of [...bk.positions]) E.closePosition(p.id, 'manual');
+    if (bk.account.balance < 0) E.accountFunds('deposit', Math.ceil(-bk.account.balance * 100) / 100, false, bk);
+    const o = { ...E.S.cap.own[m.id] };
+    assert.equal(E.acctDelete(m.id), true, 'deleted');
+    const paid = E.S.cap.paid - C0.paid, kept = E.S.cap.kept - C0.kept;
+    // its net result and its exchange result, booked while it lived and at its leave
+    const fx = E.S.cap.fx - fxBefore;
+    assert.equal(paid - kept, o.n + fx, `life ${k} (${cur}): paid - kept = net + fx`);
+    checkIdentity(E, 'life ' + k);
+  }
+});
+
+test('insolvency: no floor, no bailout - withdrawals wait, a capital put in brings it back', () => {
+  const E = engine();
+  E.S.cap.base = 100000;                                          // ($1,000 of capital)
+  E.capMigrate();
+  const p = E.openPosition('buy', 2, { quiet: true });
+  E.manualSetPrice(E.gold() + 12); E.closePosition(p.id, 'manual');
+  assert.ok(E.capC() < 0, 'below zero: ' + E.capC());
+  assert.ok(E.S.cap.ins, 'insolvent');
+  assert.equal(E.capInsolvent(), true);
+  assert.ok(E.S.wallet.balance < 0);
+  assert.match(E.walletFmt(E.S.wallet.balance), /^−/);
+  const msg = 'Выводы приостановлены: XAUCORE неплатёжеспособен';
+  assert.equal(E.accountFunds('withdraw', 1).msg, msg);
+  assert.equal(E.accountFunds('set', E.S.account.balance - 1).msg, msg);
+  assert.equal(E.accountFunds('set', E.S.account.balance + 1).ok, true, 'a higher balance is a deposit');
+  assert.equal(E.walletWithdraw(1).msg, msg);
+  assert.equal(E.walletTransfer({ acct: '1', dir: 'out' }, 1).msg, msg);
+  assert.equal(E.accountFunds('deposit', 10).ok, true, 'deposits go on');
+  const r = E.walletDeposit(-E.capC() / 100 + 5000);
+  assert.equal(r.ok, true);
+  assert.ok(E.capC() > 0);
+  assert.equal(E.S.cap.ins, null);
+  const kinds = E.S.cap.log.map(l => l.k);
+  assert.ok(kinds.includes('ins') && kinds.includes('solvent'), kinds.join());
+  checkIdentity(E, 'after recovery');
+});
+
+test('episodes: what a hand move did to the capital, one row per episode; a PAUSE holds it; a jump writes its row', () => {
+  const E = engine();
+  const p = E.openPosition('buy', 1, { quiet: true, sl: E.gold() - 3 });
+  const c0 = E.capC();
+  E.manualSetPrice(E.gold() - 10);                                 // (through the SL)
+  assert.equal(E.S.account.balance < 10000, true);
+  assert.ok(E.S.cap.ep && E.S.cap.ep.k === 'set', 'an episode runs');
+  // PAUSE: the game clock stands, the episode with it
+  E.manualPause(true);
+  const t0 = E.S.simClock;
+  E.clock.now += 120000;
+  assert.equal(E.S.simClock, t0);
+  E.manualPause(false);
+  // the episode closes once the game clock passes its end: a jump runs the clock on
+  E.run(E.S.simClock + 2 * DAY);
+  const rows = E.S.cap.log.filter(l => l.k === 'set');
+  assert.equal(rows.length, 1);
+  const hist = E.S.history.find(h => h.id === p.id);
+  assert.ok(hist, 'closed by its SL');
+  assert.equal(rows[0].d, -cents(hist.net), 'the capital took the other side of the deal');
+  assert.equal(rows[0].cl, 1);
+  // a jump through simJump writes a «jump» row (simRun alone, as here, writes the trading days)
+  assert.ok(E.S.cap.log.some(l => l.k === 'day'), 'day rows');
+  assert.ok(E.S.cap.days.length >= 1);
+  checkIdentity(E, 'episodes');
+});
+
+test('the live frame carries the capital for a mirror; an old wallet sum is adopted as the owner\'s capital', () => {
+  const E = engine();
+  const f = E.capFrame();
+  assert.equal(f.c, E.capC()); assert.equal(f.n, 1); assert.ok(f.day && f.tot);
+  assert.ok(JSON.stringify(f).length < 2500, 'a small frame: ' + JSON.stringify(f).length);
+  assert.ok(f.st && f.st.own && f.st.own['1'], 'the figures a mirror keeps');
+  // a tab that has not reloaded put 1,000 into the wallet the old way
+  E.S.wallet.balance += 1000;
+  E.capMigrate();
+  assert.equal(E.S.cap.in, 100000);
+  assert.equal(E.capC(), 300000100000);
+  assert.equal(E.S.wallet.ledger[0].type, 'adjust');
+  // an older device closed a deal on a book (no booking): adopted as a trade, the identity holds again
+  E.S.account.balance -= 12.34;
+  E.S.history.unshift({ id: 999, symbol: 'XAUUSD', side: 'buy', volume: .1, entry: 1, exit: 1, openTime: 0, closeTime: E.S.simClock, gross: -12.34, commission: 0, swap: 0, net: -12.34, reason: 'manual' });
+  const c1 = E.capC();
+  E.capMigrate();
+  assert.equal(E.capC() - c1, 1234);
+  checkIdentity(E, 'adopted');
+});
