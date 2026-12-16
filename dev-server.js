@@ -57,7 +57,7 @@ const server = http.createServer(async (req, res) => {
     decorate(req, res, u);
 
     if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
-      // (2026-12-16: a binary body - the crowd's gzip snapshot, api/crowd.js - stays a Buffer, as Vercel hands it over)
+      // (2026-12-16: a binary body - the crowd's gzip snapshot, api/_lib/crowd.js via /api/hist?crowd - stays a Buffer, as Vercel hands it over)
       const chunks = [];
       for await (const c of req) chunks.push(typeof c === "string" ? Buffer.from(c) : c);
       const buf = Buffer.concat(chunks), ct = req.headers["content-type"] || "";

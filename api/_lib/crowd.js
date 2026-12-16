@@ -4,6 +4,10 @@
    same clients instead of seeding new ones (2026-12-16, CROWD-SPEC §8,
    map-store §3.5).
 
+   Served at /api/hist?crowd=1 (api/hist.js hands the request over): a Vercel
+   Hobby deployment takes at most 12 functions, and a route of its own was the
+   twelfth beside middleware.js - its deploy failed at "Deploying outputs".
+
    The population is one gzip byte stream, sent raw: no JSON, no base64 (a
    quarter less to send on the way out of a hidden tab). So the metadata goes
    in the query string on the way in and in headers on the way out.
@@ -41,9 +45,9 @@
    id: the client's snapshot id ([A-Za-z0-9_-], up to 64); gen: the market generation, as /api/hist's;
    t: the game time the snapshot stands at; n: the number of clients in it; at: the server's write time.
    ========================================================================= */
-import { db, ensureSchema } from "./_lib/db.js";
-import { userFromReq } from "./_lib/auth.js";
-import { json, allow } from "./_lib/http.js";
+import { db, ensureSchema } from "./db.js";
+import { userFromReq } from "./auth.js";
+import { json, allow } from "./http.js";
 
 // 2026-12-16: 3 MiB a chunk keeps one request well below Vercel's 4.5 MB body limit; 16 of them (48 MiB) is no practical
 // cap for a population of ~2.7 MB at ACTIVE_MAX, and keeps a snapshot's rows few

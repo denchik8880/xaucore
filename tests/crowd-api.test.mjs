@@ -1,4 +1,4 @@
-// THE CROWD'S SNAPSHOT ROUTE (2026-12-16): api/crowd.js keeps the population of virtual traders for a device that takes
+// THE CROWD'S SNAPSHOT ROUTE (2026-12-16): api/_lib/crowd.js (served at /api/hist?crowd=1) keeps the population of virtual traders for a device that takes
 // the market over - two slots a login, raw gzip, guarded like api/hist.js (the lease and the state's $.crowd.gen).
 // Since chunks (2026-12-16): a snapshot travels in up to 16 chunks of up to 3 MiB, is readable only once all are in, and
 // the newest complete one stays readable while the next one uploads.
@@ -20,7 +20,8 @@ globalThis.fetch = async () => { throw new Error("Network disabled in backend te
 const { db, ensureSchema } = await import("../api/_lib/db.js");
 const { hashPw, newSalt } = await import("../api/_lib/auth.js");
 const { default: state } = await import("../api/state.js");
-const { default: crowd } = await import("../api/crowd.js");
+const { default: crowd } = await import("../api/_lib/crowd.js");
+const { default: hist } = await import("../api/hist.js");
 await ensureSchema();
 
 after(async () => { db.close(); await fs.rm(temp, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }); });
@@ -39,7 +40,7 @@ async function api(handler, method, body, query = {}) {
   return result;
 }
 // the crowd route: a raw body (req.body, as Vercel hands an application/octet-stream one) or a stream
-async function call(method, { query = {}, body, stream, headers = {}, token = "test-token" } = {}) {
+async function call(method, { query = {}, body, stream, headers = {}, token = "test-token", handler = crowd } = {}) {
   const result = { status: 0, body: null, raw: null, headers: {} };
   const res = {
     setHeader(k, v) { result.headers[k.toLowerCase()] = v; },
@@ -50,7 +51,7 @@ async function call(method, { query = {}, body, stream, headers = {}, token = "t
   const h = { "content-type": "application/octet-stream", ...headers };
   if (token) h.authorization = "Bearer " + token;
   const req = stream ? Object.assign(Readable.from(stream), { method, query, headers: h, body: undefined }) : { method, query, body, headers: h };
-  await crowd(req, res);
+  await handler(req, res);
   return result;
 }
 const gz = s => zlib.gzipSync(Buffer.from(s));
@@ -536,8 +537,10 @@ test("the app's client sends a snapshot in chunks and reads it back exactly", as
   let puts = 0;
   const shim = async (url, opt = {}) => {
     const u = new URL(url, "http://x"), query = Object.fromEntries(u.searchParams), method = opt.method || "GET";
+    // the app's own URL, through the real api/hist.js (the crowd has no function of its own)
+    assert.equal(u.pathname, "/api/hist"); assert.equal(query.crowd, "1");
     if (method === "PUT") puts++;
-    const r = await call(method, { query, body: opt.body ? Buffer.from(opt.body.buffer, opt.body.byteOffset, opt.body.byteLength) : undefined });
+    const r = await call(method, { query, handler: hist, body: opt.body ? Buffer.from(opt.body.buffer, opt.body.byteOffset, opt.body.byteLength) : undefined });
     return { ok: r.status >= 200 && r.status < 300, status: r.status, headers: { get: k => r.headers[k.toLowerCase()] ?? null },
       arrayBuffer: async () => { const x = r.raw || Buffer.alloc(0); return x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength); } };
   };
@@ -552,4 +555,21 @@ test("the app's client sends a snapshot in chunks and reads it back exactly", as
   assert.equal(got.id, "snapA");
   assert.equal(got.meta, '{"x":1}');
   assert.ok(Buffer.from(got.buf).equals(buf), "the same bytes");
+});
+
+test("the crowd has no function of its own: the deployment stays within Vercel Hobby's 12 functions (middleware counted)", async () => {
+  const root = new URL("../", import.meta.url);
+  const routes = [];
+  const walk = async dir => { for (const e of await fs.readdir(new URL(dir, root), { withFileTypes: true })) {
+    if (e.name.startsWith("_") || e.name.startsWith(".")) continue;
+    if (e.isDirectory()) await walk(dir + e.name + "/"); else if (/\.(js|mjs|ts)$/.test(e.name)) routes.push(dir + e.name); } };
+  await walk("api/");
+  const mw = await fs.access(new URL("middleware.js", root)).then(() => 1, () => 0);
+  assert.ok(routes.length + mw <= 12, "functions: " + routes.length + " routes + " + mw + " middleware: " + routes.join(", "));
+  assert.ok(!routes.includes("api/crowd.js"));
+  // and /api/hist?crowd=1 is the crowd's route
+  await fixture();
+  const r = await call("GET", { query: { crowd: "1", gen: "gena" }, handler: hist });
+  assert.equal(r.status, 404);
+  assert.equal(r.body.error, "no crowd snapshot");
 });

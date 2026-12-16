@@ -10672,7 +10672,7 @@ async function crowdUnpack(gz){
   return Object.assign(j, { buf: u.buffer.slice(head + pad) });
 }
 // the server takes the snapshot in chunks (one request a chunk; Vercel takes at most 4.5 MB a request), so its size has no
-// practical limit; a new one becomes visible there only when its last chunk has arrived (api/crowd.js)
+// practical limit; a new one becomes visible there only when its last chunk has arrived (api/_lib/crowd.js, served at /api/hist?crowd=1)
 const CROWD_CHUNK = 1024 * 1024, CROWD_PARTS_MAX = 16;          // (1 MiB a chunk: small rows in the database; 16 MiB in all)
 const _crowdWho = new WeakMap();                                 // a copy -> the sign-in and session it was made under
 async function crowdUpload(rt, p){
@@ -10699,7 +10699,7 @@ async function crowdUpload0(rt, p){
     const q0 = "?sid=" + encodeURIComponent(sid) + "&id=" + p.id + "&gen=" + p.gen + "&t=" + Math.max(0, Math.round(p.t)) + "&n=" + Math.round(p.n) + "&parts=" + parts;
     for(let k = 0; k < parts; k++){
       if(XC.token !== token) return;                               // (signed out or another account meanwhile)
-      const r = await fetch("/api/crowd" + q0 + "&k=" + k, { method: "PUT", headers: { "Authorization": "Bearer " + token, "Content-Type": "application/octet-stream" },
+      const r = await fetch("/api/hist" + q0 + "&crowd=1&k=" + k, { method: "PUT", headers: { "Authorization": "Bearer " + token, "Content-Type": "application/octet-stream" },
         body: body.subarray(k * CROWD_CHUNK, Math.min(body.byteLength, (k + 1) * CROWD_CHUNK)) });
       if(!r.ok){ console.warn("[crowd] upload", k, r.status); return; }
     }
@@ -10724,7 +10724,7 @@ async function crowdDownload(gen){
   if(typeof XC === "undefined" || !XC || !XC.token) return { none: true };
   if(typeof DecompressionStream === "undefined") return null;
   try{
-    const token = XC.token, get = q => fetch("/api/crowd" + q, { headers: { "Authorization": "Bearer " + token } });
+    const token = XC.token, get = q => fetch("/api/hist" + q + "&crowd=1", { headers: { "Authorization": "Bearer " + token } });   // (the crowd's route: api/hist.js ?crowd)
     // (a newer snapshot may replace this one between its chunks: then it is read again from the first, once)
     for(let attempt = 0; attempt < 2; attempt++){
       const r0 = await get("?k=0&gen=" + encodeURIComponent(gen));

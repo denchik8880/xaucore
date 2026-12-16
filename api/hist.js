@@ -20,6 +20,7 @@
 import { db, ensureSchema } from "./_lib/db.js";
 import { userFromReq } from "./_lib/auth.js";
 import { json, allow, readJson } from "./_lib/http.js";
+import crowdRoute from "./_lib/crowd.js";
 
 /* 2026-12-14 (backend-9): no quota at all - any new account could fill the shared database (any [A-Z0-9] prefix, any k
    within ±1e7, 256 KB a chunk, never overwritten). Now only what the app writes: gold's bare timeframe, "EURUSD.<tf>",
@@ -51,6 +52,8 @@ const insertChunk = (user, c, now, sid) => ({
 });
 
 export default async function handler(req, res) {
+  // the crowd's snapshot shares this function (?crowd=1, api/_lib/crowd.js): a Hobby deployment holds at most 12 functions
+  if (req.query && req.query.crowd !== undefined) return crowdRoute(req, res);
   if (!allow(req, res, ["GET", "PUT", "DELETE"])) return;
   await ensureSchema();
 

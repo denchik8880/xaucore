@@ -69,7 +69,7 @@ const SCHEMA = [
      PRIMARY KEY(user_id, gen, tf, k)
    )`,
   // 2026-12-16: the crowd's population (10,000 virtual traders, one gzip stream of ~1.9-2.7 MB, growing with them) for a
-  // device that takes the market over, so it restores the same clients instead of seeding new ones (api/crowd.js). Never
+  // device that takes the market over, so it restores the same clients instead of seeding new ones (api/_lib/crowd.js). Never
   // inside states.data: mirrors download that on every rev. Two slots a login, a new snapshot writes the one that is not
   // the newest complete: the state still names the previous snapshot (S.crowd.snap.id) until its own next push lands,
   // and a takeover in between must find it. A row is a snapshot's metadata: parts = its chunks, done = 1 once all are in
