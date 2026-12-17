@@ -4560,6 +4560,11 @@ const I18N = {
 "Трейдеры: стоп-аутов {0} · капитал {1}":["Traders: stop-outs {0} · capital {1}","Трейдери: стоп-аутів {0} · капітал {1}","Traders : stop-outs {0} · capital {1}","Yatırımcılar: stop-out {0} · sermaye {1}"],
 "Трейдеры в позициях: {0} · покупки {1}%":["Traders in positions: {0} · buying {1}%","Трейдери в позиціях: {0} · купівлі {1}%","Traders en position : {0} · achats {1} %","Pozisyondaki yatırımcılar: {0} · alış %{1}"],
 "Трейдеры в приложении":["Traders in the app","Трейдери в застосунку","Traders dans l'appli","Uygulamadaki yatırımcılar"],
+// «Сложный рынок» (2026-12-17): gold's own setting, Настройки → «Симулятор»
+"Сложный рынок":["Complex market","Складний ринок","Marché complexe","Karmaşık piyasa"],
+"Скрыт":["Hidden","Прихований","Masqué","Gizli"],
+"Только для владельца":["Owner only","Лише для власника","Réservé au propriétaire","Yalnızca sahip için"],
+"Только золото (XAUUSD). Цена ходит как обычное золото и может пройти $1000 и больше, но её не прочитать: тренды, уровни, выносы ликвидности и открытия сессий не повторяются. Новости на золото не действуют, вместо них бывают импульсы без причины.":["Gold only (XAUUSD). The price moves like ordinary gold and may travel $1,000 and more, but it cannot be read: trends, levels, liquidity sweeps and session opens do not repeat. News does not move gold; instead, impulses come with no reason behind them.","Лише золото (XAUUSD). Ціна ходить як звичайне золото і може пройти $1000 і більше, але її не прочитати: тренди, рівні, виноси ліквідності й відкриття сесій не повторюються. Новини на золото не діють, замість них бувають імпульси без причини.","Or uniquement (XAUUSD). Le prix évolue comme l'or ordinaire et peut parcourir 1 000 $ ou plus, mais il est illisible : tendances, niveaux, balayages de liquidité et ouvertures de séance ne se répètent pas. Les nouvelles ne font pas bouger l'or ; à leur place viennent des impulsions sans raison.","Yalnızca altın (XAUUSD). Fiyat sıradan altın gibi hareket eder ve 1.000 $ ve daha fazla gidebilir, ancak okunamaz: trendler, seviyeler, likidite süpürmeleri ve seans açılışları tekrar etmez. Haberler altını hareket ettirmez; onların yerine sebepsiz dürtüler gelir."],
 "Влияние на цену":["Effect on the price","Вплив на ціну","Effet sur le prix","Fiyata etkisi"],
 "В минусе":["Losing","У мінусі","En perte","Zararda"],
 "Неделя":["Week","Тиждень","Semaine","Hafta"],
@@ -4759,6 +4764,7 @@ const DEFAULTS = () => { const m0 = randomStartMid(); return {
     intradayNoise: 1.0,     // global multiplier on the amplitude of a tick's own swing
     regimeDriftScale: 1.0,  // global multiplier on regime directional drift
     macroBull: 1.0,         // multiplier on the long-term bullish macro drift
+    complex: false,         // «Сложный рынок» (Настройки → «Симулятор»): gold's hidden waves, no news, fake impulses (cxStep)
     ticksPerSecond: 2.0,    // TPS — ordinary-market tick rate (0.1 .. 20). timer = 1000 / TPS ms
     timeScale: 1,           // SIMULATION ACCELERATOR — 1 | 2 | 5 | 10 (multiplies all simulated time)
     baseSpread: 0.22,       // Base Spread ($)
@@ -5488,6 +5494,8 @@ function weightedKey(obj){
 
 /* ---- MARKET REGIME (multi-day, Markov transitions) ---- */
 function regimeCfg(){ return MARKET_REGIMES[(S.regime && S.regime.name) || "RANGE"]; }
+// the regime as the screen names it: on the complex market it does not move gold, and its wave is not shown (cxStep)
+function regShown(){ return !S.regime ? "—" : cxOn() ? L("Скрыт") : regL(S.regime.name); }
 function nextRegimeName(cur){
   const row = MARKET_TRANSITIONS[cur];
   if(!row) return weightedKey({ RANGE:.30, BULL:.28, ACCUMULATION:.12, RECOVERY:.10, BEAR:.14, DISTRIBUTION:.06 });
@@ -5519,7 +5527,7 @@ function advanceRegime(){
   if(S.regime && (S.regime.ageMs || 0) >= regimeDurationMs()){
     const prev = S.regime.name;
     startRegime(null);
-    toast("o", L("MARKET REGIME → {0}  (было {1})", regL(S.regime.name), regL(prev)));
+    if(!cxOn()) toast("o", L("MARKET REGIME → {0}  (было {1})", regL(S.regime.name), regL(prev)));   // (the complex market's wave is hidden)
   }
 }
 
@@ -5649,12 +5657,12 @@ function rolloverDay(forced){
   S._needRender = true;
   // in the language on screen, the regime too (2026-12-14: its English label, which dayLog keeps, was shown in every one)
   toast("o", L("ДЕНЬ {0} · O {1}  C {2}  Диапазон ${3} · {4} · {5}", stat.index, pxfmt(stat.open), pxfmt(stat.close),
-    fmt(stat.range, 2), signMoney(stat.change), S.regime ? regL(S.regime.name) : "-"));
+    fmt(stat.range, 2), signMoney(stat.change), S.regime ? regShown() : "-"));
 }
 
 /* ---- activity level -> tick frequency ---- */
 function marketActivity(){
-  return sessVol() * (S.price.volCluster || 1) * regimeCfg().vol
+  return sessVol() * (S.price.volCluster || 1) * (cxOn() && S.price.cx && S.price.cx.vol || regimeCfg().vol)
        * (S.day ? clamp(S.day.targetRange / 42, 0.6, 3.2) : 1);
 }
 
@@ -5685,7 +5693,7 @@ function accumulateActiveTime(){
         Ordinary market ticks come from normalTickTimer (see restartNormalTicks). ---- */
 function engineFrame(){
   const nowR = Date.now();
-  const newsOn = S.news.active;
+  const newsOn = newsOnGold();                     // (the complex market: a release runs off gold's own ticks, normalTickFire)
   const impulseOn = !!S.manual.impulse;
   const closed = marketClosed();
 
@@ -5738,7 +5746,7 @@ function finishFrame(nowR, newsOn){
   if(S.lock.active && nowR >= S.lock.until){ S.lock.active = false; S._needRender = true; }
   // the quote breathes between price ticks (quoteFlicker) — not while news / an impulse / manual
   // control / a closed market own the price and the spread
-  if(!newsOn && !S.news.active && !S.manual.enabled && !S.manual.impulse && !(S.news.decayUntil && nowR < S.news.decayUntil)
+  if(!newsOn && (!S.news.active || cxOn()) && !S.manual.enabled && !S.manual.impulse && !(S.news.decayUntil && nowR < S.news.decayUntil)
      && !marketClosed() && Math.random() < RT_MS / 1000 * QUOTE_FLICKER_HZ * simSpeed()) quoteFlicker();   // the spread breathes faster too
   if(Math.random() < 0.02 || (S._evNext && S.simClock >= S._evNext)) checkEvents();
   acctTick(false, true);
@@ -5782,7 +5790,7 @@ function restartNormalTicks(){
 }
 function normalTickFire(){
   try{
-    if(S.news.active || S.manual.impulse) return;                 // news / impulse drive price via engineFrame
+    if(newsOnGold() || S.manual.impulse) return;                  // news / impulse drive price via engineFrame
     if(S.manual.enabled && S.manual.frozen) return;               // God Mode PAUSE
     if(marketClosed()){
       S._shut = 1;
@@ -5819,6 +5827,7 @@ function normalTickFire(){
       for(let i=0;i<sub;i++){
         S.simClock += stepMs;
         priceStep(stepMs / 1000);
+        if(S.news.active && cxOn()) stepNews();    // (the complex market: a release runs on, for EURUSD only - gold does not hear it)
         applyPriceDerived();
         pushTick();
         updateCandles();
@@ -5837,6 +5846,95 @@ function marketTick(){
   for(let i=0;i<40;i++){ priceStep(4); applyPriceDerived(); pushTick(); }
   S.simClock += 160000;
   updateCandles(); acctTick(true, true); save();
+}
+
+/* THE COMPLEX MARKET («Сложный рынок», Настройки → «Симулятор»; owner 2026-12-17: «супер сложный и умный режим чтобы путать
+   людей … как обычное золото но сложное … может и на 1000 долларов падать либо подниматься … на другие валюты нельзя делать,
+   это запрещаю»; «на фейк золото новости не действуют, там действует фейк импульс в какую-то сторону»). GOLD ONLY: EURUSD
+   and Boom keep their own engines, and EURUSD's release still follows the dollar's move (S.news.ghost, insTick).
+   The same gold - its day ranges, its hours, its ticks and spread - with nothing in it that keeps telling the truth:
+   - the wave is hidden: the regime on screen (its toast, the day card) no longer moves gold. A wave's way, strength and
+     length are drawn afresh at its end - memoryless, so no age says it is about to turn - now calm, now strong, now and then
+     a macro wave that carries gold $1 000 and more over weeks; a strong wave often ends in a sharp turn the other way;
+   - a wave shakes out the ones riding it: a sharp run against it that takes their stops and then gives way - or is the turn;
+   - legs come smooth or choppy, the market wild or quiet, ranges come and go: each in hidden phases of its own;
+   - a level (yesterday's high / low, the Asian range) is answered four ways about as often - turned back, broken, swept and
+     back, swept and back and then broken after all - or passed as if it were not there; a hidden phase lets the textbook
+     answers come right for a while, then wrong;
+   - the London and New York opens draw their legs at minutes of their own, and an open's first leg is often the false one;
+   - a burst is given back or carried on about as often;
+   - the news does not move it (the calendar's releases come and go, gold does not hear them: no move, no wider spread, no
+     lock, no held clock); instead a fake impulse comes at a moment of its own, either way, and holds or is given back.
+   Its state is S.price.cx (saved and synced with the price). Measured against the ordinary engine with .devtools/cxlab.mjs. */
+function cxOn(){ return !!(S.market && S.market.complex); }
+function newsOnGold(){ return !!(S.news && S.news.active) && !cxOn(); }   // a release moving gold (never on the complex market)
+const CX_WAVES = [                     // [share, |drift| from, to (day-stdevs a game-day), mean length (game-days)]
+  [0.41, 0.00, 0.35, 2.4],             // calm (often a range)
+  [0.36, 0.35, 0.90, 3.0],             // a wave
+  [0.17, 0.90, 1.60, 2.6],             // a strong one
+  [0.05, 1.40, 2.30, 16]               // a macro wave: weeks of it, $1 000 and more (with at least 10 days)
+];
+const CX_VOL = 0.9;                    // its day ranges as wide as the ordinary engine's (measured, cxagg.mjs)
+const cxExp = mean => -Math.log(1 - Math.random()) * mean;
+const cxLogU = (a, b) => Math.exp(Math.log(a) + Math.random() * Math.log(b / a));
+function cxWave(X, t){
+  const prev = X.d || 0;
+  let k = weightedIdx(CX_WAVES.map(w => w[0])), sign = Math.random() < 0.5 ? 1 : -1;
+  if(X.next){ sign = X.next; X.next = 0; if(k === 0) k = 1; }                        // a shake-out that was the turn
+  else if(Math.abs(prev) >= 0.9 && Math.random() < 0.4){ k = Math.random() < 0.6 ? 1 : 2; sign = -Math.sign(prev); }   // the sharp turn
+  const w = CX_WAVES[k];
+  X.d = sign * rnd(w[1], w[2]);
+  X.end = t + Math.max(0.3, (k === 3 ? 10 : 0) + cxExp(w[3])) * DAY_MS;
+  X.chop = k === 0 && Math.random() < 0.55;          // a calm wave is often a range: its edges hold - until they do not
+  X.half = rnd(1.1, 3.2);                            // its half-width, in the day's ranges
+}
+function cxStep(dt, dayStdev, sf){
+  const P = S.price, t = S.simClock, X = P.cx || (P.cx = {});
+  if(!(X.end > t)) cxWave(X, t);
+  if(!(X.tauEnd > t)){
+    // the legs: short and choppy most of the time (a move of the last minutes says nothing of the next), now and then a
+    // spell that takes every move back, now and then a spell of smooth legs that run on - the one the eye remembers
+    const r = Math.random();
+    X.rev = r < 0.5 ? cxLogU(300, 900) : 0;
+    const was = X.tau;
+    X.tau = r < 0.5 ? cxLogU(60, 180) : r < 0.9 ? cxLogU(90, 300) : cxLogU(600, 1500);
+    X.tauEnd = t + cxExp(0.45) * DAY_MS;
+    // the leg in hand goes on at the new spell's own pace: a short spell's fast leg kept into a long one ran $800 in an hour
+    // (its speed is the swing's spread, which goes as 1/√tau; its reach over a leg as √tau)
+    if(was > 0 && P.swing) P.swing *= Math.sqrt(was / X.tau);
+  }
+  if(!(X.volEnd > t)){ X.vol = cxLogU(0.88, 1.12); X.volEnd = t + cxExp(1.5) * DAY_MS; }    // a wilder spell or a quieter one
+  if(!(X.trapEnd > t)){ X.trap = Math.random() < 0.5 ? 1 : -1; X.trapEnd = t + cxExp(2) * DAY_MS; }
+  if(!P.burst && !goldImpulse()){
+    const k = 16 / Math.max(dt, 0.5);                // (a burst counts its ticks in the 16-game-second ticks it was made for)
+    if(Math.abs(X.d) >= 0.3 && Math.random() < (0.3 + 0.6 * Math.abs(X.d)) * dt / 86400){   // (the stronger the wave, the more it shakes)
+      // the shake-out: a sharp run against the wave that takes the stops of the ones riding it, then gives most of it back -
+      // or turns out to be the turn (the next wave goes its way)
+      const turn = Math.random() < 0.3, mag = dayStdev * rnd(0.5, 1.2), n = Math.max(6, Math.round(rnd(15, 40) * k));   // (4-11 game-min: a run, not a drift)
+      P.burst = { push: n, step: -Math.sign(X.d) * mag / n, moved: 0, retrace: turn ? -rnd(0, 0.3) : rnd(0.55, 1.05),
+                  pull: Math.max(1, Math.round(rnd(40, 120) * k)), back: 0 };
+      P.volCluster = Math.min(5, (P.volCluster || 1) + 0.15);
+      if(turn){ X.next = -Math.sign(X.d); X.end = t; }
+    }else if(Math.random() < 0.6 * clamp(sf, 0.4, 2.6) * dt / 86400){
+      // the fake impulse: no release behind it, either way, $8-120 at the reference price; it holds, is partly given back,
+      // or is given back whole and more, about as often
+      const r = Math.random(), mag = (r < 0.55 ? rnd(8, 20) : r < 0.85 ? rnd(20, 40) : r < 0.97 ? rnd(40, 60) : rnd(60, 90)) * pxVolScale(P.mid) * 0.45;
+      const n = Math.max(3, Math.round(rnd(60, 240) / Math.max(dt, 0.5))), q = Math.random();
+      // (after its push it carries on, stands, or is given back - on average about nothing more either way)
+      P.burst = { imp: true, push: n, step: (Math.random() < 0.5 ? 1 : -1) * mag / n, moved: 0,
+                  retrace: q < 0.42 ? -rnd(0.3, 0.9) : q < 0.65 ? rnd(0, 0.3) : rnd(0.5, 1.1),
+                  pull: Math.max(1, Math.round(rnd(300, 2400) / Math.max(dt, 0.5))), back: 0 };
+      P.volCluster = Math.min(5, (P.volCluster || 1) + 0.2);
+    }
+  }
+  // (vol × CX_VOL: its fake impulses, shake-outs and short legs on top of the same day would make its days wider than gold's)
+  return { cx: true, drift: X.d, vol: X.vol * CX_VOL, tau: X.tau, rev: X.rev || 0, mom: 0.45, rangePull: X.chop ? 0.06 : 0, half: X.half };
+}
+// the market switched to it or back (Настройки): the price goes on from where it is; its hidden state starts afresh
+function setComplexMarket(on){
+  S.market.complex = !!on;
+  delete S.price.cx; delete S.price.cxe; S.price.lvRun = null;
+  S._needRender = true;
 }
 
 /* ---- the price step (dt in GAME seconds).  No anchor. ----
@@ -5858,13 +5956,14 @@ const SWING_SHARE = 0.78;        // share of the diffusion variance carried by s
 const RANGE_VOL_FLOOR = 0.9;     // a consolidation is quieter, not dead (ACCUMULATION was 0.74)
 function fatTail(){ return (Math.random() < 0.12 ? gauss() * 2.2 : gauss()) / 1.2086; }   // unit variance
 function priceStep(dt){
-  const P = S.price, M = S.market, RG = regimeCfg();
+  const P = S.price, M = S.market;
   dt = Math.max(dt, 0.002);
 
   const ps = pxVolScale(P.mid);
   const dayRange = (S.day ? S.day.targetRange : 35) * ps;
   const dayStdev = dayRange / 3.2;                 // close-to-close stdev ~ Range / 3.2
   const sf = sessVol();
+  const RG = cxOn() ? cxStep(dt, dayStdev, sf) : regimeCfg();   // (the complex market: its hidden wave, not the regime on screen)
 
   // volatility clustering with LONG memory — high-vol periods persist for days (modest ±)
   const persist = clamp(M.volClusterPersist || 0.992, 0.90, 0.9995);
@@ -5884,10 +5983,15 @@ function priceStep(dt){
   // the one watched most, run in smooth 10-20-minute legs). At 64-86 min every hour kept the last
   // hour's direction (H1 lag-1 autocorrelation +0.3, a day's variance 2.2x the sum of its hours; real gold's hours are
   // independent). The swing's long-run variance does not depend on tau, so the day's range is unchanged.
-  const tau = 1200 + 2400 * clamp(RG.mom, 0, 0.9);
+  const tau = RG.tau || (1200 + 2400 * clamp(RG.mom, 0, 0.9));
   const keep = Math.exp(-dt / tau);
   P.swing = (P.swing || 0) * keep + Math.sqrt(1 - keep*keep) * perSec * Math.sqrt(SWING_SHARE / (2*tau)) * gauss();
   move += P.swing * dt;
+  // (the complex market) a choppy spell: every move of the last five minutes is leaned back on - what runs, comes back
+  if(RG.cx){
+    P.cxe = P.cxe > 0 ? P.cxe + (P.mid - P.cxe) * (1 - Math.exp(-dt / 300)) : P.mid;
+    if(RG.rev) move -= (P.mid - P.cxe) * (1 - Math.exp(-dt / RG.rev));
+  }
 
   // short-lived impulse left by a breakout, news follow-through or a manual impulse - fading in GAME time (×0.55 over the
   // 16 game-seconds a tick used to be) and printing the same total at any tick rate (normalTickRate); at 16 s it is the
@@ -5899,7 +6003,7 @@ function priceStep(dt){
   // regime directional drift ($ per game-day). Scale with daily stdev but CAP it so an
   // extreme-vol day does not create runaway trend drift.
   const driftPerDay = RG.drift * clamp(dayStdev, 4, 13 * ps) * (M.regimeDriftScale || 1)
-                    + MACRO_DRIFT * ps * (M.macroBull || 1);
+                    + (RG.cx ? 0 : MACRO_DRIFT * ps * (M.macroBull || 1));   // (the complex market leans no way for long)
   move += driftPerDay * (dt / 86400);
 
   // a burst in progress: a few fast ticks one way, then part of it is given back
@@ -5931,17 +6035,17 @@ function priceStep(dt){
   // deviation, and what will not fit is carried into the next ticks instead of being teleported in one. A sweep,
   // a breakout or a release therefore prints as a run of ordinary ticks — faster, but still ticks. News and a
   // manual impulse own the price and are allowed their gap.
-  const calmTick = !S.news.active && !goldImpulse();
+  const calmTick = !newsOnGold() && !goldImpulse() && !(P.burst && P.burst.imp && P.burst.push > 0);   // (a fake impulse may gap too)
   const tickSd = dayStdev * Math.sqrt(dt / 86400);                 // what ONE tick of this day is worth
   // the calm cap is what it always was in a quiet hour (sf <= 1); only in the busy hours does it open, with √sf -
   // with the day's variance now at the US open, a quarter of those ticks were being clipped flat into staircases
-  const cap = Math.max(tickSd * (calmTick ? 3.6 * Math.sqrt(Math.max(1, sf)) : 13) * aft, 0.015 * ps);
+  const cap = Math.max(tickSd * (calmTick ? 3.6 * Math.sqrt(Math.max(1, sf)) : P.burst && P.burst.imp ? 6 : 13) * aft, 0.015 * ps);   // (a fake impulse: fast, not a release's gap)
   // a consolidation's lean back toward its centre is part of THIS tick's move and goes through the cap too: added after
   // it, a switch into a range regime with the price far from its 6-h centre printed one tick of 10-40 % of that
   // distance ($9 on a LOW day in the Asian hour in a test, $20-40 in others) - exactly the big quiet tick
   if(RG.rangePull > 0){
     const dev0 = P.mid + move - P.ema, zone0 = dayRange * 0.6;
-    const half0 = ((S.regime && S.regime.channelHalf) || dayRange * 2 / ps) * ps;
+    const half0 = ((RG.cx ? RG.half * dayRange / ps : S.regime && S.regime.channelHalf) || dayRange * 2 / ps) * ps;
     const edge0 = Math.abs(dev0) > zone0 ? 1 - Math.exp(-RG.rangePull * 2 * (Math.abs(dev0)/zone0 - 1) * dt / 90) : 0;
     const wall0 = Math.abs(dev0) > half0 ? clamp((Math.abs(dev0)/half0 - 1) * 0.6, 0, 0.4) : 0;
     move -= dev0 * (edge0 + wall0);
@@ -5963,7 +6067,7 @@ function priceStep(dt){
     // real breakout out of a consolidation (≈ one every four game-days) - only out of a RANGE-like regime: BULL / BEAR /
     // RECOVERY carry a small pull too, and letting them "break out" re-rolled the regime ~1.7 times a game-day and
     // parked the market in STRONG_BULL / STRONG_BEAR (no pull - no way out) 85 % of the time
-    if(RANGE_LIKE.has((S.regime && S.regime.name) || "RANGE") && Math.random() < 0.000003 * dt){
+    if(!RG.cx && RANGE_LIKE.has((S.regime && S.regime.name) || "RANGE") && Math.random() < 0.000003 * dt){   // (the complex market's ranges end with their wave)
       const dir = dev >= 0 ? 1 : -1;
       startRegime(dir > 0 ? (Math.random()<0.7?"BULL":"STRONG_BULL") : (Math.random()<0.7?"BEAR":"STRONG_BEAR"));
       P.vel += dir * dayStdev * rnd(0.3, 0.8);
@@ -5998,7 +6102,7 @@ const LEVELS_ON = true;
 const LVL_TOL = 0.035;                 // «at the level»: this share of the day's range
 function levelWatch(dt, dayRange, perSec, tau){
   const P = S.price, D = S.day;
-  if(!D || S.news.active || goldImpulse()) return;
+  if(!D || newsOnGold() || goldImpulse()) return;
   const t = S.simClock, ud = Math.floor(t / 86400000), mins = Math.floor(t / 60000) % 1440;
   const sw = perSec * Math.sqrt(SWING_SHARE / (2 * tau));          // the swing's own spread (its stationary deviation)
   // the Asian session's range, for this UTC day (00:00-07:00)
@@ -6006,13 +6110,28 @@ function levelWatch(dt, dayRange, perSec, tau){
   if(!A || A.d !== ud) A = P.asia = { d: ud, h: P.mid, l: P.mid, hit: 0 };
   if(mins < 420){ if(P.mid > A.h) A.h = P.mid; if(P.mid < A.l) A.l = P.mid; }
   // the New York open: a fresh leg, drawn from the swing's own spread (on average no more movement than before)
-  if(mins >= 810 && P.nyd !== ud){ P.nyd = ud; if(mins < 840) P.swing = gauss() * sw; }
+  if(cxOn()){
+    // the complex market's opens: London some days, New York most, each at a minute of its own; the first leg is often the
+    // false one (it turns 15-45 game-minutes later)
+    const X = P.cx || (P.cx = {});
+    if(X.od !== ud){ X.od = ud; X.lo = Math.random() < 0.5 ? 420 + Math.random() * 90 : -1; X.ny = Math.random() < 0.65 ? 765 + Math.random() * 100 : -1; X.flip = 0; }
+    for(const k of ["lo", "ny"]) if(X[k] >= 0 && mins >= X[k]){
+      X[k] = -1; P.swing = gauss() * sw * 1.2;
+      if(Math.random() < 0.4) X.flip = t + rnd(15, 45) * 60000;
+    }
+    if(X.flip && t >= X.flip){ X.flip = 0; P.swing = -Math.sign(P.swing || 1) * Math.max(Math.abs(P.swing || 0), sw * rnd(1, 1.5)); }
+  }else if(mins >= 810 && P.nyd !== ud){ P.nyd = ud; if(mins < 840) P.swing = gauss() * sw; }
   const tol = dayRange * LVL_TOL;
   // a sweep under way: once the leg has carried far enough past the level it turns back
   const R = P.lvRun;
   if(R){
     const past = (P.mid - R.L) * R.dir;
-    if(past >= R.past){ P.swing = -R.dir * Math.max(Math.abs(P.swing || 0), sw * rnd(0.9, 1.4)); P.lvRun = null; }
+    if(R.stage === 2){                               // (the complex market) swept and back - and then through it after all
+      if(past <= -R.back){ P.swing = R.dir * Math.max(Math.abs(P.swing || 0), sw * rnd(1.1, 1.6)); P.lvRun = null; }
+      else if(t > R.until) P.lvRun = null;
+      return;
+    }
+    if(past >= R.past){ P.swing = -R.dir * Math.max(Math.abs(P.swing || 0), sw * rnd(0.9, 1.4)); P.lvRun = R.go ? { L: R.L, dir: R.dir, stage: 2, back: tol * rnd(0.5, 2), until: t + 3 * 3600000 } : null; }
     else if(past < -3 * tol || t > R.until) P.lvRun = null;          // turned back before it got there, or it stalled
     return;
   }
@@ -6029,6 +6148,17 @@ function levelWatch(dt, dayRange, perSec, tau){
 // the market at a level L it reached going dir (+1 up to a high, -1 down to a low); sw = the swing's spread
 function levelAnswer(L, dir, dayRange, sw){
   const P = S.price, s0 = Math.max(Math.abs(P.swing || 0), sw * rnd(0.9, 1.4));
+  if(cxOn()){
+    // the complex market: passed as if it were not there, or one of four answers about as often - the textbook two (turned
+    // back; swept and back) a little likelier in one hidden phase, a little less in the other
+    if(Math.random() < 0.28) return;
+    const lean = 0.07 * ((P.cx && P.cx.trap) === -1 ? -1 : 1), q = Math.random(), t = S.simClock;
+    if(q < 0.25 + lean) P.swing = -dir * s0;                                                        // turned back
+    else if(q < 0.50 + 2 * lean){ P.swing = dir * s0; P.lvRun = { L, dir, past: dayRange * rnd(0.04, 0.14), until: t + 3 * 3600000 }; }   // swept and back
+    else if(q < 0.75 + lean) P.swing = dir * s0;                                                    // broken
+    else { P.swing = dir * s0; P.lvRun = { L, dir, past: dayRange * rnd(0.04, 0.12), until: t + 4 * 3600000, go: true }; }   // swept, back, broken
+    return;
+  }
   const pRun = clamp(0.45 + 0.15 * (sessVol() - 1), 0.3, 0.65);
   if(Math.random() < pRun){
     P.swing = dir * s0;                                            // through it…
@@ -6042,7 +6172,7 @@ function levelAnswer(L, dir, dayRange, sw){
    one tick teleporting the price. Never $50+. */
 let _lastShockMin = -1;
 function microShock(dt){
-  if(S.news.active || goldImpulse() || S.price.burst) return;
+  if(newsOnGold() || goldImpulse() || S.price.burst) return;
   const simMin = Math.floor(S.simClock/60000);
   if(simMin === _lastShockMin) return;
   _lastShockMin = simMin;
@@ -6054,7 +6184,9 @@ function microShock(dt){
   // takes the same game time at any tick rate and a faster feed prints it in more, smaller steps (normalTickRate)
   const k = Math.max(1, 16 / Math.max(dt, 0.5));
   const n = Math.max(4, Math.round((rnd(3, 6) + mag / 2.2) * k));
-  S.price.burst = { push: n, step: dir * mag / n, moved: 0, retrace: rnd(0.2, 0.6), pull: Math.max(1, Math.round(rnd(5, 14) * k)), back: 0 };
+  // (the complex market: given back or carried on about as often - a negative retrace carries it on)
+  const retrace = cxOn() ? (Math.random() < 0.5 ? -rnd(0.1, 0.7) : rnd(0.1, 0.7)) : rnd(0.2, 0.6);
+  S.price.burst = { push: n, step: dir * mag / n, moved: 0, retrace, pull: Math.max(1, Math.round(rnd(5, 14) * k)), back: 0 };
   S.price.volCluster = Math.min(5, (S.price.volCluster || 1) + 0.7);
   S.price.lastVol = Math.round(mag*9);
 }
@@ -6245,6 +6377,8 @@ function stepNews(){
   if(Math.random() < 0.06) nd += gauss()*nsig*2.6;
   const applied = nd - N.delta;
   N.delta = nd;
+  // the complex market: gold does not hear it - the move is the dollar's only, and EURUSD follows that (insTick, endNews)
+  if(cxOn()){ N.ghost = (N.ghost || 0) + applied; N.ticks++; return; }
   P.mid = Math.max(0.01, P.mid + applied);
   // the Fed RE-PRICES gold: its move carries the market's equilibrium with it, or the consolidation pull dragged the
   // price back to where it was before the decision (a -100 $ hike came out at -45 $ an hour later)
@@ -6262,7 +6396,7 @@ function applyPriceDerived(){
   const P = S.price, d = S.symbol.digits;
   const mv = Math.abs(P.mid - (P.prevMid||P.mid));
   let spread = autoSpread();                                     // 0.16-0.24, generated tick by tick
-  if(!S.manual.enabled){                                         // manual mode: never widened
+  if(!S.manual.enabled && !cxOn()){                              // manual mode: never widened (nor on the complex market: no news for gold)
     if(S.news.active && S.news.game){                           // FOMC: widest as the Fed speaks, easing over minutes
       const cfg = S.newsEngine.perEvent[S.news.type];
       spread = spread * gameSpreadAt(S.news.scenario, (S.simClock - S.news.relSim) / 60000, S.news.scenario.press ? 4.5 : Math.max(cfg.spreadMul, 9.5)) + mv * .3;
@@ -6637,6 +6771,7 @@ function fomcReveal(){
 }
 // what a game-time news event does to the ordinary market for a while after it: it stays wild, calming down
 function newsAfterVol(){
+  if(cxOn()) return 1;                                           // (the complex market: the Fed leaves gold no wilder hour)
   const a = S.news && S.news.after;
   // only inside its hour: a clock that is behind it (a state brought back from before) must not read it as a
   // factor of thousands - that ran gold from 4 900 to 1 800 in a test on 2026-09-27
@@ -6646,7 +6781,10 @@ function newsAfterVol(){
 }
 
 /* ---- trading lock ---- */
-function tradingLocked(){ return S.lock.active && Date.now() < S.lock.until; }
+function tradingLocked(){
+  if(cxOn() && typeof curSym === "function" && curSym() === GOLD) return false;   // (the complex market: gold does not hear the news)
+  return S.lock.active && Date.now() < S.lock.until;
+}
 function lockSecondsLeft(){ return Math.max(0, (S.lock.until - Date.now())/1000); }
 function guardLock(){
   // 2026-12-14: while a time jump (or a new market's month) plays the market under the screen, its quotes are not the
@@ -6705,6 +6843,10 @@ function startGameNews(type, sc, ev, rel){
 function endNews(){
   const N = S.news, sc = N.scenario;
   N.active = false;
+  if(N.ghost){                                     // (the complex market) EURUSD keeps the dollar's move: its gold reference drops it
+    if(S.ins) for(const k of Object.keys(S.ins)){ const st = S.ins[k]; if(st && st.gold > 0) st.gold = Math.max(0.01, st.gold - N.ghost); }
+    N.ghost = 0;
+  }
   { const ep = S.cap && S.cap.ep; if(ep && (ep.k === "news" || ep.k2 === "news")) ep.until = S.simClock + 300000; }   // (the capital's episode: 5 game min more)
   if(sc && sc.game){
     // what it leaves behind: an hour of a wilder market, calming down; the move it made goes on the Fed's record
@@ -6716,7 +6858,7 @@ function endNews(){
   N.decayUntil = rtNow() + 4500;
   // seal a "one candle" release: nudge sim-time past the current M1 so the next
   // tick opens a FRESH candle instead of extending the (now huge) news candle.
-  if(sc && sc.oneCandle && !S.manual.enabled) S.simClock += (TF.M1 + 1) * 1000;   // manual mode ticks 5 per M1 anyway
+  if(sc && sc.oneCandle && !S.manual.enabled && !cxOn()) S.simClock += (TF.M1 + 1) * 1000;   // manual mode ticks 5 per M1 anyway (the complex market holds no clock)
   // the news move is already baked into price.mid tick by tick — it simply persists,
   // and the EMA equilibrium re-forms around the new level.
   const start = N.startPrice, final = S.price.mid;
@@ -6735,9 +6877,9 @@ function endNews(){
   N.delta = 0; N._vel = 0;
   S.newsLog.unshift(res);
   if(S.newsLog.length > 40) S.newsLog.pop();
-  S.price.vel += (res.finalMove) * 0.04;        // a little follow-through momentum
+  if(!cxOn()) S.price.vel += (res.finalMove) * 0.04;        // a little follow-through momentum (none: gold did not hear it)
   // strong macro data can instantly break the current regime (spec 6.3)
-  if(Math.abs(res.finalMove) > sc.R*0.35 && Math.random() < (S.newsEngine.newsBreaksRegimeProb || 0.4)){
+  if(!cxOn() && Math.abs(res.finalMove) > sc.R*0.35 && Math.random() < (S.newsEngine.newsBreaksRegimeProb || 0.4)){
     const up = res.finalMove >= 0;
     startRegime(up ? (Math.random()<0.5?"STRONG_BULL":"BULL") : (Math.random()<0.5?"STRONG_BEAR":"BEAR"));
   }
@@ -7618,8 +7760,9 @@ function insTick(){
   if(!S.ins || typeof S.ins !== "object") S.ins = {};
   for(const k of Object.keys(S.ins)) if(!INS[k]) delete S.ins[k];      // an instrument dropped (Crash 1000)
   const news = !!(S.news && S.news.active);
-  // God Mode PAUSE holds their own engines too (a release still moves them with gold, as it moves gold)
-  insAdvance(S.ins, S.simClock, { mid: S.price.mid, news, closed: marketClosed(), hold: !!(S.manual && S.manual.enabled && S.manual.frozen && !news) });
+  // God Mode PAUSE holds their own engines too (a release still moves them with gold, as it moves gold); on the complex
+  // market gold does not hear a release, the dollar does: EURUSD follows gold plus the release's own move (S.news.ghost)
+  insAdvance(S.ins, S.simClock, { mid: S.price.mid + (news && cxOn() ? S.news.ghost || 0 : 0), news, closed: marketClosed(), hold: !!(S.manual && S.manual.enabled && S.manual.frozen && !news) });
 }
 // their state for the save: the bars through the same per-bar cache as gold's (barJSON)
 function insJSON(box){
@@ -14085,7 +14228,7 @@ function dayCardMarkup(){
   const n = dayCardNums();
   return `
     <div class="row"><span class="k">${L("День")}</span><span class="v mono">#${D.index} · ${fmtYMD()} · <span id="dSess">${sessL("+")}</span></span></div>
-    <div class="row"><span class="k">${L("Режим рынка")}</span><span class="v mono" id="dRegime">${S.regime?regL(S.regime.name):"—"}</span></div>
+    <div class="row"><span class="k">${L("Режим рынка")}</span><span class="v mono" id="dRegime">${regShown()}</span></div>
     <div class="row"><span class="k">${L("Время рынка")}</span><span class="v mono" id="dClock">${fmtYMD()} ${fmtHM()}</span></div>
     <div class="row"><span class="k">${L("Время в дне")}</span><span class="v mono" id="dTime">${fmtClock(el)} / ${Math.round(dur/60000)}:00</span></div>
     <div class="row"><span class="k">${L("Открытие")}</span><span class="v mono" id="dOpen">${n.open}</span></div>
@@ -14826,6 +14969,7 @@ const PF_IC = {
   ffwd:  '<path d="M3.8 6.6l7.4 5.4-7.4 5.4zM12.2 6.6l7.4 5.4-7.4 5.4z" fill="currentColor" stroke="none"/>',
   term:  '<rect x="3.4" y="5" width="17.2" height="14" rx="2.6"/><path d="M7.4 10l2.8 2.2-2.8 2.2M12.6 15h4"/>',
   reset: '<path d="M5.2 9.4A7.4 7.4 0 1 1 4.7 14"/><path d="M4.6 4.8v4.8h4.8"/>',
+  wave:  '<path d="M3.4 15.6c1.8 0 2.2-7.2 4.4-7.2s2.4 9.6 4.6 9.6 2.2-12 4.4-12 2 6 3.8 6"/>',
   radio: '<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>'
 };
 const pfIc = (k, col) => `<span class="pf-ic" style="--pf:${col}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PF_IC[k]}</svg></span>`;
@@ -14858,6 +15002,7 @@ function screenPrefs(){
       ${row("mknews", pfIc("news", "#ff9500"), L("Создать Synthetic News"), "", `<span class="pf-plus" aria-hidden="true">+</span>`)}
       ${row("newsresult", pfIc("chart", "#34c759"), L("Последний News Result"))}
       ${row("timejump", pfIc("ffwd", "#5856d6"), L("Перемотка времени"))}
+      ${typeof isOwnerHere === "function" && isOwnerHere() ? row("cxset", pfIc("wave", "#bf5af2"), L("Сложный рынок"), `<span class="dv">${L(cxOn() ? "Вкл" : "Выкл")}</span>`) : ""}
       ${typeof crowdOn === "function" && S.crowd ? row("crowdset", pfIc("chart", "#ff2d55"), L("Трейдеры XAUCORE"), `<span class="dv">${L(crowdOn() ? "Вкл" : "Выкл")}</span>`) : ""}
       ${row("triggerroll", pfIc("bolt", "#ffb800"), L("Форсировать смену дня / своп"), "", "")}
     </section>
@@ -15521,6 +15666,26 @@ function godCrowdText(){
   const x = crowdSent(GOLD); if(!x) return "";
   return L("Трейдеры в позициях: {0} · покупки {1}%", fmt(x.n, 0), Math.round(x.traders));
 }
+// Settings → «Сложный рынок» (gold only; cxStep)
+function cxSettingsSheet(){
+  if(!isOwnerHere()) return;                                       // (the owner's alone)
+  const on = cxOn();
+  openSheet(`<h2>${L("Сложный рынок")}</h2>
+    <section class="pf-grp">
+      <div class="pf-row pf-static"><span class="pf-t">${L("Сложный рынок")}</span><button type="button" class="switch${on ? " on" : ""}" id="cxSw" role="switch" aria-checked="${on}" aria-label="${L("Сложный рынок")}"><span class="knob"></span></button></div>
+    </section>
+    <p class="hint">${L("Только золото (XAUUSD). Цена ходит как обычное золото и может пройти $1000 и больше, но её не прочитать: тренды, уровни, выносы ликвидности и открытия сессий не повторяются. Новости на золото не действуют, вместо них бывают импульсы без причины.")}</p>
+    <button class="btn ghost" data-close>${L("Закрыть")}</button>`);
+  document.getElementById("cxSw").onclick = async e => {
+    if(XC.follower){ toast("o", L("Рынок ведёт другое устройство")); return; }
+    const sw = e.currentTarget;
+    if(!(await ownerProbe(true))){ toast("o", L("Только для владельца")); closeModal(); return; }   // the server says, again
+    setComplexMarket(!cxOn());
+    sw.classList.toggle("on", cxOn()); sw.setAttribute("aria-checked", String(cxOn()));
+    document.querySelectorAll("[data-act='cxset'] .dv").forEach(x => { x.textContent = L(cxOn() ? "Вкл" : "Выкл"); });
+    saveNow(); if(typeof xcPushState === "function") xcPushState(true);
+  };
+}
 // Settings → «Трейдеры XAUCORE»
 function crowdSettingsSheet(){
   const on = crowdOn();
@@ -15746,7 +15911,7 @@ function engineLiveCard(){
   return `<div class="card">
     <h3 style="margin-top:0">${L("Движок — коэффициенты сейчас (live)")}</h3>
     ${row(L("Внутридневные колебания ×"), fmt(M.intradayNoise,2)+"  → volMul ×"+fmt(volMul,2))}
-    ${row(L("Масштаб дрейфа режима ×"), fmt(M.regimeDriftScale,2)+"  ("+L("режим")+" "+regL((S.regime && S.regime.name) || "RANGE")+", drift "+(RG.drift>0?'+':'')+RG.drift+")")}
+    ${row(L("Масштаб дрейфа режима ×"), fmt(M.regimeDriftScale,2)+(cxOn() ? "  ("+L("режим")+" "+regShown()+")" : "  ("+L("режим")+" "+regL((S.regime && S.regime.name) || "RANGE")+", drift "+(RG.drift>0?'+':'')+RG.drift+")"))}
     ${row(L("Макро-бычий дрейф ×"), fmt(M.macroBull,2)+"  → "+L("итог дрейфа ≈ {0} / игр. день", signMoney(driftDay)))}
     ${row(L("Память волатильности"), fmt(M.volClusterPersist,4)+"  ("+L("тек. кластер")+" ×"+fmt(P.volCluster||1,2)+")")}
     ${row(L("Частота тиков (TPS)"), L("{0} т/с  (таймер {1} мс)", fmt(M.ticksPerSecond,1), tickMs))}
@@ -15772,7 +15937,7 @@ function screenDebug(){
     ${typeof crowdDebugCard === "function" ? crowdDebugCard() : ""}
     <div class="card">
       <h3 style="margin-top:0">${L("Режим рынка")}</h3>
-      ${RG ? `<div class="row"><span class="k">${L("Текущий")}</span><span class="v mono">${regL(S.regime.name)}</span></div>
+      ${RG ? `<div class="row"><span class="k">${L("Текущий")}</span><span class="v mono">${regShown()}</span></div>
       <div class="row"><span class="k">${L("Длительность")}</span><span class="v mono">${fmt(S.regime.durDays,1)} ${L("игр. дней (осталось")} ${fmt(regLeftMin,0)} ${L("мин)")}</span></div>
       <div class="row"><span class="k">${L("Дрейф / волат.")}</span><span class="v mono">${RG.drift>0?'+':''}${RG.drift} / ×${RG.vol}</span></div>
       <div class="row"><span class="k">${L("Равновесие EMA")}</span><span class="v mono">${pxfmt(S.price.ema)}</span></div>` : ""}
@@ -16236,6 +16401,25 @@ function screenSettings(){
   </div>`;
 }
 
+/* OWNER MODE ON THIS DEVICE: the «🔒 Доступ к сайту» card's sign-in - a signed HttpOnly cookie only the server can make
+   (api/_lib/owner.js, OWNER_KEY). «Сложный рынок» is the owner's alone (owner 2026-12-17: «чтобы только владелец имел к
+   этому доступ»): its row in «Настройки» and its switch exist only where /api/owner says this device is the owner's, and
+   the switch asks the server again before it moves. */
+var _xcOwner = null, _xcOwnerAt = 0;
+function isOwnerHere(){ return _xcOwner === true; }
+function ownerSet(on){
+  on = !!on; _xcOwnerAt = Date.now();
+  if(_xcOwner !== on){ _xcOwner = on; if(typeof S !== "undefined" && S) S._needRender = true; }   // (the row appears or goes)
+}
+async function ownerProbe(force){
+  if(!force && _xcOwnerAt && Date.now() - _xcOwnerAt < 60000) return isOwnerHere();
+  _xcOwnerAt = Date.now();
+  let on = false;
+  try{ const r = await xcApi("GET", "/api/owner"); on = !!(r && r.isOwner); }catch(e){ on = false; }
+  ownerSet(on);
+  return on;
+}
+
 /* ---------- "🔒 Доступ к сайту" card (Settings) ----------
    Talks to /api/lock + /api/owner. The real enforcement is server-side
    (middleware.js); this card is just the switch + owner sign-in. */
@@ -16246,8 +16430,9 @@ async function refreshLockCard(){
   try{ info = await xcApi("GET", "/api/lock"); }
   catch(e){ return; }                              // leave the card hidden on error
 
-  if(!info.configured){ card.remove(); return; }   // feature not set up on the server — stays hidden
+  if(!info.configured){ card.remove(); ownerSet(false); return; }   // feature not set up on the server — stays hidden
   card.style.display = "";
+  ownerSet(info.isOwner);
 
   const stateRow = (locked)=>`<div class="row" style="margin-bottom:8px">
       <span class="k">${L("Для обычных посетителей")}</span>
@@ -16273,6 +16458,7 @@ async function refreshLockCard(){
     });
     card.querySelector("#ownerLogout").onclick = async ()=>{
       try{ await xcApi("DELETE", "/api/owner"); }catch(e){}
+      ownerSet(false);
       toast("", L("Режим владельца выключен на этом устройстве"));
       refreshLockCard();
     };
@@ -16294,6 +16480,7 @@ async function refreshLockCard(){
     btn.disabled = true; msg.textContent = "";
     try{
       await xcApi("POST", "/api/owner", { key: inp.value });
+      ownerSet(true);
       toast("", L("Вы вошли как владелец"));
       refreshLockCard();
     }catch(e){ msg.style.color = "var(--red-ink)"; msg.textContent = L("Неверный ключ"); btn.disabled = false; }
@@ -18367,6 +18554,8 @@ function bindScreen(){
   act("wledger", ()=> walletLedgerSheet());
   act("gotocrowd", ()=> nav("crowd"));
   act("crowdset", ()=> crowdSettingsSheet());
+  act("cxset", ()=> cxSettingsSheet());
+  if(document.querySelector("[data-act='timejump']") && typeof ownerProbe === "function") ownerProbe();   // («Настройки»: is this the owner's device)
   root.querySelectorAll("[data-crper]").forEach(b => b.onclick = () => { S.ui.crPer = +b.dataset.crper; S.ui.crShow = 50; save(); render(); });
   root.querySelectorAll("[data-crsym]").forEach(b => b.onclick = () => { S.ui.crSym = +b.dataset.crsym; S.ui.crShow = 50; save(); render(); });
   root.querySelectorAll("[data-crworst]").forEach(b => b.onclick = () => { S.ui.crWorst = +b.dataset.crworst === 1; S.ui.crShow = 50; save(); render(); });
@@ -20281,7 +20470,7 @@ function updateLive(){
     gpSt.textContent = pz ? L("АВТО PRICE ENGINE ОСТАНОВЛЕН — движение задаёте вы") : L("Авто Price Engine работает");
     gpSt.className = "gp-state " + (pz ? "off" : "on");
   }
-  setTxt("dRegime", S.regime ? regL(S.regime.name) : "—");
+  setTxt("dRegime", regShown());
   if(document.getElementById("xcSync")) syncBadge();
   // trading-day card
   if(S.day && document.getElementById("dHi")){

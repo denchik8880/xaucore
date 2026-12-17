@@ -432,7 +432,8 @@ test('IndexedDB that stops keeping copies while the server gets newer ones: the 
   launch(E);
   const rt = E.crowdCur(), tick = () => new Promise(r => setTimeout(r, 30)), warn = console.warn; console.warn = () => {};
   try {
-    E.run(E.S.simClock + 3600000); E.crowdPersist(rt, false); await tick();
+    E.run(E.S.simClock + 3600000); E.crowdPersist(rt, false);
+    for (let i = 0; i < 100 && !E.S.crowd.snap.kept; i++) await tick();   // (compressing it takes longer when the whole suite runs at once)
     assert.ok(E.S.crowd.snap.kept, 'one copy kept');
     // from here puts never land (a full disk), and a newer copy reaches the server
     idb.hold = true;
