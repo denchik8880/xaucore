@@ -1095,6 +1095,10 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .wl-left{flex:0 0 34%;min-width:0;display:flex;flex-direction:column;padding-bottom:5px}
 .wl-right{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
 .wl-sym{font-weight:500;font-size:24px;line-height:1.2;display:flex;align-items:center;white-space:nowrap;min-width:0}
+/* gold on the complex market («Сложный рынок»): «OTC» beside its name */
+.sym-otc{display:inline-block;margin-left:.35em;padding:.12em .38em;border-radius:.4em;font-size:.5em;font-weight:700;letter-spacing:.05em;
+  line-height:1.2;vertical-align:.32em;color:var(--orange-ink);background:var(--orange-bg);border:1px solid rgba(246,130,13,.45)}
+.wl-sym .sym-otc{vertical-align:middle}
 .wl-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 4px;
   margin-left:8px;border:1.5px solid var(--ink3);border-radius:6px;font-size:12px;font-weight:600;
   font-variant-numeric:tabular-nums;color:var(--ink2);vertical-align:2px;line-height:1}
@@ -13406,6 +13410,9 @@ function dayStatsOf(sym){
   return b ? { open: b.o, high: b.h, low: b.l } : null;
 }
 // an instrument's line under its name, as cTrader writes it
+// the instrument's name as the screen shows it: gold on the complex market reads «XAUUSD OTC» (owner 2026-12-17: «нужно
+// там как-то понимать что золото работает по OTC») - the markets list, its screen, the chart's symbol, the tables
+function symShown(sym){ return sym === GOLD && typeof cxOn === "function" && cxOn() ? `${sym}<span class="sym-otc">OTC</span>` : sym; }
 function symDesc(sym){ return sym === "EURUSD" ? "Euro vs US Dollar" : sym === "BOOM1000" ? "Boom 1000 Index" : "Gold Ounce vs US Dollar"; }
 function watchStats(sym){
   sym = sym || GOLD;
@@ -13843,7 +13850,7 @@ function wlRow(sym){
   return `<div class="wl-row" role="button" tabindex="0" data-act="opensym" data-sym="${sym}">
       <div class="wl-top">
         <span class="wl-ic">${symIconSVG(sym)}</span>
-        <span class="wl-sym" id="wlSym-${sym}">${sym}${wlCountBadge(sym)}</span>
+        <span class="wl-sym" id="wlSym-${sym}">${symShown(sym)}${wlCountBadge(sym)}</span>
       </div>
       <div class="wl-body">
         <div class="wl-left">
@@ -13951,7 +13958,7 @@ function symShare(){
   else toast("", txt);
 }
 function screenMarkets(){
-  return appbar(curSym(), { back: true, caret: true, share: true }) + mktOverview() +
+  return appbar(symShown(curSym()), { back: true, caret: true, share: true }) + mktOverview() +
     `<button class="bignew" data-act="newticket">${L("Новый ордер")}</button>`;
 }
 
@@ -14345,7 +14352,7 @@ function sortedPositions(){
   else if(k === "pl") list.sort((a, b) => posMetrics(b).net - posMetrics(a).net);
   return list;
 }
-function symCell(sym){ return `<span class="ptbl-sym"><span class="ptbl-ic">${symIconSVG(sym)}</span><span class="nm">${sym}</span></span>`; }
+function symCell(sym){ return `<span class="ptbl-sym"><span class="ptbl-ic">${symIconSVG(sym)}</span><span class="nm">${typeof symShown === "function" ? symShown(sym) : sym}</span></span>`; }
 function listPositions(){
   const list = sortedPositions();
   if(!list.length) return `<div class="wrap"><div class="muted">${L("Нет открытых позиций")}</div></div>`;
@@ -15676,14 +15683,24 @@ function cxSettingsSheet(){
     </section>
     <p class="hint">${L("Только золото (XAUUSD). Цена ходит как обычное золото и может пройти $1000 и больше, но её не прочитать: тренды, уровни, выносы ликвидности и открытия сессий не повторяются. Новости на золото не действуют, вместо них бывают импульсы без причины.")}</p>
     <button class="btn ghost" data-close>${L("Закрыть")}</button>`);
-  document.getElementById("cxSw").onclick = async e => {
-    if(XC.follower){ toast("o", L("Рынок ведёт другое устройство")); return; }
-    const sw = e.currentTarget;
-    if(!(await ownerProbe(true))){ toast("o", L("Только для владельца")); closeModal(); return; }   // the server says, again
-    setComplexMarket(!cxOn());
-    sw.classList.toggle("on", cxOn()); sw.setAttribute("aria-checked", String(cxOn()));
+  // it moves at once, and the server is asked behind it (2026-12-17 video: waiting for the answer first, a tap did nothing
+  // for seconds, six taps piled up and their answers flipped it back and forth); not the owner's device after all - it
+  // goes back to off and the sheet closes
+  const show = () => {
+    const sw = document.getElementById("cxSw");
+    if(sw){ sw.classList.toggle("on", cxOn()); sw.setAttribute("aria-checked", String(cxOn())); }
     document.querySelectorAll("[data-act='cxset'] .dv").forEach(x => { x.textContent = L(cxOn() ? "Вкл" : "Выкл"); });
+  };
+  document.getElementById("cxSw").onclick = () => {
+    if(XC.follower){ toast("o", L("Рынок ведёт другое устройство")); return; }
+    setComplexMarket(!cxOn());
+    show();
     saveNow(); if(typeof xcPushState === "function") xcPushState(true);
+    ownerProbe(true).then(ok => {
+      if(ok) return;
+      if(cxOn()){ setComplexMarket(false); show(); saveNow(); if(typeof xcPushState === "function") xcPushState(true); }
+      toast("o", L("Только для владельца")); closeModal();
+    });
   };
 }
 // Settings → «Трейдеры XAUCORE»
@@ -16013,7 +16030,7 @@ function chartMarkup(h, o){
     </div>
     <div class="chpills${!o.sub && pmMerged() ? " goo merged" : ""}"${!o.sub && pmMerged() ? ` style="--pmx:${-PM_D}px"` : ""}>
       ${o.sub ? "" : PM_SVG}
-      ${o.sub ? "" : `<button type="button" class="chpill sym" data-act="chartsym">${curSym()}<svg viewBox="0 0 7 12" width="7" height="12" aria-hidden="true"><path d="M1.5 1.5L5.5 6l-4 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`}
+      ${o.sub ? "" : `<button type="button" class="chpill sym" data-act="chartsym">${symShown(curSym())}<svg viewBox="0 0 7 12" width="7" height="12" aria-hidden="true"><path d="M1.5 1.5L5.5 6l-4 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`}
       <button type="button" class="chpill" data-act="charttf" aria-label="${L("Таймфрейм")}">${L(MINI_TF_LABEL[S.ui.chartTF] || S.ui.chartTF)}</button>
     </div>
     <div class="chlast-wrap"><button class="chlast${!o.sub && chart.offset > 1 ? " on" : ""}" id="chLast" data-chz="last" aria-label="${L("К последним свечам")}" tabindex="${!o.sub && chart.offset > 1 ? 0 : -1}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M6.5 3.5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 3.5v10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4 18v-1.6M7 18v-2.6M10 18v-1.2M13 18v-2.2M16 18v-1.6" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg></button></div>
@@ -16411,13 +16428,18 @@ function ownerSet(on){
   on = !!on; _xcOwnerAt = Date.now();
   if(_xcOwner !== on){ _xcOwner = on; if(typeof S !== "undefined" && S) S._needRender = true; }   // (the row appears or goes)
 }
+var _ownerQ = null;
 async function ownerProbe(force){
   if(!force && _xcOwnerAt && Date.now() - _xcOwnerAt < 60000) return isOwnerHere();
+  if(_ownerQ) return _ownerQ;                                      // (one question at a time: taps share its answer)
   _xcOwnerAt = Date.now();
-  let on = false;
-  try{ const r = await xcApi("GET", "/api/owner"); on = !!(r && r.isOwner); }catch(e){ on = false; }
-  ownerSet(on);
-  return on;
+  _ownerQ = (async () => {
+    let on = false;
+    try{ const r = await xcApi("GET", "/api/owner"); on = !!(r && r.isOwner); }catch(e){ on = false; }
+    ownerSet(on);
+    return on;
+  })();
+  try{ return await _ownerQ; } finally { _ownerQ = null; }
 }
 
 /* ---------- "🔒 Доступ к сайту" card (Settings) ----------
@@ -20613,7 +20635,7 @@ function updateLive(){
         const el = document.getElementById(id); if(el && el.className !== cls) el.className = cls;
       }
       const se = document.getElementById("wlSym-" + sym);
-      if(se){ const want = `${sym}${wlCountBadge(sym)}`; if(se.innerHTML !== want) se.innerHTML = want; }
+      if(se){ const want = `${symShown(sym)}${wlCountBadge(sym)}`; if(se.innerHTML !== want) se.innerHTML = want; }
       const sb = document.getElementById("wlSpark-" + sym);
       if(sb && Date.now() - (sb._t||0) > 1500){ sb.innerHTML = watchSparkSVG(sym); sb._t = Date.now(); }
     }

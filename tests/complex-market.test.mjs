@@ -132,8 +132,13 @@ test('the switch is the owner\'s alone: its row only on an owner device, and the
     'Настройки → «Симулятор»: the row exists only where this device is the owner\'s');
   const sheet = sec('function cxSettingsSheet(){', '\n}\n');
   assert.match(sheet, /^function cxSettingsSheet\(\)\{\n  if\(!isOwnerHere\(\)\) return;/);
-  const a = sheet.indexOf('if(XC.follower)'), b = sheet.indexOf('if(!(await ownerProbe(true))){ toast("o", L("Только для владельца")); closeModal(); return; }'), c = sheet.indexOf('setComplexMarket(!cxOn());');
-  assert.ok(a > 0 && b > a && c > b, 'a mirror is refused, then the server is asked, then it moves');
+  // it moves at once (2026-12-17 video: waiting for the server first, six taps did nothing for seconds and then flipped it
+  // back and forth), and the server is asked behind it: not the owner's device - back to off, the sheet closes
+  const a = sheet.indexOf('if(XC.follower)'), c = sheet.indexOf('setComplexMarket(!cxOn());'), b = sheet.indexOf('ownerProbe(true).then(ok => {');
+  assert.ok(a > 0 && c > a && b > c, 'a mirror is refused, then it moves, then the server is asked');
+  assert.ok(!/await ownerProbe/.test(sheet), 'no tap waits for the server');
+  assert.match(sheet.slice(b), /if\(ok\) return;\s+if\(cxOn\(\)\)\{ setComplexMarket\(false\); show\(\); saveNow\(\);[^\n]*\}\s+toast\("o", L\("Только для владельца"\)\); closeModal\(\);/);
+  assert.match(sec('async function ownerProbe(force){', '\n}\n'), /if\(_ownerQ\) return _ownerQ;/, 'one question to the server at a time');
   assert.match(sheet, /saveNow\(\); if\(typeof xcPushState === "function"\) xcPushState\(true\);/);
   // the owner flag comes only from the server: /api/owner, the lock card's answer, its own sign-in and sign-out
   const probe = sec('async function ownerProbe(force){', '\n}\n');
@@ -145,4 +150,19 @@ test('the switch is the owner\'s alone: its row only on an owner device, and the
   for (const k of ['Сложный рынок', 'Скрыт', 'Только для владельца']) assert.ok(new RegExp(`^"${k}":\\["[^"]+","[^"]+","[^"]+","[^"]+"\\],$`, 'm').test(html), k);
   assert.match(html, /complex: false,\s+\/\/ «Сложный рынок»/);
   assert.ok(!/OTC/.test(sheet), 'not called OTC');
+});
+
+test('gold reads «XAUUSD OTC» wherever its name is shown while the complex market runs - never EURUSD or Boom', () => {
+  const c = engine(13), G = c.G;
+  vm.runInContext(sec('function symShown(sym){', '\n') + '\nthis.symShown = symShown;', c);
+  assert.equal(c.symShown('XAUUSD'), 'XAUUSD', 'off: as always');
+  G.setComplexMarket(true);
+  assert.equal(c.symShown('XAUUSD'), 'XAUUSD<span class="sym-otc">OTC</span>');
+  assert.equal(c.symShown('EURUSD'), 'EURUSD');
+  assert.equal(c.symShown('BOOM1000'), 'BOOM1000');
+  // the markets list (and its live update), the instrument's screen, the chart's symbol, the positions tables
+  for (const k of ['<span class="wl-sym" id="wlSym-${sym}">${symShown(sym)}${wlCountBadge(sym)}</span>',
+    'const want = `${symShown(sym)}${wlCountBadge(sym)}`;', 'return appbar(symShown(curSym()), { back: true, caret: true, share: true })',
+    'data-act="chartsym">${symShown(curSym())}<svg', '<span class="nm">${typeof symShown === "function" ? symShown(sym) : sym}</span>']) assert.ok(html.includes(k), k);
+  assert.match(html, /\.sym-otc\{display:inline-block;/);
 });
