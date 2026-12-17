@@ -594,3 +594,19 @@ test('a new account and a reset open with an empty account; the owner\'s first d
   assert.equal(F.S.cap.dep - dep0, 50000, 'a client deposit, in cents');
   assert.equal(F.capC(), c0, 'the capital does not change with a client\'s own money');
 });
+
+test('a young broker\'s ranking shows the clients trading now, before their first deal closes', () => {
+  // owner 2026-12-17: «если трейдеров 200, почему их не видно»
+  const E = engine({ n0: 300 }); launch(E);
+  E.run(E.S.simClock + 3 * 3600000);
+  const K = E.crowdCur().K, A = K.arrays;
+  let open = 0, openNoDeal = 0;
+  for (let i = 0; i < K.top; i++) if (A.st[i] === 1 && A.psym[i] >= 0) { open++; if (!A.nTr[i]) openNoDeal++; }
+  assert.ok(openNoDeal > 0, 'clients with an open position and no closed deal yet: ' + openNoDeal);
+  for (const per of [0, 1, 2]) {
+    const L = E.crowdRankList(per, 0, false, 100000);
+    assert.ok(L.n >= open, 'period ' + per + ': everyone trading is ranked (' + L.n + ' of ' + open + ' with positions)');
+  }
+  E.crowdBoardsNow(E.crowdCur());
+  assert.ok(E.S.crowd.boards[0].top.length > 0, 'the stored board has them too');
+});

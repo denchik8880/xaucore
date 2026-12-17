@@ -10211,9 +10211,12 @@ function crowdKernel(OPT) {
       tops.push({ ids: new Int32Array(topN).fill(-1), rs: new Float64Array(topN).fill(-Infinity) });
     }
     for (let i = 0; i < top; i++) {
-      if (st[i] !== 1 || !nTr[i]) continue;
+      // ranked: a client with a closed deal in the period, or one trading now (an open position: its return counts it);
+      // owner 2026-12-17: «трейдеров 200, почему их не видно» - a young broker's first clients had only open positions
+      const op = psym[i] >= 0;
+      if (st[i] !== 1 || (!nTr[i] && !op)) continue;
       for (let per = 0; per < 3; per++) {
-        if (per < 2 && nTr[i] - (per === 0 ? nW0[i] : nM0[i]) < 1) continue;
+        if (per < 2 && !op && nTr[i] - (per === 0 ? nW0[i] : nM0[i]) < 1) continue;
         const r = retOf(i, per), b = Math.max(0, Math.min(39, Math.floor((r + 1) * 10)));
         for (let q = 0; q < 2; q++) {
           const k = per * 4 + (q ? pref[i] + 1 : 0), B = out[k], T = tops[k];
@@ -10230,8 +10233,9 @@ function crowdKernel(OPT) {
   function rank(per, f, worst, off, lim) {
     const L = [];
     for (let i = 0; i < top; i++) {
-      if (st[i] !== 1 || !nTr[i] || (f && pref[i] + 1 !== f)) continue;
-      if (per < 2 && nTr[i] - (per === 0 ? nW0[i] : nM0[i]) < 1) continue;
+      const op = psym[i] >= 0;                         // (as boards: a closed deal in the period, or an open position)
+      if (st[i] !== 1 || (!nTr[i] && !op) || (f && pref[i] + 1 !== f)) continue;
+      if (per < 2 && !op && nTr[i] - (per === 0 ? nW0[i] : nM0[i]) < 1) continue;
       L.push([i, retOf(i, per)]);
     }
     L.sort((a, b) => (worst ? a[1] - b[1] : b[1] - a[1]) || id[a[0]] - id[b[0]]);
@@ -10662,12 +10666,15 @@ function crowdNewDay0(){
 // the owner's accounts in the ranking: the same formula, their dollars
 function crowdOwnRet(bk, per){
   const id = bkId(bk), o = S.crowd.own && S.crowd.own[id], C = S.cap, ow = C && C.own && C.own[id];
-  if(!ow || !bk.history || !bk.history.length) return null;
+  const open = !!(bk.positions && bk.positions.length);            // (as the crowd: a closed deal in the period, or trading now)
+  if(!ow || (!open && (!bk.history || !bk.history.length))) return null;
   recalcAccount(bk);
   const E = Math.round(bk._acc.equity * 100 / bookRate(bk)), F = ow.d - ow.w;
-  if(per === 2) return ow.d > 0 ? (E - F) / ow.d : null;
-  const a = o && o[per], h0 = bk.history[0];
-  if(!a || !h0 || !(a.t != null ? h0.closeTime > a.t : bk.history.length - a.n >= 1)) return null;
+  const all = ow.d > 0 ? (E - F) / ow.d : null;
+  if(per === 2) return all;
+  const a = o && o[per], h0 = bk.history && bk.history[0];
+  if(!a) return all;                                               // (no mark yet: the account began inside this period)
+  if(!open && !(h0 && (a.t != null ? h0.closeTime > a.t : bk.history.length - a.n >= 1))) return null;
   const f = F - a.f; return (E - a.e - f) / Math.max(1, a.e + Math.max(0, f));
 }
 function crowdOwnMark(seq){
