@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  XAUCORE for Android: the app's own WebView shell around https://www.xaucore.pro (2026-12-17; v1 was a Chrome TWA).
+  Package pro.xaucore.app and the v1 signing key, so it installs over v1 as an update. The activity keeps v1's name,
+  pro.xaucore.app.LauncherActivity, so the icon a person put on the home screen stays after the update.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- navigator.vibrate: the site's light tap feedback -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.XC"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
+        android:enableOnBackInvokedCallback="true">
+
+        <activity
+            android:name=".LauncherActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|fontScale|layoutDirection|locale|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- App Links: a www.xaucore.pro link (from Telegram, say) opens in the app. Verified by
+                 https://www.xaucore.pro/.well-known/assetlinks.json; the bare xaucore.pro redirects, which Android's
+                 check does not follow, so it is not listed here. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.xaucore.pro" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

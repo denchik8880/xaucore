@@ -1,0 +1,44 @@
+plugins {
+    id "com.android.application"
+}
+
+def ver = new Properties()   // (not "release": that is the build type below)
+rootProject.file("version.properties").withInputStream { ver.load(it) }
+
+android {
+    namespace "pro.xaucore.app"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "pro.xaucore.app"     // never changes: it is the app on the phone and on Google Play
+        minSdk 24
+        targetSdk 36
+        versionCode ver.VERSION_CODE as int
+        versionName ver.VERSION_NAME
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            // signed outside Gradle by build-release.ps1 with the v1 key: no key or password in the project
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    bundle {
+        // every language stays in the app: the app's language is the one chosen in XAUCORE, not the phone's
+        language { enableSplit = false }
+    }
+
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+        warningsAsErrors false
+    }
+}

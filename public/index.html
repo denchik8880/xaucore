@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>XAUCORE — Simulator cTrade</title>
-<meta name="description" content="XAUCORE — fully synthetic DEMO XAUUSD trading simulator. No real quotes, brokers or accounts.">
+<meta name="description" content="XAUCORE — fully synthetic DEMO trading simulator: gold (XAUUSD), EURUSD and Boom 1000. No real quotes, brokers or accounts.">
 <meta name="theme-color" content="#eff1f4">
 <script>/* glass clarity 0…100 («Настройки стекла» → the slider): 0 the least glass there is (dense, frosted, no bend),
    50 the look it had, 100 crystal (clear, a strong bend at the rim, colour fringes like a real lens — the user's
@@ -26,6 +26,7 @@ try{if(localStorage.getItem("xc_glass_v")!==LG_PRESET_VERSION){["xc_glass_clear_
 <script>document.documentElement.classList.add("booting");(function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b0d12");})();</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="XAUCORE">
@@ -3188,7 +3189,6 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
   background:linear-gradient(180deg,var(--mcy-edge) 0%,var(--mcy-edge) 52%,transparent 100%)}
 @supports (animation-timeline:scroll()){.mc-top::before{animation:mcEdge linear both;animation-timeline:scroll(root);animation-range:0 64px}}
 @keyframes mcEdge{to{opacity:1}}
-.mc-top .badge-demo{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .mc-ava,.mc-gear{flex:none;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;
   background:var(--mcy-btn);color:var(--ink);font-size:15px;font-weight:600;letter-spacing:.02em;box-shadow:0 0 0 .5px rgba(16,24,40,.08),0 2px 8px -4px rgba(16,24,40,.2);
   transition:transform var(--mo-std)}
@@ -3436,7 +3436,11 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 .lg-pop button{min-height:44px;padding:10px 14px;border-radius:16px;font-size:16px}
 </style>
 
-<div id="boot" aria-hidden="true"><img class="bt-ico" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23111418'/%3E%3Ctext x='256' y='350' font-size='300' text-anchor='middle' fill='%23f5820d' font-family='Arial' font-weight='bold'%3EX%3C/text%3E%3C/svg%3E"><i class="bt-bar"></i><div class="bt-name">XAUCORE — Simulator cTrade</div></div>
+<!-- (the mark's X is a path, Arial Bold's own outline, not text: Android has no Arial, and the Android app's splash mark,
+     android/app/src/main/res/drawable/xc_mark.xml, hands over to this very shape, 2026-12-17) -->
+<div id="boot" aria-hidden="true"><img class="bt-ico" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23111418'/%3E%3Cpath fill='%23f5820d' d='M155.95 350L229.34 237.94L162.84 135.25L213.52 135.25L256.59 204.25L298.77 135.25L349.02 135.25L282.22 239.55L355.61 350L303.31 350L255.71 275.73L207.95 350Z'/%3E%3C/svg%3E"><i class="bt-bar"></i><div class="bt-name">XAUCORE — Simulator cTrade</div></div>
+<script>/* the Android app (android/): its native mark holds over this opening's until it is on screen - two frames */
+if(window.XCApp&&/\bXAUCOREApp\//.test(navigator.userAgent))requestAnimationFrame(function(){requestAnimationFrame(function(){try{XCApp.ready()}catch(e){}})});</script>
 <div id="app"></div>
 <div class="toast-wrap" id="toasts"></div>
 
@@ -4598,6 +4602,7 @@ function setLang(v, redraw){
   if(!LANGS.includes(v) || v === LANG) return;
   LANG = v; _l10n.clear();
   try{ localStorage.setItem("xc_lang", v); }catch(e){}
+  xcApp("lang", v);                                                // (the Android app's own screens speak it too)
   document.documentElement.lang = v;
   (redraw || render)();
 }
@@ -13539,9 +13544,7 @@ function openAppMenu(){
     instr:    () => toast("o", L("Доступны XAUUSD, EURUSD и BOOM1000")),   // as the watchlist's own button says (2026-12-14)
     about:    () => { closeModal(true); aboutModal(); },
     owner:    () => {                                             // straight into Telegram — the app itself if it is installed
-      const url = "https://t.me/" + OWNER_TG;
-      const w = window.open(url, "_blank", "noopener");
-      if(!w) location.href = url;
+      openOut("https://t.me/" + OWNER_TG);
       closeModal();
     }
   };
@@ -14537,7 +14540,6 @@ function screenMore(){
     <div class="mc-hero" aria-hidden="true"></div>
     <div class="mc-top">
       <button type="button" class="mc-ava" data-act="appmenu" aria-label="${L("Меню")}">${mcInitials()}</button>
-      <span class="badge-demo">DEMO • SYNTHETIC DATA</span>
       <button type="button" class="mc-gear" data-act="gotoprefs" aria-label="${L("Настройки")}">${MC_GEAR}</button>
     </div>
     <section class="mc-card mc-acct">
@@ -14771,7 +14773,7 @@ function mcBind(root, act){
   act("mccal", mcOpenCal);
   act("mcnews", mcNewsSheet);
   act("mchelp", () => aboutModal());
-  act("mctg", () => { const url = "https://t.me/" + OWNER_TG; const w = window.open(url, "_blank", "noopener"); if(!w) location.href = url; });
+  act("mctg", () => openOut("https://t.me/" + OWNER_TG));
   act("mcacct", e => mcMenu("mcacct", e.currentTarget, mcAcctItems(), 320));
   act("mcmore", e => mcMenu("mcmore", e.currentTarget, [
     { t: L("Статистика торговли"), go: () => nav("stats") },
@@ -24296,7 +24298,47 @@ async function xcResync(){
    leaving: it closes what is open first (a menu, a sheet, the drawer, a full-screen chart), then walks back the way
    a person came (the symbol → «Рынки», a tab → «Рынки»), and only at the root does it leave - in the installed app
    after asking, «Выход из приложения»; in a browser tab it just leaves, as a web page does. */
-const BACK_SA = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone);
+/* …and so does the Android app (the TWA pro.xaucore.app, 2026-12-15), whatever display-mode says there: Chrome opens it
+   with an android-app:// referrer, which a reload loses - the tab remembers it - and the app's own start URL says so too */
+const BACK_TWA = (() => {
+  let on = /^android-app:\/\/pro\.xaucore\.app(?:[/?#]|$)/.test(document.referrer || "") || /[?&]src=twa(?:&|$)/.test(location.search);
+  try{ if(on) sessionStorage.setItem("xc_twa", "1"); else on = sessionStorage.getItem("xc_twa") === "1"; }catch(e){}
+  return on;
+})();
+/* THE ANDROID APP (android/, since 2026-12-17): XAUCORE's own WebView shell, not Chrome (user: «как будет открываться апк а
+   не так как в гугле»). It adds «XAUCOREApp/<version>» to the user agent and window.XCApp: ready() (index.html, after
+   #boot), bars(top, bottom) - the colours behind the status and navigation bars, lang(code), share(text), copy(text),
+   open(url) - outside the app, exit(). xcApp() calls one and says whether it could (a function: hoisted, any time). */
+function xcApp(fn, ...a){
+  try{ if(window.XCApp && /\bXAUCOREApp\//.test(navigator.userAgent) && typeof XCApp[fn] === "function"){ XCApp[fn](...a); return true; } }catch(e){}
+  return false;
+}
+const XC_APP = xcApp("lang", LANG);                                // (and the app learns the language at once)
+if(XC_APP){
+  // the bars: the theme's colour above (meta theme-color, as Chrome reads it) and the page's own below
+  const hex = c => { const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(c || ""); if(!m || (m[4] != null && +m[4] < .5)) return null;
+    return "#" + [m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, "0")).join(""); };
+  let barsQ = 0, barsSent = "";
+  const bars = () => { if(barsQ) return; barsQ = requestAnimationFrame(() => { barsQ = 0;
+    const mc = document.querySelector('meta[name="theme-color"]'), top = (mc && mc.getAttribute("content")) || "#0b0d12";
+    const de = document.documentElement, low = de.classList.contains("booting") ? top
+      : hex(getComputedStyle(document.body).backgroundColor) || hex(getComputedStyle(de).backgroundColor) || top;
+    if(top + low !== barsSent){ barsSent = top + low; xcApp("bars", top, low); } }); };   // (html's class changes often: send a change only)
+  try{
+    const mc = document.querySelector('meta[name="theme-color"]');
+    if(mc) new MutationObserver(bars).observe(mc, { attributes: true, attributeFilter: ["content"] });
+    new MutationObserver(bars).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "data-tone"] });
+  }catch(e){}
+  bars();
+  // a WebView has no share sheet and may refuse the clipboard: the app's own
+  if(!navigator.share) try{ navigator.share = d => { xcApp("share", [d && d.text, d && d.url].filter(Boolean).join("\n")); return Promise.resolve(); }; }catch(e){}
+  try{
+    const wt = t => { xcApp("copy", String(t)); return Promise.resolve(); };
+    if(navigator.clipboard) navigator.clipboard.writeText = wt;
+    else Object.defineProperty(navigator, "clipboard", { value: { writeText: wt }, configurable: true });
+  }catch(e){}
+}
+const BACK_SA = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone || BACK_TWA || XC_APP);
 let _backOn = false, _exitDlg = null;
 function backArm(){ try{ history.pushState({ xcb: 1 }, ""); }catch(e){} }
 function backInit(){
@@ -24311,6 +24353,7 @@ function backInit(){
 }
 function backStep(){
   if(_exitDlg){ exitClose(); return true; }
+  if(_navCard){ closeNavCard(); return true; }
   const lq = Object.keys(_lqM);
   if(lq.length){ lq.forEach(k => lqMenuClose(k)); return true; }
   if(_otMenu){ otMenuClose(); return true; }
@@ -24336,6 +24379,7 @@ function exitAsk(){
   sc.querySelector('[data-x="no"]').onclick = no;
   sc.querySelector('[data-x="yes"]').onclick = () => {
     exitClose();
+    if(xcApp("exit")) return;                                      // (the Android app closes itself)
     try{ window.close(); }catch(e){}
     // a page cannot always close its own window: then the step in hand is already spent, and the next back leaves
     setTimeout(() => { if(document.visibilityState === "visible") toast("", L("Нажмите «Назад» ещё раз, чтобы выйти")); }, 300);
@@ -24347,6 +24391,16 @@ function exitClose(){
   sc.classList.add("out");                                         // (glass: it holds its size as it dissolves)
   sc.classList.remove("on");
   setTimeout(() => sc.remove(), 240);
+}
+/* A LINK OUT (Telegram) opens beside the app, never instead of it. window.open with "noopener" returns null by spec even
+   when it did open, so the old "no window? then go there here" sent this page to t.me as well (in the Android app: off its
+   own site, under a Custom Tab bar). Open without it, cut the opener by hand, and navigate here only if nothing opened. */
+function openOut(url){
+  if(xcApp("open", url)) return;                                   // (the Android app: Telegram's app, or the browser)
+  let w = null;
+  try{ w = window.open(url, "_blank"); }catch(e){}
+  if(w){ try{ w.opener = null; }catch(e){} }
+  else location.href = url;
 }
 backInit();
 /* THE OPENING OPENS the moment the first screen - the app, the sign-in, a mirror - is in #app, two frames later (so

@@ -24,8 +24,6 @@ export const MAINTENANCE_HTML = `<!doctype html><html lang="en"><head>
     justify-content:center;margin:0 auto 18px;font-weight:800;font-size:28px;color:#f5820d}
   h1{font-size:19px;font-weight:800;margin-bottom:8px}
   p{font-size:14px;color:#6b7280}
-  .badge{display:inline-block;margin-top:18px;font-size:10px;font-weight:800;letter-spacing:.06em;color:#f5820d;
-    background:#fff2e2;border:1px solid #f6cfa0;padding:3px 8px;border-radius:999px}
   .owner{margin-top:22px;border-top:1px solid #e8eaed;padding-top:14px}
   .og{font-size:11px;color:#9aa1ab;cursor:pointer;user-select:none;letter-spacing:.04em}
   .of{display:none;margin-top:12px}
@@ -40,7 +38,6 @@ export const MAINTENANCE_HTML = `<!doctype html><html lang="en"><head>
   <div class="mark">X</div>
   <h1 id="mh">The system is temporarily unavailable</h1>
   <p id="mp">Maintenance is under way. Please come back later.</p>
-  <div class="badge">DEMO • SYNTHETIC DATA</div>
   <div class="owner">
     <div class="og" id="og">Owner access</div>
     <div class="of" id="of">
