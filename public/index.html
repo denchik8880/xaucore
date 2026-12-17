@@ -1519,7 +1519,7 @@ html.route-wallet{background:#0c0a08}
   --lg-spot:rgba(255,255,255,calc(.20 * var(--lgh,1))); --lg-foot:rgba(0,0,0,calc(.20 * var(--lgdk,1)));
 }
 /* the rim every glass piece wears: a 1 px ring brightest top-left and bottom-right */
-:root[data-glass="on"]:not([data-lgoff~="newbtn"]) .bignew::after,:root[data-glass="on"]:not([data-lgoff~="newbtn"]) .fabnew::after,:root[data-glass="on"]:not([data-lgoff~="toasts"]) .toast::after,:root[data-glass="on"]:not([data-lgoff~="chart"]) .chartinfo::after,:root[data-glass="on"]:not([data-lgoff~="headers"]) .appbar .iconbtn::after,:root[data-glass="on"]:not([data-lgoff~="headers"]) .wl-logo::after,:root[data-glass="on"]:not([data-lgoff~="drops"]) .sub-lens::after,:root[data-glass="on"]:not([data-lgoff~="drops"]) .seg-lens::after,:root[data-glass="on"]:not([data-lgoff~="lots"]) .lw-lens::after,:root[data-glass="on"]:not([data-lgoff~="lots"]) .mq-lens::after,:root[data-glass="on"]:not([data-lgoff~="headers"]) .appbar .ttl::after,:root[data-glass="on"]:not([data-lgoff~="chart"]) .mini-tools button::after,:root[data-glass="on"]:not([data-lgoff~="sheets"]) .sheet .close::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
+:root[data-glass="on"]:not([data-lgoff~="newbtn"]) .bignew::after,:root[data-glass="on"]:not([data-lgoff~="newbtn"]) .fabnew::after,:root[data-glass="on"]:not([data-lgoff~="toasts"]) .toast::after,:root[data-glass="on"]:not([data-lgoff~="chart"]) .chartinfo::after,:root[data-glass="on"]:not([data-lgoff~="headers"]) .appbar .iconbtn::after,:root[data-glass="on"]:not([data-lgoff~="headers"]) .wl-logo::after,:root[data-glass="on"]:not([data-lgoff~="drops"]) .sub-lens::after,:root[data-glass="on"]:not([data-lgoff~="drops"]) .seg-lens::after,:root[data-glass="on"]:not([data-lgoff~="lots"]) .lw-lens::after,:root[data-glass="on"]:not([data-lgoff~="lots"]) .mq-lens::after,:root[data-glass="on"]:not([data-lgoff~="headers"]) .appbar .ttl::after,:root[data-glass="on"]:not([data-lgoff~="chart"]) .mini-tools button::after,:root[data-glass="on"]:not([data-lgoff~="sheets"]) .sheet .close::after,:root[data-glass="on"] .mc-act-ic::after,:root[data-glass="on"] .mc-pill::after,:root[data-glass="on"] .mc-acsel::after,:root[data-glass="on"] .mc-tile::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
   background:linear-gradient(var(--lit-a,151deg),var(--lg-rim) 0%,transparent 27%,var(--lg-rimd) 50%,transparent 73%,var(--lg-rim2) 100%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 /* 1. «Новый ордер»: a tinted but CLEAR drop (the list shows through, bent at its rim), a sheen, a drop under the finger */
@@ -1762,6 +1762,7 @@ html.route-wallet{background:#0c0a08}
 .ab-bal>.bal-value,.mc-bal>.bal-value{display:inline-block}
 :root[data-glass="on"] .mc-bal.pressing>.lg-milk{border-radius:999px}
 :root[data-glass="on"] .mc-act.pressing:active .mc-act-ic{transition:none;transform:none}
+:root[data-glass="on"] .mc-act:active .mc-act-ic.pressing{transition:none;transform:none;filter:none}   /* (the circle's own glass press, not the flat scale) */
 /* These halves share a seam beneath the lot picker. Keep the tap areas
    and both colours fixed while their illuminated faces flex independently. */
 :root[data-glass="on"] .cht.lg-free.pressing{translate:none;scale:none;overflow:hidden}
@@ -3219,17 +3220,33 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 .mc-act-ic .mc-ic{width:26px;height:26px}
 .mc-act:active .mc-act-ic{transform:scale(.9);filter:brightness(.9);transition:transform var(--mo-micro),filter var(--mo-micro)}
 .mc-act-t{max-width:100%;overflow-wrap:break-word}
-:root[data-glass="on"] .mc-act-ic:not(.dark){background:rgba(255,255,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 .5px rgba(16,24,40,.08),0 4px 12px -6px rgba(16,24,40,.22)}
-:root[data-theme="dark"][data-glass="on"] .mc-act-ic:not(.dark){background:rgba(120,120,128,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 0 .5px rgba(255,255,255,.06)}
-:root[data-glass="on"] .mc-act-ic.dark{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 14px -6px rgba(0,0,0,.45)}
+/* «Мой cTrader» in liquid glass (2026-12-17): its round buttons are the header's «‹» crystal; «Пополнение» stays the one
+   marked, a tinted glass; the capsules are the search's; the tiles tinted glass; all with the lit rim */
+:root[data-glass="on"] .mc-act-ic{position:relative;isolation:isolate}
+:root[data-glass="on"] .mc-act-ic:not(.dark){background:linear-gradient(var(--crys-cap),var(--crys-cap));box-shadow:var(--lg-ring),var(--lg-lift1),var(--crys-body)}
+:root[data-glass="on"] .mc-act-ic.dark{background:rgba(28,28,30,.86);-webkit-backdrop-filter:blur(calc(12px * var(--lgb,1))) saturate(1.6);backdrop-filter:blur(calc(12px * var(--lgb,1))) saturate(1.6);
+  box-shadow:var(--lg-ring),0 8px 18px -8px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.22)}
+:root[data-theme="dark"][data-glass="on"] .mc-act-ic.dark{background:rgba(255,255,255,.9);box-shadow:var(--lg-ring),0 8px 18px -8px rgba(0,0,0,.6),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.08)}
 .mc-pill,.mc-link{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;padding:8px 16px;border-radius:26px;color:var(--ink);font-size:16px;line-height:1.25;
   transition:background-color var(--mo-std),transform var(--mo-std)}
 .mc-pill{background:var(--mcy-fill)}
 .mc-link{margin-top:2px;background:none}
 .mc-pill .mc-ic,.mc-link .mc-ic{flex:none;width:23px;height:23px}
 .mc-pill:active,.mc-link:active{background:var(--mcy-press);transform:scale(.985);transition:background-color 0s,transform var(--mo-micro)}
-:root[data-glass="on"] .mc-pill{background:rgba(255,255,255,.46);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 .5px rgba(16,24,40,.07)}
-:root[data-theme="dark"][data-glass="on"] .mc-pill{background:rgba(120,120,128,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+:root[data-glass="on"] :is(.mc-pill,.mc-acsel){position:relative;isolation:isolate;background:var(--cap-glass);
+  -webkit-backdrop-filter:blur(calc(16px * var(--lgb,1))) saturate(1.8);backdrop-filter:blur(calc(16px * var(--lgb,1))) saturate(1.8);box-shadow:var(--lg-ring),var(--lg-lift1),var(--lg-body)}
+:root[data-glass="on"] .mc-tile{-webkit-backdrop-filter:blur(calc(14px * var(--lgb,1))) saturate(1.7);backdrop-filter:blur(calc(14px * var(--lgb,1))) saturate(1.7);
+  box-shadow:var(--lg-ring),var(--lg-lift1),inset 0 1px 0 rgba(255,255,255,.4)}
+:root[data-glass="on"] .mc-tile.t-copy{background:linear-gradient(155deg,rgba(72,214,128,.74) 0%,rgba(30,170,96,.62) 55%,rgba(14,130,70,.58) 100%)}
+:root[data-glass="on"] .mc-tile.t-algo{background:linear-gradient(155deg,rgba(100,190,255,.74) 0%,rgba(10,132,255,.62) 60%,rgba(0,96,214,.58) 100%)}
+:root[data-glass="on"] .mc-tile.t-plug{background:linear-gradient(155deg,rgba(255,180,80,.76) 0%,rgba(255,140,20,.64) 60%,rgba(240,96,10,.6) 100%)}
+/* (the light theme: the same tints, deeper - white words on a pale glass did not read) */
+:root[data-glass="on"]:not([data-theme="dark"]) .mc-tile.t-copy{background:linear-gradient(155deg,rgba(52,199,110,.92) 0%,rgba(28,160,88,.86) 55%,rgba(14,124,66,.84) 100%)}
+:root[data-glass="on"]:not([data-theme="dark"]) .mc-tile.t-algo{background:linear-gradient(155deg,rgba(64,160,255,.92) 0%,rgba(10,122,245,.86) 60%,rgba(0,90,206,.84) 100%)}
+:root[data-glass="on"]:not([data-theme="dark"]) .mc-tile.t-plug{background:linear-gradient(155deg,rgba(255,168,60,.94) 0%,rgba(250,128,16,.88) 60%,rgba(232,92,8,.86) 100%)}
+:root[data-glass="on"] .mc-tile::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background:radial-gradient(70% 55% at 22% 0%,rgba(255,255,255,.34) 0%,transparent 70%),linear-gradient(180deg,rgba(255,255,255,.16) 0%,transparent 45%)}
+:root[data-glass="on"] .mc-row .mc-sq{width:30px;height:30px;border-radius:8px;margin:-3px 0}
 /* «Скоро»: a small capsule of the secondary fill */
 .mc-soon{flex:none;display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;background:var(--mcy-fill);color:var(--mcy-ink2);
   font-size:12px;font-weight:600;line-height:1;letter-spacing:0;white-space:nowrap}
@@ -4801,9 +4818,13 @@ function load(allowLegacy){
       }
     }catch(e){ localStorage.removeItem(LS_LEGACY); }
   }
-  S = DEFAULTS();
+  S = freshState();
   seedMarket();
 }
+// a market that starts afresh - a new account, a reset (owner 2026-12-17: «0$ должно быть, человек сам пополнять должен»):
+// its account opens empty; the owner funds it (Settings, «Пополнение счёта»). DEFAULTS keeps 10,000 for an older state's
+// missing fields and the tests
+function freshState(){ const s = DEFAULTS(); s.account.balance = 0; s.account.initialBalance = 0; return s; }
 
 /* the volume limits are not a setting: re-applied on every load, so an older save
    (max 50) or a hand-edited one can't bring other values back */
@@ -4995,7 +5016,7 @@ function resetAll(){
   if(typeof XC !== "undefined" && XC.follower){ toast("o", L("Рынок ведёт другое устройство")); return; }
   const old = S, oldCrowd = typeof _crowd !== "undefined" ? _crowd : null;
   try{ localStorage.removeItem(LS_KEY); }catch(e){}
-  S = DEFAULTS();
+  S = typeof freshState === "function" ? freshState() : DEFAULTS();   // (an empty account: tests slice resetAll alone)
   seedMarket();
   saveNow();
   if(typeof crowdPersist === "function" && typeof _crowd !== "undefined" && _crowd) crowdPersist(_crowd, false);   // (the new crowd, found after the reload)
@@ -13095,6 +13116,10 @@ function render(){
     // with the frost they had (16 at full haze)
     gj("#app .wl-search, #app .ab-bal", (b, w, h) => lgGlass(b, w, h, undefined, 16), true);
     gj("#app .appbar .ttl", (b, w, h) => lgGlass(b, w, h, undefined, 16, false, false, undefined, undefined, true), true);   // the title: a little rainbow while the page moves
+    // «Мой cTrader» (2026-12-17): its round buttons bend as «‹», its capsules as the search, its tiles at their rim
+    gj("#app .mc-act-ic", (b, w, h) => lgGlass(b, w, h, undefined, undefined, false, false, undefined, undefined, true), true);
+    gj("#app .mc-pill, #app .mc-acsel", (b, w, h) => lgGlass(b, w, h, undefined, 16), true);
+    gj("#app .mc-tile", (b, w, h) => lgGlass(b, w, h, 18, 0, false, false, 19), true);
     const GD = GJ.map(([b]) => [b.offsetWidth, b.offsetHeight]);
     GJ.forEach(([b, f, needW], i) => { if(!needW || GD[i][0]) f(b, GD[i][0], GD[i][1]); });
     watchHeaderGlass(app().querySelector(".wl-topbar"));
@@ -14484,17 +14509,22 @@ const mcMark = () => typeof B === "function" ? curMark(curOf(B())) : "$";
 // without the accounts' core)
 const mcAcct = () => (typeof acctMeta === "function" && acctMeta(acctView())) || { id: "1", no: "", name: MC_NAME, cur: "USD" };
 const mcBalInner = (bal, num, mark) => `${bal < 0 ? "−" : ""}<span class="mc-cur">${mark == null ? mcMark() : mark}</span>${num}`;   // the figure; updateLive keeps it current
+// «Мой cTrader» in liquid glass (owner 2026-12-17: «эта вкладка не соответствует UI liquid glass iOS 27 как на предыдущих»):
+// a row's picture is a colour square, as in Settings; without glass it stays the original's line icon
+const MC_IC_COL = { people: "#ff9500", bell: "#ff3b30", cal: "#0a84ff", news: "#5e5ce6", coin: "#f2a900", help: "#30b0c7", plane: "#2aabee",
+  chat: "#5865f2", play: "#ff2d2d", stats: "#34c759", wallet: "#c9a227", mail: "#0a84ff", sync: "#34c759", out: "#ff3b30" };
+const mcRowIc = k => typeof glassOn === "function" && glassOn() && MC_IC_COL[k] ? `<span class="pf-ic mc-sq" style="--pf:${MC_IC_COL[k]}">${mcIc(k, "mc-sq-ic")}</span>` : mcIc(k);
 function mcWalletRow(){
   return WALLET_SOON
-    ? `<button type="button" class="mc-row is-soon" data-mcsoon="wallet">${mcIc("wallet")}<span class="mc-row-t">${L("Брокерский кошелёк")}<small class="mono">${walletFmt(S.wallet.balance)}${mcIc("lock", "mc-lock")}</small></span>${mcSoon()}</button>`
-    : `<button type="button" class="mc-row" data-act="gotowallet">${mcIc("wallet")}<span class="mc-row-t">${L("Брокерский кошелёк")}<small class="mono${typeof capNowC === "function" && capNowC() < 0 ? " neg" : ""}" id="mcCap">${walletFmt(typeof capNowC === "function" ? capNowC() / 100 : S.wallet.balance)}</small></span>${mcIc("right", "mc-chev")}</button>`;
+    ? `<button type="button" class="mc-row is-soon" data-mcsoon="wallet">${mcRowIc("wallet")}<span class="mc-row-t">${L("Брокерский кошелёк")}<small class="mono">${walletFmt(S.wallet.balance)}${mcIc("lock", "mc-lock")}</small></span>${mcSoon()}</button>`
+    : `<button type="button" class="mc-row" data-act="gotowallet">${mcRowIc("wallet")}<span class="mc-row-t">${L("Брокерский кошелёк")}<small class="mono${typeof capNowC === "function" && capNowC() < 0 ? " neg" : ""}" id="mcCap">${walletFmt(typeof capNowC === "function" ? capNowC() / 100 : S.wallet.balance)}</small></span>${mcIc("right", "mc-chev")}</button>`;
 }
 function screenMore(){
   const bk = typeof B === "function" ? B() : S;                   // (the account on screen)
   recalcAccount(bk);
   const bal = bk.account.balance, num = fmt(Math.abs(bal), 2);
-  const row = (act, ic, label, extra) => `<button type="button" class="mc-row" data-act="${act}">${mcIc(ic)}<span class="mc-row-t">${label}</span>${extra || ""}</button>`;
-  const soon = (key, ic, label) => `<button type="button" class="mc-row is-soon" data-mcsoon="${key}">${mcIc(ic)}<span class="mc-row-t">${label}</span>${mcSoon()}</button>`;
+  const row = (act, ic, label, extra) => `<button type="button" class="mc-row" data-act="${act}">${mcRowIc(ic)}<span class="mc-row-t">${label}</span>${extra || ""}</button>`;
+  const soon = (key, ic, label) => `<button type="button" class="mc-row is-soon" data-mcsoon="${key}">${mcRowIc(ic)}<span class="mc-row-t">${label}</span>${mcSoon()}</button>`;
   const mail = XC.email || "";
   return `<div class="mc-page">
     <div class="mc-hero" aria-hidden="true"></div>
@@ -14519,7 +14549,7 @@ function screenMore(){
       <button type="button" class="mc-tile t-algo" data-mcsoon="algo"><span class="mc-tile-t">${L("Алго")}</span>${mcSoon()}${MC_TILE.algo}</button>
       <button type="button" class="mc-tile t-plug" data-mcsoon="plug"><span class="mc-tile-t">${L("Плагины")}</span>${mcSoon()}${MC_TILE.plug}</button>
     </section>
-    ${typeof crowdOn === "function" && typeof crowdRankLine === "function" && crowdOn() ? `<section class="mc-card mc-list"><button type="button" class="mc-row" data-act="gotocrowd">${mcIc("people")}<span class="mc-row-t">${L("Рейтинг трейдеров")}<small id="mcRank">${crowdRankLine()}</small></span>${mcIc("right", "mc-chev")}</button></section>` : ""}
+    ${typeof crowdOn === "function" && typeof crowdRankLine === "function" && crowdOn() ? `<section class="mc-card mc-list"><button type="button" class="mc-row" data-act="gotocrowd">${mcRowIc("people")}<span class="mc-row-t">${L("Рейтинг трейдеров")}<small id="mcRank">${crowdRankLine()}</small></span>${mcIc("right", "mc-chev")}</button></section>` : ""}
     <section class="mc-card mc-list">${row("mcalerts", "bell", L("Оповещения о цене"), (S.alerts || []).length ? `<span class="mc-row-n">${S.alerts.length}</span>` : "")}</section>
     <section class="mc-card mc-list">
       ${row("mccal", "cal", L("Экономический календарь"))}
@@ -14537,9 +14567,9 @@ function screenMore(){
       ${mcWalletRow()}
     </section>
     <section class="mc-card mc-list">
-      <div class="mc-row mc-static">${mcIc("mail")}<span class="mc-row-t">${L("Аккаунт")}</span><span class="mc-row-v">${mail ? escHtml(mail) : L("Не выполнен вход")}</span></div>
-      <button type="button" class="mc-row" data-act="syncnow">${mcIc("sync")}<span class="mc-row-t">${L("Синхронизация")}</span><span class="mc-row-v mono" id="xcSync">…</span></button>
-      <button type="button" class="mc-row mc-red" data-act="logout">${mcIc("out")}<span class="mc-row-t">${XC.token ? L("Выйти") : L("Войти")}</span></button>
+      <div class="mc-row mc-static">${mcRowIc("mail")}<span class="mc-row-t">${L("Аккаунт")}</span><span class="mc-row-v">${mail ? escHtml(mail) : L("Не выполнен вход")}</span></div>
+      <button type="button" class="mc-row" data-act="syncnow">${mcRowIc("sync")}<span class="mc-row-t">${L("Синхронизация")}</span><span class="mc-row-v mono" id="xcSync">…</span></button>
+      <button type="button" class="mc-row mc-red" data-act="logout">${mcRowIc("out")}<span class="mc-row-t">${XC.token ? L("Выйти") : L("Войти")}</span></button>
     </section>
   </div>`;
 }
@@ -21436,17 +21466,21 @@ function glassTarget(node){
   const b = node.closest(GLASS_SEL);
   if(!b || b.matches(":disabled, [aria-disabled=true], .mc-static, .disabled, input, select, textarea") || !glassOn(lgFeat(b))) return null;
   if(b.closest(".seg") && !glassOn("drops") || b.closest(".lotwheel") && !glassOn("lots")) return null;
+  // «Мой cTrader»'s round buttons (2026-12-17): the glass that answers is the circle, as every round glass button's - the
+  // whole column (the circle and its caption) is taller than 100 px and pressed as a calm surface did not swell at all
+  if(b.matches(".mc-act")){ const ic = b.querySelector(".mc-act-ic"); if(ic) return ic; }
   return b;
 }
 function glassKind(b, g){
   g.lite=lgLite();
   const {w, h} = g;
   const round = Math.abs(w - h) < 5 && h <= 80;
-  g.quiet = b.matches(LG_CALM) || h > 100;
-  g.calm = MO.soft || b.matches(".seg button") || h > 100;
+  const tall = h > 100 && !b.matches(".mc-tile");                  // (a tall tile is still a button: «Копи» answers as «Алго»)
+  g.quiet = b.matches(LG_CALM) || tall;
+  g.calm = MO.soft || b.matches(".seg button") || tall;
   // Swell, horizontal and vertical reach in CSS pixels, directional stretch.
   const profile = g.calm ? [0,1,1,0] : g.quiet ? [.008,2,1.5,.006] : round ? [.082,10,8,.12]
-    : b.matches(".cht, .ctp-px, .ctp-cap, .bignew, .mc-bal, .ot-go") || (w > 200 && !b.matches(".wl-search, .ttl")) ? [.024,4,3,.027]
+    : b.matches(".cht, .ctp-px, .ctp-cap, .bignew, .mc-bal, .ot-go, .mc-tile") || (w > 200 && !b.matches(".wl-search, .ttl")) ? [.024,4,3,.027]
     : b.matches(".wl-search, .ab-bal, .chpill, .cht-lot, .ttl, .lw-bar button") ? [.043,7,4,.047] : [.035,5,3,.025];
   [g.S,g.Lx,g.Ly,g.St] = profile;
   // A long search capsule should never reach the neighbour behind the finger.
@@ -23609,7 +23643,7 @@ async function xcTakeOver(force){
     if(!r || typeof r !== "object") throw new Error("Нет связи с сервером");   // (a cut-off answer: not «nothing there»)
     if(r && r.state){ const ui = S && S.ui; S = r.state; migrateState(); if(ui) S.ui = ui; normalizeState(); XC.rev = r.rev || 0; XC.remoteAt = r.updatedAt; xcSynced(XC.rev); saveNow();
       if(XC._lostPrev !== undefined){ xcLostChunks(XC._lostPrev, S); XC._lostPrev = undefined; } }   // (review 2026-12-15: before the flush below)   // this device keeps its own screen (see xcAdopt)
-    else if(!S && !xcLoadOwnCache()){ S = DEFAULTS(); seedMarket(); }   // nothing on the server yet -> this account's cache / fresh
+    else if(!S && !xcLoadOwnCache()){ S = typeof freshState === "function" ? freshState() : DEFAULTS(); seedMarket(); }   // nothing on the server yet -> this account's cache / fresh
     XC._base = null;
     XC.follower = false;
     if(XC._pollT){ clearInterval(XC._pollT); XC._pollT = null; }
@@ -24173,7 +24207,7 @@ async function bootAfterAuth(){
       // FRESH market at a random start price. Other accounts' caches and the old
       // single-player save are never adopted — a new registration used to inherit
       // their gold price instead of getting its own.
-      if(!xcLoadOwnCache()){ S = DEFAULTS(); seedMarket(); }
+      if(!xcLoadOwnCache()){ S = typeof freshState === "function" ? freshState() : DEFAULTS(); seedMarket(); }
       XC._base = XC.rev;                  // (another device's first push in between wins)
       xcSynced(XC.rev);
     }

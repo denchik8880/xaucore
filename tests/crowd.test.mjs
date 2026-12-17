@@ -64,7 +64,7 @@ function engine({ seed = 11, n0 = 1500, crowd = true, worker = false, extra = {}
       manualSetPrice, manualNudge, openPosition, closePosition, acctTick, accountFunds, walletDeposit, capC, capFloatC, capFrame, quoteOf,
       crowdCur, crowdLaunch, crowdSnap, crowdKernel, crowdMake, crowdSent, crowdFrame, crowdBoardsNow, crowdIdent, crowdProfile, xcApplyLive,
       instrumentClosed, crowdSimBegin, crowdSimFlush, crowdSimEnd, crowdAttach, crowdShift, crowdStep, crowdPersist, rolloverDay, crowdUploadSettled,
-      CROWD_OPT, crowdHs, crowdNew, crowdRestart, crowdRankList, get _crowd(){ return _crowd; }, set _crowd(v){ _crowd = v; } };`, ctx);
+      CROWD_OPT, crowdHs, crowdNew, crowdRestart, crowdRankList, freshState, get _crowd(){ return _crowd; }, set _crowd(v){ _crowd = v; } };`, ctx);
   const E = ctx.E;
   Object.assign(E, { toasts, clock, ctx, XC: ctx.XC, draws: () => draws });
   E.S = E.DEFAULTS(); E.S.trading.slippageOn = false; E.seedMarket();
@@ -579,4 +579,18 @@ test('a reader wins while the market goes its read\'s way, and loses when the pr
   assert.ok(withIt.opens > 200 && against.opens > 200, 'they traded: ' + withIt.opens + ', ' + against.opens);
   assert.ok(withIt.gross > 0, 'with the market: in profit (' + (withIt.gross / 100).toFixed(0) + ' USD)');
   assert.ok(against.gross < 0, 'against it: at a loss (' + (against.gross / 100).toFixed(0) + ' USD)');
+});
+
+test('a new account and a reset open with an empty account; the owner\'s first deposit is a client deposit of the capital', () => {
+  // owner 2026-12-17: «0$ должно быть, человек сам пополнять должен в настройках»
+  const F = engine({ n0: 50, crowd: false }), S0 = F.freshState();
+  assert.equal(S0.account.balance, 0); assert.equal(S0.account.initialBalance, 0);
+  assert.ok(source.includes('S = typeof freshState === "function" ? freshState() : DEFAULTS();   // (an empty account: tests slice resetAll alone)\n  seedMarket();\n  saveNow();'), 'the reset starts from it');
+  assert.equal((source.match(/freshState\(\) : DEFAULTS\(\); seedMarket\(\);/g) || []).length, 2, 'and a new account with nothing on the server');
+  F.S = S0; F.S.trading.slippageOn = false; F.seedMarket(); launch(F);
+  const dep0 = F.S.cap.dep, c0 = F.capC();
+  F.accountFunds('deposit', 500);
+  assert.equal(F.S.account.balance, 500);
+  assert.equal(F.S.cap.dep - dep0, 50000, 'a client deposit, in cents');
+  assert.equal(F.capC(), c0, 'the capital does not change with a client\'s own money');
 });
