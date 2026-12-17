@@ -1290,12 +1290,27 @@ html.route-wallet{background:#0c0a08}
 .wseg-led{margin:-4px 0 6px}
 .wcurve{display:block;width:100%;height:96px}
 .wcurve-ft{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--wmut);margin-top:8px;flex-wrap:wrap}
-.winc-r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--wline);font-size:13px;color:var(--wtxt);align-items:baseline}
-.winc-r > span:not(:first-child){text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.winc-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 10px;padding:8px 0;border-bottom:1px solid var(--wline);font-size:13px;color:var(--wtxt);align-items:baseline}
+.winc-r > span:first-child{min-width:0;overflow-wrap:anywhere}
+.winc-r > span:not(:first-child){text-align:right;white-space:nowrap;font-size:12.5px;font-variant-numeric:tabular-nums}
 .winc-r.hd{color:var(--wmut);font-size:11px;padding-top:0}
 .winc-r.tot{font-weight:700}
 .winc-gap{height:10px}
 .wl-item .amt.wop{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+/* the clients' positions: the symbol and XAUCORE's position on top, the lots and a move's effect under them (they wrap) */
+.wl-item.wop-row{display:block}
+.wop-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.wop-top .k{flex:none}
+.wop-top b{font-weight:600;color:var(--wtxt);font-size:13px;text-align:right;min-width:0;overflow-wrap:anywhere}
+.wop-sub{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-top:4px;color:var(--wmut);font-size:11px}
+.wop-sub span{min-width:0;overflow-wrap:anywhere}
+/* a crowd trader's deal: the symbol; its side, lots and time; its result */
+.cr-deal{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;min-height:56px;padding:6px 14px 6px 10px;border-bottom:1px solid var(--wl-div);font-size:15px;color:var(--ink)}
+.cr-deal-m{display:flex;flex-direction:column;align-items:flex-end;text-align:right;white-space:nowrap}
+.cr-deal-m b{font-weight:500;font-size:13px}
+.cr-deal-m small{color:var(--ink2);font-size:11px}
+.cr-money .row .k small{display:block;color:var(--ink2);font-size:10.5px}
+.cr-more{width:100%;margin-top:4px}
 .wl-item .amt.wop b{font-weight:600;color:var(--wtxt);font-size:13px}
 .wl-item .amt.wop small{color:var(--wmut);font-size:11px;font-weight:500}
 .mc-row-t small.neg{color:var(--red-ink)}
@@ -4487,6 +4502,18 @@ const I18N = {
 "Рейтинг трейдеров":["Traders ranking","Рейтинг трейдерів","Classement des traders","Yatırımcı sıralaması"],
 "Трейдеры XAUCORE":["XAUCORE traders","Трейдери XAUCORE","Traders XAUCORE","XAUCORE yatırımcıları"],
 "Корректировка: восстановление клиентов":["Adjustment: clients restored","Коригування: відновлення клієнтів","Ajustement : clients restaurés","Düzeltme: müşteriler geri yüklendi"],
+"вход|входа|входов":["entry|entries","вхід|входи|входів","entrée|entrées","giriş"],
+"Лучшие":["Best","Найкращі","Meilleurs","En iyiler"],
+"Худшие":["Worst","Найгірші","Pires","En kötüler"],
+"Показать ещё ({0} из {1})":["Show more ({0} of {1})","Показати ще ({0} з {1})","Afficher plus ({0} sur {1})","Daha fazla göster ({0} / {1})"],
+"Доходность за неделю":["Return this week","Дохідність за тиждень","Rendement de la semaine","Haftalık getiri"],
+"Доходность за месяц":["Return this month","Дохідність за місяць","Rendement du mois","Aylık getiri"],
+"Доходность за всё время":["Return, all time","Дохідність за весь час","Rendement total","Toplam getiri"],
+"Результат за всё время":["Result, all time","Результат за весь час","Résultat total","Toplam sonuç"],
+"Пополнения и выводы":["Deposits and withdrawals","Поповнення і виведення","Dépôts et retraits","Yatırımlar ve çekimler"],
+"Первый депозит":["First deposit","Перший депозит","Premier dépôt","İlk yatırım"],
+"Вывод":["Withdrawal","Виведення","Retrait","Çekim"],
+"Трейдеры начинают с нуля":["Traders start from zero","Трейдери починають з нуля","Les traders repartent de zéro","Yatırımcılar sıfırdan başlıyor"],
 "клиентская база восстановлена":["client base restored","клієнтську базу відновлено","base clients restaurée","müşteri tabanı geri yüklendi"],
 "Трейдеры приходят…":["Traders are arriving…","Трейдери приходять…","Les traders arrivent…","Yatırımcılar geliyor…"],
 "Трейдеры: {0}":["Traders: {0}","Трейдери: {0}","Traders : {0}","Yatırımcılar: {0}"],
@@ -5164,7 +5191,6 @@ function seedMarket(){
   startRegime(null);
   startNewDay(startMid);
   capMigrate();                                                    // a new state: XAUCORE's capital starts at 3,000,000,000 USD
-  if(typeof crowdNew === "function" && !S.crowd && !(typeof XC !== "undefined" && XC && XC.follower)) crowdNew(S.simClock);   // (its clients, burnt in by that month)
 }
 // where a new market's month begins: HIST_DAYS before `now`, on a whole minute
 function histStart(now){ return Math.floor((now - HIST_DAYS * DAY_MS) / 60000) * 60000; }
@@ -9044,7 +9070,8 @@ async function simGenerate(onProgress){
     delete S.genTo;
     anchorClockToReal(false);                                        // a month that took a while to play: comes to today
     if(S.cap){ S.cap.day = capDayNew(capC()); S.cap.hrs = []; S.cap.log = []; S.cap.ep = null; }    // the capital's first day is today's (2026-12-16)
-    if(S.crowd && !S.crowd.launched && typeof crowdLaunch === "function"){ const rt = crowdCur(); if(rt) crowdLaunch(rt); }
+    if(!S.crowd && typeof crowdNew === "function" && !XC.follower) crowdNew(S.simClock);   // (the market opens: its first clients come)
+    else if(S.crowd && !S.crowd.launched && typeof crowdLaunch === "function"){ const rt = crowdCur(); if(rt) crowdLaunch(rt); }
     S._needRender = true;
     saveNow();
     if(XC.token) xcPushState(true);
@@ -9285,6 +9312,10 @@ function crowdKernel(OPT) {
   const effL = new Float32Array(CAP), risk = new Float32Array(CAP), slK = new Float32Array(CAP), tpK = new Float32Array(CAP), lcap = new Float32Array(CAP);
   const sty = new Uint8Array(CAP), flot = new Float32Array(CAP), fEq = new Float64Array(CAP), mcT = new Float64Array(CAP);
   const useSL = new Uint8Array(CAP), disc = new Float32Array(CAP), skill = new Float32Array(CAP), act = new Float32Array(CAP);
+  // a reader of the market (owner 2026-12-17: «люди, которых боятся брокеры»): 1 bets big and holds the move, 2 makes many small
+  // deals; no mark of its own (a trend / swing trader or a scalper to see), in profit over time - not when the owner turns the market
+  const edge = new Uint8Array(CAP);
+  const edgeOf = tid => u01(hash32(SEED, tid, 140)) < (OPT.pEdge ?? 0.03) ? (u01(hash32(SEED, tid, 141)) < 0.5 ? 1 : 2) : 0;
   const pA = new Float32Array(CAP), pB = new Float32Array(CAP), hS = new Uint8Array(CAP), hL = new Uint8Array(CAP);
   const bal = new Float64Array(CAP), dep = new Float64Array(CAP), wdr = new Float64Array(CAP), dep0 = new Float64Array(CAP), peak = new Float64Array(CAP);
   const prin = new Float64Array(CAP);              // principal outstanding (cents, >= 0): the cash side «выплачено / получено»
@@ -9346,8 +9377,8 @@ function crowdKernel(OPT) {
   const book = (i, c, kind) => { bal[i] += c; LED.capital -= c;
     if (kind === 'c') LED.comm -= c; else if (kind === 's') LED.swap -= c; else if (kind === 'g') LED.gross -= c; else if (kind === 'n') LED.nbp -= c; };
   const cents = x => Math.round(x * 100);
-  const deposit = (i, c) => { bal[i] += c; dep[i] += c; prin[i] += c; LED.dep += c; };
-  const withdrawC = (i, c) => { c = Math.min(c, bal[i]); if (c <= 0) return 0; bal[i] -= c; wdr[i] += c; LED.wdr += c; LED.wdrN++;
+  const deposit = (i, c, k, t) => { bal[i] += c; dep[i] += c; prin[i] += c; LED.dep += c; mev(i, k || 2, c, t); };   // (k: 1 the first deposit, 2 a top-up)
+  const withdrawC = (i, c) => { c = Math.min(c, bal[i]); if (c <= 0) return 0; bal[i] -= c; wdr[i] += c; LED.wdr += c; LED.wdrN++; mev(i, 3, c);
     const ret = Math.min(c, prin[i]); prin[i] -= ret; LED.paid += c - ret; return c; };
 
   // ---------------- market features per instrument (public information only) ----------------
@@ -9493,8 +9524,9 @@ function crowdKernel(OPT) {
   function init(t) { ct = t; tNow = t; lastT = t; wPos = Math.floor(t / WB); }
   // a client's static traits: from (seed, id) and its first deposit only, so a snapshot need not keep them (restore re-derives)
   function traits(i, tid, c0) {
-    const h = k => u01(hash32(SEED, tid, 100 + k)), usd = c0 / 100;
-    const a = pick(MIX, h(0)); arch[i] = a; pref[i] = pick(SYMW[a], h(1));
+    const h = k => u01(hash32(SEED, tid, 100 + k)), usd = c0 / 100, ed = edgeOf(tid);
+    let a = pick(MIX, h(0)); if (ed) a = ed === 1 ? (h(42) < 0.5 ? 2 : 5) : 1;
+    arch[i] = a; pref[i] = ed ? (h(43) < 0.75 ? 0 : 1) : pick(SYMW[a], h(1)); edge[i] = ed;
     sub[i] = a === 4 ? (h(2) < 0.40 ? 0 : h(2) < 0.75 ? 1 : 2) : h(2) < (a === 8 ? 0.30 : a === 1 ? (OPT.scalpChase ?? 0.2) : 0) ? 1 : 0;
     const lw = usd < 500 ? [.04, .05, .05, .16, .22, .48] : usd < 5000 ? [.06, .09, .09, .22, .22, .32] : [.10, .16, .14, .25, .17, .18];
     lev[i] = [30, 100, 200, 500, 1000, 2000][pick(lw, h(9))];
@@ -9515,6 +9547,11 @@ function crowdKernel(OPT) {
     act[i] = (OPT.act || [6, 12, 3, 5, 0, 1, 1, 0.5, 4])[a] * (0.5 + h(18)) * (usd < 300 ? 1.3 : 1);
     pA[i] = h(19); pB[i] = h(20); sls[i] = !useSL[i] ? 0 : h(26) < 0.40 ? 1 : h(26) < 0.70 ? 2 : 0;
     hS[i] = OPT.hsOf ? OPT.hsOf(SEED, tid, h(21)) : Math.floor(h(21) * 24); hL[i] = 6 + Math.floor(h(22) * 10);
+    if (ed) {                                         // a reader: stops always, risk by the stop, steady
+      useSL[i] = 1; sty[i] = 1; sls[i] = 0; disc[i] = Math.max(disc[i], 0.9); skill[i] = Math.max(skill[i], 0.7);
+      risk[i] = ed === 1 ? 0.04 + 0.05 * h(44) : 0.008 + 0.01 * h(44);
+      act[i] = ed === 2 ? 14 + 10 * h(45) : 2 + 2 * h(45);
+    }
   }
   function spawn(t, isLaunchBase, fromDorm) {
     if (!fromDorm && !free.length && top >= CAP) return dormAdd() ? -2 : -1;
@@ -9525,17 +9562,18 @@ function crowdKernel(OPT) {
     const h = k => u01(hash32(SEED, tid, 100 + k));
     const d = depositDraw(HYPE, [h(3), h(4), h(5)]);
     let c0 = capD(oddAmount(d, h(6), h(7), h(8), 'd'), h(25));
+    if (edgeOf(tid) === 1) c0 = capD(Math.round(c0 * (3 + 5 * h(46))), h(25));   // (one who bets big brings more)
     if (fromDorm) c0 = Math.max(1, Math.min(c0, DORM.n <= 1 ? DORM.bal : Math.round(DORM.bal / Math.max(1, DORM.n) * 3), DORM.bal));
     traits(i, tid, c0);
     const a = arch[i];
     if (c0 > AMT.supMax) AMT.supMax = c0;
-    st[i] = 1; bal[i] = 0; dep[i] = 0; prin[i] = 0;
-    if (fromDorm) { const ps = DORM.bal > 0 ? Math.min(DORM.P, Math.round(DORM.P * c0 / DORM.bal)) : 0; bal[i] = c0; dep[i] = c0; prin[i] = ps; DORM.n--; DORM.bal -= c0; DORM.P -= ps;
+    st[i] = 1; bal[i] = 0; dep[i] = 0; prin[i] = 0; mN[i] = 0;
+    if (fromDorm) { const ps = DORM.bal > 0 ? Math.min(DORM.P, Math.round(DORM.P * c0 / DORM.bal)) : 0; bal[i] = c0; dep[i] = c0; prin[i] = ps; mev(i, 1, c0, t); DORM.n--; DORM.bal -= c0; DORM.P -= ps;
       if (DORM.n <= 0) {                                  // the pool is empty: what is left in it the pool's clients took out (as dormDay)
         const w = Math.max(0, DORM.bal), p = Math.max(0, DORM.P);
         if (w || p) { LED.wdr += w; LED.paid += Math.max(0, w - p); LED.kept += Math.max(0, p - w); }
         DORM.n = 0; DORM.bal = 0; DORM.P = 0; } }
-    else deposit(i, c0);
+    else deposit(i, c0, 1, t);
     dep0[i] = c0; wdr[i] = 0; peak[i] = c0; nRedep[i] = 0; mcFlag[i] = 0;
     psym[i] = -1; oSym[i] = -1; plv[i] = 0; nTr[i] = 0; nWin[i] = 0; sWin[i] = 0; sLoss[i] = 0; streak[i] = 0; nStop[i] = 0; lcap[i] = 0;
     joinT[i] = ct + (t - tNow); blownT[i] = 0; wq[i] = 0; lastLoss[i] = 0; mcT[i] = 0; flot[i] = 0; parked[i] = 0; newsAct[i] = 0;
@@ -9551,7 +9589,21 @@ function crowdKernel(OPT) {
   const stats = { closeR: {}, opens: [0, 0, 0], byArch: ARCH.map(() => ({ n: 0, tr: 0, w: 0, days: 0, so: 0, sl: 0, tp: 0, noSL: 0, opens: 0, symO: [0, 0, 0] })), hold: [] };
   function equity(i) { if (psym[i] < 0) return bal[i]; const s = psym[i], m = M[s], px = pside[i] > 0 ? m.bid : m.ask;
     return bal[i] + cents(pside[i] * (px - pent[i]) * plots[i] * CS[s]) + pswap[i]; }
-  function lotsFor(i, s, px, slDist) {
+  // lots a person would type: round sizes (0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, …)
+  const HUMAN = [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.1, 0.12, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 1, 1.2, 1.5, 2,
+    2.5, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30];
+  const humanFloor = x => { let v = 0; for (const h of HUMAN) { if (h <= x + 1e-9) v = h; else break; } return v; };
+  // this trade's size from the usual one (lotsFor): a martingale starts every cycle at its base (its doubling is the adds
+  // into a losing position, case 6 of manage); the others vary a little, go bigger after a run of wins (the careless more)
+  // and now and then make a big bet
+  function varyLots(i, lots) {
+    if (arch[i] === 6) return lots;
+    let f = 0.7 + 0.6 * rnd(i);
+    if (streak[i] > 1) f *= 1 + Math.min(1, 0.2 * (streak[i] - 1)) * (1 - disc[i]);
+    if (rnd(i) < 0.05 * (1 - disc[i])) f *= 2 + 2 * rnd(i);
+    return lots * f;
+  }
+  function lotsFor(i, s, px, slDist, vary) {
     const eq = equity(i) / 100, cs = CS[s]; let lots;
     if (sty[i] === 1 && slDist > 0) lots = risk[i] * eq / (slDist * cs);
     else if (sty[i] === 2) lots = effL[i] * eq / (cs * px);
@@ -9559,9 +9611,11 @@ function crowdKernel(OPT) {
       else if (eq > 2 * fEq[i]) { flot[i] = flot[i] * 1.5; fEq[i] = eq; } lots = flot[i]; }
     if (!(lcap[i] > 0)) lcap[i] = Math.max(5 * MINLOT[s], (effL[i] * dep0[i] / 100 / (cs * px)) * (4 + 8 * pB[i]));
     lots = Math.min(lots, lcap[i]);
-    lots = Math.floor(lots / LOTSTEP + 1e-9) * LOTSTEP;
+    if (vary) { lots = varyLots(i, lots); if (arch[i] !== 6) lots = Math.min(lots, 2 * lcap[i]); }
+    lots = vary ? humanFloor(lots) : Math.floor(lots / LOTSTEP + 1e-9) * LOTSTEP;
     const mpl = margin(s, 1, px, lev[i]), maxL = Math.floor(0.92 * eq / mpl / LOTSTEP) * LOTSTEP;
     lots = Math.min(lots, maxL, MAXLOT);
+    if (vary) lots = humanFloor(lots);
     if (lots < MINLOT[s]) lots = MINLOT[s] * mpl <= 0.92 * eq ? MINLOT[s] : 0;
     return r2(lots);
   }
@@ -9596,7 +9650,7 @@ function crowdKernel(OPT) {
     stats.closeR[why] = (stats.closeR[why] || 0) + 1;
     if (why === 'SO') { A.so++; LED.stopouts++; nStop[i]++; } else if (why === 'SL') { A.sl++; LED.sl++; } else if (why === 'TP') { A.tp++; LED.tp++; }
     if (OPT.stats && stats.hold.length < 200000) stats.hold.push([arch[i], (ct - pT[i]) / 60000]);
-    { const k = i * DL + dN[i] % DL; dT[k] = tNow; dSym[k] = s; dSide[k] = pside[i]; dLots[k] = plots[i]; dNet[k] = real; dN[i]++; }
+    { const k = i * DL + dN[i] % DL; dT[k] = Math.round(tNow / 60000); dLv[k] = Math.min(255, plv[i] || 1); dSym[k] = s; dSide[k] = pside[i]; dLots[k] = plots[i]; dNet[k] = real; dN[i]++; }
     psym[i] = -1; plv[i] = 0; pswap[i] = 0;
     if (bal[i] < 0) book(i, -bal[i], 'n');
     if (bal[i] > peak[i]) peak[i] = bal[i];
@@ -9689,7 +9743,13 @@ function crowdKernel(OPT) {
     if (INS.on && false) return;
     const atr5 = m.atr5, atrH = m.atrH || atr5 * 3, u = rnd(i);
     let side = 0, slD = 0, tpD = 0;
-    switch (a) {
+    if (edge[i] && s !== 2) {                         // a reader: the market's own way when it is clear (its read: setEdge), out of news
+      const e = m.edge || 0;
+      if (Math.abs(e) < 0.35 || NEWS) return;
+      side = (e > 0 ? 1 : -1) * (u < (edge[i] === 1 ? 0.22 : 0.10) ? -1 : 1);   // (a wrong read now and then)
+      // the big one holds for the move; the many-deals one takes the hour's swing (a 5-minute target is all spread and commission)
+      if (edge[i] === 1) { slD = atrH * 1.3; tpD = atrH * 3.2; } else { slD = atrH * 0.7; tpD = atrH * 0.9; }
+    } else switch (a) {
       case 0: { const c = m.c5, mv = c.length > 3 ? c[c.length - 1] - c[c.length - 4] : 0; const big = Math.abs(mv) > 0.8 * atr5, v = rnd(i);
         side = big ? (v < (OPT.nbFade ?? 0.6) ? -Math.sign(mv) : Math.sign(mv)) : (u < 0.25 ? (rnd(i) < (s === GOLD ? 0.62 : 0.5) ? 1 : -1) : 0);
         slD = atrH * slK[i]; tpD = atr5 * tpK[i] * 3; break; }
@@ -9720,8 +9780,9 @@ function crowdKernel(OPT) {
       case 4: return;
     }
     if (!side) return;
-    let lots = lotsFor(i, s, side > 0 ? m.ask : m.bid, useSL[i] ? slD : 0);
-    if (streak[i] < 0 && ct - lastLoss[i] < 3600000 && disc[i] < 0.4) lots = r2(Math.min(lots * (1.5 + rnd(i)), lotsFor(i, s, m.mid, 0) * 2));
+    let lots = lotsFor(i, s, side > 0 ? m.ask : m.bid, useSL[i] ? slD : 0, true);
+    if (arch[i] !== 6 && streak[i] < 0 && ct - lastLoss[i] < 3600000 && disc[i] < 0.4)   // (revenge after a loss; a martingale has its ladder)
+      lots = Math.max(lots > 0 ? MINLOT[s] : 0, humanFloor(Math.min(lots * (1.5 + rnd(i)), lotsFor(i, s, m.mid, 0) * 2)));
     if (lots <= 0) return;
     const px = side > 0 ? m.ask : m.bid;
     let sl = useSL[i] && slD > 0 ? px - side * slD : 0;
@@ -9934,7 +9995,7 @@ function crowdKernel(OPT) {
     if (arch[i] === 4) { const k = newsList.indexOf(i); if (k >= 0) newsList.splice(k, 1); }
     return true;
   }
-  let OUTEMA = 0, DENT = 0, NSTAR = 0, churnEMA = 0.004, outToday = 0, inToday = 0, day = 0, launched = false, hypeRawHist = [];
+  let OUTEMA = 0, DENT = 0, NSTAR = 0, churnEMA = 0.004, outToday = 0, inToday = 0, day = 0, launched = false, hypeRawHist = [], rampD0 = 0;
   const daily = [];
   function dailyLife(t) {
     outToday = 0; let nAct = 0;
@@ -9998,7 +10059,10 @@ function crowdKernel(OPT) {
       const hn = Math.max(OPT.hnLo ?? 0.5, Math.min(OPT.hnHi ?? 2.5, HYPE / HYPE_EMA));
       if (!INS.on) NSTAR *= 1 + (OPT.g ?? 0.0012) * hn * (1 - NSTAR / K);
       DENT = DENT * (OPT.dentDecay ?? 0.95) + (OPT.crashK ?? 1) * Math.max(0, outToday - (OPT.crashX ?? 1.5) * OUTEMA);
-      lam = Math.max(0, OUTEMA + (NSTAR - DENT - nAct) / (OPT.tau ?? 10)) * Math.exp(0.25 * ggauss() - 0.03125);
+      // a young broker: the base grows from its first clients along a logistic curve to ramp.n (95 % of it at ramp.days)
+      const R = OPT.ramp, x = day - rampD0, ramp = !!(R && launched && x >= 0 && x <= 1.6 * R.days);
+      if (ramp && !INS.on) { const n1 = Math.max(1, R.n0 || N0), tgt = R.n / (1 + (R.n / n1 - 1) * Math.exp(-6.84 / R.days * x)); if (tgt > NSTAR) NSTAR = tgt; }
+      lam = Math.max(0, OUTEMA + (NSTAR - DENT - nAct) / (ramp ? 2 : OPT.tau ?? 10)) * Math.exp(0.25 * ggauss() - 0.03125);
     }
     if (INS.on) lam *= 0;                                  // insolvent: no sign-ups
     else if (INS.rampLeft > 0) { lam *= 1 - 0.7 * INS.rampLeft / 10; INS.rampLeft--; }
@@ -10067,7 +10131,7 @@ function crowdKernel(OPT) {
     launchCnt = { so: LED.stopouts, mc: LED.mcalls, su: LED.signups, left: LED.left, blown: LED.blown, redep: LED.redep, topups: LED.topups, wdrN: LED.wdrN };
     for (let i = 0; i < top; i++) prin[i] = st[i] === 1 ? bal[i] : 0;
     launchBase = { bal: clientBalance(), dep: LED.dep, wdr: LED.wdr };
-    daily.length = 0; departed.length = 0; launched = true;
+    daily.length = 0; departed.length = 0; launched = true; rampD0 = day;
     stats.byArch.forEach(A => { for (const k3 of Object.keys(A)) A[k3] = Array.isArray(A[k3]) ? [0, 0, 0] : 0; });
     stats.hold.length = 0; stats.closeR = {}; stats.opens = [0, 0, 0];
     for (const k of Object.keys(AMT)) AMT[k] = 0;
@@ -10091,9 +10155,12 @@ function crowdKernel(OPT) {
   }
   // a profile for ANY client: its last 30 day-end equities and its last 3 deals; the week's / month's starting points of
   // the ranking (equity, net deposits, deals) - a week is 5 trading days, a month 21, on the app's S.daySeq
-  const RING = 30, DL = 3;
+  const RING = 30, DL = 8, ME = 5;
   const eqR = new Uint16Array(CAP * RING), jDay = new Int32Array(CAP);
-  const dT = new Float64Array(CAP * DL), dSym = new Int8Array(CAP * DL), dSide = new Int8Array(CAP * DL), dLots = new Float32Array(CAP * DL), dNet = new Float32Array(CAP * DL), dN = new Uint32Array(CAP);
+  const dT = new Uint32Array(CAP * DL), dSym = new Int8Array(CAP * DL), dSide = new Int8Array(CAP * DL), dLots = new Float32Array(CAP * DL), dNet = new Float32Array(CAP * DL), dN = new Uint32Array(CAP), dLv = new Uint8Array(CAP * DL);   // (dLv: the position's entries)
+  // money: the time (minutes), the kind (1 first deposit, 2 top-up, 3 withdrawal) and the amount (cents)
+  const mT = new Uint32Array(CAP * ME), mK = new Int8Array(CAP * ME), mA = new Float32Array(CAP * ME), mN = new Uint32Array(CAP);
+  function mev(i, k, c, t) { const j = i * ME + mN[i] % ME; mT[j] = Math.round((t == null ? tNow : t) / 60000); mK[j] = k; mA[j] = c; mN[i]++; }
   const eqW0 = new Float64Array(CAP), fW0 = new Float64Array(CAP), nW0 = new Uint32Array(CAP), eqM0 = new Float64Array(CAP), fM0 = new Float64Array(CAP), nM0 = new Uint32Array(CAP);
   const ringEnc = (e, d0) => Math.max(0, Math.min(65535, Math.round(4096 * Math.log2(Math.max(0, e) / Math.max(1, d0) + 0.001)) + 32768));
   const ringDec = v => Math.max(0, Math.pow(2, (v - 32768) / 4096) - 0.001);
@@ -10138,20 +10205,36 @@ function crowdKernel(OPT) {
     out.forEach((B, k) => { const T = tops[k]; for (let j = 0; j < topN; j++) if (T.ids[j] >= 0) B.top.push([T.ids[j], T.rs[j]]); });
     return out;
   }
+  // the whole ranking of a period x instrument: the same clients and returns as boards', best first (or worst first)
+  function rank(per, f, worst, off, lim) {
+    const L = [];
+    for (let i = 0; i < top; i++) {
+      if (st[i] !== 1 || !nTr[i] || (f && pref[i] + 1 !== f)) continue;
+      if (per < 2 && nTr[i] - (per === 0 ? nW0[i] : nM0[i]) < 1) continue;
+      L.push([i, retOf(i, per)]);
+    }
+    L.sort((a, b) => (worst ? a[1] - b[1] : b[1] - a[1]) || id[a[0]] - id[b[0]]);
+    return { n: L.length, rows: L.slice(off || 0, (off || 0) + (lim || 50)).map(([i, r]) => [id[i], Math.round(r * 1e5) / 1e5, arch[i], pref[i]]) };
+  }
   function profile(i) {
     if (!(i >= 0 && i < top) || st[i] !== 1) return null;
     const n = Math.min(RING, Math.max(0, day - jDay[i])), ring = [];
     for (let k = n - 1; k >= 0; k--) ring.push(Math.round(ringDec(eqR[i * RING + ((day - k) % RING + RING) % RING]) * dep0[i]) / 100);
     const deals = [];
-    for (let k = 0; k < Math.min(DL, dN[i]); k++) { const j = i * DL + (dN[i] - 1 - k) % DL; deals.push({ t: dT[j], sym: dSym[j], side: dSide[j], lots: Math.round(dLots[j] * 100) / 100, net: Math.round(dNet[j]) / 100 }); }
+    for (let k = 0; k < Math.min(DL, dN[i]); k++) { const j = i * DL + (dN[i] - 1 - k) % DL; deals.push({ t: dT[j] * 60000, lv: dLv[j], sym: dSym[j], side: dSide[j], lots: Math.round(dLots[j] * 100) / 100, net: Math.round(dNet[j]) / 100 }); }
+    const money = [];
+    for (let k = 0; k < Math.min(ME, mN[i]); k++) { const j = i * ME + (mN[i] - 1 - k) % ME; money.push({ t: mT[j] * 60000, k: mK[j], a: Math.round(mA[j]) / 100 }); }
     const s = psym[i];
-    return { tid: id[i], arch: arch[i], sub: sub[i], pref: pref[i], lev: lev[i], dep0: dep0[i] / 100, bal: bal[i] / 100, eq: equity(i) / 100, dep: dep[i] / 100, wdr: wdr[i] / 100,
+    return { money, tid: id[i], arch: arch[i], sub: sub[i], pref: pref[i], lev: lev[i], dep0: dep0[i] / 100, bal: bal[i] / 100, eq: equity(i) / 100, dep: dep[i] / 100, wdr: wdr[i] / 100,
       nTr: nTr[i], nWin: nWin[i], sWin: sWin[i] / 100, sLoss: sLoss[i] / 100, nStop: nStop[i], age: ct - joinT[i], peak: peak[i] / 100,
       ret: [nTr[i] - nW0[i] ? retOf(i, 0) : null, nTr[i] - nM0[i] ? retOf(i, 1) : null, nTr[i] ? retOf(i, 2) : null],
       pos: s >= 0 ? { sym: s, side: pside[i], lots: Math.round(plots[i] * 100) / 100, entry: pent[i], fl: (equity(i) - bal[i]) / 100, sl: psl[i], tp: ptp[i] } : null, ring, deals };
   }
   // the game clock moved (the app's shiftSimTime): the times shown move with it; the kernel itself runs on its own clock
-  function shiftDisp(ms) { for (let k = 0, n = top * DL; k < n; k++) if (dT[k]) dT[k] += ms; for (const r of NEWSREC.list) r.t += ms; }
+  function shiftDisp(ms) { const m = Math.round(ms / 60000);
+    for (let k = 0, n = top * DL; k < n; k++) if (dT[k]) dT[k] = Math.max(1, dT[k] + m);
+    for (let k = 0, n = top * ME; k < n; k++) if (mT[k]) mT[k] = Math.max(1, mT[k] + m);
+    for (const r of NEWSREC.list) r.t += ms; }
   // the owner changed the tariff or the margin levels: the new table, and every trigger placed again
   function setFees(f) {
     FEES = f; STOPOUT = f.so; MCALL = f.mc;
@@ -10163,8 +10246,9 @@ function crowdKernel(OPT) {
   const SLOT = { st, id, rs, lcap, flot, fEq, mcT,
     bal, dep, wdr, dep0, peak, prin, nRedep, mcFlag, psym, pside, plots, pent, psl, ptp, pswap, pT, plv, pbase, oT, oHi, oLo, oLots, oSym,
     nextT, joinT, blownT, lastLoss, nTr, nWin, sWin, sLoss, streak, sls, nStop, newsAct, pTg, patr, zLoP, zHiP, wq, wqAmt, wgen, parked,
-    jDay, dN, eqW0, fW0, nW0, eqM0, fM0, nM0 };
-  const STRIDE = { eqR: [eqR, RING], dT: [dT, DL], dSym: [dSym, DL], dSide: [dSide, DL], dLots: [dLots, DL], dNet: [dNet, DL] };
+    jDay, dN, eqW0, fW0, nW0, eqM0, fM0, nM0, mN };
+  const STRIDE = { eqR: [eqR, RING], dT: [dT, DL], dSym: [dSym, DL], dSide: [dSide, DL], dLots: [dLots, DL], dNet: [dNet, DL], dLv: [dLv, DL],
+    mT: [mT, ME], mK: [mK, ME], mA: [mA, ME] };
   const FIX = { sigC, sigV, CL, CLprev };
   const INF = (k, v) => v === Infinity ? '+Inf' : v === -Infinity ? '-Inf' : (typeof v === 'number' && v !== v) ? 'NaN' : v;
   const FNI = (k, v) => v === '+Inf' ? Infinity : v === '-Inf' ? -Infinity : v === 'NaN' ? NaN : v;
@@ -10181,7 +10265,7 @@ function crowdKernel(OPT) {
     for (const [k, a, n] of parts) { size = (size + 7) & ~7; lay.push([k, size, n]); size += n * a.BYTES_PER_ELEMENT; }
     const buf = new ArrayBuffer(size), u8 = new Uint8Array(buf);
     parts.forEach(([k, a, n], j) => { u8.set(new Uint8Array(a.buffer, a.byteOffset, n * a.BYTES_PER_ELEMENT), lay[j][1]); });
-    const js = { v: 1, seed: SEED, cap: CAP, lay, free, top, nextId, gst, HYPE, HYPE_EMA, ct, tNow, lastT, wPos, M, spikeQ, h1Seen, nTrig, nReg, nWake, nWakeNoop, nPark,
+    const js = { v: 2, seed: SEED, cap: CAP, lay, rampD0, free, top, nextId, gst, HYPE, HYPE_EMA, ct, tNow, lastT, wPos, M, spikeQ, h1Seen, nTrig, nReg, nWake, nWakeNoop, nPark,
       newsList, NEWS, prevNEWS, newsEndT, stepMs, nextNews, preNews, lastMid, newsStamp, NEWSREC, parkLists, parkedN, sigStamp, posPark, shutList, nShutPark, nReopen,
       INS, evals, relSeq, lastGrid, ct0, pendDay, paused, HR, OUTEMA, DENT, NSTAR, churnEMA, outToday, inToday, day, launched, LED, AMT, launchBase, launchCnt,
       DORM, dormOut, EP: EP.cur, OI, NPOS, fireStamp, WT, WTN, soDay0 };
@@ -10189,7 +10273,7 @@ function crowdKernel(OPT) {
   }
   function restore(snp) {
     const js = JSON.parse(snp.meta, FNI), u8 = new Uint8Array(snp.buf);
-    if (js.v !== 1 || js.cap > CAP) return false;
+    if (js.v !== 2 || js.cap > CAP) return false;
     const all = Object.assign({}, SLOT, FIX, { sched: null, nEq0, nSt }); for (const k in STRIDE) all[k] = STRIDE[k][0];
     let sched = null;
     for (const [k, off, n] of js.lay) {
@@ -10214,7 +10298,7 @@ function crowdKernel(OPT) {
     outToday = js.outToday; inToday = js.inToday; day = js.day; launched = js.launched; Object.assign(LED, js.LED); Object.assign(AMT, js.AMT);
     launchBase = js.launchBase; launchCnt = js.launchCnt; Object.assign(DORM, js.DORM); dormOut = js.dormOut; EP.cur = js.EP;
     for (let s = 0; s < NS; s++) { for (let q = 0; q < 4; q++) OI[s][q] = js.OI[s][q]; NPOS[s][0] = js.NPOS[s][0]; NPOS[s][1] = js.NPOS[s][1]; }
-    fireStamp = js.fireStamp; WT = js.WT; WTN = js.WTN; soDay0 = js.soDay0 || 0;
+    fireStamp = js.fireStamp; WT = js.WT; WTN = js.WTN; soDay0 = js.soDay0 || 0; rampD0 = js.rampD0 || 0;
     // the ladders and the wheel, built again from the clients
     hLo.fill(-1); hHi.fill(-1); bmLo.fill(0); bmHi.fill(0); loK.fill(-1); hiK.fill(-1); maxLo.fill(-1); minHi.fill(NBK);
     head.fill(-1); wb.fill(-1); dirty.fill(0); dirtyList.length = 0;
@@ -10242,12 +10326,13 @@ function crowdKernel(OPT) {
   return {
     get counts() { return { trig: nTrig, reg: nReg, wake: nWake, park: nPark }; }, LED, M, stats, daily, departed, NEWSREC, AMT, INS, EP, OI, NPOS,
     get launchCnt() { return launchCnt; }, get launchBase() { return launchBase; }, wq,
-    arrays: { st, id, arch, sub, pref, lev, bal, dep, wdr, dep0, psym, pside, plots, pent, nTr, nWin, sWin, sLoss, equity, joinT, useSL, sty, effL, skill, disc, prin },
+    arrays: { st, id, arch, sub, pref, lev, bal, dep, wdr, dep0, psym, pside, plots, pent, nTr, nWin, sWin, sLoss, equity, joinT, useSL, sty, effL, skill, disc, prin, edge },
     ARCH, get top() { return top; }, get ct() { return ct; }, get day() { return day; }, set day(v) { day = v; }, get evals() { return evals; },
     get nstar() { return NSTAR; }, get hype() { return HYPE; }, get hypeEma() { return HYPE_EMA; }, get inToday() { return inToday; }, get outToday() { return outToday; }, get parkedN() { return parkedN; },
-    init, seedBase(t) { for (let k = 0; k < N0; k++) spawn(t + grand() * 3600000, true); flushDirty(); },
+    rank, init, seedBase(t) { for (let k = 0; k < N0; k++) spawn(t + grand() * 3600000, true); flushDirty(); },
+    startFresh(t) { launch(); for (let k = 0; k < N0; k++) spawn(t + grand() * 4 * 3600000); flushDirty(); }, get isLaunched() { return launched; },
     setNews(list) { NEWSL = list; }, observe, evaluate, night, endOfDay, snapshotDay, launch, identityError, clientBalance, floatingC, floatFast, floatAt, activeN, sentiment, depthHist,
-    pause(on) { paused = !!on; }, get paused() { return paused; }, setClosed(s, v) { CL[s] = v ? 1 : 0; }, get closed() { return CL; }, flush() { if (pendFlush) { flushDirty(); pendFlush = false; } },
+    pause(on) { paused = !!on; }, setEdge(s, e) { M[s].edge = e; }, get paused() { return paused; }, setClosed(s, v) { CL[s] = v ? 1 : 0; }, get closed() { return CL; }, flush() { if (pendFlush) { flushDirty(); pendFlush = false; } },
     stopStats, get shutCounts() { return { park: nShutPark, reopen: nReopen }; }, get outEma() { return OUTEMA; }, get dent() { return DENT; }, get pendingDay() { return pendDay; }, takeDone() { const d = DONE; DONE = []; return d; }, epOpen, epClose, bestProviders,
     setCopyHook(f) { copyHook = f; }, watch(tid) { copyWatch.add(tid); }, unwatch(tid) { copyWatch.delete(tid); },
     equityOf: i => equity(i), slotOf(tid) { for (let i = 0; i < top; i++) if (id[i] === tid && st[i] === 1) return i; return -1; },
@@ -10350,8 +10435,9 @@ function crowdHs(seed, tid, u){
 }
 /* ---- the adapter: the app's market ↔ the kernel ---- */
 const CROWD_OPT = Object.freeze({ gate: true, hypeNorm: true, mix: [.36, .16, .06, .13, .06, .05, .06, .05, .07], scalpChase: .12, K: 60000, grid: 20000,
-  capAll: true, slStyle: true, growth: "ctrl4", g: .0018, tau: 10, crashK: 1.5, crashX: 1.5, dentDecay: .93, hnHi: 2.5, emaN: 30, mcFirst: true, mcOnce: true, burn: 21 });
-const CROWD_N0 = 10000, CROWD_CAP = 15000, CROWD_GRID = 20000, CR_SYMS = ["XAUUSD", "EURUSD", "BOOM1000"];
+  capAll: true, slStyle: true, growth: "ctrl4", g: .0018, tau: 10, crashK: 1.5, crashX: 1.5, dentDecay: .93, hnHi: 2.5, emaN: 30, mcFirst: true, mcOnce: true, burn: 21,
+  ramp: { n: 10000, days: 50 } });
+const CROWD_N0 = 200, CROWD_CAP = 15000, CROWD_GRID = 20000, CR_SYMS = ["XAUUSD", "EURUSD", "BOOM1000"];
 const CROWD_ARCH = ["Новичок", "Скальпер", "Трендовый", "Контртренд", "Новости", "Свинг", "Мартингейл", "Золотой жук", "Охотник за всплесками"];
 const CR0 = Object.freeze({ comm: 0, swap: 0, pl: 0, nbp: 0, dep: 0, wd: 0, paid: 0, kept: 0 });
 // the market's own fee table, as data (the kernel books the clients with the same tariff as the owner's accounts)
@@ -10377,6 +10463,7 @@ function crowdUsable(r){
 let _crowdHold = false;                                            // (simDaysOffline plays a copy of the market)
 function crowdCur(any){                                           // (any: also while switched off - its prices, its clock)
   if(!S || !S.crowd || (S.crowd.on === false && !any) || _crowdHold) return null;
+  if(S.crowd.v !== 2 && !S._crowdRT) return null;                  // (a population of the old model: the driving device starts it anew)
   if(S._crowdRT) return S._crowdRT.dead ? null : S._crowdRT;       // a birth run's throwaway market
   if(_crowdDead) return null;                                      // (an error stopped it for this session: crowdFail)
   if(typeof XC !== "undefined" && XC && XC.follower) return null;  // a mirror never runs it
@@ -10389,16 +10476,30 @@ function crowdCur(any){                                           // (any: also 
 const crowdLin = () => "l" + Date.now().toString(36) + (++_crowdSnapSeq).toString(36);   // (never Math.random)
 function crowdNew(t){
   const seed = crowdSeed(), gen = "c" + seed.toString(36) + (Date.now() % 1e9).toString(36), lin = crowdLin();
-  S.crowd = { v: 1, seed, gen, lin, on: true, t0: t, launched: false, off: null, ct: 0, snap: null, boards: null, vis: {}, own: {}, bt: 0 };
-  const K = crowdMake(seed); K.init(t); K.seedBase(t);
+  S.crowd = { v: 2, seed, gen, lin, on: true, t0: t, launched: false, off: null, ct: 0, snap: null, boards: null, vis: {}, own: {}, bt: 0 };
+  const K = crowdMake(seed); K.init(t); K.startFresh(t);
   _crowd = { gen, lin, K, ct: 0, at: 0, up: 0 };
+  crowdLaunch(_crowd);
   return _crowd;
+}
+// a population of the old model (before 2026-12-17: 10,000 clients with a month behind them) goes; the new one starts today.
+// Its part of the capital goes with it (one row), as the owner asked
+function crowdRestart(){
+  const eff = S.cap && S.cap.cr ? crowdEffect(S.cap.cr) : 0;
+  if(S.cap){ S.cap.cr = Object.assign({}, CR0); S.cap.crowd = null; capLog("crreset", -eff, {}); }
+  _crowd = null; S.crowd = null;
+  crowdNew(S.simClock);
+  if(S.cap) capSync();
+  saveNow(); if(typeof xcPushState === "function") xcPushState(true);
+  S._needRender = true;
 }
 // the capital opens to the crowd: from here its results are XAUCORE's (a new market at today, a birth run's end)
 function crowdLaunch(rt){
   rt = rt || _crowd; if(!rt || !S.crowd) return;
-  rt.K.launch(); S.crowd.launched = true; S.crowd.off = Object.assign({}, CR0); S.crowd.lt = S.simClock;
-  if(S.cap){ S.cap.cr = Object.assign({}, CR0); rt.lso = rt.K.LED.stopouts; rt.lc = rt.K.LED.capital; rt.ld = rt.K.LED.dep; rt.lw = rt.K.LED.wdr; rt.lk = rt.K.LED.kept; }
+  if(!rt.K.isLaunched) rt.K.launch();
+  S.crowd.launched = true; S.crowd.off = Object.assign({}, CR0); S.crowd.lt = S.simClock;
+  // (S.cap.cr from the kernel's ledger: a fresh start's first deposits are in it)
+  if(S.cap){ S.cap.cr = crowdLedger(rt); rt.lso = rt.K.LED.stopouts; rt.lc = rt.K.LED.capital; rt.ld = rt.K.LED.dep; rt.lw = rt.K.LED.wdr; rt.lk = rt.K.LED.kept; }
   crowdAgg(rt, true); crowdBoardsNow(rt);
   if(!S._crowdRT) crowdPersist(rt, true);
 }
@@ -10436,6 +10537,14 @@ function crowdCal(){
   for(const e of (S.events || [])) if(!e.released && e.time >= S.simClock - 60000 && e.time - S.simClock < to){ to = e.time - S.simClock; id = e.id != null ? e.id : e.time; }
   return { to, id: typeof id === "number" ? id : crowdHash(0, String(id).length, String(id).charCodeAt(0) || 0) };
 }
+// what a reader of the market makes of it: the gold engine's regime and its way (drift, −1…1); EURUSD leans on gold's steps,
+// so half of it; Boom has none. The owner's own moves are not in it: a reader is wrong when the owner turns the market
+function crowdEdge(s){
+  if(s > 1 || !S.regime || typeof MARKET_REGIMES === "undefined") return 0;
+  const rg = MARKET_REGIMES[S.regime.name]; if(!rg) return 0;
+  const e = Math.max(-1, Math.min(1, rg.drift / 1.3));
+  return s === 0 ? e : e * 0.5;
+}
 // one observation of the three markets and one evaluation (cell: the 20-s cell's extremes in the fast market)
 function crowdFeed(rt, t, cell){
   const K = rt.K;
@@ -10452,6 +10561,7 @@ function crowdFeed(rt, t, cell){
   }
   K.pause(!!(S.manual && S.manual.enabled && S.manual.frozen));
   K.setInsolvent(typeof capInsolvent === "function" && capInsolvent());
+  K.setEdge(0, crowdEdge(0)); K.setEdge(1, crowdEdge(1));
   K.evaluate(t, S.lock && S.lock.active ? 2 : S.news && S.news.active ? 1 : 0, crowdCal());
   const dn = K.takeDone(); if(dn.length && !S._crowdRT) crowdDoneRows(dn);
   if(!cell){ rt.cell = null; rt.g = null; }                        // (a run's last open cell never reaches the next run)
@@ -10475,6 +10585,7 @@ function crowdStep(){ try{ crowdStep0(); }catch(e){ crowdFail(_crowd, e); } }
 function crowdStep0(){
   if(_sim) return;                                                 // (the fast market feeds it by its 20-s cells: crowdSimTick)
   if(S && !S.crowd){ if(!_crowdBirth && !S.genTo && Date.now() - _crowdBoot > 8000 && !(typeof XC !== "undefined" && XC && XC.follower)) setTimeout(crowdBirth, 0); return; }
+  if(S.crowd.v !== 2 && !S.genTo && !(typeof XC !== "undefined" && XC && XC.follower)){ crowdRestart(); return; }
   if(S.crowd.on === false){                                        // switched off: nothing trades, the open positions keep their price
     const r = crowdCur(true), t = Date.now();
     if(r && r.K && !r.remote && S.cap && S.cap.crowd && t - (r.agg || 0) >= 1000){ r.agg = t; S.cap.crowd.fl = Math.round(r.K.floatAt(CR_SYMS.map(quoteOf)) * 100); }
@@ -10559,16 +10670,24 @@ function crowdBoardsNow(rt){
   const K = rt.K, books = allBooks(), own = books.map(bk => [crowdOwnRet(bk, 0), crowdOwnRet(bk, 1), crowdOwnRet(bk, 2)]);
   const B = K.boards(own, 30), seed = S.crowd.seed, vis = {}, slotOf = new Map(), first = !S.crowd.boards;
   S.crowd.boards = B.map(b => ({ n: b.n, top: b.top.map(([i, r]) => { const p = K.profile(i); slotOf.set(p.tid, i); return [p.tid, Math.round(r * 1e5) / 1e5, p.arch, p.pref]; }),
+    bot: K.rank(b.per, b.f, true, 0, 30).rows,
     hist: b.hist, me: books.map((bk, o) => own[o][b.per] == null ? null : { id: bkId(bk), r: Math.round(own[o][b.per] * 1e5) / 1e5, place: b.above[o] + 1 }) }));
   for(const b of S.crowd.boards) for(const row of b.top.slice(0, 10)) if(!vis[row[0]]){ const p = K.profile(slotOf.get(row[0])); if(p) vis[row[0]] = crowdVis(p); }
   S.crowd.vis = vis; S.crowd.bt = S.simClock; S.crowd.n = K.activeN() + K.dormant.n;
   if(first && S.ui && (S.ui.tab === "crowd" || S.ui.tab === "trader")) S._needRender = true;   // (later ones show at the next visit)
 }
+// the ranking's list: { n, rows: [[tid, return, archetype, instrument]] } best first or worst first
+function crowdRankList(per, f, worst, lim){
+  const rt = crowdCur();
+  if(rt && !rt.remote) return rt.K.rank(per, f, worst, 0, lim);
+  const b = S.crowd && S.crowd.boards ? S.crowd.boards[per * 4 + f] : null;
+  return b ? { n: b.n, rows: (worst ? b.bot || [] : b.top).slice(0, lim) } : { n: 0, rows: [] };
+}
 // a profile in the state (compact): what a mirror shows
 function crowdVis(p){
   return { tid: p.tid, a: p.arch, s: p.pref, lev: p.lev, d0: p.dep0, eq: Math.round(p.eq * 100) / 100, dep: p.dep, wd: p.wdr, n: p.nTr, w: p.nWin, so: p.nStop,
     sw: Math.round(p.sWin * 100) / 100, sl: Math.round(p.sLoss * 100) / 100, pk: p.peak, age: Math.round(p.age), r: p.ret.map(x => x == null ? null : Math.round(x * 1e5) / 1e5),
-    ring: p.ring, deals: p.deals, pos: p.pos ? { s: p.pos.sym, d: p.pos.side, l: p.pos.lots, e: p.pos.entry, fl: Math.round(p.pos.fl * 100) / 100 } : null };
+    ring: p.ring, deals: p.deals, money: p.money || [], pos: p.pos ? { s: p.pos.sym, d: p.pos.side, l: p.pos.lots, e: p.pos.entry, fl: Math.round(p.pos.fl * 100) / 100 } : null };
 }
 // a trader's profile: the live kernel's own (any client), else the state's copy (a mirror: the visible ones)
 function crowdProfile(tid){
@@ -10791,9 +10910,9 @@ async function crowdAttach(){
   let lin1 = ok ? (p.lin || lin || null) : null;
   if(!ok){
     // there is none: a new population, launched at once, its clients' money as their opening deposits
-    K.init(S.simClock); K.seedBase(S.simClock); lin1 = crowdLin();
+    K.init(S.simClock); lin1 = crowdLin();
     if(!S.genTo){
-      K.launch();
+      K.startFresh(S.simClock);
       S.crowd.off = S.cap && S.cap.cr ? Object.assign({}, S.cap.cr) : Object.assign({}, CR0);
       S.crowd.launched = true;
       if(S.cap) capLog("crrestore", 0, { n: K.activeN() });
@@ -10831,62 +10950,21 @@ async function crowdAttachWait(ms){
 // time, then every open position, stop and target moved by the difference to the live prices, and the capital opens to it
 let _crowdBirth = false, _crowdBirthFail = false;
 async function crowdBirth(){
-  if(_crowdBirth || _crowdBirthFail || _crowdDead || !S || S.crowd || S.genTo || (typeof XC !== "undefined" && XC && XC.follower) || _simBusy || typeof histBackfillMarket !== "function") return;
+  if(_crowdBirth || _crowdBirthFail || _crowdDead || !S || S.crowd || S.genTo || (typeof XC !== "undefined" && XC && XC.follower) || _simBusy) return;
   _crowdBirth = true;
-  const S0 = S;
   try{
-    const from = S.simClock - 30 * DAY_MS, T = histBackfillMarket(from, []);
-    const seed = crowdSeed(), gen = "c" + seed.toString(36) + (Date.now() % 1e9).toString(36), K = crowdMake(seed);
-    K.init(from); K.seedBase(from);
-    T.crowd = { v: 1, seed, gen, on: true, birth: true }; T._crowdRT = { gen, K, birth: true };
-    const ok = await crowdBirthRun(T, S.simClock);
-    if(!ok){ _crowdBirthFail = true; return; }
-    if(S !== S0 || S.crowd || (typeof XC !== "undefined" && XC && XC.follower)) return;
-    const d = CR_SYMS.map((sym, s) => quoteOf(sym).mid - K.M[s].mid);
-    K.translate(d);
-    const lin = crowdLin();
-    S.crowd = { v: 1, seed, gen, lin, on: true, t0: from, launched: false, off: null, ct: K.ct, snap: null, boards: null, vis: {}, own: {}, bt: 0 };
-    _crowd = { gen, lin, K, ct: K.ct, at: 0, up: 0 };
-    crowdLaunch(_crowd);
+    crowdNew(S.simClock);                                            // (the first clients sign up today: owner 2026-12-17)
     saveNow(); if(typeof xcPushState === "function") xcPushState(true);
-    crowdPersist(_crowd, true);
     S._needRender = true;
   }catch(e){ console.warn("[crowd] birth", e); _crowdBirthFail = true; }
   finally{ _crowdBirth = false; }
-}
-// plays the throwaway market in the page's idle time (histBackfillRun's stepping, no bars kept); true when it reached until
-function crowdBirthRun(T, until){
-  return new Promise(resolve => {
-    const ctx = T._ctx; delete T._ctx;
-    const sm = { rt: Date.now(), cut: [], n: 0, keep: { en: false, fr: false }, foldFrom: Math.floor(T.simClock / 1000) };
-    ctx.sim = sm; ctx.ff = sm.foldFrom;
-    const idle = typeof requestIdleCallback === "function" ? f => requestIdleCallback(f, { timeout: 400 }) : f => setTimeout(f, 30);
-    const step = dl => {
-      if(!S || !_crowdBirth || (typeof XC !== "undefined" && XC && XC.follower)){ resolve(false); return; }
-      if(_simBusy){ idle(step); return; }                            // (a jump or a new month owns the processor)
-      const live = simCtx();
-      let done = false;
-      try{
-        simCtxSet(ctx);
-        T.hist.sink.length = 0;                                      // (its chart bars are not kept)
-        const budget = dl && dl.timeRemaining ? clamp(dl.timeRemaining() - 1, 2, 12) : 8;
-        done = simAdvance(until, budget);
-        if(done) simUnfold(sm);
-        Object.assign(ctx, simCtx(), { sim: sm, ff: sm.foldFrom });
-      }catch(e){ console.warn("[crowd] birth run", e); done = true; T._err = true; }
-      finally{ simCtxSet(live); }
-      if(!done){ idle(step); return; }
-      resolve(!T._err);
-    };
-    idle(step);
-  });
 }
 /* ---- the fast market's crowd in a Worker (2026-12-16): the engine plays the market on this thread, the kernel plays the
         crowd beside it on 20-s records of the same quotes, so a jump or a new market's month takes about the engine's time.
         The kernel is a pure function of its input: the Worker is a transport, not a second model; without one (an old
         browser, a failed start) the same kernel runs here on the same records ---- */
 let _crW = null;                                                   // the Worker, kept for the next run
-const CRW_REC = 32;                                                // doubles in an observation record (see crowdSimRec)
+const CRW_REC = 34;                                                // doubles in an observation record (see crowdSimRec)
 function crowdWorkerSrc(){
   const data = { CROWD_CC, CROWD_CW, CROWD_POOL_OF, CROWD_TZ, CROWD_TZP };
   return "\"use strict\";\n" + Object.keys(data).map(k => "const " + k + " = " + JSON.stringify(data[k]) + ";").join("\n") + "\n" +
@@ -10912,9 +10990,9 @@ function crowdWorkerLoop(){
             for(let s = 0; s < 3; s++){ const o = k + 7 + s * 8; K.setClosed(s, r[o] === 1);
               if(r[o + 1] > 0) K.observe(t, s, r[o + 2], r[o + 3], r[o + 4], r[o + 5], r[o + 6], r[o + 7], s === 2 ? r[k + 31] : 0);
               else K.observe(t, s, r[o + 6], r[o + 6], r[o + 7], r[o + 7], r[o + 6], r[o + 7], s === 2 ? r[k + 31] : 0); }
-            K.pause(r[k + 5] === 1); K.setInsolvent(r[k + 6] === 1);
+            K.pause(r[k + 5] === 1); K.setInsolvent(r[k + 6] === 1); K.setEdge(0, r[k + 32]); K.setEdge(1, r[k + 33]);
             K.evaluate(t, r[k + 2], { to: r[k + 3], id: r[k + 4] });
-            k += 32;
+            k += 34;
           }else if(type === 2){ K.night({ dc: r[k + 1], wd: r[k + 2], mult: r[k + 3] }); k += 4; }
           else if(type === 3){
             const pd = K.endOfDay(r[k + 1], r[k + 2], r[k + 3], r[k + 4]); if(!(pd && pd.pending)) K.dayMark(r[k + 3]);
@@ -10971,6 +11049,7 @@ function crowdSimRec(R, t, cell){
   }
   const st = S.ins && S.ins.BOOM1000, nsp = st ? st.spikes || 0 : 0;
   b[o + 31] = R.rt.spk == null ? 0 : Math.max(0, nsp - R.rt.spk); R.rt.spk = nsp;
+  b[o + 32] = crowdEdge(0); b[o + 33] = crowdEdge(1);
 }
 // the end of an engine slice: what was recorded goes to the Worker
 function crowdSimFlush(R){
@@ -14902,8 +14981,8 @@ function capOpenRows(){
     const [b, s] = lots[sym] || [0, 0];
     if(b < .005 && s < .005) continue;
     const net = roundTo(b - s, 2), u = manualUnit(sym), per = Math.round(-net * specOf(sym).contractSize * u * 100);   // the capital on one unit up (cents)
-    rows.push(`<div class="wl-item"><span class="k">${sym}<small>${L("Покупки {0} · Продажи {1} лот", fmt(b, 2), fmt(s, 2))}</small></span>
-      <span class="amt mono wop"><b>${L("Позиция XAUCORE: {0} лот", (net > 0 ? "−" : net < 0 ? "+" : "") + fmt(Math.abs(net), 2))}</b><small>${L("Движение на {0}: капитал {1}", "+" + manualAmt(sym, 1), capSgn(per))}</small></span></div>`);
+    rows.push(`<div class="wl-item wop-row"><div class="wop-top"><span class="k">${sym}</span><b class="mono">${L("Позиция XAUCORE: {0} лот", (net > 0 ? "−" : net < 0 ? "+" : "") + fmt(Math.abs(net), 2))}</b></div>
+      <div class="wop-sub"><span>${L("Покупки {0} · Продажи {1} лот", fmt(b, 2), fmt(s, 2))}</span><span class="mono">${L("Движение на {0}: капитал {1}", "+" + manualAmt(sym, 1), capSgn(per))}</span></div></div>`);
   }
   return rows.join("");
 }
@@ -14971,6 +15050,7 @@ function walletLedgerRow(l){
     else if(l.k === "solvent"){ label = L("Платёжеспособность восстановлена"); show = false; }
     else if(l.k === "cradj"){ label = L("Корректировка: восстановление клиентов"); }
     else if(l.k === "crrestore"){ label = L("клиентская база восстановлена"); show = false; }
+    else if(l.k === "crreset"){ label = L("Трейдеры начинают с нуля"); }
     else {
       label = capEpLabel(l);
       const parts = [];
@@ -15297,6 +15377,9 @@ function walletTransferModal(){
    position and last deals. A mirror shows the driving device's copy (the best 10 of each list open as pages). */
 const crPct = r => r == null ? "—" : (r >= 0 ? "+" : "−") + fmt(Math.abs(r) * 100, Math.abs(r) >= 10 ? 0 : 1) + "%";
 const CR_PER = ["Неделя", "Месяц", "Всё время"], CR_FIL = ["Все", "XAUUSD", "EURUSD", "BOOM1000"];
+const CR_RET = ["Доходность за неделю", "Доходность за месяц", "Доходность за всё время"], CR_MONEY = ["", "Первый депозит", "Пополнение", "Вывод"];
+// a deal's or a deposit's time: «17/12 14:05»
+const crWhen = t => { if(!t) return ""; const d = new Date(t); return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); };
 function crCountry(cc){
   try{ return new Intl.DisplayNames([typeof LANG === "string" ? LANG : "en"], { type: "region" }).of(cc) || cc; }catch(e){ return cc; }
 }
@@ -15325,8 +15408,9 @@ function screenCrowd(){
       <div class="cr-me-big"><b>${L("№{0} из {1}", fmt(m.place, 0), fmt(m.n, 0))}</b><span class="mono ${m.r >= 0 ? "pos" : "neg"}">${crPct(m.r)}</span></div>
       <div class="cr-me-s">${L("Лучше, чем {0}% трейдеров", Math.max(0, Math.round((1 - m.place / m.n) * 100)))}</div>
     </section>` : `<section class="card cr-me"><div class="cr-me-s">${L("Нет сделок за период")}</div></section>`;
-  const rows = b ? b.top.map((r, k) => { const id = crowdIdent(C.seed, r[0]);
-    return `<div class="ptbl-row cr-row" data-trader="${r[0]}"><span class="cr-n">${k + 1}</span>
+  const worst = !!S.ui.crWorst, show = S.ui.crShow || 50, list = b ? crowdRankList(per, f, worst, show) : null;
+  const rows = list ? list.rows.map((r, k) => { const id = crowdIdent(C.seed, r[0]);
+    return `<div class="ptbl-row cr-row" data-trader="${r[0]}"><span class="cr-n">${fmt(worst ? list.n - k : k + 1, 0)}</span>
       <span class="cr-who">${crAva(r[0])}<span class="cr-nm">${escHtml(id.name)}<small>${id.cc} · ${L(CROWD_ARCH[r[2]] || "")}</small></span></span>
       <span class="r mono ${r[1] >= 0 ? "pos" : "neg"}">${crPct(r[1])}</span><span class="cr-chev" aria-hidden="true">›</span></div>`; }).join("") : "";
   return appbar(L("Трейдеры XAUCORE"), { back: true }) + `<div class="wrap cr-page">
@@ -15334,8 +15418,11 @@ function screenCrowd(){
     ${seg(CR_PER, per, "crper")}
     ${seg(CR_FIL, f, "crsym")}
     ${b ? me : `<section class="card cr-me"><div class="cr-me-s">${L("Трейдеры приходят…")}</div></section>`}
+    ${list && list.n ? seg(["Лучшие", "Худшие"], worst ? 1 : 0, "crworst") : ""}
   </div>
-  ${b && b.top.length ? `<div class="ptbl cr-tbl"><div class="ptbl-row ptbl-head"><span>#</span><span>${L("Трейдер")}</span><span class="r">${L("Доходность")}</span><span></span></div>${rows}</div>` : b ? `<div class="wrap"><div class="card muted">${L("Нет сделок за период")}</div></div>` : ""}`;
+  ${list && list.rows.length ? `<div class="ptbl cr-tbl"><div class="ptbl-row ptbl-head"><span>#</span><span>${L("Трейдер")}</span><span class="r">${L("Доходность")}</span><span></span></div>${rows}</div>
+    ${list.n > list.rows.length && list.rows.length >= show ? `<div class="wrap"><button class="btn ghost cr-more" data-crmore="1">${L("Показать ещё ({0} из {1})", fmt(list.rows.length, 0), fmt(list.n, 0))}</button></div>` : ""}`
+    : b ? `<div class="wrap"><div class="card muted">${L("Нет сделок за период")}</div></div>` : ""}`;
 }
 // the trader's 30 day-end equities as a line (its result's colour)
 function crCurveSVG(ring){
@@ -15355,14 +15442,15 @@ function screenTrader(){
   // the deepest fall from a high over its last 30 day-ends and now
   let dd = 0, hi = 0; for(const e of (p.ring || []).concat([p.eq])){ if(e > hi) hi = e; else if(hi > 0) dd = Math.max(dd, 1 - e / hi); }
   const pos = p.pos ? `<h3 class="cr-h3">${L("Открытая позиция")}</h3><div class="ptbl hist"><div class="ptbl-row">${symCell(CR_SYMS[p.pos.s])}<span>${p.pos.d > 0 ? "BUY" : "SELL"}</span><span class="r">${lotsTxt(p.pos.l)}</span><span class="r mono ${p.pos.fl >= 0 ? "pos" : "neg"}" id="trPl">${signMoney(p.pos.fl)}</span></div></div>` : "";
-  const deals = (p.deals || []).length ? `<h3 class="cr-h3">${L("Последние сделки")}</h3><div class="ptbl hist">${p.deals.map(x => `<div class="ptbl-row">${symCell(CR_SYMS[x.sym])}<span>${x.side > 0 ? "BUY" : "SELL"}</span><span class="r">${lotsTxt(x.lots)}</span><span class="r mono ${x.net >= 0 ? "pos" : "neg"}">${signMoney(x.net)}</span></div>`).join("")}</div>` : "";
+  const deals = (p.deals || []).length ? `<h3 class="cr-h3">${L("Последние сделки")}</h3><div class="ptbl hist cr-deals">${p.deals.map(x => `<div class="cr-deal">${symCell(CR_SYMS[x.sym])}<span class="cr-deal-m"><b>${x.side > 0 ? "BUY" : "SELL"} · ${lotsTxt(x.lots)}</b><small>${x.lv > 1 ? x.lv + " " + LP(x.lv, "вход|входа|входов") + " · " : ""}${crWhen(x.t)}</small></span><span class="mono ${x.net >= 0 ? "pos" : "neg"}">${signMoney(x.net)}</span></div>`).join("")}</div>` : "";
+  const moneyRows = (p.money || []).length ? `<h3 class="cr-h3">${L("Пополнения и выводы")}</h3><section class="card pl-tbl cr-money">${p.money.map(x => `<div class="row"><span class="k">${L(CR_MONEY[x.k] || "")}<small>${crWhen(x.t)}</small></span><span class="v mono ${x.k === 3 ? "neg" : "pos"}">${(x.k === 3 ? "−" : "+") + money(x.a)}</span></div>`).join("")}</section>` : "";
   return appbar(escHtml(id.name), { back: true }) + `<div class="wrap cr-trader">
     <section class="card tr-hd">${crAva(tid, true)}<div><b class="tr-nm">${escHtml(id.name)}</b>
       <div class="tr-chips"><span class="tag">${L(CROWD_ARCH[p.a] || "")}</span></div>
       <small>${escHtml(crCountry(id.cc))} · ${L("Плечо 1:{0}", p.lev)} · ${L("С нами {0} дн.", days)}</small></div></section>
     <section class="card tr-curve">
       <div class="seg cr-seg">${CR_PER.map((t, k) => `<button data-crper="${k}" class="${k === per ? "on" : ""}">${L(t)}</button>`).join("")}</div>
-      <div class="tr-big"><b id="trRet" class="mono ${r == null ? "" : r >= 0 ? "pos" : "neg"}">${crPct(r)}</b><span>${L("Доходность")}</span></div>
+      <div class="tr-big"><b id="trRet" class="mono ${r == null ? "" : r >= 0 ? "pos" : "neg"}">${crPct(r)}</b><span>${L(CR_RET[per])}</span></div>
       <div id="trCurve">${crCurveSVG(p.ring)}</div>
     </section>
     <section class="card dl-stats tr-stats">
@@ -15372,9 +15460,9 @@ function screenTrader(){
     <section class="card pl-tbl">
       <div class="row"><span class="k">${L("Внесено")}</span><span class="v mono">${money(p.dep)}</span></div>
       <div class="row"><span class="k">${L("Выведено")}</span><span class="v mono">${money(p.wd)}</span></div>
-      <div class="row"><span class="k">${L("Результат")}</span><span class="v mono ${p.eq + p.wd - p.dep >= 0 ? "pos" : "neg"}">${signMoney(p.eq + p.wd - p.dep)}</span></div>
+      <div class="row"><span class="k">${L("Результат за всё время")}</span><span class="v mono ${p.eq + p.wd - p.dep >= 0 ? "pos" : "neg"}">${signMoney(p.eq + p.wd - p.dep)}</span></div>
     </section>
-    ${pos}${deals}
+    ${pos}${deals}${moneyRows}
   </div>`;
 }
 // the trader's page and the ranking's own line, once a second
@@ -18240,8 +18328,10 @@ function bindScreen(){
   act("wledger", ()=> walletLedgerSheet());
   act("gotocrowd", ()=> nav("crowd"));
   act("crowdset", ()=> crowdSettingsSheet());
-  root.querySelectorAll("[data-crper]").forEach(b => b.onclick = () => { S.ui.crPer = +b.dataset.crper; save(); render(); });
-  root.querySelectorAll("[data-crsym]").forEach(b => b.onclick = () => { S.ui.crSym = +b.dataset.crsym; save(); render(); });
+  root.querySelectorAll("[data-crper]").forEach(b => b.onclick = () => { S.ui.crPer = +b.dataset.crper; S.ui.crShow = 50; save(); render(); });
+  root.querySelectorAll("[data-crsym]").forEach(b => b.onclick = () => { S.ui.crSym = +b.dataset.crsym; S.ui.crShow = 50; save(); render(); });
+  root.querySelectorAll("[data-crworst]").forEach(b => b.onclick = () => { S.ui.crWorst = +b.dataset.crworst === 1; S.ui.crShow = 50; save(); render(); });
+  root.querySelectorAll("[data-crmore]").forEach(b => b.onclick = () => { S.ui.crShow = (S.ui.crShow || 50) + 50; render(); });
   root.querySelectorAll("[data-trader]").forEach(b => b.onclick = () => { S.ui.trader = +b.dataset.trader; nav("trader"); });
   root.querySelectorAll("[data-wcr]").forEach(b => b.onclick = () => { S.ui.wcr = b.dataset.wcr; save(); render(); });
   root.querySelectorAll("[data-wlf]").forEach(b => b.onclick = () => { S.ui.wlf = b.dataset.wlf; save(); render(); });

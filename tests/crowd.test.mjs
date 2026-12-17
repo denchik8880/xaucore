@@ -38,7 +38,7 @@ function fakeWorkerEnv() {
   };
   return env;
 }
-function engine({ seed = 11, n0 = 1500, crowd = true, worker = false, extra = {} } = {}) {
+function engine({ seed = 11, n0 = 1500, crowd = true, worker = false, extra = {}, ramp = 0 } = {}) {
   let x = (seed * 2654435761) >>> 0, draws = 0;
   const math = Object.create(Math); math.random = () => { draws++; x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
   const clock = { now: NOW }, RealDate = Date;
@@ -54,8 +54,9 @@ function engine({ seed = 11, n0 = 1500, crowd = true, worker = false, extra = {}
     crypto: { getRandomValues: a => { a[0] = 0x5eed5eed + seed; return a; } },
     ...(worker ? fakeWorkerEnv() : {}), ...extra
   });
-  // fewer clients for speed; with crowd:false the market is born without one
-  let code = CORE.replace('const CROWD_N0 = 10000,', `const CROWD_N0 = ${n0},`);
+  // fewer clients for speed (the base stays at n0 unless a test asks for its growth: ramp); with crowd:false there is none
+  let code = CORE.replace('const CROWD_N0 = 200,', `const CROWD_N0 = ${n0},`).replace('ramp: { n: 10000, days: 50 }', `ramp: { n: ${ramp || n0}, days: ${ramp ? 10 : 50} }`);
+  assert.ok(code.includes(`const CROWD_N0 = ${n0},`), 'the first day\'s clients are set');
   if (!crowd) code = code.replace('function crowdNew(t){', 'function crowdNew(t){ return null;');
   vm.runInContext(code + `
     var _loopRunning = true; save = () => {}; saveNow = () => {}; histStoreMany = () => {}; histStore = () => {}; histFetch = async () => null;
@@ -63,7 +64,7 @@ function engine({ seed = 11, n0 = 1500, crowd = true, worker = false, extra = {}
       manualSetPrice, manualNudge, openPosition, closePosition, acctTick, accountFunds, walletDeposit, capC, capFloatC, capFrame, quoteOf,
       crowdCur, crowdLaunch, crowdSnap, crowdKernel, crowdMake, crowdSent, crowdFrame, crowdBoardsNow, crowdIdent, crowdProfile, xcApplyLive,
       instrumentClosed, crowdSimBegin, crowdSimFlush, crowdSimEnd, crowdAttach, crowdShift, crowdStep, crowdPersist, rolloverDay, crowdUploadSettled,
-      CROWD_OPT, crowdHs, get _crowd(){ return _crowd; }, set _crowd(v){ _crowd = v; } };`, ctx);
+      CROWD_OPT, crowdHs, crowdNew, crowdRestart, crowdRankList, get _crowd(){ return _crowd; }, set _crowd(v){ _crowd = v; } };`, ctx);
   const E = ctx.E;
   Object.assign(E, { toasts, clock, ctx, XC: ctx.XC, draws: () => draws });
   E.S = E.DEFAULTS(); E.S.trading.slippageOn = false; E.seedMarket();
@@ -71,20 +72,20 @@ function engine({ seed = 11, n0 = 1500, crowd = true, worker = false, extra = {}
   E.gold = () => E.quoteOf('XAUUSD').mid;
   return E;
 }
-// play the new market's month (the crowd is burnt in by it), then open it as the app does at «delete S.genTo»
+// play the new market's month (no crowd: it has no history), then open it as the app does at «delete S.genTo»: the first
+// clients sign up now (owner 2026-12-17)
 function launch(E) {
   E.run(E.S.genTo);
   delete E.S.genTo;
   if (E.S.cap) { E.S.cap.day.c0 = E.capC(); E.S.cap.log = []; E.S.cap.ep = null; }
-  const rt = E.crowdCur();
-  if (rt && !E.S.crowd.launched) E.crowdLaunch(rt);
-  return rt;
+  return E.S.crowd ? E.crowdCur() : E.crowdNew(E.S.simClock);
 }
 let _shared = null;
-const shared = () => _shared || (_shared = (() => { const E = engine({ n0: 1500 }); launch(E); return E; })());
+const shared = () => _shared || (_shared = (() => { const E = engine({ n0: 1500 }); launch(E); E.run(E.S.simClock + 2 * DAY); return E; })());
 
-test('the crowd never draws from the gold engine\'s random stream: the same month with and without it', () => {
+test('the crowd never draws from the gold engine\'s random stream: the same days with and without it', () => {
   const A = engine({ seed: 5, crowd: true, n0: 800 }), B = engine({ seed: 5, crowd: false });
+  launch(A); launch(B);
   assert.ok(A.S.crowd && !B.S.crowd);
   A.run(A.S.simClock + 5 * DAY); B.run(B.S.simClock + 5 * DAY);
   assert.equal(A.gold(), B.gold(), 'the same gold close');
@@ -93,13 +94,15 @@ test('the crowd never draws from the gold engine\'s random stream: the same mont
   assert.ok(A.crowdCur().K.LED.opens > 300, 'the crowd traded: ' + A.crowdCur().K.LED.opens);
 });
 
-test('a new market: the crowd is born with its month and opens to the capital at today; its money is booked exactly', () => {
-  const E = shared(), rt = E.crowdCur(), K = rt.K;
-  assert.ok(E.S.crowd.launched);
+test('a new market: its first clients sign up at the open, with no history; their money is booked exactly', () => {
+  const E = engine({ n0: 1500 }), rt = launch(E), K = rt.K;
+  assert.ok(E.S.crowd.launched && E.S.crowd.v === 2);
   assert.equal(E.capC(), 300000000000, 'the capital opens at 3,000,000,000 USD');
-  const n0 = E.S.cap.crowd.n;
-  assert.ok(n0 > 1000, 'clients: ' + n0);
-  const bal0 = K.clientBalance() + K.dormant.bal;
+  assert.equal(E.S.cap.crowd.n, 1500, 'the first day\'s clients');
+  assert.equal(K.LED.opens, 0, 'no deal before the open');
+  assert.ok(E.S.cap.cr.dep > 0 && E.S.cap.cr.dep === K.LED.dep, 'their first deposits are the broker\'s first: ' + E.S.cap.cr.dep);
+  const bal0 = K.launchBase.bal;                                    // (nothing before the open: 0)
+  assert.equal(bal0, 0);
   // two weeks of the market: the crowd trades, blows up, quits, signs up
   E.run(E.S.simClock + 14 * DAY);
   const C = E.S.cap, cr = C.cr;
@@ -221,7 +224,7 @@ test('every country can appear; names are a first name and an initial; no word �
 
 test('the fast market\'s Worker plays the same crowd as this thread: bit for bit, the capital and its days too', async () => {
   // a crowd that has lived through its month (its day-level state is not the starting one)
-  const mk = worker => { const E = engine({ seed: 21, n0: 600, worker }); launch(E); return E; };
+  const mk = worker => { const E = engine({ seed: 21, n0: 600, worker }); launch(E); E.run(E.S.simClock + 3 * DAY); return E; };
   const A = mk(true), B = mk(false);
   assert.ok(A.crowdCur().K.nstar > 0, 'the growth controller has run');
   const R = A.crowdSimBegin();
@@ -306,7 +309,7 @@ test('the owner\'s week and month anchors move with the clock (a live roll-over)
 });
 
 test('the Worker plays the same crowd when one slice brings more records than its buffer holds (a fast device)', async () => {
-  const mk = worker => { const E = engine({ seed: 23, n0: 600, worker }); delete E.S.genTo; E.crowdLaunch(E.crowdCur()); return E; };
+  const mk = worker => { const E = engine({ seed: 23, n0: 600, worker }); launch(E); return E; };
   const A = mk(true), B = mk(false);
   const R = A.crowdSimBegin(), until = A.S.simClock + DAY / 2;
   A.run(until);                                                  // one slice: ~2,160 cells, the record buffer grows
@@ -354,7 +357,7 @@ test('a runtime is reused only while the state names its own last copy (another 
 test('the dormant pool\'s last client keeps the deposit cap; the rest leaves as its clients\' withdrawal (the identity holds)', () => {
   // the kernel alone on a small market whose slots fill (N0 200, 206 slots): the pool fills, drains, fills again
   const E = engine({ n0: 50, crowd: false });
-  const K = E.crowdKernel(Object.assign({}, E.CROWD_OPT, { seed: 777, N0: 200, cap: 206, hsOf: E.crowdHs }));
+  const K = E.crowdKernel(Object.assign({}, E.CROWD_OPT, { seed: 777, N0: 200, cap: 201, hsOf: E.crowdHs }));
   let t = Date.UTC(2026, 10, 2), x = 12345, g = 4000, e = 1.1, b = 9000, seq = 0, e0 = null, pool = 0, drained = 0;
   const r = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
   K.init(t); K.seedBase(t);
@@ -444,4 +447,136 @@ test('IndexedDB that stops keeping copies while the server gets newer ones: the 
     await E.crowdAttach();
     assert.ok(reads >= 1, 'the next start asks the server');
   } finally { console.warn = warn; E.XC.token = null; }
+});
+
+// 2026-12-17 (owner): a young broker - few clients who grow in number, people with their own lots, top-ups, a ranking of everyone
+test('a new broker starts with few clients and grows along its ramp', () => {
+  const E = engine({ n0: 100, ramp: 600 }); launch(E);
+  assert.equal(E.S.cap.crowd.n, 100);
+  E.run(E.S.simClock + 15 * DAY);
+  const n = E.crowdCur().K.activeN();
+  assert.ok(n >= 400 && n <= 800, 'clients after the ramp: ' + n);
+});
+
+test('people trade their own lots: most vary them', () => {
+  const E = shared(), K = E.crowdCur().K, A = K.arrays;
+  let withDeals = 0, varied = 0;
+  for (let i = 0; i < K.top; i++) {
+    if (A.st[i] !== 1) continue;
+    const d = K.profile(i).deals; if (d.length < 3) continue;
+    withDeals++; if (new Set(d.map(x => x.lots)).size > 1) varied++;
+  }
+  assert.ok(withDeals > 100, 'traders with deals: ' + withDeals);
+  assert.ok(varied / withDeals > 0.5, 'varied lots: ' + varied + ' / ' + withDeals);
+});
+
+test('a martingale adds bigger lots to a losing position: its deals show the entries and the grown size', () => {
+  // the kernel alone, every client a martingale (mix), on a choppy market
+  const E = engine({ n0: 50, crowd: false });
+  const K = E.crowdKernel(Object.assign({}, E.CROWD_OPT, { seed: 31, N0: 300, cap: 400, mix: [0, 0, 0, 0, 0, 0, 1, 0, 0], hsOf: E.crowdHs, ramp: null }));
+  let t = Date.UTC(2026, 10, 2), x = 99, g = 4000, e = 1.1, b = 9000;
+  const r = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
+  K.init(t); K.startFresh(t);
+  for (let d = 0; d < 6; d++) {
+    const g0 = g;
+    for (let k = 0; k < 4320; k++) {
+      t += 20000; g += (r() - 0.5) * 2.4; e += (r() - 0.5) * 0.00015; b += r() < 0.002 ? 40 : -0.05;
+      K.observe(t, 0, g + .3, g - .3, g + .5, g - .1, g - .1, g + .1, 0);
+      K.observe(t, 1, e + 2e-5, e - 2e-5, e + 3e-5, e - 1e-5, e - 1e-5, e + 1e-5, 0);
+      K.observe(t, 2, b, b, b + 1, b + 1, b, b + 1, 0);
+      K.evaluate(t, 0, { to: Infinity, id: 0 });
+    }
+    K.night({ dc: 1, wd: d % 7, mult: 1 }); K.endOfDay(t, g / g0 - 1); K.dayMark(d + 1);
+  }
+  let one = 0, many = 0, lotsOne = 0, lotsMany = 0, deep = 0;
+  for (let i = 0; i < K.top; i++) {
+    const p = K.profile(i); if (!p || p.arch !== 6) continue;
+    for (const d of p.deals) { if (d.lv > 1) { many++; lotsMany += d.lots; if (d.lv >= 3) deep++; } else { one++; lotsOne += d.lots; } }
+  }
+  assert.ok(many > 20 && deep > 5, 'deals with adds: ' + many + ', with 3+ entries: ' + deep);
+  assert.ok(lotsMany / many > 1.5 * lotsOne / Math.max(1, one), 'more entries, more lots: ' + (lotsMany / many).toFixed(3) + ' vs ' + (lotsOne / Math.max(1, one)).toFixed(3));
+});
+
+test('every client\'s money is on record: the first deposit, and top-ups and withdrawals as they come', () => {
+  const E = shared(), K = E.crowdCur().K, A = K.arrays;
+  let firsts = 0, tops = 0, outs = 0, n = 0;
+  for (let i = 0; i < K.top; i++) { if (A.st[i] !== 1) continue; n++; const m = K.profile(i).money;
+    if (m.some(x => x.k === 1)) firsts++; tops += m.filter(x => x.k === 2).length; outs += m.filter(x => x.k === 3).length; }
+  assert.ok(firsts / n > 0.9, 'a first deposit on record: ' + firsts + ' / ' + n);
+  assert.ok(tops + outs > 0, 'top-ups ' + tops + ', withdrawals ' + outs);
+  let i0 = 0; while (A.st[i0] !== 1) i0++;
+  assert.ok(K.profile(i0).money.every(x => x.t > 0 && x.a > 0));
+});
+
+test('the ranking holds everyone, the losers too, best first or worst first', () => {
+  const E = shared();
+  E.crowdBoardsNow(E.crowdCur());
+  const best = E.crowdRankList(2, 0, false, 100000), worst = E.crowdRankList(2, 0, true, 100000), b = E.S.crowd.boards[2 * 4];
+  assert.equal(best.n, b.n, 'the same clients as the stored board');
+  assert.equal(best.rows.length, best.n, 'everyone');
+  for (let k = 1; k < best.rows.length; k++) assert.ok(best.rows[k - 1][1] >= best.rows[k][1]);
+  assert.ok(best.rows.some(r => r[1] < 0), 'losers are in it');
+  assert.equal(worst.rows[0][1], best.rows[best.rows.length - 1][1], 'worst first starts where best first ends');
+  for (let k = 1; k < worst.rows.length; k++) assert.ok(worst.rows[k - 1][1] <= worst.rows[k][1]);
+  assert.deepEqual(b.top[0], best.rows[0]);
+  assert.ok(b.bot && b.bot.length && b.bot[0][1] <= b.top[b.top.length - 1][1], 'a mirror gets the 30 worst too');
+});
+
+test('a population of the old model is started anew: its part of the capital goes in one row', () => {
+  const E = engine({ n0: 300 }); launch(E); E.run(E.S.simClock + 2 * DAY);
+  const gen0 = E.S.crowd.gen, cr = E.S.cap.cr, eff = -(cr.pl + cr.swap - cr.comm + cr.nbp), c0 = E.capC();
+  assert.ok(eff !== 0, 'the old crowd moved the capital');
+  E.S.crowd.v = 1;                                                // (a state from before 2026-12-17)
+  E.clock.now += 5000; E.crowdStep();
+  assert.ok(E.S.crowd.v === 2 && E.S.crowd.gen !== gen0, 'a new population');
+  assert.equal(E.S.cap.crowd.n, 300, 'its first clients');
+  const row = E.S.cap.log.find(l => l.k === 'crreset');
+  assert.ok(row, 'one row');
+  assert.equal(row.d, -eff);
+  assert.equal(E.capC(), c0 - eff, 'the capital without the old crowd\'s part');
+});
+
+// owner 2026-12-17: «люди, которых боятся брокеры» - in profit over time, unmarked, beaten when the owner turns the market
+test('the readers of the market: about 3 %, unmarked (trend, swing or scalper), the big-betting ones bring more', () => {
+  const E = shared(), K = E.crowdCur().K, A = K.arrays;
+  let n = 0, rd = 0, big = 0, depBig = 0, depAll = 0;
+  for (let i = 0; i < K.top; i++) {
+    if (A.st[i] !== 1) continue; n++; depAll += A.dep0[i];
+    if (!A.edge[i]) continue; rd++;
+    assert.ok([1, 2, 5].includes(A.arch[i]), 'an archetype of its own kind: ' + A.arch[i]);
+    if (A.edge[i] === 1) { big++; depBig += A.dep0[i]; }
+  }
+  assert.ok(rd / n > 0.015 && rd / n < 0.05, 'readers: ' + rd + ' / ' + n);
+  assert.ok(big > 0 && depBig / big > 1.5 * depAll / n, 'the big ones bring more');
+  // the screens show them as anyone else: the profile has no field of its own for it
+  const i = [...Array(K.top).keys()].find(j => A.st[j] === 1 && A.edge[j]);
+  assert.ok(!('edge' in E.crowdProfile(A.id[i])));
+});
+
+test('a reader wins while the market goes its read\'s way, and loses when the price is driven against it', () => {
+  const run = against => {
+    const E = engine({ n0: 50, crowd: false });
+    const K = E.crowdKernel(Object.assign({}, E.CROWD_OPT, { seed: 41, N0: 400, cap: 500, pEdge: 1, hsOf: E.crowdHs, ramp: null }));
+    let t = Date.UTC(2026, 10, 2), x = 7, g = 4000;
+    const r = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
+    K.init(t); K.startFresh(t);
+    const L0 = JSON.parse(JSON.stringify(K.LED));
+    for (let d = 0; d < 8; d++) {
+      const g0 = g;
+      for (let k = 0; k < 4320; k++) {
+        t += 20000; g += (r() - 0.5) * 1.2 + 0.012;                // a market that rises ($50 a day) under its noise
+        K.setEdge(0, against ? -1 : 1); K.setEdge(1, 0);            // the read: up (or, the owner turning it, down)
+        K.observe(t, 0, g + .3, g - .3, g + .5, g - .1, g - .1, g + .1, 0);
+        K.observe(t, 1, 1.1, 1.1, 1.1001, 1.1001, 1.1, 1.1001, 0);
+        K.observe(t, 2, 9000, 9000, 9001, 9001, 9000, 9001, 0);
+        K.evaluate(t, 0, { to: Infinity, id: 0 });
+      }
+      K.night({ dc: 1, wd: d % 7, mult: 1 }); K.endOfDay(t, g / g0 - 1); K.dayMark(d + 1);
+    }
+    return { gross: -(K.LED.gross - L0.gross), opens: K.LED.opens };   // (the clients' own result: LED.gross is the house's side)
+  };
+  const withIt = run(false), against = run(true);
+  assert.ok(withIt.opens > 200 && against.opens > 200, 'they traded: ' + withIt.opens + ', ' + against.opens);
+  assert.ok(withIt.gross > 0, 'with the market: in profit (' + (withIt.gross / 100).toFixed(0) + ' USD)');
+  assert.ok(against.gross < 0, 'against it: at a loss (' + (against.gross / 100).toFixed(0) + ' USD)');
 });
