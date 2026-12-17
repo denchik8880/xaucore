@@ -23,7 +23,7 @@ try{if(localStorage.getItem("xc_glass_v")!==LG_PRESET_VERSION){["xc_glass_clear_
 </script>
 <script>/* apply the saved theme and the liquid-glass mode before first paint — no flash */document.documentElement.dataset.glass="on";try{document.documentElement.dataset.glass=localStorage.getItem("xc_glass")==="off"?"off":"on";var tt=localStorage.getItem("xc_theme");if(tt==="dark"||tt==="aurora")document.documentElement.dataset.theme="dark";if(tt==="aurora")document.documentElement.dataset.tone="aurora";var mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.setAttribute("content",tt==="aurora"?"#142141":tt==="dark"?"#000000":"#eff1f4");var lo=localStorage.getItem("xc_glass_off");if(lo)document.documentElement.dataset.lgoff=lo;var th=tt==="aurora"?"aurora":document.documentElement.dataset.theme==="dark"?"dark":"light";var gc=lgSavedClarity(th);var q=lgq(gc),st=document.documentElement.style;try{var u=JSON.parse(localStorage.getItem("xc_lg_ui")||"null");if(u){var nm=function(v){return lgNumber("depth",v)};st.setProperty("--lgd",nm(u.d).toFixed(2));st.setProperty("--lgh",nm(u.l).toFixed(2));st.setProperty("--lgsh",nm(u.s).toFixed(2));st.setProperty("--lgln",nm(u.ln).toFixed(2));st.setProperty("--lgdk",nm(u.dk).toFixed(2));}}catch(e){}st.setProperty("--lgk",q.k.toFixed(3));st.setProperty("--lgb",q.b.toFixed(3));st.setProperty("--lgs",q.s.toFixed(3));st.setProperty("--lgsb",q.sb.toFixed(3));st.setProperty("--lgn",q.n.toFixed(3));st.setProperty("--lgt",(lgSavedTint(th)/100).toFixed(3));var l=localStorage.getItem("xc_lang");document.documentElement.lang=/^(ru|uk|fr|tr)$/.test(l||"")?l:"en";}catch(e){document.documentElement.lang="en";}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111418'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f5820d' font-family='Arial' font-weight='bold'%3EX%3C/text%3E%3C/svg%3E">
-<script>document.documentElement.classList.add("booting");(function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b0d12");})();</script>
+<script>document.documentElement.classList.add("booting");try{if(localStorage.getItem("xc_lgmk")==="1")document.documentElement.classList.add("lgmk")}catch(e){}(function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b0d12");})();</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="mobile-web-app-capable" content="yes">
@@ -1930,7 +1930,7 @@ body.navcard-open .bottomnav{opacity:0;pointer-events:none}            /* while 
    (user: «слишком белое выделяется, это же стекло») */
 :root{--lg-drop-shadow:rgba(16,24,40,.28);--lg-drop-rim:rgba(255,255,255,.7);--lg-drop-line:rgba(16,24,40,.2);--lg-fly:255,255,255}
 :root[data-theme="dark"]{--lg-drop-shadow:rgba(0,0,0,.45);--lg-drop-rim:rgba(255,255,255,.17);--lg-drop-line:rgba(255,255,255,.05);--lg-fly:26,26,30}
-.lg-ghost{position:fixed;z-index:81;pointer-events:none;border-radius:28px;background:var(--sheet-glass,var(--card));
+.xc-sheet-ghost{position:fixed;z-index:81;pointer-events:none;border-radius:28px;background:var(--sheet-glass,var(--card));
   -webkit-backdrop-filter:blur(calc(24px * var(--lgsb,1) * var(--lgfb,1))) saturate(1.8);backdrop-filter:blur(calc(24px * var(--lgsb,1) * var(--lgfb,1))) saturate(1.8);
   box-shadow:var(--lg-lift3),inset 0 1px 1px var(--lg-spec)}
 .lg-flowing{will-change:clip-path}
@@ -1941,7 +1941,7 @@ body.navcard-open .bottomnav{opacity:0;pointer-events:none}            /* while 
 :root[data-glass="on"]:not([data-lgoff~="morph"]) .modal.morph.closing .sheet{transform:none}
 :root[data-glass="on"]:not([data-lgoff~="sheets"]) .modal.morph{background:transparent}
 /* sheets flat (their glass switched off): the ghost is the flat sheet too, so it lands without a change of colour */
-:root[data-lgoff~="sheets"] .lg-ghost{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-lgoff~="sheets"] .xc-sheet-ghost{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
 /* under a flying ghost the button is see-through, not visibility:hidden — a hidden button takes no tap, and a quick
    second tap on «м1» fell through to the chart */
 .lg-hid{opacity:0!important}                                     /* it goes the instant the drop is born — a fading ghost under a growing drop is a second logo */
@@ -3438,6 +3438,24 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 .news-btns button{border-radius:999px;padding:11px 4px}
 /* the menus that pour out of a button: iOS's 44 px rows */
 .lg-pop button{min-height:44px;padding:10px 14px;border-radius:16px;font-size:16px}
+/* TEST: millkivey/liquid-glass (lgmkApply). Our material off where theirs lies - no frost, ring or rim of ours (their pane
+   draws all of it) - and the tab bar a plain row their tabs make a bar of, floating where ours floats */
+html.lgmk :is(.appbar .iconbtn,.wl-logo,.mini-tools button,.chfs,.chzoom button,.bignew,.fabnew,.mc-top .mc-ava,.mc-top .mc-gear,.mc-act-ic,.wl-search,.ab-bal,.appbar .ttl,.chpill,.mc-pill,.mc-acsel,.mc-tile,.modal .sheet){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+html.lgmk :is(.appbar .iconbtn,.wl-logo,.mini-tools button,.chfs,.chzoom button,.bignew,.fabnew,.mc-top .mc-ava,.mc-top .mc-gear,.mc-act-ic,.wl-search,.ab-bal,.appbar .ttl,.chpill,.mc-pill,.mc-acsel,.mc-tile,.modal .sheet)::after{display:none!important}
+html.lgmk .bottomnav.lgmk-nav{position:fixed!important;left:12px!important;right:12px!important;top:auto!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;
+  z-index:60;height:64px!important;margin:0 auto!important;max-width:620px;border-radius:32px!important;display:flex!important;align-items:stretch;gap:0;padding:4px!important;
+  border:0!important;box-shadow:none!important;background:rgba(255,255,255,.6)!important;transform:none!important;--glass-accent:#007aff}
+:root[data-theme="dark"].lgmk .bottomnav.lgmk-nav{background:rgba(28,28,30,.6)!important;--glass-accent:#0a84ff}
+/* (our glass bar's own button rule - absolute slots, :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav button - is
+   stronger than a plain one: every slot of it is set back here, or the five tabs stood in one place) */
+html.lgmk .bottomnav.lgmk-nav>button{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:auto!important;
+  z-index:auto!important;flex:1 1 0;min-width:0;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px!important;
+  padding:0!important;margin:0!important;border:0;border-radius:28px;background:none!important;color:var(--ink)!important;font-size:10.5px!important;font-weight:600;line-height:1.1!important;
+  transform:none!important;opacity:1!important;-webkit-tap-highlight-color:transparent}
+html.lgmk .bottomnav.lgmk-nav>button .ic{position:relative;display:block;height:24px;color:inherit!important}
+html.lgmk .bottomnav.lgmk-nav>button .ic svg{width:24px!important;height:24px!important}
+html.lgmk .bottomnav.lgmk-nav>button .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html.lgmk .bottomnav.lgmk-nav .navpill{position:absolute;top:-4px;right:-10px}
 </style>
 
 <!-- (the mark's X is a path, Arial Bold's own outline, not text: Android has no Arial, and the Android app's splash mark,
@@ -4568,6 +4586,7 @@ const I18N = {
 "Сложный рынок":["Complex market","Складний ринок","Marché complexe","Karmaşık piyasa"],
 "Скрыт":["Hidden","Прихований","Masqué","Gizli"],
 "Только для владельца":["Owner only","Лише для власника","Réservé au propriétaire","Yalnızca sahip için"],
+"Тест: стекло liquid-glass":["Test: liquid-glass","Тест: скло liquid-glass","Test : verre liquid-glass","Test: liquid-glass camı"],
 "Только золото (XAUUSD). Цена ходит как обычное золото и может пройти $1000 и больше, но её не прочитать: тренды, уровни, выносы ликвидности и открытия сессий не повторяются. Новости на золото не действуют, вместо них бывают импульсы без причины.":["Gold only (XAUUSD). The price moves like ordinary gold and may travel $1,000 and more, but it cannot be read: trends, levels, liquidity sweeps and session opens do not repeat. News does not move gold; instead, impulses come with no reason behind them.","Лише золото (XAUUSD). Ціна ходить як звичайне золото і може пройти $1000 і більше, але її не прочитати: тренди, рівні, виноси ліквідності й відкриття сесій не повторюються. Новини на золото не діють, замість них бувають імпульси без причини.","Or uniquement (XAUUSD). Le prix évolue comme l'or ordinaire et peut parcourir 1 000 $ ou plus, mais il est illisible : tendances, niveaux, balayages de liquidité et ouvertures de séance ne se répètent pas. Les nouvelles ne font pas bouger l'or ; à leur place viennent des impulsions sans raison.","Yalnızca altın (XAUUSD). Fiyat sıradan altın gibi hareket eder ve 1.000 $ ve daha fazla gidebilir, ancak okunamaz: trendler, seviyeler, likidite süpürmeleri ve seans açılışları tekrar etmez. Haberler altını hareket ettirmez; onların yerine sebepsiz dürtüler gelir."],
 "Влияние на цену":["Effect on the price","Вплив на ціну","Effet sur le prix","Fiyata etkisi"],
 "В минусе":["Losing","У мінусі","En perte","Zararda"],
@@ -13244,7 +13263,8 @@ function render(){
     for(const n of [...app().childNodes]) if(n !== keepBar) n.remove();
     app().insertBefore(tpl.content, keepBar);
     keepBar._kept = true;
-    keepBar.querySelectorAll("button[data-nav]").forEach((b, i) => { const on = NAV_ICONS[i][3].includes(t); if(b.classList.contains("on") !== on) b.classList.toggle("on", on); });
+    keepBar.querySelectorAll("button[data-nav]").forEach((b, i) => { const on = NAV_ICONS[i][3].includes(t); if(b.classList.contains("on") !== on) b.classList.toggle("on", on);
+      if((typeof lgmkOn === "function" && lgmkOn()) && b.hasAttribute("aria-current") !== on){ if(on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } });   // (the test bar's drop flies to the mark)
   }else{
     app().innerHTML = html + navHtml;
     const nb = app().querySelector(":scope > .bottomnav");
@@ -13261,7 +13281,8 @@ function render(){
   bindScreen();
   document.querySelectorAll("#app .btn.fit").forEach(b => fitText(b, 11));   // a long word shrinks to its button instead of spilling
   document.querySelectorAll("#app .dl-l").forEach(b => fitText(b, 9));       // the deal's captions: «Продолжительность» whole in a wider font
-  if(glassOn()){
+  if(glassOn() && (typeof lgmkOn === "function" && lgmkOn())) lgmkApply();
+  else if(glassOn()){
     glassDrops(app());
     quickLens(app());
     // ALL THE SIZES FIRST, THEN THE GLASS (2026-11-22, the 120 Hz pass): each lgGlass writes the element's filter, and the
@@ -15002,6 +15023,7 @@ function screenPrefs(){
       <div class="pf-row pf-static">${pfIc("drop", "#32ade6")}<span class="pf-t">${L("Жидкое стекло")}</span><button type="button" class="switch${g ? " on" : ""}" data-glass-toggle role="switch" aria-checked="${g}" aria-label="${L("Жидкое стекло")}"><span class="knob"></span></button></div>
       ${g ? row("glassfeats", pfIc("sliders", "#8e8e93"), L("Настройки стекла")) : ""}
       ${g ? row("dispset", pfIc("prism", "#af52de"), L("Дисперсия"), `<span class="dv">${L(DISP.on ? "Вкл" : "Выкл")}</span>`) : ""}
+      ${g && typeof isOwnerHere === "function" && (isOwnerHere() || (typeof lgmkOn === "function" && lgmkOn())) ? row("lgmk", pfIc("drop", "#ff9f0a"), L("Тест: стекло liquid-glass"), `<span class="dv">${L(lgmkOn() ? "Вкл" : "Выкл")}</span>`) : ""}
     </section>
     <div class="pf-h">${L("Симулятор")}</div>
     <section class="pf-grp">
@@ -18513,10 +18535,15 @@ function dropFrame(now){
   if(_drops.size) _dropRaf = requestAnimationFrame(dropFrame);
 }
 function bottomNav(){
-  navLayoutScale();
   const t = S.ui.tab;
   // cTrader's outline icons (stroke = whatever colour the row it sits in carries)
   const I = d => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${d}</svg>`;
+  if((typeof lgmkOn === "function" && lgmkOn())){                                                     // (the test glass: a plain row; the library makes it a bar with its drop)
+    const bk = typeof B === "function" ? B() : S, tag = { positions: bk.positions.length, orders: bk.pendings.length };
+    return `<nav class="bottomnav lgmk-nav">${NAV_ICONS.map(x => { const on = x[3].includes(t);
+      return `<button data-nav="${x[0]}" class="${on ? "on" : ""}"${on ? ' aria-current="page"' : ""}><span class="ic">${I(x[1])}${tag[x[0]] ? `<span class="navpill">${tag[x[0]]}</span>` : ""}</span><span class="lb">${L(x[2])}</span></button>`; }).join("")}</nav>`;
+  }
+  navLayoutScale();
   const ti = navIndexOf(t);
   if(NB.a == null){ NB.a = ti; NB.b = ti + 1; NB.u = ti; NB.target = ti; }
   else if(!NB.drag && NB.target !== ti) navGo(ti);
@@ -18541,7 +18568,8 @@ function bindScreen(){
   // a keyboard / accessibility click still works; a finger goes through the drop (navBind) and its click is skipped
   root.querySelectorAll("[data-nav]").forEach(b=> b.onclick = ()=>{ if(performance.now() - _navByDrop < 600) return; navTo(b.dataset.nav); });
   const navBar = root.querySelector(".bottomnav");
-  if(navBar && navBar._kept) navBubKick(); else navBind(navBar);   // a kept bar is bound already (resize rebinds it)
+  if((typeof lgmkOn === "function" && lgmkOn())){}                                                    // (the test bar: the library's own drop and gestures)
+  else if(navBar && navBar._kept) navBubKick(); else navBind(navBar);   // a kept bar is bound already (resize rebinds it)
   root.querySelectorAll("[data-ts]").forEach(b=> b.onclick = ()=> setTimeScale(b.dataset.ts));
   root.querySelectorAll("[data-theme-set]").forEach(b=> b.onclick = ()=> setTheme(b.dataset.themeSet));
   themeSwitchWire(root);
@@ -18577,6 +18605,7 @@ function bindScreen(){
   act("gotocrowd", ()=> nav("crowd"));
   act("crowdset", ()=> crowdSettingsSheet());
   act("cxset", ()=> cxSettingsSheet());
+  act("lgmk", ()=> lgmkSet(!lgmkOn()));                            // (the test glass: a reload either way)
   if(document.querySelector("[data-act='timejump']") && typeof ownerProbe === "function") ownerProbe();   // («Настройки»: is this the owner's device)
   root.querySelectorAll("[data-crper]").forEach(b => b.onclick = () => { S.ui.crPer = +b.dataset.crper; S.ui.crShow = 50; save(); render(); });
   root.querySelectorAll("[data-crsym]").forEach(b => b.onclick = () => { S.ui.crSym = +b.dataset.crsym; S.ui.crShow = 50; save(); render(); });
@@ -19999,6 +20028,7 @@ function openSheet(html, sheetCls, modalCls){
   modalEl.className = "modal" + (swap ? " swap" : "") + (modalCls ? " " + modalCls : "");
   modalEl.innerHTML = `<div class="sheet ${sheetCls||""}"><button class="iconbtn close" data-close>✕</button>${html}</div>`;
   document.body.appendChild(modalEl);
+  if((typeof lgmkOn === "function" && lgmkOn())) requestAnimationFrame(() => lgmkApply());          // (the test glass on the sheet, once it stands)
   modalEl.addEventListener("click", e=>{ if(e.target === modalEl) closeModal(); });
   modalEl.querySelectorAll("[data-close]").forEach(b=> b.onclick = closeModal);
   glassDrops(modalEl);                                            // Market / Pending, SELL / BUY flow on
@@ -21253,8 +21283,41 @@ function dispApply(hard){
 }
 // no colour fringes any more: a channel-split lens darkened what it sat on inside a see-through sheet (the slider
 // went grey at «Кристалл»), and the user wanted them smaller twice. `fixed`: a bend the clarity does not scale
+/* TEST: THE GLASS OF github.com/millkivey/liquid-glass (owner 2026-12-17: «У нас стекло работает как тут? Если нет сделайте
+   тест версию … как бы у нас было 1 в 1»). Ours and theirs are the same idea - an SVG displacement map as a backdrop-filter,
+   colours parted at the rim, a lit edge - with other numbers: theirs works its map out of the edge's shape with Snell's law
+   and moves its drop like water; ours was fitted to the owner's iOS 26 videos. A switch in «Настройки» → «Жидкое стекло»
+   (the owner's, localStorage xc_lgmk, html.lgmk before first paint, a reload) puts theirs on our screens: our layout and
+   capsules stay, our material goes (lenses, frost, rims, our drop and our press), and the library's glass lies on the same
+   elements - the tab bar its own with its water drop. MIT (the loupe Apache-2.0), /vendor/liquid-glass/, loaded only then. */
+function lgmkOn(){ return document.documentElement.classList.contains("lgmk"); }
+let _lgmk = null, _lgmkQ = null;
+function lgmkLoad(){
+  return _lgmkQ || (_lgmkQ = import("/vendor/liquid-glass/liquid-glass.js").then(m => (_lgmk = m)).catch(e => { console.warn("liquid-glass", e); return null; }));
+}
+const LGMK_SEL = [
+  [".bottomnav.lgmk-nav", "tabs"],
+  ["#app .appbar .iconbtn, #app .wl-logo, #app .mini-tools button, #app .chfs, #app .chzoom button, #app .bignew, #app .fabnew, #app .mc-top .mc-ava, #app .mc-top .mc-gear, #app .mc-act-ic", "button"],
+  ["#app .wl-search, #app .ab-bal, #app .appbar .ttl, #app .chpill, #app .mc-pill, #app .mc-acsel", "button"],
+  ["#app .mc-tile", "panel"],
+  [".modal .sheet", "panel"],
+  [".modal .sheet .iconbtn.close", "button"]
+];
+function lgmkApply(){
+  if(!lgmkOn()) return;
+  if(!_lgmk){ lgmkLoad().then(m => { if(m) lgmkApply(); }); return; }
+  const g = _lgmk.glass;
+  for(const [sel, type] of LGMK_SEL) document.querySelectorAll(sel).forEach(el => {
+    if(!g.get(el)) try{ g(el, { type }); }catch(e){ console.warn("liquid-glass", type, e); }
+  });
+}
+function lgmkSet(on){
+  try{ if(on) localStorage.setItem("xc_lgmk", "1"); else localStorage.removeItem("xc_lgmk"); }catch(e){}
+  location.reload();
+}
 function lgGlass(el, w, h, scale, blur, force, fixed, rad, rim, chroma){
   if(!el) return;
+  if((typeof lgmkOn === "function" && lgmkOn())){ el._lg = null; el.style.removeProperty("backdrop-filter"); _lgEls.delete(el); return; }   // (the test glass: theirs, not ours)
   if(!LG_LENS || (!force && (!glassOn("refract") || !glassOn(lgFeat(el))))){
     el._lg = null; el.style.removeProperty("backdrop-filter");
     _lgEls.delete(el); lgRainUnbind(el); return;
@@ -21682,6 +21745,7 @@ const LG_PULL = { k: 56 ** 2, z: .91 }, LG_RETURN = { k: 24 ** 2, z: .67 };
 const _glass = new Set();
 let _glassRaf = 0;
 function glassTarget(node){
+  if((typeof lgmkOn === "function" && lgmkOn())) return null;                                        // (the test glass presses its own way)
   if(!glassOn() || !node.closest || node.closest("input, textarea, select, [contenteditable=true], " + LG_OWN_GESTURE)) return null;
   const b = node.closest(GLASS_SEL);
   if(!b || b.matches(":disabled, [aria-disabled=true], .mc-static, .disabled, input, select, textarea") || !glassOn(lgFeat(b))) return null;
