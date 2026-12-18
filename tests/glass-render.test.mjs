@@ -55,6 +55,11 @@ function engine({ actualFilters = false } = {}) {
     dispPlace: el => el.place || "tabs", dispWants: () => ctx.DISP.on,
     dispDropSp: () => 0,
     lgFilterId: (...args) => "plain-" + args.join("-"),
+    // their optics (2026-12-18): the iOS glass is now laid by lgoCss / lgoRainBind, the same binding rules
+    LGO_PANE_SEL: ".pane", LGO_PANE: { bezel: 21, depth: 24, gap: 10, ior: 1.5, profile: "soft" }, LGO_BUTTON: { bezel: 12, depth: 14, gap: 6, ior: 1.5, profile: "soft" }, LGO_DROP: { bezel: 14, depth: 9, gap: 22, ior: 1.5, profile: "lip", zoom: 1.13 },
+    lgoFilterId: (w, h, r, o, opt) => "lgo-" + [w, h, r, o.bezel, JSON.stringify(opt || {})].join("-"),
+    lgoRainPx: () => 2.64,
+    lgNewOn: () => false,                       // (everyone but the owner: the deployed glass, whose binding rules these are)
     lgDispFilter: (w, h, sc, rad, rm, edge, k) => "rainbow-" + [w, h, sc, rad, rm, edge, k].join("-"),
     lgMotionMap: () => "data:image/png;base64,MAP",
     NB: { clear: 0 }, navLens() {},
@@ -64,7 +69,7 @@ function engine({ actualFilters = false } = {}) {
   vm.createContext(ctx);
   vm.runInContext([
     source("dispMotion"), source("lgDmScale"), source("lgScaleAll"),
-    source("lgRainApply"), source("lgRainUnbind", true), source("lgRainBind"),
+    source("lgRainApply"), source("lgRainUnbind", true), source("lgRainBind"), source("lgoCss", true), source("lgoRainBind", true),
     source("lgGlass"), source("lgPrune"), source("rainAll"),
     actualFilters ? source("lgDispFilter") : ""
   ].join("\n"), ctx);

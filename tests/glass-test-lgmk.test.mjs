@@ -19,7 +19,7 @@ test('the library is vendored with its licences, untouched, and nothing in it ca
 });
 
 test('loaded only in the test, before first paint the class, and the switch is the owner\'s', () => {
-  assert.match(html, /try\{if\(localStorage\.getItem\("xc_lgmk"\)==="1"\)document\.documentElement\.classList\.add\("lgmk"\)\}catch\(e\)\{\}/);
+  assert.match(html, /try\{if\(localStorage\.getItem\("xc_lgmk"\)==="1"\)document\.documentElement\.classList\.add\("lgmk"\);/);
   const load = sec('function lgmkLoad(){', '\n}\n');
   assert.match(load, /import\("\/vendor\/liquid-glass\/liquid-glass\.js"\)/);
   assert.equal((html.match(/liquid-glass\/liquid-glass\.js/g) || []).length, 1, 'one place loads it');
@@ -35,15 +35,15 @@ test('loaded only in the test, before first paint the class, and the switch is t
 test('in the test our lenses, press, drop and bar stand aside; out of it they are as they were', () => {
   assert.match(sec('function lgGlass(el, w, h, scale, blur, force, fixed, rad, rim, chroma){', '\n}\n'), /if\(\(typeof lgmkOn === "function" && lgmkOn\(\)\)\)\{ el\._lg = null; el\.style\.removeProperty\("backdrop-filter"\); _lgEls\.delete\(el\); return; \}/);
   assert.match(sec('function glassTarget(node){', '\n}\n'), /if\(\(typeof lgmkOn === "function" && lgmkOn\(\)\)\) return null;/);
-  assert.match(html, /  if\(glassOn\(\) && \(typeof lgmkOn === "function" && lgmkOn\(\)\)\) lgmkApply\(\);\n  else if\(glassOn\(\)\)\{\n    glassDrops\(app\(\)\);/);
+  assert.match(html, /  if\(glassOn\(\) && \(typeof lgmkOn === "function" && lgmkOn\(\)\)\) lgmkApply\(\);\n  else if\(glassOn\(\)\)\{\n    lgxNavApply\(\);\n    glassDrops\(app\(\)\);/);
   const bar = sec('function bottomNav(){', '\n}\n');
-  assert.ok(bar.indexOf('if((typeof lgmkOn === "function" && lgmkOn())){') < bar.indexOf('navLayoutScale();'), 'the test bar is built before our drop is touched');
-  assert.match(bar, /<nav class="bottomnav lgmk-nav">/);
+  assert.ok(bar.indexOf('if(typeof lgxNavOn === "function" && lgxNavOn()){') < bar.indexOf('navLayoutScale();'), 'their bar is built before our drop is touched');
+  assert.match(bar, /<nav class="bottomnav lgx-nav\$\{navLoss\(\) \? " pnl-loss" : ""\}\$\{t === "positions" \? " on-pos" : ""\}">/, 'the bar of their drop (the test and, since 2026-12-18, the glass bar itself)');
   assert.match(bar, /\$\{on \? ' aria-current="page"' : ""\}/, 'their tabs find the chosen one by aria-current');
-  assert.match(html, /if\(\(typeof lgmkOn === "function" && lgmkOn\(\)\) && b\.hasAttribute\("aria-current"\) !== on\)\{ if\(on\) b\.setAttribute\("aria-current", "page"\); else b\.removeAttribute\("aria-current"\); \}/, 'a kept bar moves its mark');
-  assert.match(html, /  if\(\(typeof lgmkOn === "function" && lgmkOn\(\)\)\)\{\}[^\n]*\n  else if\(navBar && navBar\._kept\) navBubKick\(\); else navBind\(navBar\);/);
+  assert.match(html, /if\(keepBar\.classList\.contains\("lgx-nav"\) && b\.hasAttribute\("aria-current"\) !== on\)\{ if\(on\) b\.setAttribute\("aria-current", "page"\); else b\.removeAttribute\("aria-current"\); \}/, 'a kept bar moves its mark');
+  assert.match(html, /  if\(navBar && navBar\.classList\.contains\("lgx-nav"\)\)\{\}[^\n]*\n  else if\(navBar && navBar\._kept\) navBubKick\(\); else navBind\(navBar\);/);
   // the test bar's buttons stand side by side whatever our glass bar's rule says
-  assert.match(html, /html\.lgmk \.bottomnav\.lgmk-nav>button\{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:auto!important;/);
+  assert.match(html, /\.bottomnav\.lgx-nav>button\{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:auto!important;/);
   // the one class name the library shares with us was an unused rule of ours: renamed, it cannot reach the library's layers
   assert.ok(!html.includes('.lg-ghost'));
 });
