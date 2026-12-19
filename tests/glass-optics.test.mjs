@@ -315,7 +315,9 @@ test('the bar\'s plate bends at its rim, their pane, in their order, measured on
   assert.match(plate, /const f = m \? m\[1\] \+ " " \+ url \+ " " \+ m\[2\]/, 'their order: the frost, the bend, the colour');
   assert.match(sec('function lgxNavApply(){', '\n}\n'), /lgxNavPlate\(bar\);/);
   // variant «Б» (the owner's choice): a plate as clear as their bar, the dials still on it
-  assert.ok(html.includes('.bottomnav.lgx-drop .nav-surface{\n  background:color-mix(in srgb,rgba(255,255,255,calc(.58 + .14 * var(--lgk,1))),var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%)));\n  -webkit-backdrop-filter:blur(calc(1px + 3px * var(--lgb,1))) saturate(1.3);'));
+  assert.match(html, /\.bottomnav\.lgx-drop \.nav-surface\{\n  background:linear-gradient[^\n]*\n[^\n]*\n    color-mix\(in srgb,rgba\(255,255,255,calc\(\.58 \+ \.14 \* var\(--lgk,1\)\)\)/, 'light: our lines over a thin veil');
+  assert.match(html, /color-mix\(in srgb,rgba\(72,72,76,calc\(\.58 \+ \.14 \* var\(--lgk,1\)\)\)/, 'dark: the grey of cTrader\'s «Quotes» bar over black');
+  assert.match(html, /:root\.lgnew\[data-theme="dark"\]:not\(\[data-tone="aurora"\]\)\[data-glass="on"\]\{--lg-ring:[^}]*0 0 0 \.6px rgba\(255,255,255,calc\(\.17 \* var\(--lgln,1\)\)\)\}/, 'dark glass: an outline all the way round');
   const fl = sec('function lgoFilterId(w, h, r, o, opt){', '\n}\n');
   assert.match(fl, /const pad = st \? 0 : Math\.max\(0, Math\.round\(opt\.pad \|\| 0\)\);/);
   assert.match(fl, /if\(pad\)\{ el\("feFlood", \{ "flood-color": "rgb\(128,128,0\)", result: res \+ "p" \}\);/, 'around the glass: «stay»');
