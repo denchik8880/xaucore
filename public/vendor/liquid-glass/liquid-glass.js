@@ -1,4 +1,5 @@
 /*! liquid-glass 1.4.1 | MIT | github.com/millkivey/liquid-glass | The loupe is after AndroidLiquidGlass, Copyright 2025 Kyant, Apache-2.0 */
+/* Changed for XAUCORE (2026-12-19): one line in Tabs (addStyle), marked «XAUCORE» there. */
 
 // src/optics.js
 var profiles = {
@@ -4607,6 +4608,7 @@ var Give = class {
 var Tabs = class {
   constructor(el, options = {}) {
     var _a;
+    addStyle();  // XAUCORE: tabs with no bar of their own (bar: false) had no stylesheet - only a pane, a control or a scrubber added it
     const { drop, bar, ...rest2 } = options;
     this.el = el;
     this.on = -1;

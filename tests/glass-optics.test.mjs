@@ -1,7 +1,10 @@
 // Our glass with the optics of github.com/millkivey/liquid-glass (2026-12-18, owner: «вот такое должно быть у нас, один в
 // один … переделать именно на нашем стекле переломление и дисперсию … кнопки и всё остальное оставить нашими … каплю нижнюю
-// с видео такую же»). The bend must be theirs to the hundredth of a pixel; our buttons and capsules lay it with our own rim
-// light; the sheets' edge strips carry it; the tab bar's drop is theirs, driven by our settings.
+// с видео такую же»; 2026-12-19, on the owner-only deploy: «нужно все то же что было раньше только переломление и дисперсию
+// другую сделать как на сайте … мой с трейдер не полностью накрывает капля … настройки стекла … должна работать каждая
+// функция»). The bend must be theirs to the thousandth of a pixel; everything else of our glass stays exactly as it was (the
+// same tail of frost, colour and brightness, our rim light, our press); the sheets' edge strips carry their bend; the tab bar
+// is ours with their drop, which holds every caption whole and follows our dials.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -37,81 +40,220 @@ test('the bend is theirs: Snell\'s law over a soft rim (pane, button) and the tu
   ctx.lgoField(2, 2, 100, 40, 20, q); assert.ok(q.x > 0 && q.y > 0 && Math.abs(Math.hypot(q.x, q.y) - 1) < 1e-9);
 });
 
-test('their map and filter: 128 is «stay», the shift scattered and melted, the rainbow along the rim, our rim light kept', () => {
-  const map = sec('function lgoMap(kind, w, h, r, o, k){', '\n}\n');
+test('their map and filter: 128 is «stay», the shift scattered, no last blur, the rainbow along the rim, our rim light kept', () => {
+  const map = sec('function lgoMap(kind, w, h, r, o, k, edge){', '\n}\n');
   assert.match(map, /p\[ix\] = Math\.max\(0, Math\.min\(255, Math\.floor\(127\.5 \+ 127\.5 \* vx \/ max \+ lgoGrain\(i, j\)\)\)\);/);
-  assert.match(map, /if\(kind === "turn"\)\{ if\(d < band\)\{ const f = lgoFade\(Math\.max\(0, d\), band\); vx = q\.y \* f; vy = -q\.x \* f; \} \}/, 'the turn map runs along the rim');
+  assert.match(map, /if\(kind === "turn"\)\{ if\(d < band\)\{ const f = lgoFade\(Math\.max\(0, d\), band\) \* \(edge \? lgoEdge\(y, h, edge\) : 1\); vx = q\.y \* f; vy = -q\.x \* f; \} \}/, 'the turn map runs along the rim');
   assert.match(map, /p\[ix \+ 2\] = lgGlowAt\(d\);/, 'blue: our rim light\'s mask, exact');
-  assert.match(sec('function lgoFilterId(w, h, r, o, opt){', '\n}\n'), /k = w \* h \* dpr \* dpr < 4e5 \? dpr : 1;/, 'their map density, exactly (nothing simplified)');
   assert.match(map, /const m = \{ url: cv\.toDataURL\(\), scale: 2 \* max \};/, 'feDisplacementMap\'s scale undoes the encoding');
   const fl = sec('function lgoFilterId(w, h, r, o, opt){', '\n}\n');
-  for (const k of ['scale: (map.scale * str).toFixed(2)', 'scale: (-2 * rb).toFixed(2), result: "t0"', 'scale: (2 * rb).toFixed(2), result: "t2"',
-    'el("feGaussianBlur", { stdDeviation: ".4 0" });', 'el("feGaussianBlur", { stdDeviation: "0 .4", result: "o" });', 'if(gl) lgGlowStage(fl, el, gl);'])
+  assert.match(fl, /k = w \* h \* dpr \* dpr < 4e5 \? dpr : 1;/, 'their map density, exactly (nothing simplified)');
+  for (const k of ['pass("SourceGraphic", "m", map.scale * str, false, rb ? "bent" : "o");', 'pass("bent", "turn", -2 * rb, true, "t0");',
+    'pass("bent", "turn", 2 * rb, true, "t2");', 'result: "o" });\n  }', 'if(gl) lgGlowStage(fl, el, gl);', '_lgoDms.push(d);'])
     assert.ok(fl.includes(k), k);
-  assert.match(fl, /Math\.min\(1\.5, LG_UI\.refract\)/, '«Преломление» scales the bend');
-  assert.match(sec('function lgoCss(p, opt){', '\n}\n'), /"blur\(" \+ p\.blur\.toFixed\(2\) \+ "px\) " : ""\) \+ "url\(#" \+ lgoFilterId/, 'their order: frost, bend, colour');
+  assert.ok(!fl.includes('feGaussianBlur'), 'crystal inside: no last blur over what is seen through the glass');
+  assert.ok(!/LG_UI\.refract/.test(fl), '«Преломление» is no part of a filter\'s name: lgScaleAll sets it in place');
+  assert.ok(!html.includes('function lgoCss('), 'their order (frost before the bend) went with their frost');
+  // the strength of a pass and the edge the rainbow favours, run
+  const c = { LG_UI: { refract: 1 } }; vm.createContext(c);
+  vm.runInContext(sec('const lgoEdge = ', '\n') + '\n' + sec('const lgoScale = ', '\n') + '\nthis.lgoEdge = lgoEdge; this.lgoScale = lgoScale;', c);
+  assert.equal(c.lgoScale({ _lgoB: 10, _lgoFix: false }), '10.00');
+  c.LG_UI.refract = 1.5; assert.equal(c.lgoScale({ _lgoB: 10, _lgoFix: false }), '15.00', '«Преломление» scales the bend');
+  c.LG_UI.refract = 2; assert.equal(c.lgoScale({ _lgoB: 10, _lgoFix: false }), '15.00', 'never past 1.5');
+  assert.equal(c.lgoScale({ _lgoB: -4.4, _lgoFix: true }), '-4.40', 'the rainbow\'s passes keep their width');
+  assert.ok(Math.abs(c.lgoEdge(40, 40, 'b') - 1) < 1e-9 && Math.abs(c.lgoEdge(0, 40, 'b') - .3) < 1e-9, 'fullest at the bottom edge');
+  assert.ok(Math.abs(c.lgoEdge(0, 40, 't') - 1) < 1e-9 && Math.abs(c.lgoEdge(40, 40, 't') - .3) < 1e-9, '«Верхний край»: the top');
+  assert.match(sec('function lgScaleAll(){', '\n}\n'), /for\(const dm of _lgoDms\)\{ const scale = lgoScale\(dm\); if\(dm\.getAttribute\("scale"\) !== scale\) dm\.setAttribute\("scale", scale\); \}/);
   assert.match(html, /MIT License, Copyright \(c\) 2026 millkivey; the licence is in\n   \/vendor\/liquid-glass\/LICENSE/);
 });
 
-test('our buttons and capsules lay their bend: a button\'s or a pane\'s, the clarity\'s frost, a press deeper and brighter', () => {
+// lgGlass run for real, the owner's way and everyone's: the same piece must get the same material - only the filter
+// (the bend) may differ
+function lensRig(newOn) {
+  const ctx = {
+    Math, JSON, LG_LENS: true, LGQ: { b: .31 }, LG_UI: { refract: 1 }, DISP: { on: true, drops: true, str: 50, top: false },
+    document: { documentElement: { dataset: {} } }, _lgEls: new Set(),
+    glassOn: () => true, lgFeat: () => 'headers', clamp: (v, a, b) => Math.max(a, Math.min(b, v)), dispWants: () => true,
+    lgNewOn: () => newOn, LGO_PANE_SEL: '.pane', LGO_PANE: { bezel: 21 }, LGO_BUTTON: { bezel: 12 }, LGO_DROP: { bezel: 14 },
+    lgoFilterId: (w, h, r, o, opt) => 'lgo' + o.bezel + JSON.stringify(opt), lgFilterId: (...a) => 'lg' + a.join('-'),
+    lgoRainBind: (el, p, tail) => { el.rainTail = tail; }, lgRainBind: (el, w, h, sc, rad, rm, tail) => { el.rainTail = tail; }, lgRainUnbind: el => { el.rainTail = null; },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(sec('function lgGlass(el, w, h, scale, blur, force, fixed, rad, rim, chroma){', '\n}\n') + '\n}\nthis.lgGlass = lgGlass;', ctx);
+  return ctx;
+}
+const piece = (cls = []) => ({ classList: { contains: c => cls.includes(c) }, matches: () => false, style: { backdropFilter: '', removeProperty() {} } });
+const tailOf = f => f.slice(f.indexOf(')') + 1);
+
+test('everything of our glass but its bend is as it was: the same frost, colour, brightness, tail of its own and rim in motion', () => {
+  const cases = [
+    ['«Новый ордер»', [], [174, 56, 26, .6, false, false, undefined, undefined, true]],
+    ['a capsule (frosted 16)', [], [120, 36, undefined, 16]],
+    ['a banner', ['toast'], [300, 60, 0, 6]],
+    ['a pressed button', ['pressing'], [44, 44, 32, .6]],
+    ['the slider\'s knob', [], [56, 36, 26, .3, true, true, undefined, 7]],
+    ['the sub-tab drop', [], [80, 30, 7, .12, false, true, 0, -8, true]],
+  ];
+  for (const tone of [undefined, 'aurora']) for (const [name, cls, args] of cases) {
+    const a = lensRig(false), b = lensRig(true);
+    a.document.documentElement.dataset.tone = b.document.documentElement.dataset.tone = tone;
+    const pa = piece(cls), pb = piece(cls);
+    a.lgGlass(pa, ...args); b.lgGlass(pb, ...args);
+    assert.ok(pb.style.backdropFilter.startsWith('url(#lgo'), name + ': the owner\'s bend is theirs');
+    assert.equal(tailOf(pb.style.backdropFilter), tailOf(pa.style.backdropFilter), name + (tone ? ' (Сияние)' : '') + ': the same material');
+    assert.equal(pb.rainTail, pa.rainTail, name + ': the same material in motion');
+  }
+  // a lens of its own tail keeps it (the sub-tab drop in the light theme)
+  const b = lensRig(true), pb = piece(); pb._lgTail = ' blur(0px) saturate(1.1)';
+  b.lgGlass(pb, 80, 30, 7, .12, false, true, 0, -8, true);
+  assert.ok(pb.style.backdropFilter.endsWith(') blur(0px) saturate(1.1)'));
+  // which of their glass: a pane for a tile or anything taller than a finger, a button for the rest; a drop's lip for drops
   const g = sec('function lgGlass(el, w, h, scale, blur, force, fixed, rad, rim, chroma){', '\n}\n');
   assert.match(g, /const pane = el\.matches\(LGO_PANE_SEL\) \|\| Math\.min\(w, h\) > 80/);
   assert.match(g, /o: pane \? LGO_PANE : LGO_BUTTON,/);
-  assert.match(g, /str: clamp\(\(scale \|\| 22\) \/ 22, \.5, 1\.5\), blur: el\.classList\.contains\("toast"\) \? 20 : Math\.min\(8, LGQ\.b \* 3\.2\), sat: aur \? 1\.12 : 1\.5/);
-  assert.match(g, /const glow = el\.classList\.contains\("pressing"\) \? 2 : 1;/);
-  assert.match(g, /lgoRainBind\(el, p, dispWants\(el\) && w \* h <= 60000\);/, 'the rainbow in motion is «Дисперсия»\'s');
-  // the owner's first («Деплой для владельца»): their branches only where lgNewOn(), the deployed ones after them for everyone else
+  assert.match(g, /lgoFilterId\(w, h, r, LGO_DROP, \{ k: clamp\(\(scale \|\| 22\) \/ 22, \.5, 1\.5\), rainbow: rb, stretch: !!el\._lgStretch \}\)/);
+  assert.match(g, /rb = DISP\.on && DISP\.drops \? 1\.1 \* DISP\.str \/ 50 : 0/);
+  assert.match(g, /glow: el\.classList\.contains\("pressing"\) \? 2 : 1/, 'our rim light, brighter pressed');
+  // the owner's branches first, everyone else's as deployed after them
   assert.ok(g.indexOf('  if(fixed && lgNewOn()){') > 0 && g.indexOf('  }else if(!fixed && lgNewOn()){') > g.indexOf('  if(fixed && lgNewOn()){'));
   assert.ok(g.indexOf('sc = Math.max(3, Math.round(md * .18') > g.indexOf('  }else if(!fixed && lgNewOn()){'), 'everyone else: the glass as it was');
-  // the default clarity 85 frosts 1 px, as their glass; «Кристалл» none
-  const lgq = new Function(sec('function lgq(v){', '\n') + '\nreturn lgq;')();
-  vm.runInContext('var LG_DEFAULTS={clarity:85};', ctx);
-  const frost = c => Math.min(8, lgq(c).b * 3.2);
-  assert.ok(Math.abs(frost(85) - 1) < .02 && frost(100) < .06, `clarity 85 → ${frost(85)}, 100 → ${frost(100)}`);
+  assert.ok(!/LGQ\.b \* 3\.2/.test(html), 'their frost is gone');
   // the sheets' edge strips carry their pane's bend, at its own scale
   assert.match(sec('function lgPanelMap(w, h, rad, band, x0, y0, sw, sh){', '\n}\n'), /const T = lgoPane\(w, h\), MX = T\.max \|\| 1/);
   assert.match(sec('function lgPanelFilter(w, h, rad, band, scale){', '\n}\n'), /scale = \+\(2 \* \(lgoPane\(w, h\)\.max \|\| 1\)\)\.toFixed\(2\);/);
 });
 
-test('the tab bar\'s drop is theirs on our bar, and our settings drive it', () => {
-  const on = sec('function lgxNavOn(){', '\n');
-  assert.match(on, /LG_LENS && \(lgmkOn\(\) \|\| \(lgNewOn\(\) && glassOn\(\) && glassOn\("nav"\)\)\)/, 'the owner\'s (and the test\'s)');
-  const c = { LG_UI: { refract: 1 }, LGQ: { b: .31 }, DISP: { on: true, drops: true, str: 50 } }; vm.createContext(c);
-  vm.runInContext(sec('function lgxNavOpts(){', '\n}\n') + '\n}\nthis.f = lgxNavOpts;', c);
-  assert.deepEqual(JSON.parse(JSON.stringify(c.f())), { blur: 0.99, depth: 24, drop: { rainbow: 1.1, depth: 9 } }, 'their numbers at our defaults');
-  c.DISP.drops = false; c.LG_UI.refract = 1.5;
-  assert.deepEqual(JSON.parse(JSON.stringify(c.f())), { blur: 0.99, depth: 36, drop: { rainbow: 0, depth: 13.5 } }, '«Капли вкладок» off, «Преломление» up');
+test('the tab bar is ours with their drop, and every dial reaches the drop', () => {
+  assert.match(sec('function lgxNavOn(){', '\n'), /LG_LENS && lgNewOn\(\) && glassOn\(\) && glassOn\("nav"\);/, 'the owner\'s');
+  const c = { LG_UI: { refract: 1, depth: 1, light: 1, line: 1 }, DISP: { on: true, drops: true, str: 50 }, on: true }; vm.createContext(c);
+  c.glassOn = () => c.on;
+  vm.runInContext(sec('function lgxNavOpts(){', '\n}\n') + '\n}\n' + sec('function lgxLitAngle(){', '\n}\n') + '\n}\nthis.f = lgxNavOpts;', c);
+  const opts = () => JSON.parse(JSON.stringify(c.f()));
+  assert.deepEqual(opts(), { bar: false, drop: { depth: 9, rainbow: 1.1, grow: .16, shine: .26, shade: .27, rim: 1, light: 330 } }, 'their numbers at our defaults, no bar of theirs');
+  Object.assign(c.LG_UI, { refract: 1.5, depth: 2, light: 2, line: 0 }); c.DISP.str = 100;
+  assert.deepEqual(opts().drop, { depth: 13.5, rainbow: 2.2, grow: .32, shine: .52, shade: 0, rim: .05, light: 330 }, '«Преломление», «Глубина», «Блик», «Обводка», «Дисперсия»');
+  c.on = false;
+  assert.deepEqual([opts().drop.depth, opts().drop.rainbow], [.01, 0], '«Преломление по краям» off: a flat drop');
+  c.LIT = { wa: 241 };
+  assert.equal(opts().drop.light, 60, '«Свет от наклона»: lit from where our light is (10° steps)');
+  const light = sec('function lgxNavLight(){', '\n}\n');
+  assert.match(light, /if\(!d \|\| d\.busy\) return;/, 'never in flight');
+  assert.match(light, /if\(d\.o\.light === a \|\| now - _lgxLitT < 250\) return;/, 'in steps, four a second at most');
+  assert.match(light, /d\.set\(\{ light: a \}\)/, 'the drop alone: no refresh of the bar, no jump');
+  assert.match(html, /  if\(typeof lgxNavLight === "function"\) lgxNavLight\(\);[^\n]*\n\};/, 'our light\'s every step reaches it');
   const apply = sec('function lgxNavApply(){', '\n}\n');
   assert.match(apply, /g\(bar, Object\.assign\(\{ type: "tabs" \}, o\)\)/);
-  assert.match(apply, /if\(bar\._lgxKey !== key\)\{ bar\._lgxKey = key; try\{ it\.set\(o\); \}catch\(e\)\{\} \}/, 'a changed setting reaches the bar');
-  assert.match(html, /function dispSave\(\)\{[^\n]*lgxNavApply\(\);/);
-  assert.match(html, /  navLens\(NB\.clear\);\n  if\(typeof lgxNavApply === "function"\) lgxNavApply\(\);/, 'the clarity and «Преломление» too (lgRefresh)');
-  // a kept bar between screens, so the drop flies instead of appearing
-  assert.match(html, /\.replace\(\/\^<nav class="bottomnav lgx-nav\[\^"\]\*">\/, "<nav lgx>"\)\.replace\(\/ class="\(on\)\?"\/g, ""\)\.replace\(\/ aria-current="page"\/g, ""\)/);
-  // the red «Позиции» in a loss, its drop too
-  assert.match(html, /\.bottomnav\.lgx-nav\.pnl-loss\.on-pos\{--glass-accent:var\(--nav-loss\)\}/);
-  assert.match(html, /\.bottomnav\.lgx-nav\{position:fixed!important;left:12px!important;right:12px!important;[^}]*width:auto!important;/, 'never wider than the screen');
+  assert.match(apply, /if\(bar\._lgxKey !== key\)\{ bar\._lgxKey = key; try\{ it\.set\(o\); \}catch\(e\)\{\} \}/, 'a changed dial reaches the drop');
+  assert.match(sec('function lgUiApply(hard){', '\n}\n'), /lgxNavSoon\(\);/, 'every dial of «Настройки стекла»');
+  assert.match(html, /function dispSave\(\)\{[^\n]*lgxNavApply\(\);/, '«Дисперсия»');
+  assert.match(html, /  navLens\(NB\.clear\);\n  if\(typeof lgxNavApply === "function"\) lgxNavApply\(\);/, 'the clarity (lgRefresh)');
+  // our bar, with no drop of ours
+  const bar = sec('function bottomNav(){', '\n}\n'), own = bar.slice(bar.indexOf('if(typeof lgxNavOn === "function" && lgxNavOn()){'), bar.indexOf('  const ti = navIndexOf(t);'));
+  assert.match(own, /<div class="bottomnav lgx-drop\$\{navLoss\(\) \? " pnl-loss" : ""\}" style="--nrsx:1;--nrsy:1;--nry:0px;--nrgx:0px;--nrgy:0px;--nrtx:0px"><span class="nav-shadow" aria-hidden="true"><\/span><span class="nav-surface" aria-hidden="true"><\/span><span class="nav-neutral"><span class="nav-panel">\$\{row\}<\/span><\/span><\/div>/);
+  for (const ours of ['nav-rest', 'nav-bub', 'nav-red', 'nav-lens', 'nav-backdrop']) assert.ok(!own.includes(ours), 'no ' + ours);
+  assert.match(own, /\$\{on \? ' aria-current="page"' : ""\} style="\$\{navSlotStyle\(i\)\}"><span class="ic\$\{pos\}">/, 'their tabs find the chosen one; our slots');
+  assert.match(own, /<span class="lb\$\{pos\}">\$\{L\(x\[2\]\)\}<\/span>/);
+  // kept between screens, so the drop flies; our hands on it
+  assert.match(html, /if\(keepBar\.classList\.contains\("lgx-drop"\) && b\.hasAttribute\("aria-current"\) !== on\)/);
+  assert.match(html, /html\.replace\(\/\^<div class="bottomnav\[\^"\]\*" style="\[\^"\]\*">\/, ""\)\.replace\(\/ class="\(on\)\?"\/g, ""\)\.replace\(\/ aria-current="page"\/g, ""\)/);
+  assert.match(html, /  if\(navBar && navBar\.classList\.contains\("lgx-drop"\)\) lgxNavBind\(navBar\);[^\n]*\n  else if\(navBar && navBar\._kept\) navBubKick\(\); else navBind\(navBar\);/);
+  // our own drop's hands never go on their bar - the fonts, a resize, a turned phone refit it instead
+  assert.match(sec('function navBind(bar){', '\n}\n'), /^function navBind\(bar\)\{\n  if\(!bar\) return;\n  if\(bar\.classList\.contains\("lgx-drop"\)\)\{ lgxNavRefit\(bar\); return; \}/);
+  assert.match(sec('function lgxNavRefit(bar){', '\n}\n'), /if\(!lgxNavFit\(bar\)\) return;\n  bar\._lgxFit = true;\n  const it = _lgx && _lgx\.glass\.get\(bar\); if\(it\) try\{ it\.refresh\(\); \}catch\(e\)\{\}/);
+  // a bar built hidden (the full-screen chart, the wallet) is fitted once it has a size
+  assert.match(sec('function lgxNavApply(){', '\n}\n'), /if\(!bar\._lgxFit && lgxNavFit\(bar\)\)\{ bar\._lgxFit = true; if\(it\) try\{ it\.refresh\(\); \}catch\(e\)\{\} \}/);
+  assert.match(sec('function lgxNavFit(bar){', '\n}\n'), /if\(!bs\.length \|\| !W \|\| !Hb\) return false;/);
+  // the row laid out as our bar lays it: the captions' size fitted, an end tab moved in
+  assert.match(sec('function lgxNavFit(bar){', '\n}\n'), /const tr = navTrackBuild\(bar\.clientWidth, bar\.clientHeight, bs\.map\(b => \{ const l = b\.querySelector\("\.lb"\); return l \? l\.getBoundingClientRect\(\)\.width \/ sc : 0; \}\)\);/);
+  const hands = sec('function lgxNavBind(bar){', '\n}\n');
+  assert.match(hands, /if\(tb === S\.ui\.tab && !\(tb === "markets" && S\.ui\.marketOpen\) && !\(tb === "more" && S\.ui\.moreView\)\) return;/, 'the tab you are on, as on our bar');
+  assert.match(hands, /Math\.abs\(e\.clientX - \(r\.left \+ r\.width \/ 2\)\) < r\.width \* \.2/, 'pulled up from the middle…');
+  assert.match(hands, /openNavCard\(\);/, '…the account card');
+  // the layers: their drop between our slab and our row; our grey resting pill, our accent, the red «Позиции»
+  for (const css of ['.bottomnav.lgx-drop{touch-action:none!important;--glass-accent:var(--nav-on);--glass-pill:var(--nav-rest)}',
+    '.bottomnav.lgx-drop .nav-surface{z-index:-1}', '.bottomnav.lgx-drop button>.ic{color:inherit}',
+    '.bottomnav.lgx-drop.lgx-fit button{left:var(--dl);width:var(--dw);top:var(--dt,2.5px);bottom:var(--dt,2.5px);border-radius:var(--dr);padding:0 var(--dpr,0px) 0 var(--dpl,0px)}',
+    '.bottomnav.lgx-drop.pnl-loss .lg-ink .npos{color:var(--nav-loss)!important}',
+    '.bottomnav.lgx-drop.pnl-loss:not([data-lg-live=""]) button[data-nav="positions"][data-lg-on]{color:var(--nav-loss)!important}',
+    '.bottomnav.lgx-drop:not(.pnl-loss) .lg-ink .npos .navpill{background:var(--blue)!important}',
+    '.bottomnav.lgx-drop>.lg-drop::after{box-shadow:0 1px 8px rgba(0,0,0,calc(.15 * var(--lgsh,1)))}'])
+    assert.ok(html.includes(':root[data-glass="on"]:not([data-lgoff~="nav"]) ' + css), css);
 });
 
-test('our drops (the slider\'s knob, the quick pick\'s bubble) bend as their drop: the lip, the magnifier, the rim\'s rainbow', () => {
-  const g = sec('function lgGlass(el, w, h, scale, blur, force, fixed, rad, rim, chroma){', '\n}\n');
-  const fixed = g.slice(g.indexOf('  if(fixed && lgNewOn()){'), g.indexOf('  }else if(!fixed && lgNewOn()){'));
-  assert.match(fixed, /o: LGO_DROP,/);
-  assert.match(fixed, /rb = DISP\.on && DISP\.drops \? 1\.1 \* DISP\.str \/ 50 : 0/);
-  assert.match(fixed, /stretch: !!el\._lgStretch/, 'a drop stretched by its motion carries its map');
-  assert.match(sec('function lgoFilterId(w, h, r, o, opt){', '\n}\n'), /const st = !!opt\.stretch, W = st \? "100%" : w, H = st \? "100%" : h;/);
+// lgxNavFit run on a bar laid out as on the phone (measured in Chrome, 2026-12-19: our slots, icons, counts and the captions
+// of every language): every drop holds its icon, its count and its whole caption, stays inside the bar, and moves nothing
+function fitRig(labels, badge, centres) {
+  const C = centres || [38.4, 115.2, 192, 268.8, 341.6], rect = (l, t, w, h) => ({ left: l, top: t, width: w, height: h, right: l + w, bottom: t + h });
+  const props = el => ({ setProperty(k, v) { el.vars[k] = v; }, removeProperty(k) { delete el.vars[k]; } });
+  const buttons = C.map((c, i) => {
+    const b = { vars: {}, getBoundingClientRect: () => rect(c - 38.4, 0, 76.8, 64) }; b.style = props(b);
+    const parts = [{ getBoundingClientRect: () => rect(c - 15, 10.4, 30, 30) }, { getBoundingClientRect: () => rect(c - labels[i] / 2, 43.3, labels[i], 10.5) }];
+    if (badge === i) parts.push({ getBoundingClientRect: () => rect(c + 9, 6.4, 16, 13) });
+    b.querySelectorAll = () => parts; b.c = c; b.parts = parts; return b;
+  });
+  const bar = { vars: {}, offsetWidth: 384, offsetHeight: 64, getBoundingClientRect: () => rect(0, 0, 384, 64), querySelectorAll: () => buttons,
+    classList: { add() {}, remove() {} } };
+  bar.style = props(bar);
+  const ctx = { Math, Object }; vm.createContext(ctx);
+  vm.runInContext(sec('const LGX_DROP = ', '\n') + '\n' + sec('function lgxNavFit(bar){', '\n}\n') + '\n}\nthis.fit = lgxNavFit;', ctx);
+  ctx.fit(bar);
+  return buttons;
+}
+const CAPTIONS = { ru: [33.8, 44.9, 45.6, 63.8, 57.1], en: [41.4, 34, 46.7, 57.3, 41.9], fr: [44.2, 58.7, 46.7, 63.8, 58.1], tr: [46.4, 44, 59.1, 54.3, 36.3], uk: [32, 41.2, 38.8, 60.2, 77.4] };
+test('each tab\'s drop holds its icon, its count and its whole caption - «Мой cTrader» too - and stays in the bar', () => {
+  for (const [lang, labels] of Object.entries(CAPTIONS)) for (const badge of [null, 2, 3]) {
+    const bs = fitRig(labels, badge), e = 2.5, B = 32 - e;
+    bs.forEach((b, i) => {
+      const l = parseFloat(b.vars['--dl']), w = parseFloat(b.vars['--dw']), r = parseFloat(b.vars['--dr']), cx = l + w / 2;
+      assert.ok(l >= e - .02 && l + w <= 384 - e + .02, lang + ': inside the bar');
+      assert.ok(w >= 72 - .01, lang + ': never narrower than 72');
+      assert.equal(r, B, 'a capsule, as round as the bar\'s ends');
+      // «Налаштування» is wider than the bar's own end: held as far as the bar allows
+      if (!(lang === 'uk' && i === 4)) for (const part of b.parts) {
+        const q = part.getBoundingClientRect();
+        for (const [x, y] of [[q.left, q.top], [q.right, q.top], [q.left, q.bottom], [q.right, q.bottom]]) {
+          const dx = Math.abs(x - cx) - (w / 2 - r), dy = Math.abs(y - 32) - (B - r);
+          const inside = (dx <= .01 && Math.abs(y - 32) <= B + .01) || (dy <= .01 && Math.abs(x - cx) <= w / 2 + .01) || Math.hypot(dx, dy) <= r + .01;
+          assert.ok(inside, `${lang} tab ${i}: a corner (${x.toFixed(1)}, ${y.toFixed(1)}) out of the drop (${l.toFixed(1)}+${w.toFixed(1)})`);
+        }
+      }
+      // what is drawn stays where the slot has it: the padding takes the box's shift
+      const pl = parseFloat(b.vars['--dpl']), pr = parseFloat(b.vars['--dpr']);
+      assert.ok(Math.abs(l + pl + (w - pl - pr) / 2 - b.c) < .02, lang + ': the content centre unmoved');
+    });
+    assert.ok(parseFloat(bs[3].vars['--dw']) >= labels[3] + 1, lang + ': «Мой cTrader» held whole');
+  }
+  // a row not fitted yet (the default end centre 345.6, captions at 10.5 px): the end drop moves in, never balloons
+  for (const labels of Object.values(CAPTIONS)) {
+    const bs = fitRig(labels.map(w => w * 10.5 / 10.12), 3, [38.4, 115.2, 192, 268.8, 345.6]), B = 29.5;
+    for (const b of bs) {
+      // what it needs about its own tab: never more (the old clamp loop grew an end drop to 130-300 px)
+      const own = b.parts.reduce((a, part) => { const q = part.getBoundingClientRect();
+        return [[q.left - .5, q.top - .5], [q.right + .5, q.top - .5], [q.left - .5, q.bottom + .5], [q.right + .5, q.bottom + .5]].reduce((a2, [x, y]) => {
+          const dx = Math.abs(x - b.c), dy = Math.abs(y - 32); return Math.max(a2, dx - Math.sqrt(Math.max(0, B * B - dy * dy)) + B); }, a); }, 36);
+      assert.ok(parseFloat(b.vars['--dw']) <= 2 * own + .02, `moved in, never widened: ${b.vars['--dw']} vs ${(2 * own).toFixed(2)}`);
+    }
+  }
 });
 
-test('the sub-tab drop scales the lens it was given, theirs too (no NaN from our old lens\'s numbers)', () => {
-  assert.match(html, /SB\.dmB = SB\.dms \? SB\.dms\.map\(d => d\._s != null \? \+lgDmScale\(d\) : \+d\.getAttribute\("scale"\)\) : null;/);
+test('the sub-tab drop and the dials scale every lens at its full strength, ours and theirs', () => {
+  assert.match(html, /SB\.dmB = SB\.dms \? SB\.dms\.map\(lgDmFull\) : null;/);
+  assert.match(sec('function lgScaleAll(){', '\n}\n'), /SB\.dmB = SB\.dms\.map\(d => typeof lgDmFull === "function" \? lgDmFull\(d\) : \+d\.getAttribute\("scale"\)\);/);
+  const c = { LG_UI: { refract: 1.2 }, lgDmScale: d => (d._s * 2).toFixed(1) }; vm.createContext(c);
+  vm.runInContext(sec('const lgoScale = ', '\n') + '\n' + sec('function lgDmFull(d){', '\n') + '\nthis.full = lgDmFull;', c);
+  assert.equal(c.full({ _lgoB: 10, _lgoFix: false, getAttribute: () => '0' }), 12, 'theirs: its base, not what a resting drop left on it');
+  assert.equal(c.full({ _s: 7, getAttribute: () => '0' }), 14, 'ours: its own numbers');
+  assert.equal(c.full({ getAttribute: () => '5.5' }), 5.5);
 });
 
 test('the new glass is the owner\'s: a mark the server\'s answer sets, kept for the first frame; everyone else keeps the glass as it was', () => {
-  assert.match(html, /if\(localStorage\.getItem\("xc_lgnew"\)==="1"\)document\.documentElement\.classList\.add\("lgnew"\)/);
+  assert.match(html, /try\{localStorage\.removeItem\("xc_lgmk"\);if\(localStorage\.getItem\("xc_lgnew"\)==="1"\)document\.documentElement\.classList\.add\("lgnew"\)\}/, 'the test\'s mark goes for good');
   const set = sec('function lgNewSet(on){', '\n}\n');
   assert.match(set, /localStorage\.setItem\("xc_lgnew", "1"\); else localStorage\.removeItem\("xc_lgnew"\);/);
   assert.match(set, /lgRefresh\(\);/); assert.match(set, /S\._needRender = true;/);
   assert.match(sec('function ownerSet(on){', '\n}\n'), /lgNewSet\(on\);/);
+  assert.ok(!/lgnew|lgNewOn/.test(sec('function isOwnerHere(){', '\n')), 'the glass mark is a look, never the owner\'s right');
+  assert.ok(html.indexOf('function lgNewSet(on){') < html.indexOf('var _xcOwner = null'), '(kept apart from the owner flag, which is never remembered)');
   assert.match(sec('async function ownerProbe(force){', '\n}\n'), /catch\(e\)\{ return isOwnerHere\(\); \}/, 'no answer changes nothing');
   assert.match(html, /setTimeout\(\(\) => \{ try\{ ownerProbe\(true\); \}catch\(e\)\{\} \}, 2500\);/, 'asked once after the start');
   const pm = sec('function lgPanelMap(w, h, rad, band, x0, y0, sw, sh){', '\n}\n');

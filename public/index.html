@@ -23,7 +23,7 @@ try{if(localStorage.getItem("xc_glass_v")!==LG_PRESET_VERSION){["xc_glass_clear_
 </script>
 <script>/* apply the saved theme and the liquid-glass mode before first paint — no flash */document.documentElement.dataset.glass="on";try{document.documentElement.dataset.glass=localStorage.getItem("xc_glass")==="off"?"off":"on";var tt=localStorage.getItem("xc_theme");if(tt==="dark"||tt==="aurora")document.documentElement.dataset.theme="dark";if(tt==="aurora")document.documentElement.dataset.tone="aurora";var mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.setAttribute("content",tt==="aurora"?"#142141":tt==="dark"?"#000000":"#eff1f4");var lo=localStorage.getItem("xc_glass_off");if(lo)document.documentElement.dataset.lgoff=lo;var th=tt==="aurora"?"aurora":document.documentElement.dataset.theme==="dark"?"dark":"light";var gc=lgSavedClarity(th);var q=lgq(gc),st=document.documentElement.style;try{var u=JSON.parse(localStorage.getItem("xc_lg_ui")||"null");if(u){var nm=function(v){return lgNumber("depth",v)};st.setProperty("--lgd",nm(u.d).toFixed(2));st.setProperty("--lgh",nm(u.l).toFixed(2));st.setProperty("--lgsh",nm(u.s).toFixed(2));st.setProperty("--lgln",nm(u.ln).toFixed(2));st.setProperty("--lgdk",nm(u.dk).toFixed(2));}}catch(e){}st.setProperty("--lgk",q.k.toFixed(3));st.setProperty("--lgb",q.b.toFixed(3));st.setProperty("--lgs",q.s.toFixed(3));st.setProperty("--lgsb",q.sb.toFixed(3));st.setProperty("--lgn",q.n.toFixed(3));st.setProperty("--lgt",(lgSavedTint(th)/100).toFixed(3));var l=localStorage.getItem("xc_lang");document.documentElement.lang=/^(ru|uk|fr|tr)$/.test(l||"")?l:"en";}catch(e){document.documentElement.lang="en";}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111418'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f5820d' font-family='Arial' font-weight='bold'%3EX%3C/text%3E%3C/svg%3E">
-<script>document.documentElement.classList.add("booting");try{if(localStorage.getItem("xc_lgmk")==="1")document.documentElement.classList.add("lgmk");if(localStorage.getItem("xc_lgnew")==="1")document.documentElement.classList.add("lgnew")}catch(e){}(function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b0d12");})();</script>
+<script>document.documentElement.classList.add("booting");try{localStorage.removeItem("xc_lgmk");if(localStorage.getItem("xc_lgnew")==="1")document.documentElement.classList.add("lgnew")}catch(e){}(function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b0d12");})();</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="mobile-web-app-capable" content="yes">
@@ -3438,29 +3438,25 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 .news-btns button{border-radius:999px;padding:11px 4px}
 /* the menus that pour out of a button: iOS's 44 px rows */
 .lg-pop button{min-height:44px;padding:10px 14px;border-radius:16px;font-size:16px}
-/* TEST: millkivey/liquid-glass (lgmkApply). Our material off where theirs lies - no frost, ring or rim of ours (their pane
-   draws all of it) - and the tab bar a plain row their tabs make a bar of, floating where ours floats */
-html.lgmk :is(.appbar .iconbtn,.wl-logo,.mini-tools button,.chfs,.chzoom button,.bignew,.fabnew,.mc-top .mc-ava,.mc-top .mc-gear,.mc-act-ic,.wl-search,.ab-bal,.appbar .ttl,.chpill,.mc-pill,.mc-acsel,.mc-tile,.modal .sheet){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
-html.lgmk :is(.appbar .iconbtn,.wl-logo,.mini-tools button,.chfs,.chzoom button,.bignew,.fabnew,.mc-top .mc-ava,.mc-top .mc-gear,.mc-act-ic,.wl-search,.ab-bal,.appbar .ttl,.chpill,.mc-pill,.mc-acsel,.mc-tile,.modal .sheet)::after{display:none!important}
-/* THE TAB BAR WITH THEIR DROP (lgxNavApply): our row of tabs floating where ours floats, as wide as the screen allows (our
-   glass bar's 384 px ran off a narrow phone on the test), our colours; their tabs make it glass and lay the drop. Our glass
-   bar's own button rule - absolute slots, :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav button - is stronger
-   than a plain one: every slot of it is set back here, or the five tabs stood in one place. */
-.bottomnav.lgx-nav{position:fixed!important;left:12px!important;right:12px!important;top:auto!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;
-  z-index:60;width:auto!important;height:64px!important;margin:0 auto!important;max-width:520px!important;border-radius:32px!important;display:flex!important;align-items:stretch;gap:0;padding:4px!important;
-  border:0!important;box-shadow:none!important;background:rgba(255,255,255,.6)!important;transform:none!important;--glass-accent:var(--nav-on,#007aff)}
-:root[data-theme="dark"] .bottomnav.lgx-nav{background:rgba(28,28,30,.6)!important;--glass-accent:var(--nav-on,#0a84ff)}
-:root[data-theme="dark"][data-tone="aurora"] .bottomnav.lgx-nav{background:rgba(22,32,62,.55)!important}
-.bottomnav.lgx-nav.pnl-loss.on-pos{--glass-accent:var(--nav-loss)}
-.bottomnav.lgx-nav>button{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:auto!important;
-  z-index:auto!important;flex:1 1 0;min-width:0;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px!important;
-  padding:0!important;margin:0!important;border:0;border-radius:28px;background:none!important;color:var(--ink)!important;font-size:10.5px!important;font-weight:600;line-height:1.1!important;
-  transform:none!important;opacity:1!important;-webkit-tap-highlight-color:transparent}
-.bottomnav.lgx-nav.pnl-loss>button[data-nav="positions"]{color:var(--nav-loss)!important}
-.bottomnav.lgx-nav>button .ic{position:relative;display:block;height:24px;color:inherit!important}
-.bottomnav.lgx-nav>button .ic svg{width:24px!important;height:24px!important}
-.bottomnav.lgx-nav>button .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.bottomnav.lgx-nav .navpill{position:absolute;top:-4px;right:-10px}
+/* OUR GLASS BAR WITH THEIR DROP (the owner's, 2026-12-18 - lgxNavApply): the bar exactly as always, with no drop of ours.
+   Their drop's layers (their z-index -1) lie between our slab and our row: the slab steps down to them (above them its
+   frost would blur the drop), the row stays on top, and under the drop their copy of the row is seen. The resting pill is
+   our grey (--nav-rest: «Внутренняя тень»), the accent ours. Each tab's box is its drop's (lgxNavFit: --dl/--dw/--dr, the
+   padding keeping the content where the slot has it). */
+:root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop{touch-action:none!important;--glass-accent:var(--nav-on);--glass-pill:var(--nav-rest)}
+:root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-surface{z-index:-1}
+:root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop button>.ic{color:inherit}
+:root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .lb{display:block;white-space:nowrap}
+:root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.lgx-fit button{left:var(--dl);width:var(--dw);top:var(--dt,2.5px);bottom:var(--dt,2.5px);border-radius:var(--dr);padding:0 var(--dpr,0px) 0 var(--dpl,0px)}
+/* «Позиции» red while they lose (user 2026-11-23): their copy under the drop, its count too, and the tab itself when it is
+   the chosen one at rest */
+:root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss .lg-ink .npos{color:var(--nav-loss)!important}
+:root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss .lg-ink .npos .navpill{background:var(--nav-loss)!important}
+:root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop:not(.pnl-loss) .lg-ink .npos .navpill{background:var(--blue)!important}
+/* their drop's shadow under it as it lifts, as deep as «Тень» says */
+:root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop>.lg-drop::after{box-shadow:0 1px 8px rgba(0,0,0,calc(.15 * var(--lgsh,1)))}
+:root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss:not([data-lg-live=""]) button[data-nav="positions"][data-lg-on]{color:var(--nav-loss)!important}
+:root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss:not([data-lg-live=""]) button[data-nav="positions"][data-lg-on] .navpill{background:var(--nav-loss)}
 </style>
 
 <!-- (the mark's X is a path, Arial Bold's own outline, not text: Android has no Arial, and the Android app's splash mark,
@@ -4591,7 +4587,6 @@ const I18N = {
 "Сложный рынок":["Complex market","Складний ринок","Marché complexe","Karmaşık piyasa"],
 "Скрыт":["Hidden","Прихований","Masqué","Gizli"],
 "Только для владельца":["Owner only","Лише для власника","Réservé au propriétaire","Yalnızca sahip için"],
-"Тест: стекло liquid-glass":["Test: liquid-glass","Тест: скло liquid-glass","Test : verre liquid-glass","Test: liquid-glass camı"],
 "Только золото (XAUUSD). Цена ходит как обычное золото и может пройти $1000 и больше, но её не прочитать: тренды, уровни, выносы ликвидности и открытия сессий не повторяются. Новости на золото не действуют, вместо них бывают импульсы без причины.":["Gold only (XAUUSD). The price moves like ordinary gold and may travel $1,000 and more, but it cannot be read: trends, levels, liquidity sweeps and session opens do not repeat. News does not move gold; instead, impulses come with no reason behind them.","Лише золото (XAUUSD). Ціна ходить як звичайне золото і може пройти $1000 і більше, але її не прочитати: тренди, рівні, виноси ліквідності й відкриття сесій не повторюються. Новини на золото не діють, замість них бувають імпульси без причини.","Or uniquement (XAUUSD). Le prix évolue comme l'or ordinaire et peut parcourir 1 000 $ ou plus, mais il est illisible : tendances, niveaux, balayages de liquidité et ouvertures de séance ne se répètent pas. Les nouvelles ne font pas bouger l'or ; à leur place viennent des impulsions sans raison.","Yalnızca altın (XAUUSD). Fiyat sıradan altın gibi hareket eder ve 1.000 $ ve daha fazla gidebilir, ancak okunamaz: trendler, seviyeler, likidite süpürmeleri ve seans açılışları tekrar etmez. Haberler altını hareket ettirmez; onların yerine sebepsiz dürtüler gelir."],
 "Влияние на цену":["Effect on the price","Вплив на ціну","Effet sur le prix","Fiyata etkisi"],
 "В минусе":["Losing","У мінусі","En perte","Zararda"],
@@ -13269,8 +13264,7 @@ function render(){
     app().insertBefore(tpl.content, keepBar);
     keepBar._kept = true;
     keepBar.querySelectorAll("button[data-nav]").forEach((b, i) => { const on = NAV_ICONS[i][3].includes(t); if(b.classList.contains("on") !== on) b.classList.toggle("on", on);
-      if(keepBar.classList.contains("lgx-nav") && b.hasAttribute("aria-current") !== on){ if(on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } });   // (their drop flies to the mark)
-    if(keepBar.classList.contains("lgx-nav")) keepBar.classList.toggle("on-pos", t === "positions");
+      if(keepBar.classList.contains("lgx-drop") && b.hasAttribute("aria-current") !== on){ if(on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } });   // (their drop flies to the mark)
   }else{
     app().innerHTML = html + navHtml;
     const nb = app().querySelector(":scope > .bottomnav");
@@ -13287,8 +13281,7 @@ function render(){
   bindScreen();
   document.querySelectorAll("#app .btn.fit").forEach(b => fitText(b, 11));   // a long word shrinks to its button instead of spilling
   document.querySelectorAll("#app .dl-l").forEach(b => fitText(b, 9));       // the deal's captions: «Продолжительность» whole in a wider font
-  if(glassOn() && (typeof lgmkOn === "function" && lgmkOn())) lgmkApply();
-  else if(glassOn()){
+  if(glassOn()){
     lgxNavApply();
     glassDrops(app());
     quickLens(app());
@@ -15030,7 +15023,6 @@ function screenPrefs(){
       <div class="pf-row pf-static">${pfIc("drop", "#32ade6")}<span class="pf-t">${L("Жидкое стекло")}</span><button type="button" class="switch${g ? " on" : ""}" data-glass-toggle role="switch" aria-checked="${g}" aria-label="${L("Жидкое стекло")}"><span class="knob"></span></button></div>
       ${g ? row("glassfeats", pfIc("sliders", "#8e8e93"), L("Настройки стекла")) : ""}
       ${g ? row("dispset", pfIc("prism", "#af52de"), L("Дисперсия"), `<span class="dv">${L(DISP.on ? "Вкл" : "Выкл")}</span>`) : ""}
-      ${g && typeof isOwnerHere === "function" && (isOwnerHere() || (typeof lgmkOn === "function" && lgmkOn())) ? row("lgmk", pfIc("drop", "#ff9f0a"), L("Тест: стекло liquid-glass"), `<span class="dv">${L(lgmkOn() ? "Вкл" : "Выкл")}</span>`) : ""}
     </section>
     <div class="pf-h">${L("Симулятор")}</div>
     <section class="pf-grp">
@@ -16451,12 +16443,11 @@ function screenSettings(){
    (api/_lib/owner.js, OWNER_KEY). «Сложный рынок» is the owner's alone (owner 2026-12-17: «чтобы только владелец имел к
    этому доступ»): its row in «Настройки» and its switch exist only where /api/owner says this device is the owner's, and
    the switch asks the server again before it moves. */
-var _xcOwner = null, _xcOwnerAt = 0;
-function isOwnerHere(){ return _xcOwner === true; }
 /* THE NEW GLASS IS THE OWNER'S FIRST («Деплой для владельца», 2026-12-18): the optics of millkivey/liquid-glass on our glass
    and their drop on our tab bar (lgoFilterId, lgxNavApply) show on a device the server says is the owner's; everyone
    else keeps the glass as it was. The mark is kept on the device (html.lgnew before first paint, localStorage xc_lgnew)
-   so the owner's glass is there from the first frame; it follows every answer of the server. */
+   so the owner's glass is there from the first frame; it follows every answer of the server. It is a LOOK, never a right:
+   nothing the owner may do reads it (isOwnerHere is the server's answer alone, never remembered on the device). */
 function lgNewOn(){ return document.documentElement.classList.contains("lgnew"); }
 function lgNewSet(on){
   try{ if(on) localStorage.setItem("xc_lgnew", "1"); else localStorage.removeItem("xc_lgnew"); }catch(e){}
@@ -16465,6 +16456,8 @@ function lgNewSet(on){
   if(typeof lgRefresh === "function") lgRefresh();                // every lens laid again, the other way
   if(typeof S !== "undefined" && S) S._needRender = true;         // (the tab bar is rebuilt: theirs or ours)
 }
+var _xcOwner = null, _xcOwnerAt = 0;
+function isOwnerHere(){ return _xcOwner === true; }
 function ownerSet(on){
   on = !!on; _xcOwnerAt = Date.now();
   if(_xcOwner !== on){ _xcOwner = on; if(typeof S !== "undefined" && S) S._needRender = true; }   // (the row appears or goes)
@@ -16579,8 +16572,8 @@ function navTo(tab){ if(tab === "markets") S.ui.marketOpen = false; nav(tab); } 
 function navBarKey(html){
   const r = document.documentElement.dataset;
   return [r.glass || "", r.lgoff || "", r.theme || "", r.tone || "", typeof LANG === "string" ? LANG : "",
-    html.replace(/^<div class="bottomnav[^"]*" style="[^"]*">/, "").replace(/^<nav class="bottomnav lgx-nav[^"]*">/, "<nav lgx>").replace(/ class="(on)?"/g, "").replace(/ aria-current="page"/g, "")
-      .replace(/ (material-idle|idle)(?=")/g, "")].join("|");                // (their drop's bar: its chosen tab and its loss classes move on a kept bar)
+    html.replace(/^<div class="bottomnav[^"]*" style="[^"]*">/, "").replace(/ class="(on)?"/g, "").replace(/ aria-current="page"/g, "")
+      .replace(/ (material-idle|idle)(?=")/g, "")].join("|");                // (with their drop the chosen tab and the loss class move on a kept bar too)
 }
 // a, b: the drop's left and right edges in tabs (at rest on tab i they are i and i+1); u is the tab they
 // straddle, kept because the drag reads it. infl 0…1: how far the drop is blown up (pressed or travelling);
@@ -17467,6 +17460,7 @@ function navLens(clear, frameBox){
 }
 function navBind(bar){
   if(!bar) return;
+  if(bar.classList.contains("lgx-drop")){ lgxNavRefit(bar); return; }   // (the owner's bar: their drop's hands, our row refitted)
   NB.railWidth = bar.clientWidth;
   navRailWrite(bar);
   // Build the frozen geometry before the first measured drop paint. The RAF path
@@ -17748,7 +17742,7 @@ function subGlass(bar){
   const flt = fid && document.getElementById(fid);
   SB.dms = flt ? [...flt.querySelectorAll("feDisplacementMap")] : null;
   // (its base: our old lens's own numbers, or - their drop's optics, 2026-12-18 - the scale the filter was laid with)
-  SB.dmB = SB.dms ? SB.dms.map(d => d._s != null ? +lgDmScale(d) : +d.getAttribute("scale")) : null; SB.lk = null;
+  SB.dmB = SB.dms ? SB.dms.map(lgDmFull) : null; SB.lk = null;
   subGo(t.tl, t.tr);
   bar.style.setProperty("--sdk", (1 - SB.clear).toFixed(3));
   bar.style.setProperty("--sbx", SB.bx.toFixed(2) + "px");
@@ -18562,10 +18556,16 @@ function bottomNav(){
   const t = S.ui.tab;
   // cTrader's outline icons (stroke = whatever colour the row it sits in carries)
   const I = d => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${d}</svg>`;
-  if(typeof lgxNavOn === "function" && lgxNavOn()){                // (their drop on our bar - lgxNavApply)
+  if(typeof lgxNavOn === "function" && lgxNavOn()){
+    // OUR GLASS BAR WITH THEIR DROP (the owner's - lgxNavApply): the slab, its shadows and the row exactly as below, no drop
+    // of ours (no resting pill, skin, lens or accent copy) and no motion of ours; the chosen tab marked for their tabs
+    // (aria-current), each caption in a box of its own so its drop can be fitted to it (lgxNavFit), «Позиции»'s icon and
+    // caption marked so their copy under the drop can turn red in a loss
+    navLayoutScale();
     const bk = typeof B === "function" ? B() : S, tag = { positions: bk.positions.length, orders: bk.pendings.length };
-    return `<nav class="bottomnav lgx-nav${navLoss() ? " pnl-loss" : ""}${t === "positions" ? " on-pos" : ""}">${NAV_ICONS.map(x => { const on = x[3].includes(t);
-      return `<button data-nav="${x[0]}" class="${on ? "on" : ""}"${on ? ' aria-current="page"' : ""}><span class="ic">${I(x[1])}${tag[x[0]] ? `<span class="navpill">${tag[x[0]]}</span>` : ""}</span><span class="lb">${L(x[2])}</span></button>`; }).join("")}</nav>`;
+    const row = NAV_ICONS.map((x, i) => { const on = x[3].includes(t), pos = x[0] === "positions" ? " npos" : "";
+      return `<button data-nav="${x[0]}" class="${on ? "on" : ""}"${on ? ' aria-current="page"' : ""} style="${navSlotStyle(i)}"><span class="ic${pos}">${I(x[1])}${tag[x[0]] ? `<span class="navpill">${tag[x[0]]}</span>` : ""}</span><span class="lb${pos}">${L(x[2])}</span></button>`; }).join("");
+    return `<div class="bottomnav lgx-drop${navLoss() ? " pnl-loss" : ""}" style="--nrsx:1;--nrsy:1;--nry:0px;--nrgx:0px;--nrgy:0px;--nrtx:0px"><span class="nav-shadow" aria-hidden="true"></span><span class="nav-surface" aria-hidden="true"></span><span class="nav-neutral"><span class="nav-panel">${row}</span></span></div>`;
   }
   navLayoutScale();
   const ti = navIndexOf(t);
@@ -18592,7 +18592,7 @@ function bindScreen(){
   // a keyboard / accessibility click still works; a finger goes through the drop (navBind) and its click is skipped
   root.querySelectorAll("[data-nav]").forEach(b=> b.onclick = ()=>{ if(performance.now() - _navByDrop < 600) return; navTo(b.dataset.nav); });
   const navBar = root.querySelector(".bottomnav");
-  if(navBar && navBar.classList.contains("lgx-nav")){}             // (their drop: its own gestures and motion)
+  if(navBar && navBar.classList.contains("lgx-drop")) lgxNavBind(navBar);   // (their drop: its own gestures and motion; our taps and the pull up)
   else if(navBar && navBar._kept) navBubKick(); else navBind(navBar);   // a kept bar is bound already (resize rebinds it)
   root.querySelectorAll("[data-ts]").forEach(b=> b.onclick = ()=> setTimeScale(b.dataset.ts));
   root.querySelectorAll("[data-theme-set]").forEach(b=> b.onclick = ()=> setTheme(b.dataset.themeSet));
@@ -18629,7 +18629,6 @@ function bindScreen(){
   act("gotocrowd", ()=> nav("crowd"));
   act("crowdset", ()=> crowdSettingsSheet());
   act("cxset", ()=> cxSettingsSheet());
-  act("lgmk", ()=> lgmkSet(!lgmkOn()));                            // (the test glass: a reload either way)
   if(document.querySelector("[data-act='timejump']") && typeof ownerProbe === "function") ownerProbe();   // («Настройки»: is this the owner's device)
   root.querySelectorAll("[data-crper]").forEach(b => b.onclick = () => { S.ui.crPer = +b.dataset.crper; S.ui.crShow = 50; save(); render(); });
   root.querySelectorAll("[data-crsym]").forEach(b => b.onclick = () => { S.ui.crSym = +b.dataset.crsym; S.ui.crShow = 50; save(); render(); });
@@ -20052,7 +20051,6 @@ function openSheet(html, sheetCls, modalCls){
   modalEl.className = "modal" + (swap ? " swap" : "") + (modalCls ? " " + modalCls : "");
   modalEl.innerHTML = `<div class="sheet ${sheetCls||""}"><button class="iconbtn close" data-close>✕</button>${html}</div>`;
   document.body.appendChild(modalEl);
-  if((typeof lgmkOn === "function" && lgmkOn())) requestAnimationFrame(() => lgmkApply());          // (the test glass on the sheet, once it stands)
   modalEl.addEventListener("click", e=>{ if(e.target === modalEl) closeModal(); });
   modalEl.querySelectorAll("[data-close]").forEach(b=> b.onclick = closeModal);
   glassDrops(modalEl);                                            // Market / Pending, SELL / BUY flow on
@@ -20981,11 +20979,15 @@ const lgoGrain = (x, y) => { const v = 52.9829189 * ((.06711056 * x + .00583715 
 // how much the colours part at d px from the rim: fully near it, not at all half a bezel in
 const lgoFade = (d, band) => { const t = Math.max(0, Math.min(1, (d / band - .68) / .32)); return 1 - t * t * (3 - 2 * t); };
 const _lgoMaps = new Map();
+// «Верхний край вместо нижнего» of «Дисперсия» on their rainbow: in motion it is fullest along the edge the page comes in at
+// (the bottom half of the rim, the top with the switch) and a third of that along the other half
+const lgoEdge = (y, h, e) => { let t = Math.max(0, Math.min(1, ((e === "t" ? h - y : y) / h - .3) / .4)); t = t * t * (3 - 2 * t); return .3 + .7 * t; };
 /* the map of a w×h box of corner radius r, k map pixels to a CSS pixel. kind "bend": where every pixel looks (red x,
    green y; with o.zoom the whole piece also magnifies, every pixel looking a little nearer the middle); "turn": which
-   way the rim runs there, for the rainbow. Blue carries our own rim light's mask (lgGlowStage reads it). */
-function lgoMap(kind, w, h, r, o, k){
-  const key = [kind, w, h, r, k, o.bezel, o.depth, o.gap, o.ior, o.profile, o.zoom || 1].join();
+   way the rim runs there, for the rainbow (edge: in motion, the half of the rim it favours). Blue carries our own rim
+   light's mask (lgGlowStage reads it). */
+function lgoMap(kind, w, h, r, o, k, edge){
+  const key = [kind, w, h, r, k, o.bezel, o.depth, o.gap, o.ior, o.profile, o.zoom || 1, edge || ""].join();
   if(_lgoMaps.has(key)) return _lgoMaps.get(key);
   const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
@@ -21001,7 +21003,7 @@ function lgoMap(kind, w, h, r, o, k){
     for(let i = 0; i < W; i++){
       const x = (i + .5) / k, ix = (j * W + i) * 4, e = lgoField(x, y, w, h, r2, q), d = r2 > rr ? lgoField(x, y, w, h, rr, n) : e;
       let vx = 0, vy = 0;
-      if(kind === "turn"){ if(d < band){ const f = lgoFade(Math.max(0, d), band); vx = q.y * f; vy = -q.x * f; } }
+      if(kind === "turn"){ if(d < band){ const f = lgoFade(Math.max(0, d), band) * (edge ? lgoEdge(y, h, edge) : 1); vx = q.y * f; vy = -q.x * f; } }
       else{
         if(d < bezel){ const b = bend.at(Math.max(0, d)); vx = q.x * b; vy = q.y * b; }
         if(pull){ vx += (w / 2 - x) * pull; vy += (h / 2 - y) * pull; }
@@ -21016,57 +21018,62 @@ function lgoMap(kind, w, h, r, o, k){
   _lgoMaps.set(key, m);
   return m;
 }
-const _lgoIds = new Set();
-/* the filter of a piece of their glass: the bend, the rainbow along the rim when asked for (rainbow: px to each side),
-   the melt, and our rim light (glow) on top. str scales the bend - a press, and «Преломление» in «Настройки стекла». */
+const _lgoIds = new Set(), _lgoDms = [];
+// a pass's strength now: the bend's grows with «Преломление» (our dial, as on every lens of ours); the rainbow's does not
+const lgoScale = d => (d._lgoB * (d._lgoFix ? 1 : Math.min(1.5, LG_UI.refract))).toFixed(2);
+// a lens pass at its full strength (a drop that moves holds its passes under that at rest - subLens - so its base is read here)
+function lgDmFull(d){ return d._lgoB != null ? +lgoScale(d) : d._s != null ? +lgDmScale(d) : +d.getAttribute("scale"); }
+/* the filter of a piece of our glass bent their way: the bend (str: the caller's strength - a press deepens it - and
+   «Преломление» over it, set in place by lgScaleAll), the rainbow along the rim when asked for (rainbow: px to each side;
+   edge: in motion, the half of the rim it favours), and our rim light (glow) on top. NO LAST BLUR: theirs, under half a
+   pixel, softened everything seen through the glass; ours is crystal inside, as it always was (owner 2026-12-18: «не все
+   стекло прозрачное как у нас было»). Their scattered rounding stays in the map: it moves nothing by a tenth of a pixel. */
 function lgoFilterId(w, h, r, o, opt){
   opt = opt || {};
   w = Math.max(8, Math.round(w)); h = Math.max(8, Math.round(h)); r = Math.max(0, Math.round(r));
   // map pixels to a CSS pixel: theirs exactly (paint.js fine()) - as many as the screen has, unless the map would be huge
   // (owner 2026-12-18: «Ничего упрощать не надо»)
   const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1)), k = w * h * dpr * dpr < 4e5 ? dpr : 1;
-  const str = (opt.k || 1) * Math.min(1.5, LG_UI.refract), rb = Math.round((opt.rainbow || 0) * 20) / 20, gl = opt.glow || 0;
+  const str = opt.k || 1, rb = Math.round((opt.rainbow || 0) * 20) / 20, gl = opt.glow || 0, edge = rb && (opt.edge === "t" || opt.edge === "b") ? opt.edge : "";
   const st = !!opt.stretch, W = st ? "100%" : w, H = st ? "100%" : h;     // (a drop stretched by its motion carries its map along)
   const id = "lgo" + w + "x" + h + "r" + r + o.profile[0] + o.bezel + "d" + o.depth + "g" + o.gap + (o.zoom && o.zoom !== 1 ? "z" + o.zoom : "")
-    + "k" + k + "s" + str.toFixed(2) + (rb ? "c" + rb : "") + (gl ? "L" + gl : "") + (st ? "S" : "");
+    + "k" + k + "s" + str.toFixed(2) + (rb ? "c" + rb + edge : "") + (gl ? "L" + gl : "") + (st ? "S" : "");
   if(_lgoIds.has(id)) return id;
   lgDefsReady();
   const NS = "http://www.w3.org/2000/svg", fl = document.createElementNS(NS, "filter");
   const el = (tag, at) => { const e = document.createElementNS(NS, tag); for(const a in at) e.setAttribute(a, at[a]); fl.appendChild(e); return e; };
   fl.setAttribute("id", id); fl.setAttribute("x", "0"); fl.setAttribute("y", "0"); fl.setAttribute("width", "100%"); fl.setAttribute("height", "100%");
   fl.setAttribute("color-interpolation-filters", "sRGB");
+  // a displacement pass, kept in _lgoDms so the dials (lgScaleAll) and a moving drop (subLens) set its strength in place
+  const pass = (from, by, base, fix, res) => {
+    const d = el("feDisplacementMap", { in: from, in2: by, xChannelSelector: "R", yChannelSelector: "G", result: res });
+    d._lgoB = base; d._lgoFix = fix; d.setAttribute("scale", lgoScale(d)); _lgoDms.push(d); return d;
+  };
   const map = lgoMap("bend", w, h, r, o, k);
   el("feImage", { href: map.url, x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none", result: "m" });
-  el("feDisplacementMap", { in: "SourceGraphic", in2: "m", xChannelSelector: "R", yChannelSelector: "G", scale: (map.scale * str).toFixed(2), result: "bent" });
+  pass("SourceGraphic", "m", map.scale * str, false, rb ? "bent" : "o");
   if(rb){
-    const turn = lgoMap("turn", w, h, r, o, k), only = (from, v, res) => el("feColorMatrix", { in: from, type: "matrix", values: v, result: res });
+    const turn = lgoMap("turn", w, h, r, o, k, edge), only = (from, v, res) => el("feColorMatrix", { in: from, type: "matrix", values: v, result: res });
     el("feImage", { href: turn.url, x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none", result: "turn" });
-    el("feDisplacementMap", { in: "bent", in2: "turn", xChannelSelector: "R", yChannelSelector: "G", scale: (-2 * rb).toFixed(2), result: "t0" });
-    el("feDisplacementMap", { in: "bent", in2: "turn", xChannelSelector: "R", yChannelSelector: "G", scale: (2 * rb).toFixed(2), result: "t2" });
+    pass("bent", "turn", -2 * rb, true, "t0");
+    pass("bent", "turn", 2 * rb, true, "t2");
     only("t0", "1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0", "c0");
     only("bent", "0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0", "c1");
     only("t2", "0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0", "c2");
     el("feComposite", { in: "c0", in2: "c1", operator: "arithmetic", k1: 0, k2: 1, k3: 1, k4: 0, result: "s1" });
-    el("feComposite", { in: "s1", in2: "c2", operator: "arithmetic", k1: 0, k2: 1, k3: 1, k4: 0, result: "s2" });
+    el("feComposite", { in: "s1", in2: "c2", operator: "arithmetic", k1: 0, k2: 1, k3: 1, k4: 0, result: "o" });
   }
-  // the scatter melts away: across, then down (a small blur both ways at once makes Chromium build a shader of its own,
-  // and the page stands still for a tenth of a second while it does)
-  el("feGaussianBlur", { stdDeviation: ".4 0" });
-  el("feGaussianBlur", { stdDeviation: "0 .4", result: "o" });
   if(gl) lgGlowStage(fl, el, gl);
   _lgDefs.appendChild(fl);
   _lgoIds.add(id);
   return id;
 }
-// the whole backdrop of a piece of their glass: the frost first, then the bend, then the colour (their order)
-function lgoCss(p, opt){
-  return (p.blur > 0 ? "blur(" + p.blur.toFixed(2) + "px) " : "") + "url(#" + lgoFilterId(p.w, p.h, p.r, p.o, Object.assign({ k: p.str }, opt)) + ") saturate(" + p.sat + ")";
-}
 // how far the colours part along the rim in motion, px (their drop's 1.1, 2.4 times at full speed), by «Дисперсия»
 const lgoRainPx = place => (place === "head" ? .6 : 1) * 2.64 * DISP.str / 50;
-// the scroll's ready filters for a piece of their glass (lgRainBind's, for lgoCss)
-function lgoRainBind(el, p, disp){
-  const place = disp ? dispPlace(el) : null, key = JSON.stringify([p.w, p.h, p.r, p.o.bezel, p.str, p.blur, p.sat, !!disp, place, DISP.str, LG_UI.refract]);
+// the scroll's ready filters for a piece of our glass bent their way (lgRainBind's): in motion the plain bend under the same
+// tail, without the rim light; with «Дисперсия» three levels of their rainbow along the rim, fullest at the moving edge
+function lgoRainBind(el, p, tail, disp){
+  const place = disp ? dispPlace(el) : null, edge = DISP.top ? "t" : "b", key = JSON.stringify([p.w, p.h, p.r, p.o.bezel, p.str, !!p.st, tail, !!disp, place, DISP.str, edge]);
   if(el._dispBind && el._dispBind.key === key && _lgRain.has(el)){ lgRainApply(el); return; }
   lgRainUnbind(el);
   const binding = el._dispBind = { key };
@@ -21075,8 +21082,9 @@ function lgoRainBind(el, p, disp){
     if(!el.isConnected || !_lgRain.has(el) || el._dispBind !== binding) return;
     el._dispT = 0;
     if(_rainRaf){ el._dispT = setTimeout(build, 200); return; }     // not in the middle of a scroll
-    el._lgMove = lgoCss(p, {});
-    if(disp) el._dispF = DISP_LV.map(k => k ? lgoCss(p, { rainbow: lgoRainPx(place) * k }) : null);
+    const f = opt => "url(#" + lgoFilterId(p.w, p.h, p.r, p.o, Object.assign({ k: p.str, stretch: p.st }, opt)) + ")" + tail;
+    el._lgMove = f({});
+    if(disp) el._dispF = DISP_LV.map(k => k ? f({ rainbow: lgoRainPx(place) * k, edge }) : null);
     el._dispL = -1; lgRainApply(el);
   };
   el._dispT = setTimeout(build, 280);
@@ -21193,8 +21201,9 @@ function lgDmScale(dm){
 }
 function lgScaleAll(){
   for(const dm of _lgDms){ const scale = lgDmScale(dm); if(dm.getAttribute("scale") !== scale) dm.setAttribute("scale", scale); }
+  if(typeof _lgoDms !== "undefined") for(const dm of _lgoDms){ const scale = lgoScale(dm); if(dm.getAttribute("scale") !== scale) dm.setAttribute("scale", scale); }   // (their bends: «Преломление»)
   navLens(NB.clear);
-  if(typeof SB !== "undefined" && SB.dms){ SB.dmB = SB.dms.map(d => +d.getAttribute("scale")); SB.lk = null; subLens(SB.clear); }
+  if(typeof SB !== "undefined" && SB.dms){ SB.dmB = SB.dms.map(d => typeof lgDmFull === "function" ? lgDmFull(d) : +d.getAttribute("scale")); SB.lk = null; subLens(SB.clear); }
   // Ready dispersion filters keep their geometry; only their existing pass scales take the new settings.
 }
 /* stretch (UNUSED - kept for the record): the map is drawn once for a size and laid over the WHOLE box (feImage at
@@ -21460,61 +21469,138 @@ function dispApply(hard){
 }
 // no colour fringes any more: a channel-split lens darkened what it sat on inside a see-through sheet (the slider
 // went grey at «Кристалл»), and the user wanted them smaller twice. `fixed`: a bend the clarity does not scale
-/* TEST: THE GLASS OF github.com/millkivey/liquid-glass (owner 2026-12-17: «У нас стекло работает как тут? Если нет сделайте
-   тест версию … как бы у нас было 1 в 1»). Ours and theirs are the same idea - an SVG displacement map as a backdrop-filter,
-   colours parted at the rim, a lit edge - with other numbers: theirs works its map out of the edge's shape with Snell's law
-   and moves its drop like water; ours was fitted to the owner's iOS 26 videos. A switch in «Настройки» → «Жидкое стекло»
-   (the owner's, localStorage xc_lgmk, html.lgmk before first paint, a reload) puts theirs on our screens: our layout and
-   capsules stay, our material goes (lenses, frost, rims, our drop and our press), and the library's glass lies on the same
-   elements - the tab bar its own with its water drop. MIT (the loupe Apache-2.0), /vendor/liquid-glass/, loaded only then. */
-function lgmkOn(){ return document.documentElement.classList.contains("lgmk"); }
-let _lgmk = null, _lgmkQ = null;
-function lgmkLoad(){
-  return _lgmkQ || (_lgmkQ = import("/vendor/liquid-glass/liquid-glass.js").then(m => (_lgmk = m)).catch(e => { console.warn("liquid-glass", e); return null; }));
+/* THE TAB BAR: OURS, WITH THEIR DROP (the owner's, 2026-12-18 - on the test: «каплю нижнюю с видео такую же сделать
+   логичную»; on the first deploy: «нужно все то же что было раньше … мой с трейдер не полностью накрывает капля»). Our glass
+   bar stays exactly as it was - its slab, frost and tint, its lines and shadows, its row, every dial of «Настройки стекла»
+   on it, its pull up into the account card - and only our drop gives way to the drop of github.com/millkivey/liquid-glass
+   (MIT; /vendor/liquid-glass/, loaded with the first screen): their tabs with no bar of their own (bar: false), lying on our
+   slab under our row. It lifts under a finger, is drawn long as it speeds up, stands up as it brakes, overshoots a little
+   and settles; it magnifies what is under it (1.13), shows it in our accent (the red «Позиции» in a loss) and parts the
+   colours along its rim. Each tab's drop is as large as what it must hold - the icon, its count and the whole caption
+   (lgxNavFit) - so «Мой cTrader» lies in it whole. Our dials drive it: «Преломление» its bend, «Глубина» how far it swells
+   when lifted, «Блик» its lit line, «Обводка» its hairline and the line's width, «Внутренняя тень» the grey of its resting
+   pill (our --nav-rest), «Дисперсия» its rainbow. Chromium only, as our lenses. */
+var _lgx = null, _lgxQ = null, _lgxT = 0, _lgxBar = null;
+function lgxLoad(){
+  return _lgxQ || (_lgxQ = import("/vendor/liquid-glass/liquid-glass.js").then(m => (_lgx = m)).catch(e => { console.warn("liquid-glass", e); return null; }));
 }
-const LGMK_SEL = [
-  [".bottomnav.lgx-nav", "tabs"],
-  ["#app .appbar .iconbtn, #app .wl-logo, #app .mini-tools button, #app .chfs, #app .chzoom button, #app .bignew, #app .fabnew, #app .mc-top .mc-ava, #app .mc-top .mc-gear, #app .mc-act-ic", "button"],
-  ["#app .wl-search, #app .ab-bal, #app .appbar .ttl, #app .chpill, #app .mc-pill, #app .mc-acsel", "button"],
-  ["#app .mc-tile", "panel"],
-  [".modal .sheet", "panel"],
-  [".modal .sheet .iconbtn.close", "button"]
-];
-function lgmkApply(){
-  if(!lgmkOn()) return;
-  if(!_lgmk){ lgmkLoad().then(m => { if(m) lgmkApply(); }); return; }
-  const g = _lgmk.glass;
-  for(const [sel, type] of LGMK_SEL) document.querySelectorAll(sel).forEach(el => {
-    if(!g.get(el)) try{ g(el, { type }); }catch(e){ console.warn("liquid-glass", type, e); }
-  });
-}
-/* THE TAB BAR'S DROP IS THEIRS (owner 2026-12-18 on the test: «каплю нижнюю с видео такую же сделать логичную»): the bar
-   stays ours - its tabs, icons, labels, badges, colours, the red «Позиции» in a loss - and their tabs make it a bar of
-   glass with their drop of water on the chosen tab: it lifts under a finger, is drawn long and flat as it speeds up,
-   stands up short and tall as it brakes, overshoots a little and settles; it magnifies the label under it (1.13), shows
-   it in the accent, and parts the colours along its rim (1.1 px, 2.4 times in flight). Our settings drive it: the
-   clarity its frost, «Преломление» its depth, «Дисперсия» (its «Капли вкладок» and «Сила») its rainbow. Chromium only
-   (as our lenses); the library loads once, with the first screen. */
-function lgxNavOn(){ return typeof LG_LENS !== "undefined" && LG_LENS && (lgmkOn() || (lgNewOn() && glassOn() && glassOn("nav"))); }
+function lgxNavOn(){ return typeof LG_LENS !== "undefined" && LG_LENS && lgNewOn() && glassOn() && glassOn("nav"); }
 function lgxNavOpts(){
-  const r = Math.min(1.5, LG_UI.refract), rb = DISP.on && DISP.drops ? 1.1 * DISP.str / 50 : 0;
-  return { blur: +Math.min(8, LGQ.b * 3.2).toFixed(2), depth: +(24 * r).toFixed(1), drop: { rainbow: +rb.toFixed(2), depth: +(9 * r).toFixed(1) } };
+  const bend = glassOn("refract"), r = bend ? Math.min(1.5, LG_UI.refract) : 0, n = v => +v.toFixed(3);
+  return { bar: false, drop: { depth: n(Math.max(.01, 9 * r)), rainbow: n(bend && DISP.on && DISP.drops ? 1.1 * DISP.str / 50 : 0),
+    grow: n(.16 * LG_UI.depth), shine: n(Math.min(1, .26 * LG_UI.light)), shade: n(Math.min(1, .27 * LG_UI.line)), rim: n(Math.max(.05, LG_UI.line)),
+    light: lgxLitAngle() } };
+}
+// where our light comes from, for their drop (degrees clockwise from the top, in 10° steps): our glass draws its rims along
+// --lit-a, the direction the light falls (151° at home - from the top left, so 331); «Свет от наклона» turns it
+function lgxLitAngle(){
+  let a = 151;
+  try{ if(LIT && Number.isFinite(LIT.wa)) a = LIT.wa; }catch(e){}   // (before the light has a value: home)
+  return (Math.round((a + 180) / 10) * 10) % 360;
+}
+var _lgxLitT = 0;
+function lgxNavLight(){
+  const it = _lgxBar && _lgx && _lgx.glass.get(_lgxBar), d = it && it.drop;
+  if(!d || d.busy) return;                                         // (never in flight: a new light is a new lens to draw)
+  const a = lgxLitAngle(), now = performance.now();
+  if(d.o.light === a || now - _lgxLitT < 250) return;
+  _lgxLitT = now;
+  try{ d.set({ light: a }); }catch(e){}
+}
+/* EACH TAB'S DROP: about the tab, a capsule as round as the bar's ends (2.5 px in from the bar all round) and wide enough to
+   hold the icon, its count badge and the whole caption half a pixel clear, never narrower than 72 px; at an end of the bar
+   it stays inside, moved in but never made wider for it (a caption wider than the bar's own end is held as far as the
+   bar allows). The row itself is laid out first exactly as our bar lays it (navFit: the captions' size fitted, an end tab
+   moved in when its caption needs it). The buttons ARE the drops' boxes (their tabs read each item's box): a box grows,
+   its content stays where the slot has it - the padding takes the box's shift. A bar with no size (hidden under the
+   full-screen chart or the wallet) is not measured: false, and it is fitted when it shows. */
+const LGX_DROP = Object.freeze({ inset: 2.5, margin: .5, min: 72 });
+function lgxNavFit(bar){
+  const bs = [...bar.querySelectorAll("button[data-nav]")], W = bar.offsetWidth, Hb = bar.offsetHeight;
+  if(!bs.length || !W || !Hb) return false;
+  bar.classList.remove("lgx-fit");                                 // (measured where the slots lay the row)
+  if(typeof navTrackBuild === "function"){
+    const sc = navLayoutScale();
+    bar.style.setProperty("--nav-fs", "10.5px");
+    const tr = navTrackBuild(bar.clientWidth, bar.clientHeight, bs.map(b => { const l = b.querySelector(".lb"); return l ? l.getBoundingClientRect().width / sc : 0; }));
+    bs.forEach((b, i) => b.style.setProperty("--nx", (tr.centres[i] / NAV_N).toFixed(7)));
+    bar.style.setProperty("--nav-fs", tr.fontSize.toFixed(2) + "px"); bar.style.setProperty("--nav-is", "30px");
+  }
+  const br = bar.getBoundingClientRect(), k = br.width / W || 1, { inset: e, margin: m, min } = LGX_DROP;
+  const B = Hb / 2 - e, cy = Hb / 2, lo = e, hi = W - e;
+  for(const b of bs){
+    const bb = b.getBoundingClientRect(), c = (bb.left + bb.width / 2 - br.left) / k, pts = [];
+    for(const x of b.querySelectorAll(".ic, .navpill, .lb")){
+      const q = x.getBoundingClientRect(); if(!q.width) continue;
+      const l = (q.left - br.left) / k - m, rt = (q.right - br.left) / k + m, t = (q.top - br.top) / k - m, bo = (q.bottom - br.top) / k + m;
+      pts.push([l, t], [rt, t], [l, bo], [rt, bo]);
+    }
+    // half the width a capsule about cx needs to hold every point
+    const need = cx => pts.reduce((a, [x, y]) => { const dx = Math.abs(x - cx), dy = Math.abs(y - cy);
+      return Math.max(a, dy <= 0 ? dx : dx - Math.sqrt(Math.max(0, B * B - dy * dy)) + B); }, Math.max(min / 2, B));
+    const A = Math.min(need(c), (hi - lo) / 2), cx = Math.max(lo + A, Math.min(hi - A, c));   // (moved in, never widened)
+    const st = b.style, sh = c - cx;
+    st.setProperty("--dl", (cx - A).toFixed(2) + "px"); st.setProperty("--dw", (2 * A).toFixed(2) + "px"); st.setProperty("--dr", B.toFixed(1) + "px");
+    st.setProperty("--dpl", Math.max(0, 2 * sh).toFixed(2) + "px"); st.setProperty("--dpr", Math.max(0, -2 * sh).toFixed(2) + "px");
+  }
+  bar.style.setProperty("--dt", e + "px");
+  bar.classList.add("lgx-fit");
+  return true;
+}
+// the bar fitted again (its fonts came, the screen turned or changed size) and their tabs read its boxes again
+function lgxNavRefit(bar){
+  if(!lgxNavFit(bar)) return;
+  bar._lgxFit = true;
+  const it = _lgx && _lgx.glass.get(bar); if(it) try{ it.refresh(); }catch(e){}
 }
 function lgxNavApply(){
-  if(!lgxNavOn() || lgmkOn()) return;
-  const bar = document.querySelector("#app > .bottomnav.lgx-nav"); if(!bar) return;
-  if(!_lgmk){ lgmkLoad().then(m => { if(m) lgxNavApply(); }); return; }
-  const g = _lgmk.glass, o = lgxNavOpts(), key = JSON.stringify(o), it = g.get(bar);
-  if(!it){ try{ g(bar, Object.assign({ type: "tabs" }, o)); bar._lgxKey = key; }catch(e){ console.warn("liquid-glass tabs", e); } return; }
+  const bar = lgxNavOn() ? document.querySelector("#app > .bottomnav.lgx-drop") : null;
+  // a bar rebuilt (a new count, the language, the theme) or gone: their tabs leave with it - its observers and its listeners
+  // on the window too
+  if(_lgxBar && _lgxBar !== bar){ try{ if(_lgx) _lgx.glass.remove(_lgxBar); }catch(e){} _lgxBar = null; }
+  if(!bar) return;
+  if(!_lgx){ lgxLoad().then(m => { if(m) lgxNavApply(); }); return; }
+  const g = _lgx.glass, o = lgxNavOpts(), key = JSON.stringify(o), it = g.get(bar);
+  if(!bar._lgxFit && lgxNavFit(bar)){ bar._lgxFit = true; if(it) try{ it.refresh(); }catch(e){} }   // (a bar built hidden: once it shows)
+  if(!it){ try{ g(bar, Object.assign({ type: "tabs" }, o)); bar._lgxKey = key; _lgxBar = bar; }catch(e){ console.warn("liquid-glass tabs", e); } return; }
   if(bar._lgxKey !== key){ bar._lgxKey = key; try{ it.set(o); }catch(e){} }
 }
-function lgmkSet(on){
-  try{ if(on) localStorage.setItem("xc_lgmk", "1"); else localStorage.removeItem("xc_lgmk"); }catch(e){}
-  location.reload();
+// a dial on the move reaches the drop once it pauses (a new drop map on every step of a slider would stall it)
+function lgxNavSoon(){ clearTimeout(_lgxT); _lgxT = setTimeout(() => { _lgxT = 0; lgxNavApply(); }, 120); }
+/* OUR HANDS ON A BAR WITH THEIR DROP: their tabs carry the drop under the finger and open the tab it is let go on (a click);
+   the click is ours as on our own bar - the tab you are on does nothing unless it shows something of its own (an
+   instrument, the calendar), a new one ticks - and a pull up from the middle opens the account card, the drop going home. */
+function lgxNavBind(bar){
+  bar.querySelectorAll("button[data-nav]").forEach(b => b.onclick = e => {
+    if(performance.now() - _navByDrop < 600){ e.stopPropagation(); return; }   // (a pull that opened the card: no tab, no drop)
+    const tb = b.dataset.nav;
+    if(tb === S.ui.tab && !(tb === "markets" && S.ui.marketOpen) && !(tb === "more" && S.ui.moreView)) return;
+    if(typeof tapTick === "function") tapTick();
+    navTo(tb);
+  });
+  if(bar._lgxHands) return;
+  bar._lgxHands = true;
+  let d = null;
+  bar.addEventListener("pointerdown", e => {
+    if(e.button > 0) return;
+    const r = bar.getBoundingClientRect();
+    d = Math.abs(e.clientX - (r.left + r.width / 2)) < r.width * .2 ? { id: e.pointerId, x0: e.clientX, y0: e.clientY } : null;
+  });
+  bar.addEventListener("pointermove", e => {
+    if(!d || e.pointerId !== d.id) return;
+    const dy = d.y0 - e.clientY;
+    if(dy > 26 && dy > Math.abs(e.clientX - d.x0) * 1.2){
+      const id = d.id; d = null;
+      try{ window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: id })); }catch(_){}   // (their drop goes home)
+      _navByDrop = performance.now();
+      openNavCard();
+    }
+  }, { passive: true });
+  const end = e => { if(d && e.pointerId === d.id) d = null; };
+  bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
 }
 function lgGlass(el, w, h, scale, blur, force, fixed, rad, rim, chroma){
   if(!el) return;
-  if((typeof lgmkOn === "function" && lgmkOn())){ el._lg = null; el.style.removeProperty("backdrop-filter"); _lgEls.delete(el); return; }   // (the test glass: theirs, not ours)
   if(!LG_LENS || (!force && (!glassOn("refract") || !glassOn(lgFeat(el))))){
     el._lg = null; el.style.removeProperty("backdrop-filter");
     _lgEls.delete(el); lgRainUnbind(el); return;
@@ -21524,29 +21610,30 @@ function lgGlass(el, w, h, scale, blur, force, fixed, rad, rim, chroma){
   let bl = blur > 2 ? blur * LGQ.b : blur * Math.min(1, LGQ.b + .25);   // frosted surfaces clear up with the clarity, lenses stay near-sharp
   let ch, sc = scale, rm = rim, ios = false;
   if(fixed && lgNewOn()){
-    /* A DROP (the slider's knob, the sub-tab drop): their drop's optics (2026-12-18) - the turned-up «lip» rim that
-       shows a strip of what lies around it drawn out, the 1.13 magnifier over its face, the rainbow along its rim from
-       «Дисперсия» («Капли вкладок», «Сила»: their 1.1 px). Its motion and its look are ours. */
+    /* A DROP (the slider's knob, the sub-tab drop): their drop's optics - the turned-up «lip» rim that shows a strip of what
+       lies around it drawn out, the 1.13 magnifier over its face, the rainbow along its rim from «Дисперсия» («Капли
+       вкладок», «Сила»: their 1.1 px) - under OUR material as it was (its tail below, untouched) and with our motion
+       (owner 2026-12-18: «нужно все то же что было раньше только переломление и дисперсию другую сделать как на сайте»). */
     const aur = document.documentElement.dataset.tone === "aurora", rb = DISP.on && DISP.drops ? 1.1 * DISP.str / 50 : 0;
-    const p = { w: Math.round(w), h: Math.round(h), r: rad ? Math.min(rad, Math.min(w, h) / 2) : Math.min(w, h) / 2, o: LGO_DROP,
-      str: clamp((scale || 22) / 22, .5, 1.5), blur: Math.max(0, bl), sat: aur ? 1.12 : 1 };
-    const f3 = el._lgTail ? "url(#" + lgoFilterId(p.w, p.h, p.r, p.o, { k: p.str, rainbow: rb, stretch: !!el._lgStretch }) + ")" + el._lgTail
-      : lgoCss(p, { rainbow: rb, stretch: !!el._lgStretch });
+    const tail = el._lgTail || (" blur(" + bl.toFixed(2) + "px) saturate(" + (aur ? (bl > 2 ? 1.25 : 1.12) : (blur > 2 ? 1.8 : 1.35)) + ") brightness(" + (aur ? 1.07 : 1.03) + ")");
+    const r = rad ? Math.min(rad, Math.min(w, h) / 2) : Math.min(w, h) / 2;
+    const f3 = "url(#" + lgoFilterId(w, h, r, LGO_DROP, { k: clamp((scale || 22) / 22, .5, 1.5), rainbow: rb, stretch: !!el._lgStretch }) + ")" + tail;
     if(el._lg !== f3){ el._lg = f3; el._dispL = -1; el.style.backdropFilter = f3; }
     lgRainUnbind(el);
     return;
   }else if(!fixed && lgNewOn()){
-    /* THEIR OPTICS (2026-12-18, lgoFilterId): a button's edge or a pane's, by what the piece is, bent by Snell's law over
-       the whole curved rim; the frost is the clarity's (1 px at the default 85, none at «Кристалл», as theirs), the colour
-       saturated 1.5, the strength a caller's (a press 32 of 22 - deeper) times «Преломление». Our own rim light stays. */
+    /* THEIR BEND AND THEIR RAINBOW UNDER OUR MATERIAL (2026-12-18): a button's edge or a pane's, by what the piece is, bent by
+       Snell's law over the whole curved rim, the strength a caller's (a press 32 of 22 - deeper) times «Преломление»;
+       everything else exactly as our glass always was - crystal inside (a banner keeps its frost), the same colour and
+       brightness, our rim light, our press - and in motion «Дисперсия» parts the colours along the rim, their way. */
     const pane = el.matches(LGO_PANE_SEL) || Math.min(w, h) > 80, aur = document.documentElement.dataset.tone === "aurora";
+    const fr = el.classList.contains("toast") ? 20 : 0;
+    const tail = el._lgTail || (" blur(" + fr.toFixed(2) + "px) saturate(" + (aur ? (fr > 2 ? 1.25 : 1.12) : (blur > 2 ? 1.8 : 1.35)) + ") brightness(" + (aur ? 1.07 : 1.03) + ")");
     const p = { w: Math.round(w), h: Math.round(h), r: rad ? Math.min(rad, Math.min(w, h) / 2) : Math.min(w, h) / 2, o: pane ? LGO_PANE : LGO_BUTTON,
-      str: clamp((scale || 22) / 22, .5, 1.5), blur: el.classList.contains("toast") ? 20 : Math.min(8, LGQ.b * 3.2), sat: aur ? 1.12 : 1.5 };
-    const glow = el.classList.contains("pressing") ? 2 : 1;
-    const f2 = el._lgTail ? "url(#" + lgoFilterId(p.w, p.h, p.r, p.o, { k: p.str, glow }) + ")" + el._lgTail : lgoCss(p, { glow });
+      str: clamp((scale || 22) / 22, .5, 1.5), st: !!el._lgStretch };
+    const f2 = "url(#" + lgoFilterId(p.w, p.h, p.r, p.o, { k: p.str, glow: el.classList.contains("pressing") ? 2 : 1, stretch: p.st }) + ")" + tail;
     if(el._lg !== f2){ el._lg = f2; el._dispL = -1; el.style.backdropFilter = f2; }
-    el._lgo = p;
-    lgoRainBind(el, p, dispWants(el) && w * h <= 60000);
+    lgoRainBind(el, p, tail, dispWants(el) && w * h <= 60000);
     return;
   }
   // EVERYONE ELSE (until the owner says it is done - «Деплой для владельца», 2026-12-18): the glass as it was
@@ -21770,7 +21857,7 @@ function lgUiApply(hard){
   LG_UI.chroma = false;
   lgGlowSync();
   if(hard) lgScaleAll();                                        // ready maps / filters survive a slider sweep
-  if(hard && _lgoIds.size) lgRefresh();                          // (their optics: «Преломление» is in each filter's name - laid again)
+  lgxNavSoon();                                                   // (their drop on our bar: «Преломление», «Глубина», «Блик», «Обводка»)
   if(!LG_UI.light) litHome();
 }
 function lgUiSave(){
@@ -21830,6 +21917,7 @@ const litWrite = fresh => {
     if(atRest) for(const p of LIT_PROPS) st.removeProperty(p);
     else for(let i = 0; i < 5; i++) if(g3d || (i !== 1 && i !== 2)) st.setProperty(LIT_PROPS[i], v[i]);
   }
+  if(typeof lgxNavLight === "function") lgxNavLight();             // (the owner's tab-bar drop turns its light with ours)
 };
 function litTo(x, y){                                              // where the light should be, in % of the screen
   LIT.tx = clamp(x, -25, 125); LIT.ty = clamp(y, -25, 125);
@@ -21987,7 +22075,6 @@ const LG_PULL = { k: 56 ** 2, z: .91 }, LG_RETURN = { k: 24 ** 2, z: .67 };
 const _glass = new Set();
 let _glassRaf = 0;
 function glassTarget(node){
-  if((typeof lgmkOn === "function" && lgmkOn())) return null;                                        // (the test glass presses its own way)
   if(!glassOn() || !node.closest || node.closest("input, textarea, select, [contenteditable=true], " + LG_OWN_GESTURE)) return null;
   const b = node.closest(GLASS_SEL);
   if(!b || b.matches(":disabled, [aria-disabled=true], .mc-static, .disabled, input, select, textarea") || !glassOn(lgFeat(b))) return null;
