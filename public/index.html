@@ -1729,11 +1729,22 @@ html.route-wallet{background:#0c0a08}
 :root[data-glass="on"]{--crys-cap:rgba(255,255,255,calc(.2 * var(--lgk,1)));
   --crys-body:inset 0 1.3px .8px -.5px var(--lg-spec),inset 0 -1.6px 1.4px -.9px var(--lg-glow),inset 0 0 0 .7px rgba(255,255,255,calc(.14 * var(--lgh,1)))}
 :root[data-theme="dark"][data-glass="on"]{--crys-cap:rgba(34,34,38,calc(.18 * var(--lgk,1)))}
+:root.lgnew:not([data-theme="dark"])[data-glass="on"]{
+  --lg-body:inset 0 0 0 .5px rgba(255,255,255,calc(.85 * var(--lgln,1))),inset 0 1.3px .8px -.5px var(--lg-spec),inset 0 -1.6px 1.4px -.9px var(--lg-glow),
+    inset 0 0 11px -4px rgba(16,24,40,calc(.04 * var(--lgd,1))),
+    inset 0 7px 13px -9px rgba(16,24,40,calc(.07 * var(--lgdk,1))),
+    inset 0 -12px 18px -15px rgba(16,24,40,calc(.05 * var(--lgdk,1))),
+    inset 0 5px 11px -7px rgba(16,24,40,calc(.45 * var(--pk,0)));
+  --crys-body:inset 0 0 0 .5px rgba(255,255,255,calc(.85 * var(--lgln,1))),inset 0 1.3px .8px -.5px var(--lg-spec),inset 0 -1.6px 1.4px -.9px var(--lg-glow),
+    inset 0 0 11px -4px rgba(16,24,40,calc(.04 * var(--lgd,1))),inset 0 7px 13px -9px rgba(16,24,40,calc(.07 * var(--lgdk,1)))}
 :root[data-glass="on"]:not([data-lgoff~="headers"]) .appbar .ttl{background:var(--crys-cap);box-shadow:var(--lg-ring),var(--lg-lift1),var(--crys-body)}
 :root[data-glass="on"]:not([data-lgoff~="headers"]) .appbar .iconbtn,:root[data-glass="on"]:not([data-lgoff~="headers"]) .appbar .iconbtn:active{
   background:radial-gradient(40px circle at var(--lx,50%) var(--ly,30%),rgba(255,255,255,var(--la,0)),transparent 72%),linear-gradient(var(--crys-cap),var(--crys-cap));
   box-shadow:var(--lg-ring),var(--lg-lift1),var(--crys-body)}
 :root[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs{box-shadow:var(--lg-ring),var(--lg-lift1),var(--crys-body)}
+/* (the owner's: the capsule's glass layer lies over its own inset light and frosts it away - the white hairline and the
+   shade go on the layer itself, as on the screenshot's plate) */
+:root.lgnew:not([data-theme="dark"])[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs > .sub-glass{box-shadow:var(--crys-body)}
 :root[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs::before,:root[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs > .sub-glass{background:var(--crys-cap)}
 :root[data-glass="on"]:not([data-lgoff~="newbtn"]) .bignew,:root[data-glass="on"]:not([data-lgoff~="newbtn"]) .fabnew{--lg-sheen:rgba(255,255,255,.26);--lg-foot:transparent;
   background:linear-gradient(180deg,rgba(255,255,255,.06) 0%,transparent 46%),rgba(var(--crys),var(--lgn,.08))}
@@ -3445,6 +3456,17 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
    padding keeping the content where the slot has it). */
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop{touch-action:none!important;--glass-accent:var(--nav-on);--glass-pill:var(--nav-rest)}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-surface{z-index:-1}
+/* THE WHITE PLATE AS THE OWNER'S cTRADER (2026-12-20, its iOS tab bar beside ours: «сравните верно ли белая плашка с обводкой у
+   нас как на скрине совпадает (это касается всего стекла)»). Measured on the screenshot, from the plate in: a hairline
+   outline (-22 at the top, -61 at the round ends), then a white hairline (+2…+4) all the way round, then a soft shade cast
+   in (-3…-6) under the top and along the ends, none at the foot. Our bar had the top and the foot of it; its ends had a
+   lighter outline (-52) and nothing inside. Light theme, the owner's glass (html.lgnew). */
+:root.lgnew:not([data-theme="dark"])[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-shadow{
+  box-shadow:0 0 0 .5px rgba(30,36,45,calc(.1 * var(--lgln,1))),-1px 0 0 0 rgba(30,36,45,calc(.19 * var(--lgln,1))),1px 0 0 0 rgba(30,36,45,calc(.19 * var(--lgln,1))),0 2px 5px -3px rgba(30,36,45,calc(.08 * var(--lgsh,1)))}
+:root.lgnew:not([data-theme="dark"])[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-surface::after{content:"";position:absolute;inset:10px;border-radius:30px;pointer-events:none;
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,calc(.9 * var(--lgln,1))),
+    inset calc(9px * var(--lgd,1)) 0 calc(10px * var(--lgd,1)) calc(-6px * var(--lgd,1)) rgba(40,44,52,calc(.045 * var(--lgdk,1))),
+    inset calc(-9px * var(--lgd,1)) 0 calc(10px * var(--lgd,1)) calc(-6px * var(--lgd,1)) rgba(40,44,52,calc(.045 * var(--lgdk,1)))}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop button>.ic{color:inherit}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .lb{display:block;white-space:nowrap}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.lgx-fit button{left:var(--dl);width:var(--dw);top:var(--dt,2.5px);bottom:var(--dt,2.5px);border-radius:var(--dr);padding:0 var(--dpr,0px) 0 var(--dpl,0px)}
@@ -20982,39 +21004,75 @@ const _lgoMaps = new Map();
 // «Верхний край вместо нижнего» of «Дисперсия» on their rainbow: in motion it is fullest along the edge the page comes in at
 // (the bottom half of the rim, the top with the switch) and a third of that along the other half
 const lgoEdge = (y, h, e) => { let t = Math.max(0, Math.min(1, ((e === "t" ? h - y : y) / h - .3) / .4)); t = t * t * (3 - 2 * t); return .3 + .7 * t; };
-/* the map of a w×h box of corner radius r, k map pixels to a CSS pixel. kind "bend": where every pixel looks (red x,
-   green y; with o.zoom the whole piece also magnifies, every pixel looking a little nearer the middle); "turn": which
-   way the rim runs there, for the rainbow (edge: in motion, the half of the rim it favours). Blue carries our own rim
-   light's mask (lgGlowStage reads it). */
-function lgoMap(kind, w, h, r, o, k, edge){
-  const key = [kind, w, h, r, k, o.bezel, o.depth, o.gap, o.ior, o.profile, o.zoom || 1, edge || ""].join();
+/* THEIR DENSITY AND THEIR CUT (paint.js grind() / boxTurn() / cutOf() / drawMap(), owner 2026-12-20: «на видео … падает ФПС …
+   когда был в тестах такого не было»). My first port drew every map at the screen's own density (3 on the owner's phone) and
+   whole: up to nine times the pixels their glass draws, to build on every new screen, to encode and to run in every frame of
+   a scroll - the frames the video loses. Theirs, kept exactly:
+   - a bend map of clear glass at no more than 2 map pixels a CSS pixel (frosted glass 1), and 1 if that would be huge;
+   - a rainbow's turn map at 1;
+   - a big map drawn as its corners at that density, its straight edges as strips one map pixel long stretched along them,
+     and its flat middle as a flood of «stay» - the same picture for a fraction of the pixels. A map that also magnifies
+     (a drop's) changes everywhere and stays whole, as does one a moving drop stretches.
+   The picture they draw is the one before, to well under a tenth of a pixel. */
+const LGO_SMALL = 16e3, LGO_ALL = 0, LGO_START = 1, LGO_MID = 2, LGO_END = 3;
+// where a part lies along one side of a box: [from, length] (their spanOf, with no margin)
+const lgoSpan = (part, size, c) => part === LGO_START ? [0, c] : part === LGO_MID ? [c - 1, Math.max(0, size - 2 * c + 2)] : part === LGO_END ? [size - c, c] : [0, size];
+// map pixels to a CSS pixel for a piece of glass (their grind() and fine())
+function lgoDensity(kind, w, h, frosted){
+  if(kind === "turn") return 1;
+  const k0 = frosted ? 1 : Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+  return w * h * k0 * k0 < 4e5 ? k0 : 1;
+}
+/* the map of a w×h box of corner radius r, k map pixels to a CSS pixel, as parts ({ x, y, w, h, url } in CSS px; flat: a
+   middle left to a flood). kind "bend": where every pixel looks (red x, green y; with o.zoom the whole piece also magnifies,
+   every pixel looking a little nearer the middle); "turn": which way the rim runs there, for the rainbow (edge: in motion,
+   the half of the rim it favours). Blue carries our own rim light's mask (lgGlowStage reads it), out to ~20 px in, where it
+   runs out. whole: one picture (a drop its motion stretches lays it over all of itself). */
+function lgoMap(kind, w, h, r, o, k, edge, whole){
+  const key = [kind, w, h, r, k, o.bezel, o.depth, o.gap, o.ior, o.profile, o.zoom || 1, edge || "", whole ? 1 : 0].join();
   if(_lgoMaps.has(key)) return _lgoMaps.get(key);
-  const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
-  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const g = cv.getContext("2d"), img = g.createImageData(W, H), p = img.data;
-  const bezel = Math.min(o.bezel, w / 2, h / 2), bend = lgoTable(Object.assign({}, o, { bezel })), pull = 1 - 1 / (o.zoom || 1);
+  const bezel = Math.min(o.bezel, w / 2, h / 2), bend = lgoTable(Object.assign({}, o, { bezel })), pull = kind === "turn" ? 0 : 1 - 1 / (o.zoom || 1);
   const band = Math.min(bezel * .5, w / 2, h / 2), rr = Math.min(r, w / 2, h / 2);
   // where the curved edge is wider than the corner the way in comes from a rounder box, or the edge would meet itself in
   // a hard diagonal crease
   const r2 = Math.min(Math.max(rr, bezel), w / 2, h / 2), q = { x: 0, y: 0 }, n = { x: 0, y: 0 };
   const max = kind === "turn" ? 1 : (bend.max + Math.abs(pull) * Math.max(w, h) / 2) || 1;
-  for(let j = 0; j < H; j++){
-    const y = (j + .5) / k;
-    for(let i = 0; i < W; i++){
-      const x = (i + .5) / k, ix = (j * W + i) * 4, e = lgoField(x, y, w, h, r2, q), d = r2 > rr ? lgoField(x, y, w, h, rr, n) : e;
-      let vx = 0, vy = 0;
-      if(kind === "turn"){ if(d < band){ const f = lgoFade(Math.max(0, d), band) * (edge ? lgoEdge(y, h, edge) : 1); vx = q.y * f; vy = -q.x * f; } }
-      else{
-        if(d < bezel){ const b = bend.at(Math.max(0, d)); vx = q.x * b; vy = q.y * b; }
-        if(pull){ vx += (w / 2 - x) * pull; vy += (h / 2 - y) * pull; }
+  // how far in from the rim anything is drawn: the bend's bezel - and for the bend map our rim light's mask too
+  const reach = kind === "turn" ? band : Math.max(bezel, 20), c = Math.ceil(Math.max(rr, reach)) + 1;
+  // (a rainbow that favours the top or the bottom changes down the sides: they are not cut along their length)
+  const long = [w > 2 * c + 8, h > 2 * c + 8 && !(kind === "turn" && edge)];
+  const cut = !whole && !pull && w * h * k * k > LGO_SMALL && (long[0] || long[1]);
+  const part = (px, py) => {
+    const [x0, X] = lgoSpan(px, w, c), [y0, Y] = lgoSpan(py, h, c);
+    const W = px === LGO_MID ? 1 : Math.max(1, Math.round(X * k)), H = py === LGO_MID ? 1 : Math.max(1, Math.round(Y * k));
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d"), img = g.createImageData(W, H), p = img.data;
+    for(let j = 0; j < H; j++){
+      const y = y0 + (j + .5) * Y / H;
+      for(let i = 0; i < W; i++){
+        const x = x0 + (i + .5) * X / W, ix = (j * W + i) * 4;
+        p[ix] = 128; p[ix + 1] = 128; p[ix + 2] = 0; p[ix + 3] = 255;   // «stay»: what lies past the rim's reach
+        const e = lgoField(x, y, w, h, r2, q), d = r2 > rr ? lgoField(x, y, w, h, rr, n) : e;
+        if(d >= reach && !pull) continue;
+        let vx = 0, vy = 0;
+        if(kind === "turn"){ if(d < band){ const f = lgoFade(Math.max(0, d), band) * (edge ? lgoEdge(y, h, edge) : 1); vx = q.y * f; vy = -q.x * f; } }
+        else{
+          if(d < bezel){ const b = bend.at(Math.max(0, d)); vx = q.x * b; vy = q.y * b; }
+          if(pull){ vx += (w / 2 - x) * pull; vy += (h / 2 - y) * pull; }
+        }
+        p[ix] = Math.max(0, Math.min(255, Math.floor(127.5 + 127.5 * vx / max + lgoGrain(i, j))));
+        p[ix + 1] = Math.max(0, Math.min(255, Math.floor(127.5 + 127.5 * vy / max + lgoGrain(i + 47, j + 17))));
+        p[ix + 2] = kind === "turn" ? 0 : lgGlowAt(d);
       }
-      p[ix] = Math.max(0, Math.min(255, Math.floor(127.5 + 127.5 * vx / max + lgoGrain(i, j))));
-      p[ix + 1] = Math.max(0, Math.min(255, Math.floor(127.5 + 127.5 * vy / max + lgoGrain(i + 47, j + 17))));
-      p[ix + 2] = lgGlowAt(d); p[ix + 3] = 255;
     }
-  }
-  g.putImageData(img, 0, 0);
-  const m = { url: cv.toDataURL(), scale: 2 * max };
+    g.putImageData(img, 0, 0);
+    return { px, py, x: x0, y: y0, w: X, h: Y, url: cv.toDataURL() };
+  };
+  const parts = [];
+  for(const py of cut && long[1] ? [LGO_MID, LGO_START, LGO_END] : [LGO_ALL])
+    for(const px of cut && long[0] ? [LGO_MID, LGO_START, LGO_END] : [LGO_ALL]) if(!(px === LGO_MID && py === LGO_MID)) parts.push(part(px, py));
+  parts.sort((a, b) => (b.px === LGO_MID || b.py === LGO_MID) - (a.px === LGO_MID || a.py === LGO_MID));   // (the corners laid last)
+  const m = { parts, c, flat: cut && long[0] && long[1], scale: 2 * max };
   _lgoMaps.set(key, m);
   return m;
 }
@@ -21025,17 +21083,15 @@ const lgoScale = d => (d._lgoB * (d._lgoFix ? 1 : Math.min(1.5, LG_UI.refract)))
 function lgDmFull(d){ return d._lgoB != null ? +lgoScale(d) : d._s != null ? +lgDmScale(d) : +d.getAttribute("scale"); }
 /* the filter of a piece of our glass bent their way: the bend (str: the caller's strength - a press deepens it - and
    «Преломление» over it, set in place by lgScaleAll), the rainbow along the rim when asked for (rainbow: px to each side;
-   edge: in motion, the half of the rim it favours), and our rim light (glow) on top. NO LAST BLUR: theirs, under half a
-   pixel, softened everything seen through the glass; ours is crystal inside, as it always was (owner 2026-12-18: «не все
-   стекло прозрачное как у нас было»). Their scattered rounding stays in the map: it moves nothing by a tenth of a pixel. */
+   edge: in motion, the half of the rim it favours), and our rim light (glow) on top. frost: the piece is frosted (their
+   density for it is 1). NO LAST BLUR: theirs, under half a pixel, softened everything seen through the glass; ours is
+   crystal inside, as it always was (owner 2026-12-18: «не все стекло прозрачное как у нас было»). */
 function lgoFilterId(w, h, r, o, opt){
   opt = opt || {};
   w = Math.max(8, Math.round(w)); h = Math.max(8, Math.round(h)); r = Math.max(0, Math.round(r));
-  // map pixels to a CSS pixel: theirs exactly (paint.js fine()) - as many as the screen has, unless the map would be huge
-  // (owner 2026-12-18: «Ничего упрощать не надо»)
-  const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1)), k = w * h * dpr * dpr < 4e5 ? dpr : 1;
+  const k = lgoDensity("bend", w, h, !!opt.frost);
   const str = opt.k || 1, rb = Math.round((opt.rainbow || 0) * 20) / 20, gl = opt.glow || 0, edge = rb && (opt.edge === "t" || opt.edge === "b") ? opt.edge : "";
-  const st = !!opt.stretch, W = st ? "100%" : w, H = st ? "100%" : h;     // (a drop stretched by its motion carries its map along)
+  const st = !!opt.stretch;                                          // (a drop stretched by its motion carries its map along)
   const id = "lgo" + w + "x" + h + "r" + r + o.profile[0] + o.bezel + "d" + o.depth + "g" + o.gap + (o.zoom && o.zoom !== 1 ? "z" + o.zoom : "")
     + "k" + k + "s" + str.toFixed(2) + (rb ? "c" + rb + edge : "") + (gl ? "L" + gl : "") + (st ? "S" : "");
   if(_lgoIds.has(id)) return id;
@@ -21044,17 +21100,27 @@ function lgoFilterId(w, h, r, o, opt){
   const el = (tag, at) => { const e = document.createElementNS(NS, tag); for(const a in at) e.setAttribute(a, at[a]); fl.appendChild(e); return e; };
   fl.setAttribute("id", id); fl.setAttribute("x", "0"); fl.setAttribute("y", "0"); fl.setAttribute("width", "100%"); fl.setAttribute("height", "100%");
   fl.setAttribute("color-interpolation-filters", "sRGB");
+  // a map laid as its parts (their pictures()): the flat middle a flood of «stay», every part an image where it lies, merged
+  const lay = (m, res) => {
+    const names = [];
+    if(m.flat){ const [x, X] = lgoSpan(LGO_MID, w, m.c), [y, Y] = lgoSpan(LGO_MID, h, m.c);
+      el("feFlood", { "flood-color": "rgb(128,128,0)", x, y, width: X, height: Y, result: res + "f" }); names.push(res + "f"); }
+    m.parts.forEach((q, i) => { const one = !m.flat && m.parts.length === 1;
+      el("feImage", { href: q.url, x: st ? 0 : q.x, y: st ? 0 : q.y, width: st ? "100%" : q.w, height: st ? "100%" : q.h, preserveAspectRatio: "none", result: one ? res : res + i });
+      names.push(res + i); });
+    if(names.length > 1){ const mg = el("feMerge", { result: res }); for(const nm of names){ const e = document.createElementNS(NS, "feMergeNode"); e.setAttribute("in", nm); mg.appendChild(e); } }
+  };
   // a displacement pass, kept in _lgoDms so the dials (lgScaleAll) and a moving drop (subLens) set its strength in place
   const pass = (from, by, base, fix, res) => {
     const d = el("feDisplacementMap", { in: from, in2: by, xChannelSelector: "R", yChannelSelector: "G", result: res });
     d._lgoB = base; d._lgoFix = fix; d.setAttribute("scale", lgoScale(d)); _lgoDms.push(d); return d;
   };
-  const map = lgoMap("bend", w, h, r, o, k);
-  el("feImage", { href: map.url, x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none", result: "m" });
+  const map = lgoMap("bend", w, h, r, o, k, "", st);
+  lay(map, "m");
   pass("SourceGraphic", "m", map.scale * str, false, rb ? "bent" : "o");
   if(rb){
-    const turn = lgoMap("turn", w, h, r, o, k, edge), only = (from, v, res) => el("feColorMatrix", { in: from, type: "matrix", values: v, result: res });
-    el("feImage", { href: turn.url, x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none", result: "turn" });
+    const turn = lgoMap("turn", w, h, r, o, lgoDensity("turn"), edge, st), only = (from, v, res) => el("feColorMatrix", { in: from, type: "matrix", values: v, result: res });
+    lay(turn, "turn");
     pass("bent", "turn", -2 * rb, true, "t0");
     pass("bent", "turn", 2 * rb, true, "t2");
     only("t0", "1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0", "c0");
@@ -21082,7 +21148,7 @@ function lgoRainBind(el, p, tail, disp){
     if(!el.isConnected || !_lgRain.has(el) || el._dispBind !== binding) return;
     el._dispT = 0;
     if(_rainRaf){ el._dispT = setTimeout(build, 200); return; }     // not in the middle of a scroll
-    const f = opt => "url(#" + lgoFilterId(p.w, p.h, p.r, p.o, Object.assign({ k: p.str, stretch: p.st }, opt)) + ")" + tail;
+    const f = opt => "url(#" + lgoFilterId(p.w, p.h, p.r, p.o, Object.assign({ k: p.str, stretch: p.st, frost: / blur\((?:[2-9]|\d\d)/.test(tail) }, opt)) + ")" + tail;
     el._lgMove = f({});
     if(disp) el._dispF = DISP_LV.map(k => k ? f({ rainbow: lgoRainPx(place) * k, edge }) : null);
     el._dispL = -1; lgRainApply(el);
@@ -21631,7 +21697,7 @@ function lgGlass(el, w, h, scale, blur, force, fixed, rad, rim, chroma){
     const tail = el._lgTail || (" blur(" + fr.toFixed(2) + "px) saturate(" + (aur ? (fr > 2 ? 1.25 : 1.12) : (blur > 2 ? 1.8 : 1.35)) + ") brightness(" + (aur ? 1.07 : 1.03) + ")");
     const p = { w: Math.round(w), h: Math.round(h), r: rad ? Math.min(rad, Math.min(w, h) / 2) : Math.min(w, h) / 2, o: pane ? LGO_PANE : LGO_BUTTON,
       str: clamp((scale || 22) / 22, .5, 1.5), st: !!el._lgStretch };
-    const f2 = "url(#" + lgoFilterId(p.w, p.h, p.r, p.o, { k: p.str, glow: el.classList.contains("pressing") ? 2 : 1, stretch: p.st }) + ")" + tail;
+    const f2 = "url(#" + lgoFilterId(p.w, p.h, p.r, p.o, { k: p.str, glow: el.classList.contains("pressing") ? 2 : 1, stretch: p.st, frost: fr > 2 }) + ")" + tail;
     if(el._lg !== f2){ el._lg = f2; el._dispL = -1; el.style.backdropFilter = f2; }
     lgoRainBind(el, p, tail, dispWants(el) && w * h <= 60000);
     return;

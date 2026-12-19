@@ -41,15 +41,15 @@ test('the bend is theirs: Snell\'s law over a soft rim (pane, button) and the tu
 });
 
 test('their map and filter: 128 is «stay», the shift scattered, no last blur, the rainbow along the rim, our rim light kept', () => {
-  const map = sec('function lgoMap(kind, w, h, r, o, k, edge){', '\n}\n');
+  const map = sec('function lgoMap(kind, w, h, r, o, k, edge, whole){', '\n}\n');
   assert.match(map, /p\[ix\] = Math\.max\(0, Math\.min\(255, Math\.floor\(127\.5 \+ 127\.5 \* vx \/ max \+ lgoGrain\(i, j\)\)\)\);/);
   assert.match(map, /if\(kind === "turn"\)\{ if\(d < band\)\{ const f = lgoFade\(Math\.max\(0, d\), band\) \* \(edge \? lgoEdge\(y, h, edge\) : 1\); vx = q\.y \* f; vy = -q\.x \* f; \} \}/, 'the turn map runs along the rim');
-  assert.match(map, /p\[ix \+ 2\] = lgGlowAt\(d\);/, 'blue: our rim light\'s mask, exact');
-  assert.match(map, /const m = \{ url: cv\.toDataURL\(\), scale: 2 \* max \};/, 'feDisplacementMap\'s scale undoes the encoding');
+  assert.match(map, /p\[ix \+ 2\] = kind === "turn" \? 0 : lgGlowAt\(d\);/, 'blue: our rim light\'s mask, exact');
+  assert.match(map, /const m = \{ parts, c, flat: cut && long\[0\] && long\[1\], scale: 2 \* max \};/, 'feDisplacementMap\'s scale undoes the encoding');
   const fl = sec('function lgoFilterId(w, h, r, o, opt){', '\n}\n');
-  assert.match(fl, /k = w \* h \* dpr \* dpr < 4e5 \? dpr : 1;/, 'their map density, exactly (nothing simplified)');
   for (const k of ['pass("SourceGraphic", "m", map.scale * str, false, rb ? "bent" : "o");', 'pass("bent", "turn", -2 * rb, true, "t0");',
-    'pass("bent", "turn", 2 * rb, true, "t2");', 'result: "o" });\n  }', 'if(gl) lgGlowStage(fl, el, gl);', '_lgoDms.push(d);'])
+    'pass("bent", "turn", 2 * rb, true, "t2");', 'result: "o" });\n  }', 'if(gl) lgGlowStage(fl, el, gl);', '_lgoDms.push(d);',
+    'el("feFlood", { "flood-color": "rgb(128,128,0)", x, y, width: X, height: Y, result: res + "f" });', 'const mg = el("feMerge", { result: res });'])
     assert.ok(fl.includes(k), k);
   assert.ok(!fl.includes('feGaussianBlur'), 'crystal inside: no last blur over what is seen through the glass');
   assert.ok(!/LG_UI\.refract/.test(fl), '«Преломление» is no part of a filter\'s name: lgScaleAll sets it in place');
@@ -65,6 +65,47 @@ test('their map and filter: 128 is «stay», the shift scattered, no last blur, 
   assert.ok(Math.abs(c.lgoEdge(0, 40, 't') - 1) < 1e-9 && Math.abs(c.lgoEdge(40, 40, 't') - .3) < 1e-9, '«Верхний край»: the top');
   assert.match(sec('function lgScaleAll(){', '\n}\n'), /for\(const dm of _lgoDms\)\{ const scale = lgoScale\(dm\); if\(dm\.getAttribute\("scale"\) !== scale\) dm\.setAttribute\("scale", scale\); \}/);
   assert.match(html, /MIT License, Copyright \(c\) 2026 millkivey; the licence is in\n   \/vendor\/liquid-glass\/LICENSE/);
+});
+
+// lgoMap run for real on a canvas stand-in: their density, and their cut gives the picture the whole map gives
+function mapRig(dpr) {
+  const ctx = { Math, Object, window: { devicePixelRatio: dpr }, Map, Float32Array, Uint8ClampedArray };
+  ctx.document = { createElement: () => { const cv = { width: 0, height: 0 }; cv.getContext = () => ({ createImageData: (W, H) => ({ data: new Uint8ClampedArray(W * H * 4) }), putImageData: img => { cv.img = img; } });
+    cv.toDataURL = () => { const u = 'map:' + (ctx.n = (ctx.n || 0) + 1); ctx.store[u] = { W: cv.width, H: cv.height, d: cv.img.data }; return u; }; return cv; } };
+  ctx.store = {};
+  vm.createContext(ctx);
+  vm.runInContext(optics + '\n' + sec('const lgoGrain =', '\n') + '\n' + sec('const lgoFade =', '\n') + '\n' + sec('const _lgoMaps = ', '\n') + '\n' + sec('const lgoEdge = ', '\n') + '\n'
+    + sec('const LGO_SMALL = ', '\n') + '\n' + sec('const lgoSpan = ', '\n') + '\n' + sec('function lgoDensity(kind, w, h, frosted){', '\n}\n') + '\n}\n'
+    + sec('const lgGlowAt = ', '\n') + '\n' + sec('function lgoMap(kind, w, h, r, o, k, edge, whole){', '\n}\n') + '\n}\nthis.map = lgoMap; this.density = lgoDensity; this.P = LGO_PANE; this.B = LGO_BUTTON;', ctx);
+  return ctx;
+}
+test('their density and their cut: at most 2 map pixels a CSS pixel for clear glass, 1 frosted and for the rainbow; a big map in parts, the same picture', () => {
+  const c = mapRig(3.5);
+  assert.equal(c.density('bend', 174, 56, false), 2, 'clear glass: 2 on a 3.5x phone (it was 3)');
+  assert.equal(c.density('bend', 174, 56, true), 1, 'frosted: 1');
+  assert.equal(c.density('turn', 174, 56, false), 1, 'the rainbow\'s turn map: 1');
+  assert.equal(c.density('bend', 400, 300, false), 1, 'huge: 1 (their fine())');
+  assert.equal(mapRig(1).density('bend', 44, 44, false), 1);
+  // the same picture: every CSS point of a 174×56 capsule and a 300×120 pane read from the parts and from the whole map
+  for (const [w, h, r, o] of [[174, 56, 28, c.B], [300, 120, 28, c.P], [120, 36, 18, c.B]]) {
+    const cut = c.map('bend', w, h, r, o, 2, '', false), whole = c.map('bend', w, h, r, o, 2, '', true);
+    assert.ok(cut.parts.length > 1 && whole.parts.length === 1, w + 'x' + h + ': cut into parts');
+    assert.equal(cut.scale, whole.scale);
+    const px = (part, x, y) => { const s = c.store[part.url], i = Math.min(s.W - 1, Math.floor((x - part.x) / part.w * s.W)), j = Math.min(s.H - 1, Math.floor((y - part.y) / part.h * s.H)), k = (j * s.W + i) * 4; return [s.d[k], s.d[k + 1], s.d[k + 2]]; };
+    const at = (m, x, y) => { let v = [128, 128, 0];   // (the flood: «stay»)
+      for (const q of m.parts) if (x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h) v = px(q, x, y);
+      return v; };
+    let worst = 0, total = 0;
+    for (let y = .25; y < h; y += .5) for (let x = .25; x < w; x += .5) {
+      const a = at(cut, x, y), b = at(whole, x, y); total++;
+      worst = Math.max(worst, Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+    }
+    assert.ok(worst <= 2, `${w}x${h}: the parts read as the whole map to the rounding (worst ${worst} of 255)`);
+    const pixels = m => m.parts.reduce((s, q) => s + c.store[q.url].W * c.store[q.url].H, 0);
+    assert.ok(pixels(cut) < pixels(whole) / 2, `${w}x${h}: a fraction of the pixels (${pixels(cut)} of ${pixels(whole)})`);
+  }
+  // a map that also magnifies (a drop's) and one a moving drop stretches stay whole
+  assert.equal(c.map('bend', 174, 56, 28, Object.assign({}, c.B, { zoom: 1.13 }), 2, '', false).parts.length, 1);
 });
 
 // lgGlass run for real, the owner's way and everyone's: the same piece must get the same material - only the filter
@@ -178,6 +219,11 @@ test('the tab bar is ours with their drop, and every dial reaches the drop', () 
     '.bottomnav.lgx-drop:not(.pnl-loss) .lg-ink .npos .navpill{background:var(--blue)!important}',
     '.bottomnav.lgx-drop>.lg-drop::after{box-shadow:0 1px 8px rgba(0,0,0,calc(.15 * var(--lgsh,1)))}'])
     assert.ok(html.includes(':root[data-glass="on"]:not([data-lgoff~="nav"]) ' + css), css);
+  // the white plate as the owner's cTrader screenshot: a darker hairline at the round ends, a white hairline inside all round,
+  // a soft shade cast in along the ends - and every white glass of ours with the white hairline (the owner's, light)
+  assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-surface::after{content:"";position:absolute;inset:10px;border-radius:30px;'));
+  assert.match(html, /:root\.lgnew:not\(\[data-theme="dark"\]\)\[data-glass="on"\]\{\n  --lg-body:inset 0 0 0 \.5px rgba\(255,255,255,calc\(\.85 \* var\(--lgln,1\)\)\),/);
+  assert.match(html, /\.subtabs > \.sub-glass\{box-shadow:var\(--crys-body\)\}/);
 });
 
 // lgxNavFit run on a bar laid out as on the phone (measured in Chrome, 2026-12-19: our slots, icons, counts and the captions
