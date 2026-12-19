@@ -51,22 +51,22 @@ export const MAINTENANCE_HTML = `<!doctype html><html lang="en"><head>
 (function(){
   var og=document.getElementById('og'),of=document.getElementById('of'),
       ok=document.getElementById('ok'),ob=document.getElementById('ob'),om=document.getElementById('om');
-  var T={en:['XAUCORE — maintenance','The system is temporarily unavailable','Maintenance is under way. Please come back later.','Owner access','Owner key','Sign in','Wrong key','Network error','Owner access is not configured'],
-    ru:['XAUCORE — технические работы','Система временно недоступна','Ведутся технические работы. Пожалуйста, зайдите позже.','Доступ владельца','Ключ владельца','Войти','Неверный ключ','Ошибка сети','Владельческий доступ не настроен'],
-    uk:['XAUCORE — технічні роботи','Система тимчасово недоступна','Тривають технічні роботи. Будь ласка, зайдіть пізніше.','Доступ власника','Ключ власника','Увійти','Невірний ключ','Помилка мережі','Доступ власника не налаштовано'],
-    fr:['XAUCORE — maintenance','Le système est temporairement indisponible','Une maintenance est en cours. Merci de revenir plus tard.','Accès propriétaire','Clé du propriétaire','Se connecter','Clé incorrecte','Erreur réseau','L’accès propriétaire n’est pas configuré'],
-    tr:['XAUCORE — bakım','Sistem geçici olarak kullanılamıyor','Bakım çalışması yapılıyor. Lütfen daha sonra tekrar deneyin.','Sahip erişimi','Sahip anahtarı','Giriş yap','Yanlış anahtar','Ağ hatası','Sahip erişimi yapılandırılmamış']};
+  var T={en:['XAUCORE — maintenance','The system is temporarily unavailable','Maintenance is under way. Please come back later.','Owner access','Owner key','Sign in','Wrong key','Network error','Owner access is not configured','Too many tries. Try again in {0} min'],
+    ru:['XAUCORE — технические работы','Система временно недоступна','Ведутся технические работы. Пожалуйста, зайдите позже.','Доступ владельца','Ключ владельца','Войти','Неверный ключ','Ошибка сети','Владельческий доступ не настроен','Слишком много попыток. Попробуйте через {0} мин'],
+    uk:['XAUCORE — технічні роботи','Система тимчасово недоступна','Тривають технічні роботи. Будь ласка, зайдіть пізніше.','Доступ власника','Ключ власника','Увійти','Невірний ключ','Помилка мережі','Доступ власника не налаштовано','Забагато спроб. Спробуйте через {0} хв'],
+    fr:['XAUCORE — maintenance','Le système est temporairement indisponible','Une maintenance est en cours. Merci de revenir plus tard.','Accès propriétaire','Clé du propriétaire','Se connecter','Clé incorrecte','Erreur réseau','L’accès propriétaire n’est pas configuré','Trop de tentatives. Réessayez dans {0} min'],
+    tr:['XAUCORE — bakım','Sistem geçici olarak kullanılamıyor','Bakım çalışması yapılıyor. Lütfen daha sonra tekrar deneyin.','Sahip erişimi','Sahip anahtarı','Giriş yap','Yanlış anahtar','Ağ hatası','Sahip erişimi yapılandırılmamış','Çok fazla deneme. {0} dk sonra tekrar deneyin']};
   var lg='en';try{var v=localStorage.getItem('xc_lang');if(v&&Object.prototype.hasOwnProperty.call(T,v))lg=v;}catch(e){}
   var t=T[lg];document.documentElement.lang=lg;document.title=t[0];
   document.getElementById('mh').textContent=t[1];document.getElementById('mp').textContent=t[2];
   og.textContent=t[3];ok.placeholder=t[4];ok.setAttribute('aria-label',t[4]);ob.textContent=t[5];
-  function errText(e){return e==='Владельческий доступ не настроен'?t[8]:t[6];}
+  function errText(e,w){return e==='Владельческий доступ не настроен'?t[8]:w?t[9].replace('{0}',Math.max(1,Math.ceil(w/60))):t[6];}
   og.onclick=function(){var v=of.style.display==='block';of.style.display=v?'none':'block';if(!v)ok.focus();};
   function submit(){
     ob.disabled=true;om.textContent='';
     fetch('/api/owner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:ok.value})})
       .then(function(r){return r.json().then(function(j){return{s:r.ok,j:j};},function(){return{s:r.ok,j:{}};});})
-      .then(function(x){if(x.s){location.reload();}else{om.textContent=errText(x.j&&x.j.error);ob.disabled=false;}})
+      .then(function(x){if(x.s){location.reload();}else{om.textContent=errText(x.j&&x.j.error,x.j&&x.j.wait);ob.disabled=false;}})
       .catch(function(){om.textContent=t[7];ob.disabled=false;});
   }
   ob.onclick=submit;

@@ -4216,6 +4216,11 @@ const I18N = {
 "ошибка":["error","помилка","erreur","hata"],
 "Ошибка":["Error","Помилка","Erreur","Hata"],
 "Неверный email или пароль":["Wrong email or password","Невірний email або пароль","E-mail ou mot de passe incorrect","E-posta veya şifre yanlış"],
+"Слишком много попыток входа":["Too many sign-in tries","Забагато спроб входу","Trop de tentatives de connexion","Çok fazla giriş denemesi"],
+"Слишком много писем с кодом":["Too many code letters","Забагато листів з кодом","Trop d’e-mails de code","Çok fazla kod e-postası"],
+"Слишком много попыток":["Too many tries","Забагато спроб","Trop de tentatives","Çok fazla deneme"],
+"Слишком много попыток. Попробуйте через {0} мин":["Too many tries. Try again in {0} min","Забагато спроб. Спробуйте через {0} хв","Trop de tentatives. Réessayez dans {0} min","Çok fazla deneme. {0} dk sonra tekrar deneyin"],
+"Слишком много писем с кодом. Попробуйте через {0} ч":["Too many code letters. Try again in {0} h","Забагато листів з кодом. Спробуйте через {0} год","Trop d’e-mails de code. Réessayez dans {0} h","Çok fazla kod e-postası. {0} sa sonra tekrar deneyin"],
 "Неверный email":["Invalid email","Невірний email","E-mail invalide","Geçersiz e-posta"],
 "Этот email уже занят":["This email is already taken","Цей email уже зайнято","Cet e-mail est déjà utilisé","Bu e-posta zaten kullanılıyor"],
 "Требуется вход владельца":["Owner sign-in required","Потрібен вхід власника","Connexion du propriétaire requise","Sahip girişi gerekli"],
@@ -16594,7 +16599,7 @@ async function refreshLockCard(){
       ownerSet(true);
       toast("", L("Вы вошли как владелец"));
       refreshLockCard();
-    }catch(e){ msg.style.color = "var(--red-ink)"; msg.textContent = L("Неверный ключ"); btn.disabled = false; }
+    }catch(e){ msg.style.color = "var(--red-ink)"; msg.textContent = e && e.status === 429 ? authErrText(e) : L("Неверный ключ"); btn.disabled = false; }
   };
   card.querySelector("#ownerLogin").onclick = doLogin;
   card.querySelector("#ownerKey").addEventListener("keydown", e=>{ if(e.key==="Enter") doLogin(); });
@@ -24363,6 +24368,10 @@ async function xcPollLive(){
   // come, and they piled up), and none while this tab is taking the market over
   // (2026-12-15, interaction-1: nor while signing out - a takeover then held the lease for a tab that was leaving)
   if(!XC.token || !XC.follower || XC._pollBusy || XC._takingOver || XC._leaving) return;
+  // 2026-12-19: a hidden mirror asks every 30 s, not every 1.2 s (ten phones in pockets were ~8 requests a second on one
+  // account); back on screen the next beat, or resumeLoop's xcResync, brings it up to date
+  if(typeof document !== "undefined" && document.hidden){ const t = Date.now(); if(t - (XC._pollHidAt || 0) < 30000) return; XC._pollHidAt = t; }
+  else XC._pollHidAt = 0;
   const session = xcSession(), busy = XC._pollBusy = {};
   // what changes the screen's shape: trades, orders, closed trades (ui-4)
   // (every account's, and which accounts there are - 2026-12-15)
@@ -24609,7 +24618,7 @@ function screenAuth(msg, kind){
       await bootAfterAuth(true);
     }catch(e){
       if(reg && e.status === 409){ _authMode = "login"; return screenAuth(L("Этот email уже зарегистрирован — войдите"), "err"); }
-      screenAuth(L(e.message || "Ошибка"), "err");
+      screenAuth(authErrText(e), "err");
     }
   };
   document.getElementById("au-go").onclick = go;
@@ -24625,6 +24634,14 @@ function screenAuth(msg, kind){
 /* ---------- forgotten password: a code by mail, then a new password ----------
    The code lives 15 minutes, five wrong tries burn it, and setting the password signs every other device out. */
 let _rs = { step: "ask", email: "" };
+/* 2026-12-19: sign-in, registration, reset codes and the owner key are counted on the server (api/_lib/limit.js); a closed
+   one answers 429 with the seconds left. "Код уже отправлен" (a minute) keeps its own words */
+function authErrText(e){
+  const w = e && e.status === 429 && e.data && Number(e.data.wait);
+  if(!(w > 0) || /подождите минуту/.test(e.message || "")) return L((e && e.message) || "Ошибка");
+  if(e.message === "Слишком много писем с кодом") return L("Слишком много писем с кодом. Попробуйте через {0} ч", Math.ceil(w / 3600));
+  return L("Слишком много попыток. Попробуйте через {0} мин", Math.ceil(w / 60));
+}
 function screenReset(msg, kind){
   const code = _rs.step === "code", bad = kind === "err";
   authPlain();
@@ -24661,7 +24678,7 @@ function screenReset(msg, kind){
       await xcApi("POST", "/api/auth/forgot", { email, lang: LANG });
       _rs = { step: "code", email };
       screenReset(L("Код отправлен — проверьте почту"), "ok");
-    }catch(e){ _rs.email = email; screenReset(L(e.message || "Ошибка"), "err"); }
+    }catch(e){ _rs.email = email; screenReset(authErrText(e), "err"); }
   };
   const save = async ()=>{
     const c = val("rs-code").replace(/\D/g, ""), p = val("rs-pass");
@@ -24675,7 +24692,7 @@ function screenReset(msg, kind){
       _authMode = "login"; _rs = { step: "ask", email: "" };
       toast("g", L("Пароль обновлён — вы вошли"));
       await bootAfterAuth(true);
-    }catch(e){ screenReset(L(e.message || "Ошибка"), "err"); }
+    }catch(e){ screenReset(authErrText(e), "err"); }
   };
   const back = document.getElementById("rs-back");
   if(back) back.onclick = ()=>{ _authMode = "login"; _rs = { step: "ask", email: _rs.email }; screenAuth(); };
@@ -24808,7 +24825,7 @@ function wireLifecycle(){
         if(XC.token && !XC.follower) xcReleaseAfterPush();
       }
     }
-    else resumeLoop();
+    else{ resumeLoop(); if(XC.follower && typeof xcPollLive === "function") xcPollLive(); }   // (a hidden mirror asked only every 30 s)
   });
   // Belt-and-suspenders resume: Telegram / other in-app WebViews are unreliable
   // about visibilitychange, and can suspend the interval timers outright. Catch

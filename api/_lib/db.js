@@ -56,6 +56,13 @@ const SCHEMA = [
      tries      INTEGER NOT NULL DEFAULT 0
    )`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`,
+  // 2026-12-19: tries at a password, a reset code by mail, the owner key - a hashed key a row (api/_lib/limit.js)
+  `CREATE TABLE IF NOT EXISTS auth_tries(
+     key      TEXT PRIMARY KEY,
+     n        INTEGER NOT NULL,
+     first_at INTEGER NOT NULL,
+     until    INTEGER NOT NULL DEFAULT 0
+   )`,
   // the chart's history past what the state keeps (user 2026-09-28: «пускай история золота на графике хранится, когда
   // человек только создал аккаунт»): the oldest bars of each timeframe, cut off in blocks, one immutable chunk a row.
   // gen: the account's market (a reset starts a new one); k: the chunk's number, oldest first

@@ -8,6 +8,7 @@
    Allow-listed through the gate so the owner can sign in from the closed page.
    ========================================================================= */
 import { json, allow, readJson } from "./_lib/http.js";
+import { RULES, limitKey, clientIp, take, clear } from "./_lib/limit.js";
 import {
   checkOwnerKey, ownerConfigured, makeOwnerToken,
   ownerCookie, clearOwnerCookie, isOwnerRequest,
@@ -29,7 +30,14 @@ export default async function handler(req, res) {
   if (req.method === "POST") {
     if (!ownerConfigured()) return json(res, 503, { error: "Владельческий доступ не настроен" });
     const { key } = await readJson(req);
+    // 2026-12-19: 5 tries a network address, then 1, 2, 4 ... 60 minutes (api/_lib/limit.js). A database that can't be
+    // reached doesn't lock the owner out: the key is then checked without the count (the gate fails open the same way)
+    const ipKey = limitKey("owner-ip", clientIp(req));
+    let gate = { ok: true };
+    try { gate = await take(ipKey, RULES.ownerIp); } catch { /* no count */ }
+    if (!gate.ok) return json(res, 429, { error: "Слишком много попыток", wait: gate.wait });
     if (!checkOwnerKey(key)) return json(res, 401, { error: "Неверный ключ" });
+    await clear(ipKey).catch(() => {});
     res.setHeader("Set-Cookie", ownerCookie(makeOwnerToken(), { secure }));
     return json(res, 200, { ok: true, isOwner: true });
   }

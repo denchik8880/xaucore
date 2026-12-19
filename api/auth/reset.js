@@ -5,6 +5,7 @@
 import { ensureSchema, db } from "../_lib/db.js";
 import { EMAIL_RE, getUserByEmail, getUserById, hashPw, newSalt, timingSafeEq, newSession, sessionInfo } from "../_lib/auth.js";
 import { json, allow, readJson } from "../_lib/http.js";
+import { RULES, limitKey, clientIp, take, clear } from "../_lib/limit.js";
 
 const MAX_TRIES = 5;
 
@@ -18,6 +19,11 @@ export default async function handler(req, res) {
   if (!EMAIL_RE.test(e)) return json(res, 400, { error: "Неверный email" });
   if (c.length !== 6) return json(res, 400, { error: "Код — 6 цифр" });
   if (!password || String(password).length < 6) return json(res, 400, { error: "Пароль минимум 6 символов" });
+
+  // 2026-12-19: counted with sign-in on the network address (api/_lib/limit.js); the code itself has 5 tries and the
+  // address 5 codes a day, so a code can't be guessed by asking new ones
+  const gate = await take(limitKey("auth-ip", clientIp(req)), RULES.authIp);
+  if (!gate.ok) return json(res, 429, { error: "Слишком много попыток входа", wait: gate.wait });
 
   const r = await db.execute({ sql: "SELECT * FROM pw_resets WHERE email = ?", args: [e] });
   const row = r.rows[0];
@@ -61,6 +67,7 @@ export default async function handler(req, res) {
     args: [u.id, session.token, session.token],
   }], "write");
   if (!consumed.rows.length) return json(res, 400, { error: "Код недействителен — запросите новый" });
+  await clear(limitKey("login", e)).catch(() => {});   // (a sign-in closed by someone else's guesses opens with the new password)
   const token = session.token;
   json(res, 200, sessionInfo(await getUserById(u.id), token));
 }

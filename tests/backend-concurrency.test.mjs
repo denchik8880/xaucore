@@ -25,7 +25,7 @@ await ensureSchema();
 after(async () => { db.close(); await fs.rm(temp, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }); });
 
 async function fixture() {
-  await db.batch(["DELETE FROM hist", "DELETE FROM states", "DELETE FROM sessions", "DELETE FROM pw_resets", "DELETE FROM users"], "write");
+  await db.batch(["DELETE FROM hist", "DELETE FROM states", "DELETE FROM sessions", "DELETE FROM pw_resets", "DELETE FROM users", "DELETE FROM auth_tries"], "write");
   const salt = newSalt();
   await db.execute({ sql: "INSERT INTO users(id,email,pass_hash,salt,is_guest,created_at) VALUES(?,?,?,?,0,?)", args: ["user", "test@example.invalid", hashPw("old-password", salt), salt, Date.now()] });
   await db.execute({ sql: "INSERT INTO sessions(token,user_id,created_at,expires_at) VALUES(?,?,?,?)", args: ["test-token", "user", Date.now(), Date.now() + 600000] });

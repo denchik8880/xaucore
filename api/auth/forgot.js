@@ -6,6 +6,7 @@ import { ensureSchema, db } from "../_lib/db.js";
 import { EMAIL_RE, getUserByEmail, hashPw, newSalt } from "../_lib/auth.js";
 import { json, allow, readJson } from "../_lib/http.js";
 import { mailConfigured, sendMail, resetCodeMail } from "../_lib/mail.js";
+import { RULES, limitKey, clientIp, take, takeAll } from "../_lib/limit.js";
 import crypto from "node:crypto";
 
 const CODE_TTL_MS = 15 * 60 * 1000;
@@ -19,6 +20,13 @@ export default async function handler(req, res) {
   const e = String(email || "").trim().toLowerCase();
   if (!EMAIL_RE.test(e)) return json(res, 400, { error: "Неверный email" });
   if (!mailConfigured()) return json(res, 503, { error: "Отправка писем пока не настроена" });
+
+  // 2026-12-19: a letter a minute and 5 a day an address, 20 a day a network address (api/_lib/limit.js) - counted for
+  // every address, so «подождите минуту» comes the same way whether or not it has an account
+  const minute = await take(limitKey("mail-min", e), RULES.mailMin);
+  if (!minute.ok) return json(res, 429, { error: "Код уже отправлен — подождите минуту", wait: minute.wait });
+  const day = await takeAll([[limitKey("mail", e), RULES.mailEmail], [limitKey("mail-ip", clientIp(req)), RULES.mailIp]]);
+  if (!day.ok) return json(res, 429, { error: "Слишком много писем с кодом", wait: day.wait });
 
   const u = await getUserByEmail(e);
   if (u) {
