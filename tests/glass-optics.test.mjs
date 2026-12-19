@@ -49,7 +49,7 @@ test('their map and filter: 128 is «stay», the shift scattered, no last blur, 
   const fl = sec('function lgoFilterId(w, h, r, o, opt){', '\n}\n');
   for (const k of ['pass("SourceGraphic", "m", map.scale * str, false, rb ? "bent" : "o");', 'pass("bent", "turn", -2 * rb, true, "t0");',
     'pass("bent", "turn", 2 * rb, true, "t2");', 'result: "o" });\n  }', 'if(gl) lgGlowStage(fl, el, gl);', '_lgoDms.push(d);',
-    'el("feFlood", { "flood-color": "rgb(128,128,0)", x, y, width: X, height: Y, result: res + "f" });', 'const mg = el("feMerge", { result: res });'])
+    'el("feFlood", { "flood-color": "rgb(128,128,0)", x: x + pad, y: y + pad, width: X, height: Y, result: res + "f" });', 'const mg = el("feMerge", { result: res });'])
     assert.ok(fl.includes(k), k);
   assert.ok(!fl.includes('feGaussianBlur'), 'crystal inside: no last blur over what is seen through the glass');
   assert.ok(!/LG_UI\.refract/.test(fl), '«Преломление» is no part of a filter\'s name: lgScaleAll sets it in place');
@@ -306,4 +306,40 @@ test('the new glass is the owner\'s: a mark the server\'s answer sets, kept for 
   assert.match(pm, /const NEW = lgNewOn\(\), key = \(NEW \? "Po" : "P"\)/);
   assert.match(pm, /const val = NEW \? \(x, y\) => \{/);
   assert.match(sec('function lgPanelFilter(w, h, rad, band, scale){', '\n}\n'), /const id = \(NEW \? "lgPo" : "lgP"\)/);
+});
+
+test('the bar\'s plate bends at its rim, their pane, in their order, measured only when something changed', () => {
+  const plate = sec('function lgxNavPlate(bar){', '\n}\n');
+  assert.ok(plate.indexOf('if(sl._plate === key) return;') < plate.indexOf('bar.offsetWidth'), 'no read of the layout on a render that changes nothing');
+  assert.match(plate, /lgoFilterId\(W, H, H \/ 2, LGO_PANE, \{ pad: 10, frost: \/blur\\\(\(\?!0\)\/\.test\(css\) \}\)/, 'their pane, 10 px in (the slab reaches past the bar), frosted: their density 1');
+  assert.match(plate, /const f = m \? m\[1\] \+ " " \+ url \+ " " \+ m\[2\]/, 'their order: the frost, the bend, the colour');
+  assert.match(sec('function lgxNavApply(){', '\n}\n'), /lgxNavPlate\(bar\);/);
+  // variant «Б» (the owner's choice): a plate as clear as their bar, the dials still on it
+  assert.ok(html.includes('.bottomnav.lgx-drop .nav-surface{\n  background:color-mix(in srgb,rgba(255,255,255,calc(.58 + .14 * var(--lgk,1))),var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%)));\n  -webkit-backdrop-filter:blur(calc(1px + 3px * var(--lgb,1))) saturate(1.3);'));
+  const fl = sec('function lgoFilterId(w, h, r, o, opt){', '\n}\n');
+  assert.match(fl, /const pad = st \? 0 : Math\.max\(0, Math\.round\(opt\.pad \|\| 0\)\);/);
+  assert.match(fl, /if\(pad\)\{ el\("feFlood", \{ "flood-color": "rgb\(128,128,0\)", result: res \+ "p" \}\);/, 'around the glass: «stay»');
+  assert.match(fl, /x: st \? 0 : q\.x \+ pad, y: st \? 0 : q\.y \+ pad/);
+});
+
+test('our other rows take the tab bar\'s drop and every slider becomes theirs (the owner\'s)', () => {
+  assert.match(sec('function lgxRowsOn(){', '\n'), /LG_LENS && lgNewOn\(\) && glassOn\(\);/);
+  assert.match(sec('function subGlass(bar){', '\n}\n'), /if\(typeof lgxRowsOn === "function" && lgxRowsOn\(\)\)\{[\s\S]*lgxRow\(bar, "sub:"[\s\S]*return;\n  \}/, 'the sub-tabs: our capsule, their drop');
+  assert.match(sec('function quickLens(root){', '\n}\n'), /if\(typeof lgxRowsOn === \"function\" && lgxRowsOn\(\)\)\{ box\.classList\.add\("mq-track"\); if\(feature === "lots"\) mqMarkLots\(\); lgxRow\(box, "mq:" \+ key\); return; \}/, 'every row of quick picks');
+  assert.match(sec('function lgsBind(el, v0, onInput, onDone){', '\n}\n'), /if\(typeof lgxRowsOn === \"function\" && lgxRowsOn\(\)\)\{ lgxSlider\(el, v0, onInput, onDone\); return; \}/, 'every slider');
+  const row = sec('function lgxRow(row, kind){', '\n}\n');
+  assert.match(row, /g\(row, Object\.assign\(\{ type: "tabs" \}, lgxRowOpts\(\)\)\)/);
+  assert.match(row, /it\.drop\.aim\(a, it\.roundness\(a\)\); it\.drop\.jump\(\); it\.on = pi; it\.go\(i\);/, 'the drop flies on from the tab of the screen before');
+  assert.match(row, /if\(old && old\.host !== row\)\{ try\{ g\.remove\(old\.host\); \}catch\(e\)\{\}/, 'the old row\'s tabs leave with it');
+  assert.match(sec('function lgxMark(row){', '\n}\n'), /b\.setAttribute\("aria-selected", String\(on\)\)/, 'our «on» read as their mark');
+  assert.match(sec('function lgxRowOpts(){', '\n'), /return \{ bar: false, drop: lgxNavOpts\(\)\.drop \};/, 'our dials, as on the bar');
+  const sl = sec('function lgxSlider(el, v0, onInput, onDone){', '\n}\n');
+  assert.match(sl, /inp\.type = "range"; inp\.min = "0"; inp\.max = "100"; inp\.step = "1";/);
+  assert.match(sl, /inp\.oninput = \(\) => \{ el\._v = \+inp\.value; onInput\(el\._v\); \};/, 'live as it moves');
+  assert.match(sl, /inp\.onchange = \(\) => \{ el\._v = \+inp\.value; onDone\(el\._v\); \};/, 'kept on release');
+  assert.match(sl, /_lgx\.glass\(el, \{ type: "slider" \}\)/);
+  assert.match(sl, /if\(!x\.isConnected\)\{ try\{ if\(_lgx\) _lgx\.glass\.remove\(x\); \}catch\(e\)\{\} _lgxSl\.delete\(x\); \}/, 'a closed sheet\'s sliders leave');
+  for (const css of [':root[data-glass="on"] .subtabs.lgx-row > .sub-glass{z-index:-1}', ':root[data-glass="on"] .subtabs.lgx-row > button{margin-block:4px;height:38px;min-height:0}',
+    '.lgs.lgx-sl > :is(.lgs-track,.lgs-knob){display:none}']) assert.ok(html.includes(css), css);
+  assert.match(html, /^var _lgxRows = new Map\(\), _lgxSl = new Set\(\);/m, '(var: read before its line may run)');
 });

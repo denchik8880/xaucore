@@ -3456,6 +3456,15 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
    padding keeping the content where the slot has it). */
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop{touch-action:none!important;--glass-accent:var(--nav-on);--glass-pill:var(--nav-rest)}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-surface{z-index:-1}
+/* VARIANT «Б» (owner 2026-12-20: «Деплой, вариант Б»): the owner's plate as clear as their bar - a thin veil and a light frost,
+   so the bend at its rim is seen (lgxNavPlate); «Прозрачность стекла» and «Затемнение» still move it */
+:root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-surface{
+  background:color-mix(in srgb,rgba(255,255,255,calc(.58 + .14 * var(--lgk,1))),var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%)));
+  -webkit-backdrop-filter:blur(calc(1px + 3px * var(--lgb,1))) saturate(1.3);backdrop-filter:blur(calc(1px + 3px * var(--lgb,1))) saturate(1.3)}
+:root[data-theme="dark"][data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-surface{
+  background:color-mix(in srgb,rgba(28,28,30,calc(.58 + .14 * var(--lgk,1))),var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%)))}
+:root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-surface{
+  background:color-mix(in srgb,rgba(22,32,62,calc(.53 + .14 * var(--lgk,1))),var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%)))}
 /* THE WHITE PLATE AS THE OWNER'S cTRADER (2026-12-20, its iOS tab bar beside ours: «сравните верно ли белая плашка с обводкой у
    нас как на скрине совпадает (это касается всего стекла)»). Measured on the screenshot, from the plate in: a hairline
    outline (-22 at the top, -61 at the round ends), then a white hairline (+2…+4) all the way round, then a soft shade cast
@@ -3475,6 +3484,15 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss .lg-ink .npos{color:var(--nav-loss)!important}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss .lg-ink .npos .navpill{background:var(--nav-loss)!important}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop:not(.pnl-loss) .lg-ink .npos .navpill{background:var(--blue)!important}
+/* THEIR DROP ON OUR ROWS (lgxRow): the sub-tabs' capsule steps down to their layers; their accent is ours */
+:root[data-glass="on"] .lgx-row{--glass-accent:var(--blue)}
+:root[data-glass="on"] .subtabs.lgx-row > .sub-glass{z-index:-1}
+:root[data-theme="dark"][data-glass="on"] .subtabs.lgx-row{--glass-pill:rgba(255,255,255,.13)}   /* (their dark pill is black: lost on our dark capsule) */
+/* (their drop sits a few px in from the capsule's rim, as iOS's segments: the buttons are its boxes) */
+:root[data-glass="on"] .subtabs.lgx-row > button{margin-block:4px;height:38px;min-height:0}
+/* THEIR SLIDER (lgxSlider) in our row: our track and knob step aside; the fill is our blue */
+.lgs.lgx-sl{height:46px;--glass-accent:var(--blue);cursor:default}
+.lgs.lgx-sl > :is(.lgs-track,.lgs-knob){display:none}
 /* their drop's shadow under it as it lifts, as deep as «Тень» says */
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop>.lg-drop::after{box-shadow:0 1px 8px rgba(0,0,0,calc(.15 * var(--lgsh,1)))}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss:not([data-lg-live=""]) button[data-nav="positions"][data-lg-on]{color:var(--nav-loss)!important}
@@ -12739,6 +12757,7 @@ function openDispSheet(){
    Arrows / Home / End work too. onInput(v) while it moves, onDone(v) when it is let go. */
 function lgsBind(el, v0, onInput, onDone){
   if(!el) return;
+  if(typeof lgxRowsOn === "function" && lgxRowsOn()){ lgxSlider(el, v0, onInput, onDone); return; }   // (the owner's: their slider)
   const knob = el.querySelector(".lgs-knob"), fill = el.querySelector(".lgs-fill");
   let R = el.getBoundingClientRect();                                // read once (and at each press) — never on a move
   // the knob sits where the finger is, to the fraction of a pixel (it used to step by whole percents, ~2.7 px); the
@@ -17732,6 +17751,14 @@ function subFrame(now){
 function subGlass(bar){
   if(!bar || !glassOn("drops")) return;
   const t = subTarget(bar); if(!t) return;
+  if(typeof lgxRowsOn === "function" && lgxRowsOn()){                                                 // (the owner's: our capsule, their drop - lgxRow)
+    let sgl = bar.querySelector(":scope > .sub-glass");
+    if(!sgl){ sgl = document.createElement("span"); sgl.className = "sub-glass"; sgl.setAttribute("aria-hidden", "true"); bar.insertBefore(sgl, bar.firstChild); }
+    bar.classList.add("has-glass");
+    if(glassOn("headers")) lgGlass(sgl, bar.clientWidth, bar.clientHeight, undefined, 16, false, false, undefined, undefined, true);
+    lgxRow(bar, "sub:" + (Object.keys((bar.querySelector(":scope > button") || {}).dataset || {})[0] || ""));
+    return;
+  }
   let bub = bar.querySelector(":scope > .sub-bub");
   if(!bub){ bub = document.createElement("span"); bub.className = "sub-bub"; bar.insertBefore(bub, bar.firstChild); }
   // the capsule's own glass, as a layer under everything in it: frost AND the iOS bend at its rim
@@ -17912,6 +17939,7 @@ function quickLens(root){
     const key = ["lot","lsv","minirange","ts","tps","afq"].find(k => k in first.dataset);
     const feature = box.matches(".miniquick") ? "lots" : "drops";
     if(!key || !glassOn(feature)) return;
+    if(typeof lgxRowsOn === "function" && lgxRowsOn()){ box.classList.add("mq-track"); if(feature === "lots") mqMarkLots(); lgxRow(box, "mq:" + key); return; }   // (the owner's: their drop)
     box.classList.add("mq-track");
     const layer = (name, parent = box) => {
       const el = document.createElement("span");
@@ -21092,8 +21120,9 @@ function lgoFilterId(w, h, r, o, opt){
   const k = lgoDensity("bend", w, h, !!opt.frost);
   const str = opt.k || 1, rb = Math.round((opt.rainbow || 0) * 20) / 20, gl = opt.glow || 0, edge = rb && (opt.edge === "t" || opt.edge === "b") ? opt.edge : "";
   const st = !!opt.stretch;                                          // (a drop stretched by its motion carries its map along)
+  const pad = st ? 0 : Math.max(0, Math.round(opt.pad || 0));        // (the glass lies pad px in from the box the filter is on)
   const id = "lgo" + w + "x" + h + "r" + r + o.profile[0] + o.bezel + "d" + o.depth + "g" + o.gap + (o.zoom && o.zoom !== 1 ? "z" + o.zoom : "")
-    + "k" + k + "s" + str.toFixed(2) + (rb ? "c" + rb + edge : "") + (gl ? "L" + gl : "") + (st ? "S" : "");
+    + "k" + k + "s" + str.toFixed(2) + (rb ? "c" + rb + edge : "") + (gl ? "L" + gl : "") + (st ? "S" : "") + (pad ? "p" + pad : "");
   if(_lgoIds.has(id)) return id;
   lgDefsReady();
   const NS = "http://www.w3.org/2000/svg", fl = document.createElementNS(NS, "filter");
@@ -21103,10 +21132,11 @@ function lgoFilterId(w, h, r, o, opt){
   // a map laid as its parts (their pictures()): the flat middle a flood of «stay», every part an image where it lies, merged
   const lay = (m, res) => {
     const names = [];
+    if(pad){ el("feFlood", { "flood-color": "rgb(128,128,0)", result: res + "p" }); names.push(res + "p"); }   // (around it: «stay»)
     if(m.flat){ const [x, X] = lgoSpan(LGO_MID, w, m.c), [y, Y] = lgoSpan(LGO_MID, h, m.c);
-      el("feFlood", { "flood-color": "rgb(128,128,0)", x, y, width: X, height: Y, result: res + "f" }); names.push(res + "f"); }
-    m.parts.forEach((q, i) => { const one = !m.flat && m.parts.length === 1;
-      el("feImage", { href: q.url, x: st ? 0 : q.x, y: st ? 0 : q.y, width: st ? "100%" : q.w, height: st ? "100%" : q.h, preserveAspectRatio: "none", result: one ? res : res + i });
+      el("feFlood", { "flood-color": "rgb(128,128,0)", x: x + pad, y: y + pad, width: X, height: Y, result: res + "f" }); names.push(res + "f"); }
+    m.parts.forEach((q, i) => { const one = !pad && !m.flat && m.parts.length === 1;
+      el("feImage", { href: q.url, x: st ? 0 : q.x + pad, y: st ? 0 : q.y + pad, width: st ? "100%" : q.w, height: st ? "100%" : q.h, preserveAspectRatio: "none", result: one ? res : res + i });
       names.push(res + i); });
     if(names.length > 1){ const mg = el("feMerge", { result: res }); for(const nm of names){ const e = document.createElementNS(NS, "feMergeNode"); e.setAttribute("in", nm); mg.appendChild(e); } }
   };
@@ -21628,8 +21658,79 @@ function lgxNavApply(){
   if(!_lgx){ lgxLoad().then(m => { if(m) lgxNavApply(); }); return; }
   const g = _lgx.glass, o = lgxNavOpts(), key = JSON.stringify(o), it = g.get(bar);
   if(!bar._lgxFit && lgxNavFit(bar)){ bar._lgxFit = true; if(it) try{ it.refresh(); }catch(e){} }   // (a bar built hidden: once it shows)
+  lgxNavPlate(bar);
   if(!it){ try{ g(bar, Object.assign({ type: "tabs" }, o)); bar._lgxKey = key; _lgxBar = bar; }catch(e){ console.warn("liquid-glass tabs", e); } return; }
   if(bar._lgxKey !== key){ bar._lgxKey = key; try{ it.set(o); }catch(e){} }
+  for(const [, v] of _lgxRows) if(v.host.isConnected && v.host._lgxKey !== key){ v.host._lgxKey = key; try{ v.inst.set(lgxRowOpts()); }catch(e){} }
+}
+/* THE BAR'S PLATE BENDS AT ITS RIM TOO (owner 2026-12-20: «наша нижняя плашка не переломляет ничего, хотя это ошибка»): their
+   pane's optics (Snell's law over a soft rim, 21 / 24 / 10 px) on our slab, in their order - the slab's own frost first,
+   then the bend, then its colour - so what passes under the bar's edge is drawn in along it, as on their bar. The slab
+   reaches 10 px past the bar (room for its frost), so the map lies 10 px in. «Преломление» scales it with every lens. */
+function lgxNavPlate(bar){
+  const sl = bar.querySelector(":scope > .nav-surface"); if(!sl) return;
+  // (asked on every render: nothing is measured unless something changed - a read of the layout here, mid-render, made the
+  // browser lay the whole page out again in every tab hop)
+  const key = [LGQ.b, document.documentElement.dataset.theme, document.documentElement.dataset.tone, glassOn("refract")].join();
+  if(sl._plate === key) return;
+  const W = bar.offsetWidth, H = bar.offsetHeight; if(!W || !H) return;
+  sl._plate = key;
+  sl.style.removeProperty("backdrop-filter"); sl.style.removeProperty("-webkit-backdrop-filter");
+  if(!glassOn("refract")) return;
+  const css = getComputedStyle(sl).backdropFilter || "", m = css.match(/^\s*(blur\([^)]*\))\s*(.*)$/);
+  const url = "url(#" + lgoFilterId(W, H, H / 2, LGO_PANE, { pad: 10, frost: /blur\((?!0)/.test(css) }) + ")";   // (a frosted plate: their density for it is 1)
+  const f = m ? m[1] + " " + url + " " + m[2] : url + " " + (css === "none" ? "" : css);
+  sl.style.backdropFilter = f; sl.style.webkitBackdropFilter = f;
+}
+/* THEIR DROP ON OUR OTHER ROWS AND THEIR SLIDER (owner 2026-12-20: «ползунок везде полностью не похож на тот, который есть в
+   iOS 27.2», the quick lots and the sub-tabs: «неправильно переломление и дисперсия, должны сделать так как с того сайта»).
+   The sub-tabs («Позиции / Ордера / История» and the instrument's) and every row of quick picks (the lots, the ranges, the
+   presets) take the drop of the bottom bar - their tabs with no bar of their own, on our capsule - and every slider of ours
+   becomes theirs: an <input type=range> under their track and their knob, which lifts into a lens of glass under the
+   finger, as iOS's. Our rows, labels, values and handlers stay; the owner's (html.lgnew). */
+function lgxRowsOn(){ return typeof LG_LENS !== "undefined" && LG_LENS && lgNewOn() && glassOn(); }
+var _lgxRows = new Map(), _lgxSl = new Set();   // (var: read by lgxNavApply, which may run before this line)
+// what a row's drop is: theirs, with our dials (as the tab bar's)
+function lgxRowOpts(){ return { bar: false, drop: lgxNavOpts().drop }; }
+// the chosen button of a row carries a mark their tabs read (a row of lots has aria-pressed already)
+function lgxMark(row){
+  for(const b of row.querySelectorAll(":scope > button")){ const on = b.classList.contains("on");
+    if(!b.hasAttribute("aria-pressed") && (b.getAttribute("aria-selected") === "true") !== on) b.setAttribute("aria-selected", String(on)); }
+}
+function lgxRow(row, kind){
+  if(!_lgx){ lgxLoad().then(m => { if(m && row.isConnected) lgxRow(row, kind); }); return; }
+  const g = _lgx.glass, old = _lgxRows.get(kind);
+  row.classList.add("lgx-row");
+  lgxMark(row);
+  if(!row._lgxSeen){ row._lgxSeen = new MutationObserver(() => lgxMark(row)); row._lgxSeen.observe(row, { subtree: true, attributes: true, attributeFilter: ["class"] }); }
+  // the row of the screen before: its tab, so the drop flies from there instead of appearing
+  const prev = old && old.host !== row ? old.inst : null, pi = prev && !prev.dead ? prev.on : -1;
+  if(old && old.host !== row){ try{ g.remove(old.host); }catch(e){} if(old.host._lgxSeen){ old.host._lgxSeen.disconnect(); old.host._lgxSeen = null; } }
+  for(const [k, v] of _lgxRows) if(k !== kind && !v.host.isConnected){ try{ g.remove(v.host); }catch(e){} _lgxRows.delete(k); }
+  let it = g.get(row);
+  if(!it){ try{ it = g(row, Object.assign({ type: "tabs" }, lgxRowOpts())); }catch(e){ console.warn("liquid-glass row", e); return; } }
+  _lgxRows.set(kind, { host: row, inst: it });
+  const i = it.on;
+  if(pi >= 0 && i >= 0 && pi !== i && it.items[pi]){
+    try{ const a = it.items[pi]; it.drop.aim(a, it.roundness(a)); it.drop.jump(); it.on = pi; it.go(i); }catch(e){}
+  }
+}
+// our slider made theirs: its value in an <input type=range> (live as it moves, kept on release), their track and knob
+function lgxSlider(el, v0, onInput, onDone){
+  for(const x of _lgxSl) if(!x.isConnected){ try{ if(_lgx) _lgx.glass.remove(x); }catch(e){} _lgxSl.delete(x); }
+  el.classList.add("lgx-sl");
+  let inp = el.querySelector(":scope > input[type=range]");
+  if(!inp){
+    inp = document.createElement("input"); inp.type = "range"; inp.min = "0"; inp.max = "100"; inp.step = "1";
+    inp.setAttribute("aria-label", el.getAttribute("aria-label") || "");
+    el.appendChild(inp);
+    el.removeAttribute("role"); el.removeAttribute("tabindex");    // (the input is the slider now)
+  }
+  inp.value = String(Math.round(v0)); el._v = Math.round(v0);
+  inp.oninput = () => { el._v = +inp.value; onInput(el._v); };
+  inp.onchange = () => { el._v = +inp.value; onDone(el._v); };
+  const go = () => { if(!el.isConnected) return; try{ _lgx.glass(el, { type: "slider" }); _lgxSl.add(el); }catch(e){ console.warn("liquid-glass slider", e); } };
+  if(_lgx) go(); else lgxLoad().then(m => { if(m) go(); });
 }
 // a dial on the move reaches the drop once it pauses (a new drop map on every step of a slider would stall it)
 function lgxNavSoon(){ clearTimeout(_lgxT); _lgxT = setTimeout(() => { _lgxT = 0; lgxNavApply(); }, 120); }
