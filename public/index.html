@@ -1838,6 +1838,18 @@ html.route-wallet{background:#0c0a08}
 :root[data-glass="on"]:not([data-lgoff~="chart"]) :is(.chzoom button,.chset){touch-action:none}
 :root[data-glass="on"]:not([data-lgoff~="headers"]) :is(.ab-bal,.wl-search,.wl-logo){touch-action:pan-y pinch-zoom}
 :root[data-glass="on"]:not([data-lgoff~="tradebar"]) :is(.cht,.cht-lot){touch-action:pan-y pinch-zoom}
+/* THE OWNER'S GLASS KEEPS THE FINGER WHICHEVER WAY IT GOES (2026-12-20, the user's iOS video: «когда мы так водили пальцем
+   была анимация везде»). A drag the browser takes for a pan cancels the touch (pointercancel): the glass let go after ~15 px,
+   and on «Новый ордер», a sheet's ✕ or «Мой cTrader» it never moved at all. Where nothing scrolls under it - the bars, the
+   chart's buttons, «Новый ордер», a sheet's ✕ - no pan can take it; in a page that scrolls, a sideways drag keeps it and a
+   swipe up or down still scrolls. */
+:root.lgnew[data-glass="on"]:not([data-lgoff~="headers"]) :is(.wl-logo,.wl-search,.ab-bal,.wl-tool,.appbar .iconbtn,.appbar .ttl[data-act]),
+:root.lgnew[data-glass="on"]:not([data-lgoff~="chart"]) .chartbox:not(.sub) :is(.chfs,.chlast),
+:root.lgnew[data-glass="on"]:not([data-lgoff~="newbtn"]) :is(.bignew,.fabnew),
+:root.lgnew[data-glass="on"]:not([data-lgoff~="tradebar"]) body.route-chart .chtrade :is(.cht,.cht-lot),
+:root.lgnew[data-glass="on"]:not([data-lgoff~="sheets"]) .sheet .close,
+:root.lgnew[data-glass="on"]:not([data-lgoff~="lots"]) .lw-bar button{touch-action:none}
+:root.lgnew[data-glass="on"] :is(.mc-ava,.mc-gear,.mc-acsel,.mc-act,.ot-g .ot-st,.ot-go,.otf-dd,.ot-dd,.btn){touch-action:pan-y pinch-zoom}
 :root[data-glass="on"] .cht,:root[data-glass="on"] .am-it,:root[data-glass="on"] .lg-pop button,
 :root[data-glass="on"] .af-quick button,
 :root[data-glass="on"] .sheet .btn,:root[data-glass="on"] .lang-row{position:relative;isolation:isolate}
@@ -22998,6 +23010,18 @@ const LG_TOUCH_VARS = ["--psx", "--psy", "--pdx", "--pdy", "--pk", "--pcx", "--p
 const LG_TOUCH_CLASSES = ["pressing", "lg-relative", "lg-free", "lg-parallax", "lg-quiet"];
 const LG_PRESS = { k: 36 ** 2, z: .88 }, LG_RELEASE = { k: 23 ** 2, z: .66 };
 const LG_PULL = { k: 56 ** 2, z: .91 }, LG_RETURN = { k: 24 ** 2, z: .67 };
+/* THE OWNER'S PRESS, AS FILMED (html.lgnew, 2026-12-20: the user's iOS 26 video of Photos' toolbar, 806a34ec - «когда мы так
+   водили пальцем была анимация везде ... сделать так как на видео»). Measured at 60 fps on its 61 pt round button:
+   - touched, the glass does not swell: it SINKS ~8 % (137 → 126 px of the video) in ~0.12 s and lights up a little;
+   - dragged, it hangs on the finger like a drop on a rubber band: it lags (~0.1 s) and reaches its whole pull (~15 % of its
+     size, 20 px of 137) only when the finger is about a button away; drawn out ~5 % along the pull, ~2 % thinner across it;
+   - near its neighbour it reaches out to it and the two run together through a neck (lqgApproach);
+   - let go, it springs back PAST its size (+2-3 % at 0.2 s) and rests by ~0.35 s; its icon rides with the glass.
+   The springs below are that motion; the sizes are glassKind's. Everyone else keeps the press above. */
+const LG_NU_PRESS = { k: 26 ** 2, z: .9 }, LG_NU_RELEASE = { k: 17 ** 2, z: .42 };
+const LG_NU_PULL = { k: 18 ** 2, z: .75 }, LG_NU_RETURN = { k: 17 ** 2, z: .55 }, LG_NU_SETTLE = { k: 22 ** 2, z: .9 };
+// «Мой cTrader»'s big plates light up under the finger but stay where they are (user: «но не на супер больших плашках»)
+const LG_NU_PLATE = ".mc-tile, .mc-pill, .mc-link, .mc-bal";
 const _glass = new Set();
 let _glassRaf = 0;
 function glassTarget(node){
@@ -23026,13 +23050,32 @@ function glassKind(b, g){
   if(b.matches(".wl-search, .ttl")){ g.S = Math.min(g.S,5.5/w); g.St = Math.min(g.St,7/w); }
   g.R = Math.round(g.quiet ? clamp(2.2*h, 40, 150) : Math.max(w*.72, h*.92));
   g.mc = g.quiet ? .15 : b.matches(".cht, .ctp-cap, .ctp-px, .btn") ? .2 : .32;
+  // the owner's (LG_NU_*): every size in px of the short side, so a long capsule sinks and stretches as much as a circle
+  g.nu = !g.calm && !g.quiet && lgNewOn();
+  g.still = false;
+  if(g.nu && b.matches(LG_NU_PLATE)){ g.nu = false; g.still = true; g.St = 0; }
+  if(g.nu){
+    const m = Math.min(w, h);
+    g.Lx = g.Ly = clamp(.16 * m, 5, 8.5) * (w > .7 * innerWidth ? .5 : 1);   // the pull; a bar as wide as the screen leans half as far
+    g.reach = .9 * m;                                              // the finger's distance that gives 3/4 of it
+    g.px = 1 - .08 * m / w; g.py = 1 - .08 * m / h;                // the sink
+    g.sax = .05 * m / w; g.say = .05 * m / h;                      // drawn out along the pull,
+    g.scx = .025 * m / w; g.scy = .025 * m / h;                    // thinner across it
+  }
 }
 function glassAim(g, x, y){
   const r = g.r, fx = clamp((x - r.left) / r.width, .02, .98), fy = clamp((y - r.top) / r.height, .02, .98);
   g.fx = fx * g.w; g.fy = fy * g.h;
   g.angle = 146 + 64 * (fx - .5) + 20 * (fy - .5);
-  g.tx = g.calm ? 0 : g.Lx * Math.tanh((x - g.x0) / (2.25 * g.Lx)) + (fx - .5) * 2;
-  g.ty = g.calm ? 0 : g.Ly * Math.tanh((y - g.y0) / (2.25 * g.Ly)) + (fy - .5) * 1.5;
+  if(g.nu){
+    // one rubber band toward the finger, its length eased by tanh: no lean where it was touched, as filmed
+    const dx = x - g.x0, dy = y - g.y0, d = Math.hypot(dx, dy), k = d > .5 ? Math.tanh(d / g.reach) / d : 1 / g.reach;
+    g.tx = g.Lx * dx * k; g.ty = g.Ly * dy * k;
+  }else if(g.still){ g.tx = g.ty = 0; }
+  else{
+    g.tx = g.calm ? 0 : g.Lx * Math.tanh((x - g.x0) / (2.25 * g.Lx)) + (fx - .5) * 2;
+    g.ty = g.calm ? 0 : g.Ly * Math.tanh((y - g.y0) / (2.25 * g.Ly)) + (fy - .5) * 1.5;
+  }
   if(Math.hypot(x - g.x0, y - g.y0) > 10) g.dragged = true;
 }
 function glassKick(){ if(!_glassRaf){ _glassRaf = 1; moAdd(glassFrame); } }
@@ -23069,26 +23112,41 @@ function glassFrame(now){
     g.t = now;
     const dn = g.down, target = dn ? 1 : 0, tx = dn ? g.tx : 0, ty = dn ? g.ty : 0;
     const n = MO.steps(dt), step = dt / n;
+    const PP = g.nu ? (dn ? LG_NU_PRESS : g.calmUp ? LG_NU_SETTLE : LG_NU_RELEASE) : dn ? LG_PRESS : LG_RELEASE;
+    const PO = g.nu ? (dn ? LG_NU_PULL : g.calmUp ? LG_NU_SETTLE : LG_NU_RETURN) : dn ? LG_PULL : LG_RETURN;
     for(let i = 0; i < n; i++){
-      g.pv = MO.sp(g.pv, g.p, target, dn ? LG_PRESS : LG_RELEASE, step); g.p += g.pv * step;
-      g.vx = MO.sp(g.vx, g.ox, tx, dn ? LG_PULL : LG_RETURN, step); g.ox += g.vx * step;
-      g.vy = MO.sp(g.vy, g.oy, ty, dn ? LG_PULL : LG_RETURN, step); g.oy += g.vy * step;
+      g.pv = MO.sp(g.pv, g.p, target, PP, step); g.p += g.pv * step;
+      g.vx = MO.sp(g.vx, g.ox, tx, PO, step); g.ox += g.vx * step;
+      g.vy = MO.sp(g.vy, g.oy, ty, PO, step); g.oy += g.vy * step;
     }
     const settled = Math.abs(g.p - target) < .002 && Math.abs(g.pv) < .04 && Math.abs(g.ox - tx) < .03 &&
       Math.abs(g.oy - ty) < .03 && Math.abs(g.vx) < .3 && Math.abs(g.vy) < .3;
     if(settled && !dn){ glassCancel(b); continue; }
     if(!settled) moving = true;
     g.m = clamp(g.p, 0, 1);
-    const st = b.style, sc = 1 + g.S * g.p, label = 1 + .33 * g.S * g.p;
-    const ax = Math.abs(g.ox) / g.Lx, ay = Math.abs(g.oy) / g.Ly;
-    const sx = sc + g.St * (ax - .33 * ay), sy = sc + g.St * (ay - .33 * ax);
+    const st = b.style;
+    let sx, sy, label;
+    if(g.nu){
+      // the sink rides the press spring (past its size on the way back); the stretch goes the way the pull points
+      const ex = g.ox / g.Lx, ey = g.oy / g.Ly, e2 = ex * ex + ey * ey, u = Math.min(1, Math.sqrt(e2));
+      const cx = e2 > 1e-6 ? ex * ex / e2 : 0, cy = e2 > 1e-6 ? ey * ey / e2 : 0;
+      sx = (1 + (g.px - 1) * g.p) * (1 + u * (g.sax * cx - g.scx * cy));
+      sy = (1 + (g.py - 1) * g.p) * (1 + u * (g.say * cy - g.scy * cx));
+      label = (sx + sy) / 2;
+    }else{
+      const sc = 1 + g.S * g.p, ax = Math.abs(g.ox) / g.Lx, ay = Math.abs(g.oy) / g.Ly;
+      sx = sc + g.St * (ax - .33 * ay); sy = sc + g.St * (ay - .33 * ax);
+      label = 1 + .33 * g.S * g.p;
+    }
     g.sx=sx; g.sy=sy;
     if(!g.calm){
       st.setProperty("--psx", sx.toFixed(4)); st.setProperty("--psy", sy.toFixed(4));
       st.setProperty("--pdx", g.ox.toFixed(2) + "px"); st.setProperty("--pdy", g.oy.toFixed(2) + "px");
-      st.setProperty("--pcx", (-.43 * g.ox / sx).toFixed(2) + "px"); st.setProperty("--pcy", (-.43 * g.oy / sy).toFixed(2) + "px");
       st.setProperty("--pclabel", label.toFixed(4));
       st.setProperty("--pcscale", (label / sx).toFixed(4) + " " + (label / sy).toFixed(4));
+      if(!g.nu){                                                   // (the owner's label rides with its glass, unsquashed: no counter-move)
+        st.setProperty("--pcx", (-.43 * g.ox / sx).toFixed(2) + "px"); st.setProperty("--pcy", (-.43 * g.oy / sy).toFixed(2) + "px");
+      }
     }
     st.setProperty("--lx", g.fx.toFixed(1) + "px"); st.setProperty("--ly", g.fy.toFixed(1) + "px");
     st.setProperty("--la", (.07 * g.m).toFixed(3)); st.setProperty("--pk", g.m.toFixed(3));
@@ -23179,7 +23237,7 @@ document.addEventListener("pointerdown", e => {
     if(!g.calm) lqgStart(b);
   }
   clearTimeout(g.hold);
-  g.down = true; g.up = false; g.dragged = false; g.id = e.pointerId;
+  g.down = true; g.up = false; g.dragged = false; g.calmUp = false; g.id = e.pointerId;
   g.x0 = e.clientX; g.y0 = e.clientY; g.t0 = performance.now();
   glassAim(g, e.clientX, e.clientY);
   _glass.add(b); glassKick();
@@ -23202,6 +23260,7 @@ function glassUp(e){
   if(!cancelled) glassAim(g, x, y);
   const outside = x < r.left || x >= r.right || y < r.top || y >= r.bottom;
   if(cancelled || outside || g.dragged) glassSkip(g);
+  g.calmUp = cancelled;                                            // (the owner's: a touch the page took to scroll goes back without the bounce)
   const delay = 82 - (performance.now() - g.t0);
   if(!cancelled && delay > 0){ g.up = true; g.hold = setTimeout(() => glassRelease(g), delay); }
   else glassRelease(g);
@@ -23309,7 +23368,7 @@ function lqgStart(b){
   for(const [k, v] of Object.entries({ x1:.5-gx, y1:.5-gy, x2:.5+gx, y2:.5+gy })) gr.setAttribute(k, v.toFixed(3));
   box.prepend(layer); box.append(edge);                            // the drop's body under the buttons, its rim over them
   G = box._lqg = { box, members: geo, pairs: pairs.map(p => ({ a: map.get(p.i), b: map.get(p.j), gap: p.gap, horizontal: p.horizontal })), layer, edge, W, H,
-    chart,hair:edge.querySelector("path"),dirty:true };
+    chart,hair:edge.querySelector("path"),dirty:true,nu:!!b._gs?.nu };
   for(const m of geo) m.el._lqg = G;
   layer.style.visibility = edge.style.visibility = "hidden";
   _lqg.add(G);
@@ -23351,7 +23410,18 @@ function lqgBox(m){
 }
 // A resting finger can swell a long capsule several pixels. Wait for a
 // short actual gap, then bring the facing ends together before opening a neck.
-function lqgApproach(pair, gap, radius){
+function lqgApproach(pair, gap, radius, nu){
+  if(nu){
+    /* the owner's, as filmed: the pulled glass REACHES OUT for its neighbour from a fifth of its size away (both facing ends
+       draw out a little), the two run together through a thin neck well before they touch, and the neck fills out to ~half
+       their height as they close (a wide waist, as on the video - a short bridge between two arcs is a pinched V).
+       reach: never at rest (the pair's own gap). By the neck the native rims and lenses have handed over to the one body. */
+    const reach=Math.min(.42*radius, .8*pair.gap);
+    if(reach<.4 || gap>=reach) return null;
+    const pull=.2*(reach-gap), left=gap-2*pull, touch=.65*reach, on=(touch+.4*reach)/1.4;
+    const t=Math.sqrt(lqS(0,1,(touch-left)/(1.3*touch))), hand=lqS(0,1,(reach-gap)/(reach-on));
+    return {t, draw:hand, pull, weight:hand, soft:1};
+  }
   const reach=Math.min(4.8, radius*.32, pair.gap*.46);
   if(reach<.4 || gap>=reach) return null;
   const touch=reach*.38, draw=lqS(0,1,(reach-gap)/(reach-touch));
@@ -23391,8 +23461,15 @@ function lqgContour(boxes, links, horizontal){
           break;
         }
         const b=row[j+dir], bx=b.x-dir*(b.w-b.rx);
-        const t=links[Math.min(j,j+dir)].t;
+        const lk=links[Math.min(j,j+dir)], t=lk.t;
         const half=Math.min(a.h,b.h), neck=half*(.04+.726*t);
+        if(lk.soft){                                               // (the owner's: one round fillet, lqgFillet)
+          const f=lqgFillet(ax,a.y,a.rx,a.ry,bx,b.y,b.rx,b.ry,neck);
+          d+=arc(a,f[0],f[1]);
+          d+="A"+point(f[4],f[4])+(horizontal ? " 0 0 0 " : " 0 0 1 ")+point(f[2],f[3]);
+          d+=arc(b,bx,b.y-dir*b.h);
+          continue;
+        }
         // A diagonal drag should not fold the short side of the neck back
         // on itself. Keep both tangent starts above/below the waist.
         const rise=Math.min(.98,(Math.abs(a.y-b.y)*.5+neck+.3)/half);
@@ -23417,6 +23494,20 @@ function lqgContour(boxes, links, horizontal){
     d+="Z"; first=last;
   }
   return d;
+}
+/* THE OWNER'S NECK (2026-12-20): the round fillet that touches both facing ends and leaves a waist n from the line between
+   their centres - the liquid bridge of the user's iOS video, wide and smooth where two short curves made a pinched V.
+   Its radius by bisection: the waist grows with it, from two drops apart to a straight hull. In the outline's own
+   coordinates (x along the chain); the side it runs along is the one to the left of a → b. → [x1, y1, x2, y2, R] */
+function lqgFillet(ax, ay, arx, ary, bx, by, brx, bry, n){
+  const ra=(arx+ary)/2, rb=(brx+bry)/2, D=Math.max(.001,Math.hypot(bx-ax,by-ay));
+  const ux=(bx-ax)/D, uy=(by-ay)/D, vx=uy, vy=-ux;
+  let lo=Math.max(.01,(D-ra-rb)/2+.001), hi=Math.max(4*lo,40*Math.max(ra,rb)), R=lo, s=0, h=0;
+  const waist=r=>{ const a1=ra+r, b1=rb+r; s=(D*D+a1*a1-b1*b1)/(2*D); h=Math.sqrt(Math.max(0,a1*a1-s*s)); return h-r; };
+  if(waist(lo)<n) for(let i=0;i<30;i++){ R=(lo+hi)/2; if(waist(R)<n) lo=R; else hi=R; }
+  waist(R);
+  const fx=ax+ux*s+vx*h, fy=ay+uy*s+vy*h, a1=ra+R, b1=rb+R;
+  return [ax+arx*(fx-ax)/a1, ay+ary*(fy-ay)/a1, bx+brx*(fx-bx)/b1, by+bry*(fy-by)/b1, R];
 }
 // A joint owns only the two facing ends. Mirror the member's fade in
 // layer coordinates, including its press scale. No layout reads here.
@@ -23492,7 +23583,8 @@ function lqgChart(G,B,wOf){
     const r=Math.min(a.r,b.r),reach=Math.min(.65*r,.68*pair.gap);
     if(gap>=reach || reach<.5) continue;
     const t=Math.sqrt(lqS(0,1,(reach-gap)/(reach+3)));
-    const w=lqS(0,1,1-Math.max(0,gap)/reach);
+    // (the owner's shallower pull: the lenses hand over to the one body within the first quarter of the reach, as the neck forms)
+    const w=G.nu ? lqS(0,1,(reach-gap)/(.25*reach)) : lqS(0,1,1-Math.max(0,gap)/reach);
     wOf[i]=Math.max(wOf[i],w); wOf[j]=Math.max(wOf[j],w);
     p.peer=q; q.peer=p;
     p.size=q.size=r*(.035+1.08*t);
@@ -23582,7 +23674,7 @@ function lqgDraw(G){
     const A=B[p.a], C=B[p.b];
     const gap=p.horizontal ? Math.abs(A.cx-C.cx)-A.hw*A.sx-C.hw*C.sx
                            : Math.abs(A.cy-C.cy)-A.hh*A.sy-C.hh*C.sy;
-    const link=lqgApproach(p,gap,Math.min(A.r,C.r));
+    const link=lqgApproach(p,gap,Math.min(A.r,C.r),G.nu);
     if(!link) continue;
     links[Math.min(p.a,p.b)]=link;
     wOf[p.a]=Math.max(wOf[p.a],link.weight);
