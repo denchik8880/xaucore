@@ -220,10 +220,22 @@ test('the tab bar is ours with their drop, and every dial reaches the drop', () 
     '.bottomnav.lgx-drop>.lg-drop::after{box-shadow:0 1px 8px rgba(0,0,0,calc(.15 * var(--lgsh,1)))}'])
     assert.ok(html.includes(':root[data-glass="on"]:not([data-lgoff~="nav"]) ' + css), css);
   // the white plate as the owner's cTrader screenshot: a darker hairline at the round ends, a white hairline inside all round,
-  // a soft shade cast in along the ends - and every white glass of ours with the white hairline (the owner's, light)
-  assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-surface::after{content:"";position:absolute;inset:10px;border-radius:30px;'));
-  assert.match(html, /:root\.lgnew:not\(\[data-theme="dark"\]\)\[data-glass="on"\]\{\n  --lg-body:inset 0 0 0 \.5px rgba\(255,255,255,calc\(\.85 \* var\(--lgln,1\)\)\),/);
-  assert.match(html, /\.subtabs > \.sub-glass\{box-shadow:var\(--crys-body\)\}/);
+  // a soft shade cast in along the ends; the slab clipped to the capsule itself (a 30 px corner on the 32 px capsule stood past
+  // the outline round both ends and painted it out, 2026-12-20)
+  assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-surface::after{content:"";position:absolute;inset:10px;border-radius:999px;'));
+  assert.match(html, /:root\.lgnew\[data-glass="on"\]:not\(\[data-lgoff~="nav"\]\) \.bottomnav\.lgx-drop \.nav-surface\{\n  clip-path:inset\([^\n]*round calc\(32px \* var\(--nrsx,1\)\) \/ calc\(32px \* var\(--nrsy,1\)\)\)\}/);
+  // every white glass of ours with the screenshot's edge (the owner's, light): one crisp hairline darker at the round ends, no
+  // white line there, a grey fill inside the ends, white bands under the top and over the foot
+  const edge = html.match(/:root\.lgnew:not\(\[data-theme="dark"\]\)\[data-glass="on"\]\{\n  --lg-ring:[^}]*\}/);
+  assert.ok(edge, 'the owner\'s light glass tokens');
+  assert.match(edge[0], /--lg-ring:0 0 0 \.5px rgba\(20,24,32,calc\(\.085 \* var\(--lgln,1\)\)\),-1\.3px 0 \.5px -\.75px rgba\(20,24,32,calc\(\.24 \* var\(--lgln,1\)\)\),1\.3px 0 \.5px -\.75px/);
+  assert.match(edge[0], /inset 28px 0 22px -17px rgba\(16,24,40,calc\(\.028 \* var\(--lgdk,1\) \* var\(--lgd,1\)\)\),inset -28px 0 22px -17px/);
+  assert.ok(!/inset 0 0 0 \.5px rgba\(255,255,255/.test(edge[0]), 'no white line inside the round ends');
+  // one glass for every plate (the owner's, every theme): the sub-tabs' inner light on their glass layer, above its frost
+  assert.ok(html.includes(':root.lgnew[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs{box-shadow:var(--lg-ring),var(--lg-lift1)}'));
+  assert.ok(html.includes(':root.lgnew[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs > .sub-glass,:root.lgnew[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs::before{box-shadow:var(--lg-body)}'));
+  assert.match(html, /:root\.lgnew\[data-glass="on"\],:root\.lgnew\[data-theme="dark"\]\[data-glass="on"\],:root\.lgnew\[data-theme="dark"\]\[data-tone="aurora"\]\[data-glass="on"\]\{\n  --crys-body:var\(--lg-body\);/);
+  assert.ok(html.includes(':root.lgnew[data-theme="dark"][data-glass="on"],:root.lgnew[data-theme="dark"][data-tone="aurora"][data-glass="on"]{--crys-cap:var(--cap-glass)}'), 'the dark plates the top capsules\' body');
 });
 
 // lgxNavFit run on a bar laid out as on the phone (measured in Chrome, 2026-12-19: our slots, icons, counts and the captions

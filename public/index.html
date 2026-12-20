@@ -1763,22 +1763,36 @@ html.route-wallet{background:#0c0a08}
 :root[data-glass="on"]{--crys-cap:rgba(255,255,255,calc(.2 * var(--lgk,1)));
   --crys-body:inset 0 1.3px .8px -.5px var(--lg-spec),inset 0 -1.6px 1.4px -.9px var(--lg-glow),inset 0 0 0 .7px rgba(255,255,255,calc(.14 * var(--lgh,1)))}
 :root[data-theme="dark"][data-glass="on"]{--crys-cap:rgba(34,34,38,calc(.18 * var(--lgk,1)))}
+/* THE OWNER'S LIGHT GLASS EDGE, ONE TO ONE WITH cTRADER ON iOS (2026-12-20, its white glass pill «Kateryna Bilousova» and
+   its tab bar: «как работает стекло, с этой черной по краям заливкой, нужно повторить один в один как на скрине … касается
+   всего стекла»). Measured on the pill, scaled to our 44 px capsule, against ours (px from the outline, grey levels):
+   - the outline is one crisp hairline that darkens towards the round ends: -22 on the top and the foot, -28 at 45°, -45 at
+     20°, -66 at the very end. Ours was a blurred shade beside the end, with a white line inside it (+3…+5);
+   - inside each round end a grey fill, -4 under the body from the outline to ~12 px in, fading towards the middle - no white
+     line there at all (ours was white at the end and level with the body 7 px in);
+   - a white band under the top (+6, ~2 px) and over the foot (+7), then a soft grey under the top (-4 at 7-12 px down);
+   - hardly a shadow outside (-0…-4). Fitted in headless at DPR 3 (the pill: outline 0° -63, 20° -52, 45° -28, top -20,
+     foot -27; the end fill -4/-6/-5 at 1/4/10 px; the top band +4, the grey under it -4). Every glass piece that wears
+     --lg-ring / --lg-body / --crys-body takes it; the dials still own it: «Обводка» the line, «Блик» the white bands,
+     «Внутренняя тень» and «Глубина» the grey, «Тень» the lift. */
 :root.lgnew:not([data-theme="dark"])[data-glass="on"]{
-  --lg-body:inset 0 0 0 .5px rgba(255,255,255,calc(.85 * var(--lgln,1))),inset 0 1.3px .8px -.5px var(--lg-spec),inset 0 -1.6px 1.4px -.9px var(--lg-glow),
-    inset 0 0 11px -4px rgba(16,24,40,calc(.04 * var(--lgd,1))),
-    inset 0 7px 13px -9px rgba(16,24,40,calc(.07 * var(--lgdk,1))),
-    inset 0 -12px 18px -15px rgba(16,24,40,calc(.05 * var(--lgdk,1))),
-    inset 0 5px 11px -7px rgba(16,24,40,calc(.45 * var(--pk,0)));
-  --crys-body:inset 0 0 0 .5px rgba(255,255,255,calc(.85 * var(--lgln,1))),inset 0 1.3px .8px -.5px var(--lg-spec),inset 0 -1.6px 1.4px -.9px var(--lg-glow),
-    inset 0 0 11px -4px rgba(16,24,40,calc(.04 * var(--lgd,1))),inset 0 7px 13px -9px rgba(16,24,40,calc(.07 * var(--lgdk,1)))}
+  --lg-ring:0 0 0 .5px rgba(20,24,32,calc(.085 * var(--lgln,1))),-1.3px 0 .5px -.75px rgba(20,24,32,calc(.24 * var(--lgln,1))),1.3px 0 .5px -.75px rgba(20,24,32,calc(.24 * var(--lgln,1)));
+  --lg-lift1:0 1px 1px rgba(16,24,40,calc(.02 * var(--lgsh,1))),0 6px 16px -6px rgba(16,24,40,calc(.05 * var(--lgsh,1)));
+  --lg-body:inset 0 5px 4px -1px rgba(255,255,255,calc(.9 * var(--lgh,1))),inset 0 -3px 2.5px -1px rgba(255,255,255,calc(.85 * var(--lgh,1))),
+    inset 0 24px 16px -12px rgba(16,24,40,calc(.035 * var(--lgdk,1))),
+    inset 28px 0 22px -17px rgba(16,24,40,calc(.028 * var(--lgdk,1) * var(--lgd,1))),inset -28px 0 22px -17px rgba(16,24,40,calc(.028 * var(--lgdk,1) * var(--lgd,1))),
+    inset 0 5px 11px -7px rgba(16,24,40,calc(.45 * var(--pk,0)))}
 :root[data-glass="on"]:not([data-lgoff~="headers"]) .appbar .ttl{background:var(--crys-cap);box-shadow:var(--lg-ring),var(--lg-lift1),var(--crys-body)}
 :root[data-glass="on"]:not([data-lgoff~="headers"]) .appbar .iconbtn,:root[data-glass="on"]:not([data-lgoff~="headers"]) .appbar .iconbtn:active{
   background:radial-gradient(40px circle at var(--lx,50%) var(--ly,30%),rgba(255,255,255,var(--la,0)),transparent 72%),linear-gradient(var(--crys-cap),var(--crys-cap));
   box-shadow:var(--lg-ring),var(--lg-lift1),var(--crys-body)}
 :root[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs{box-shadow:var(--lg-ring),var(--lg-lift1),var(--crys-body)}
-/* (the owner's: the capsule's glass layer lies over its own inset light and frosts it away - the white hairline and the
-   shade go on the layer itself, as on the screenshot's plate) */
-:root.lgnew:not([data-theme="dark"])[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs > .sub-glass{box-shadow:var(--crys-body)}
+/* (the owner's: the capsule's glass layer lies over its own inset light and frosts it away - the inner light and grey go on
+   the layer itself, above its frost, as on the top capsules; the capsule keeps only what lies outside it, the outline and
+   the lift. Every theme: in the dark ones the plate was a flat black with a dull line, user 2026-12-20: «плашка где позиции
+   и истории не соответствуют стекла основного … стекло у нас и обводки одинаковые») */
+:root.lgnew[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs{box-shadow:var(--lg-ring),var(--lg-lift1)}
+:root.lgnew[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs > .sub-glass,:root.lgnew[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs::before{box-shadow:var(--lg-body)}
 :root[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs::before,:root[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs > .sub-glass{background:var(--crys-cap)}
 :root[data-glass="on"]:not([data-lgoff~="newbtn"]) .bignew,:root[data-glass="on"]:not([data-lgoff~="newbtn"]) .fabnew{--lg-sheen:rgba(255,255,255,.26);--lg-foot:transparent;
   background:linear-gradient(180deg,rgba(255,255,255,.06) 0%,transparent 46%),rgba(var(--crys),var(--lgn,.08))}
@@ -3526,13 +3540,32 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
    нас как на скрине совпадает (это касается всего стекла)»). Measured on the screenshot, from the plate in: a hairline
    outline (-22 at the top, -61 at the round ends), then a white hairline (+2…+4) all the way round, then a soft shade cast
    in (-3…-6) under the top and along the ends, none at the foot. Our bar had the top and the foot of it; its ends had a
-   lighter outline (-52) and nothing inside. Light theme, the owner's glass (html.lgnew). */
+   lighter outline (-52) and nothing inside. Light theme, the owner's glass (html.lgnew).
+   2026-12-20, again («с этой черной по краям заливкой … один в один»): the slab's frost was clipped to a 30 px corner on a
+   32 px capsule, so round both ends it stood .8 px past the outline and painted it out (-2…-4 at 45°, where the screenshot
+   has -36…-38). Now the slab is the capsule itself (every theme), and the line is the screenshot's (fitted at DPR 3, the
+   screenshot scaled to our bar): -63 at the end (it has -63), -56 at 20° (-60), -40 at 45° (-37), -24 at 60° (-25), -21 at
+   the top (-25), -23 at the foot (-23); the white hairline +1 (+1…+2); the grey inside the ends -6/-7/-4 at 1/4/10 px
+   (-5/-4/-2); hardly a shadow under it (-2, -3). */
+:root.lgnew[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-surface{
+  clip-path:inset(calc(10px - var(--nrgy,0px) + var(--nry,0px)) calc(10px - var(--nrgx,0px) - var(--nrtx,0px)) calc(10px - var(--nrgy,0px) - var(--nry,0px)) calc(10px - var(--nrgx,0px) + var(--nrtx,0px)) round calc(32px * var(--nrsx,1)) / calc(32px * var(--nrsy,1)))}
 :root.lgnew:not([data-theme="dark"])[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-shadow{
-  box-shadow:0 0 0 .5px rgba(30,36,45,calc(.1 * var(--lgln,1))),-1px 0 0 0 rgba(30,36,45,calc(.19 * var(--lgln,1))),1px 0 0 0 rgba(30,36,45,calc(.19 * var(--lgln,1))),0 2px 5px -3px rgba(30,36,45,calc(.08 * var(--lgsh,1)))}
-:root.lgnew:not([data-theme="dark"])[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-surface::after{content:"";position:absolute;inset:10px;border-radius:30px;pointer-events:none;
-  box-shadow:inset 0 0 0 .5px rgba(255,255,255,calc(.9 * var(--lgln,1))),
-    inset calc(9px * var(--lgd,1)) 0 calc(10px * var(--lgd,1)) calc(-6px * var(--lgd,1)) rgba(40,44,52,calc(.045 * var(--lgdk,1))),
-    inset calc(-9px * var(--lgd,1)) 0 calc(10px * var(--lgd,1)) calc(-6px * var(--lgd,1)) rgba(40,44,52,calc(.045 * var(--lgdk,1)))}
+  box-shadow:0 0 0 .55px rgba(30,36,45,calc(.13 * var(--lgln,1))),-1.6px 0 .5px -1px rgba(30,36,45,calc(.34 * var(--lgln,1))),1.6px 0 .5px -1px rgba(30,36,45,calc(.34 * var(--lgln,1))),0 2px 5px -3px rgba(30,36,45,calc(.05 * var(--lgsh,1)))}
+:root.lgnew:not([data-theme="dark"])[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-surface::after{content:"";position:absolute;inset:10px;border-radius:999px;pointer-events:none;
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,calc(.8 * var(--lgln,1))),
+    inset calc(18px * var(--lgd,1)) 0 calc(14px * var(--lgd,1)) calc(-12px * var(--lgd,1)) rgba(40,44,52,calc(.05 * var(--lgdk,1))),
+    inset calc(-18px * var(--lgd,1)) 0 calc(14px * var(--lgd,1)) calc(-12px * var(--lgd,1)) rgba(40,44,52,calc(.05 * var(--lgdk,1)))}
+/* ONE GLASS FOR EVERY PLATE, the owner's (2026-12-20: «стекло у нас и обводки одинаковые»): the crystal capsules («‹», the
+   titles, the sub-tabs, the account's round actions) take the top capsules' inner light, and in the dark themes their body
+   too (theirs was a sixth of it: a black plate on the black page); in the light one the crystal veil stays - over its frost
+   it reads as the capsules' own (+1 level) and keeps their rainbow as clear as it was. The strips of options (the quick
+   lots, the amounts, the ranges, the speeds, the segmented controls) take the top capsules' body, outline, lift and inner
+   light. They keep no frost of their own (they scroll with their cards). */
+:root.lgnew[data-glass="on"],:root.lgnew[data-theme="dark"][data-glass="on"],:root.lgnew[data-theme="dark"][data-tone="aurora"][data-glass="on"]{
+  --crys-body:var(--lg-body);
+  --opt-cap:var(--cap-glass);--opt-track:var(--cap-glass);--opt-cap-sh:var(--lg-ring),var(--lg-lift1),var(--lg-body);--opt-rim:var(--lg-ring),var(--lg-lift1),var(--lg-body)}
+:root.lgnew[data-theme="dark"][data-glass="on"],:root.lgnew[data-theme="dark"][data-tone="aurora"][data-glass="on"]{--crys-cap:var(--cap-glass)}
+:root.lgnew[data-glass="on"]:not([data-lgoff~="drops"]) .seg:not(.seg-drag){background:var(--cap-glass);box-shadow:var(--lg-ring),var(--lg-lift1),var(--lg-body)}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop button>.ic{color:inherit}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .lb{display:block;white-space:nowrap}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.lgx-fit button{left:var(--dl);width:var(--dw);top:var(--dt,2.5px);bottom:var(--dt,2.5px);border-radius:var(--dr);padding:0 var(--dpr,0px) 0 var(--dpl,0px)}
