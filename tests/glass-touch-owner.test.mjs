@@ -115,10 +115,16 @@ test("let go, the owner's glass springs past its size and back; a touch the page
 });
 
 test("«Мой cTrader»'s big plates light up but stay where they are; calm and quiet surfaces are untouched", () => {
-  const ctx = engine(true), plate = new El("mc-pill", 372, 52), t = press(ctx, plate);
-  const f = t.run(600, 186 + 80, 26);
-  assert.equal(t.g.nu, false);
-  assert.ok(f.every(s => s.ox === 0 && s.oy === 0), "the plate does not follow the finger");
+  const ctx = engine(true);
+  for(const cls of ["mc-tile", "mc-link", "mc-bal"]){
+    const plate = new El(cls, 372, 120), t = press(ctx, plate);
+    const f = t.run(600, 186 + 80, 60);
+    assert.equal(t.g.nu, false, cls);
+    assert.ok(f.every(s => s.ox === 0 && s.oy === 0), "the plate does not follow the finger: " + cls);
+  }
+  // «Поделиться статистикой» is no plate but a capsule of glass: it hangs on the finger as the rest (a wide bar: half the pull)
+  const pill = new El("mc-pill", 372, 52), tp = press(ctx, pill);
+  assert.equal(tp.g.nu, true, "the share capsule answers the finger");
   const row = new El("wl-row", 412, 120), r = press(ctx, row);
   assert.equal(r.g.nu, false, "a row keeps its quiet press");
   const seg = new El("seg", 90, 34); seg.matches = sel => sel.includes(".seg button");
@@ -133,9 +139,12 @@ test("a join: the owner's approach reaches out and hands over to one body by its
   vm.runInContext([section("const lqS = ", "\n"), "const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));", fn("lqgApproach"), "this.A = lqgApproach;"].join("\n"), ctx);
   const pair = { gap: 10 };
   assert.equal(ctx.A(pair, 11, 21, true), null, "never at rest");
-  const far = ctx.A(pair, 7.9, 21, true), close = ctx.A(pair, 4, 21, true);
-  assert.ok(far && far.t === 0 && far.weight > 0 && far.weight < .2 && far.pull > 0, "reaching out, no neck yet: " + JSON.stringify(far));
+  const far = ctx.A(pair, 7.9, 21, true), out = ctx.A(pair, 6.3, 21, true), close = ctx.A(pair, 4.5, 21, true);
+  assert.ok(far && far.t === 0 && far.weight > 0 && far.weight < .4 && far.pull > 0, "reaching out, no neck yet: " + JSON.stringify(far));
+  // as on the video, the facing ends draw out toward each other (one outline, the members' ends handed over) before a neck
+  assert.ok(out.t === 0 && out.draw === 1 && out.pull > 1.2 && out.weight < 1, "drawn out, still apart: " + JSON.stringify(out));
   assert.ok(close.t > .4 && close.t < .9 && close.weight === 1 && close.draw === 1 && close.soft === 1, "a neck, one body: " + JSON.stringify(close));
+  assert.ok(close.pull < .1 * out.pull, "the drawn-out ends go back into the neck (no second rim inside the joined glass)");
   // everyone else's: the Codex values
   assert.equal(ctx.A(pair, 5, 21), null);
   const old = ctx.A(pair, 1, 21);
@@ -181,8 +190,8 @@ test("the owner's glass keeps the finger whichever way it goes (no browser pan t
   assert.ok(none && pany, "both owner touch-action rules exist");
   for(const sel of [".wl-logo", ".wl-search", ".ab-bal", ".fabnew", ".bignew", ".sheet .close", ".lw-bar button", "body.route-chart .chtrade :is(.cht,.cht-lot)", ".chartbox:not(.sub) :is(.chfs,.chlast)"])
     assert.ok(none.includes(sel), "no pan on " + sel);
-  for(const sel of [".mc-act", ".mc-acsel", ".ot-go", ".btn"]) assert.ok(pany.includes(sel), "a sideways drag keeps " + sel);
-  assert.ok(!/mc-pill|mc-tile|mc-link/.test(pany + none), "the big plates keep the page's pan");
+  for(const sel of [".mc-act", ".mc-acsel", ".mc-pill", ".ot-go", ".btn"]) assert.ok(pany.includes(sel), "a sideways drag keeps " + sel);
+  assert.ok(!/mc-tile|mc-link|mc-bal/.test(pany + none), "the big plates keep the page's pan");
   // everyone else's rules are the old ones
   assert.ok(css.includes(':root[data-glass="on"]:not([data-lgoff~="headers"]) :is(.ab-bal,.wl-search,.wl-logo){touch-action:pan-y pinch-zoom}'));
   assert.ok(css.includes(':root[data-glass="on"]:not([data-lgoff~="tradebar"]) :is(.cht,.cht-lot){touch-action:pan-y pinch-zoom}'));

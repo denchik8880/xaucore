@@ -1863,7 +1863,7 @@ html.route-wallet{background:#0c0a08}
 :root.lgnew[data-glass="on"]:not([data-lgoff~="tradebar"]) body.route-chart .chtrade :is(.cht,.cht-lot),
 :root.lgnew[data-glass="on"]:not([data-lgoff~="sheets"]) .sheet .close,
 :root.lgnew[data-glass="on"]:not([data-lgoff~="lots"]) .lw-bar button{touch-action:none}
-:root.lgnew[data-glass="on"] :is(.mc-ava,.mc-gear,.mc-acsel,.mc-act,.ot-g .ot-st,.ot-go,.otf-dd,.ot-dd,.btn){touch-action:pan-y pinch-zoom}
+:root.lgnew[data-glass="on"] :is(.mc-ava,.mc-gear,.mc-acsel,.mc-act,.mc-pill,.ot-g .ot-st,.ot-go,.otf-dd,.ot-dd,.btn){touch-action:pan-y pinch-zoom}
 :root[data-glass="on"] .cht,:root[data-glass="on"] .am-it,:root[data-glass="on"] .lg-pop button,
 :root[data-glass="on"] .af-quick button,
 :root[data-glass="on"] .sheet .btn,:root[data-glass="on"] .lang-row{position:relative;isolation:isolate}
@@ -23064,7 +23064,7 @@ const LG_PULL = { k: 56 ** 2, z: .91 }, LG_RETURN = { k: 24 ** 2, z: .67 };
 const LG_NU_PRESS = { k: 26 ** 2, z: .9 }, LG_NU_RELEASE = { k: 17 ** 2, z: .42 };
 const LG_NU_PULL = { k: 18 ** 2, z: .75 }, LG_NU_RETURN = { k: 17 ** 2, z: .55 }, LG_NU_SETTLE = { k: 22 ** 2, z: .9 };
 // «Мой cTrader»'s big plates light up under the finger but stay where they are (user: «но не на супер больших плашках»)
-const LG_NU_PLATE = ".mc-tile, .mc-pill, .mc-link, .mc-bal";
+const LG_NU_PLATE = ".mc-tile, .mc-link, .mc-bal";   // (the big plates; «Поделиться статистикой» is a capsule of glass)
 const _glass = new Set();
 let _glassRaf = 0;
 function glassTarget(node){
@@ -23459,11 +23459,12 @@ function lqgApproach(pair, gap, radius, nu){
        draw out a little), the two run together through a thin neck well before they touch, and the neck fills out to ~half
        their height as they close (a wide waist, as on the video - a short bridge between two arcs is a pinched V).
        reach: never at rest (the pair's own gap). By the neck the native rims and lenses have handed over to the one body. */
-    const reach=Math.min(.42*radius, .8*pair.gap);
+    const reach=Math.min(.6*radius, .92*pair.gap);
     if(reach<.4 || gap>=reach) return null;
-    const pull=.2*(reach-gap), left=gap-2*pull, touch=.65*reach, on=(touch+.4*reach)/1.4;
+    const pull=.45*(reach-gap), left=gap-2*pull, touch=.3*reach, on=(touch+.9*reach)/1.9;   // (on: where the neck starts)
     const t=Math.sqrt(lqS(0,1,(touch-left)/(1.3*touch))), hand=lqS(0,1,(reach-gap)/(reach-on));
-    return {t, draw:hand, pull, weight:hand, soft:1};
+    // (drawn out while apart, taken back into the neck as it fills: joined, the ends lie on the glass's own rims again)
+    return {t, draw:lqS(0,1,(reach-gap)/(.3*reach)), pull:pull*(1-t)*(1-t), weight:hand, soft:1};
   }
   const reach=Math.min(4.8, radius*.32, pair.gap*.46);
   if(reach<.4 || gap>=reach) return null;
@@ -23505,7 +23506,7 @@ function lqgContour(boxes, links, horizontal){
         }
         const b=row[j+dir], bx=b.x-dir*(b.w-b.rx);
         const lk=links[Math.min(j,j+dir)], t=lk.t;
-        const half=Math.min(a.h,b.h), neck=half*(.04+.726*t);
+        const half=Math.min(a.h,b.h), neck=half*(lk.soft ? .1+.55*t : .04+.726*t);
         if(lk.soft){                                               // (the owner's: one round fillet, lqgFillet)
           const f=lqgFillet(ax,a.y,a.rx,a.ry,bx,b.y,b.rx,b.ry,neck);
           d+=arc(a,f[0],f[1]);
