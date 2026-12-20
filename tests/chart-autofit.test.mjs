@@ -104,6 +104,16 @@ test('swiped back, the owner\'s pinch keeps the bars under the fingers; at the l
   assert.equal(live.chart.offset, 0, 'the newest bar stays at the right');
 });
 
+test('pulled past the newest bar, the owner\'s pinch keeps the offset inside the limits of the new bar width', () => {
+  const { chart, c, ev, ctx } = chartEnv({ chartInit: { offset: -40 } });
+  ctx.chartClampOffset = o => clamp(o, -280 / (chart.barW + chart.gap), 5000);   // the slack is in px: wider bars, fewer of them
+  c.ontouchstart(ev([[100, 200], [110, 300]]));
+  c.ontouchmove(ev([[100, 150], [110, 350]], 16));                  // fingers spread twice as far apart
+  assert.ok(chart.barW > 9.9, 'wider bars');
+  assert.ok(Math.abs(chart.offset - -280 / (chart.barW + chart.gap)) < 1e-9, 'the newest bars are not left squeezed at the left edge');
+  c.ontouchend(ev([]));
+});
+
 test('the owner\'s axis: a tap leaves the auto-fit, a drag or a pinch begun there scales price only', () => {
   const { chart, c, ev } = chartEnv();
   c.ontouchstart(ev([[380, 200]]));
@@ -133,9 +143,9 @@ test('the owner\'s minus button and the wheel over the plot zoom time with the s
   assert.equal(chart.barW, 2.5); assert.equal(chart.gap, 1);
   for (let i = 0; i < 6; i++) ctx.chartZoom(0.5);
   const unit = chart.barW + chart.gap;
-  assert.ok(Math.abs(unit * 3 - 4.05) < 1e-9, 'zoomed all the way out: a bar every 4 bitmap px at 3x, ~250 on a phone, as cTrader');
+  assert.ok(Math.abs(unit * 3 - 3.05) < 1e-9, 'zoomed all the way out: one CSS px a bar at 3x, ~290 on a 360 px phone, as cTrader');
   assert.ok(Math.abs(chart.gap - 0.4 * chart.barW) < 1e-12);
-  assert.equal(Math.min(Math.round(chart.barW * 3), Math.floor(unit * 3) - 1), 3, 'a 3 px body and a 1 px gap');
+  assert.equal(Math.min(Math.round(chart.barW * 3), Math.floor(unit * 3) - 1), 2, 'a 2 px body and a 1 px gap');
   ctx.chartZoom(100);
   assert.equal(chart.barW, 64); assert.equal(chart.gap, 2);
   Object.assign(chart, { vCenter: 4500, vZoom: 2, vBase: 10 });
@@ -148,16 +158,16 @@ test('the owner\'s minus button and the wheel over the plot zoom time with the s
   assert.equal(chart.vCenter, 4500, 'the wheel over the axis keeps its manual scale');
 });
 
-test('the owner\'s thinnest bar is 4 bitmap px on any screen, and never wider than before', () => {
-  for (const dpr of [2, 2.625, 3, 3.5]) {
+test('the owner\'s thinnest bar is one CSS px, never under 3 bitmap px, and denser than before on any screen', () => {
+  for (const dpr of [1, 2, 2.625, 3, 3.5, 4]) {
     const e = chartEnv({ dpr });
     e.ctx.chartSetBarW(0.1);
-    const pxr = Math.min(dpr, 3);
-    assert.ok(Math.abs((e.chart.barW + e.chart.gap) * pxr - 4.05) < 1e-9, `dpr ${dpr}: the bitmap is capped at 3x`);
+    const pxr = Math.min(dpr, 3), unit = e.chart.barW + e.chart.gap;
+    assert.ok(Math.abs(unit - Math.max(1, 3.05 / pxr)) < 1e-9, `dpr ${dpr}: the bitmap is capped at 3x`);
+    assert.equal(Math.min(Math.round(e.chart.barW * pxr), Math.floor(unit * pxr) - 1), 2, `dpr ${dpr}: a 2 px body and a 1 px gap`);
+    assert.ok(unit < 1.6 + 2, `dpr ${dpr}: more bars than the old 1.6 + 2`);
+    if (dpr === 4) assert.ok(Math.abs(unit * dpr - 4.07) < 0.01, 'the user\'s 4x phone: ~4 device px a bar, as cTrader\'s');
   }
-  const lo = chartEnv({ dpr: 1 });
-  lo.ctx.chartSetBarW(0.1);
-  assert.equal(lo.chart.barW, 1.6, 'a 1x screen keeps the old floor');
 });
 
 test('outside the owner\'s build the chart\'s gestures are as before', () => {

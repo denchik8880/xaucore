@@ -21623,12 +21623,13 @@ function chartAutoFit(){
 /* The bar width (and the owner's gap). Zoomed all the way out, cTrader's bars (the user's video, a 1440 px phone) are ~4
    device px apart: a 3 px body, a 1 px wick and a 1 px gap, some 260-300 bars across the plot. Ours stopped at ~95 (a
    1.6 px body and a fixed 2 px gap). In the owner's build the gap shrinks with the body below the default width (2/5 of
-   it, so the default 5 + 2 stays as it is) down to a unit of 4 bitmap px (fitCanvas caps the bitmap at 3x): the same
-   3 px body and 1 px gap on any phone, ~1.35 CSS px a bar at 3x (a 1x screen keeps the old 1.6 floor). */
+   it, so the default 5 + 2 stays as it is) down to a unit of one CSS px a bar, cTrader's 4 device px on the user's 4x
+   phone, but never under 3 bitmap px (fitCanvas caps the bitmap at 3x): a 2 px body and a 1 px gap on a 3x or 4x
+   phone (~290 bars on a 360 px one), still 2 + 1 on a 1x or 2x screen, always more bars than the old 1.6 + 2. */
 const CHART_BW_MIN = 1.6;
 function chartSetBarW(w){
   const own = chartOwnFit();
-  chart.barW = clamp(w, own ? Math.min(CHART_BW_MIN, 4.05 / Math.min(window.devicePixelRatio || 1, 3) / 1.4) : CHART_BW_MIN, 64);
+  chart.barW = clamp(w, own ? Math.max(1, 3.05 / Math.min(window.devicePixelRatio || 1, 3)) / 1.4 : CHART_BW_MIN, 64);
   chart.gap = own && chart.barW < 5 ? chart.barW * 0.4 : 2;
 }
 function chartGoLatest(){          // the «›|» button: glide back to the newest bar
@@ -23924,7 +23925,7 @@ function setupChartCanvas(){
             if(P.off > 0){
               const fx = Math.max(0, (chart._barsW || 0) - P.x);      // px from the pinch to the bars' right end
               chart.offset = chartClampOffset(Math.max(0, P.off + fx / P.u - fx / (chart.barW + chart.gap)));
-            }
+            } else chart.offset = chartClampOffset(chart.offset);   // pulled past the newest bar: thinner bars move the limit
           }
         }
         chartDraw();
