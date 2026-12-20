@@ -114,6 +114,23 @@ test('pulled past the newest bar, the owner\'s pinch keeps the offset inside the
   c.ontouchend(ev([]));
 });
 
+test('a sideways swipe begun on the owner\'s price labels pans time and keeps the fit; up / down there still takes the scale', () => {
+  const { chart, c, ev, frame } = chartEnv({ chartInit: { offset: 50 } });
+  c.ontouchstart(ev([[370, 300]]));                                 // on the labels (the axis strip starts at x 342)
+  c.ontouchmove(ev([[362, 301]], 16)); frame(16);
+  c.ontouchmove(ev([[330, 302]], 32)); frame(32);
+  c.ontouchmove(ev([[290, 303]], 48)); frame(48);
+  assert.equal(chart.vCenter, null, 'still the auto-fit');
+  assert.ok(Math.abs(chart.offset - (50 - 80 / 7)) < 1e-9, 'the chart moved in time with the finger (80 px left: newer bars): ' + chart.offset);
+  c.ontouchend(ev([], 300));
+  const v = chartEnv();
+  v.c.ontouchstart(v.ev([[370, 300]]));
+  v.c.ontouchmove(v.ev([[371, 290]], 16));
+  v.c.ontouchmove(v.ev([[372, 250]], 32));
+  assert.equal(v.chart.vCenter, 4500, 'up the labels: the price scale');
+  assert.ok(v.chart.vZoom > 1, 'squeezed');
+});
+
 test('the owner\'s axis: a tap leaves the auto-fit, a drag or a pinch begun there scales price only', () => {
   const { chart, c, ev } = chartEnv();
   c.ontouchstart(ev([[380, 200]]));
@@ -159,15 +176,20 @@ test('the owner\'s minus button and the wheel over the plot zoom time with the s
 });
 
 test('the owner\'s thinnest bar is one CSS px, never under 3 bitmap px, and denser than before on any screen', () => {
-  for (const dpr of [1, 2, 2.625, 3, 3.5, 4]) {
+  for (const dpr of [1, 2, 2.625, 3, 3.5, 4, 4.5]) {
     const e = chartEnv({ dpr });
     e.ctx.chartSetBarW(0.1);
-    const pxr = Math.min(dpr, 3), unit = e.chart.barW + e.chart.gap;
-    assert.ok(Math.abs(unit - Math.max(1, 3.05 / pxr)) < 1e-9, `dpr ${dpr}: the bitmap is capped at 3x`);
-    assert.equal(Math.min(Math.round(e.chart.barW * pxr), Math.floor(unit * pxr) - 1), 2, `dpr ${dpr}: a 2 px body and a 1 px gap`);
+    const pxr = Math.min(dpr, 4), unit = e.chart.barW + e.chart.gap;
+    assert.ok(Math.abs(unit - Math.max(1, 3.05 / pxr)) < 1e-9, `dpr ${dpr}: the owner's chart bitmap is capped at 4x`);
+    const body = Math.min(Math.round(e.chart.barW * pxr), Math.floor(unit * pxr) - 1);
+    assert.equal(body, pxr >= 4 ? 3 : 2, `dpr ${dpr}: a ${pxr >= 4 ? 3 : 2} px body and a 1 px gap`);
     assert.ok(unit < 1.6 + 2, `dpr ${dpr}: more bars than the old 1.6 + 2`);
-    if (dpr === 4) assert.ok(Math.abs(unit * dpr - 4.07) < 0.01, 'the user\'s 4x phone: ~4 device px a bar, as cTrader\'s');
+    if (dpr === 4) assert.equal(unit * dpr, 4, 'the user\'s 4x phone: 4 device px a bar - a 3 px body, a 1 px gap - as cTrader\'s');
   }
+  // the chart's bitmap: up to 4x in the owner's build, 3x for everyone else (and for every other canvas)
+  const fit = slice('function fitCanvas(c){', '\n}\n');
+  assert.match(fit, /Math\.min\(window\.devicePixelRatio \|\| 1, c\.id === "chartCanvas" && typeof lgNewOn === "function" && lgNewOn\(\) \? CHART_OWN_BMP : 3\)/);
+  assert.match(source, /\nconst CHART_OWN_BMP = 4;\n/);
 });
 
 test('outside the owner\'s build the chart\'s gestures are as before', () => {

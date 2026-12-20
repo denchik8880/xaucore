@@ -1888,6 +1888,9 @@ html.route-wallet{background:#0c0a08}
 :root.lgnew[data-glass="on"]:not([data-lgoff~="sheets"]) .sheet .close,
 :root.lgnew[data-glass="on"]:not([data-lgoff~="lots"]) .lw-bar button{touch-action:none}
 :root.lgnew[data-glass="on"] :is(.mc-ava,.mc-gear,.mc-acsel,.mc-act,.mc-pill,.ot-g .ot-st,.ot-go,.otf-dd,.ot-dd,.btn){touch-action:pan-y pinch-zoom}
+/* (the final review, 2026-12-20: the instrument page's sell / buy, its lot caret, the price alerts, «Добавить инструмент» and the
+   two-way toggles still let the page take a sideways drag - the press dropped after ~15 px) */
+:root.lgnew[data-glass="on"] :is(.ctp-cap,.ctp-px,.ctp-caret-btn,.pa-chip,.pa-bell,.pa-all,.wl-addbtn,.wl-head .ic[data-act],.pill-toggle button,.seg:not(.seg-drag) button){touch-action:pan-y pinch-zoom}
 :root[data-glass="on"] .cht,:root[data-glass="on"] .am-it,:root[data-glass="on"] .lg-pop button,
 :root[data-glass="on"] .af-quick button,
 :root[data-glass="on"] .sheet .btn,:root[data-glass="on"] .lang-row{position:relative;isolation:isolate}
@@ -21681,12 +21684,13 @@ function chartAutoFit(){
    device px apart: a 3 px body, a 1 px wick and a 1 px gap, some 260-300 bars across the plot. Ours stopped at ~95 (a
    1.6 px body and a fixed 2 px gap). In the owner's build the gap shrinks with the body below the default width (2/5 of
    it, so the default 5 + 2 stays as it is) down to a unit of one CSS px a bar, cTrader's 4 device px on the user's 4x
-   phone, but never under 3 bitmap px (fitCanvas caps the bitmap at 3x): a 2 px body and a 1 px gap on a 3x or 4x
-   phone (~290 bars on a 360 px one), still 2 + 1 on a 1x or 2x screen, always more bars than the old 1.6 + 2. */
+   phone, but never under 3 bitmap px (the owner's chart bitmap goes up to 4x, CHART_OWN_BMP): on the 4x phone a 3 px
+   body, a 1 px wick and a 1 px gap (~290 bars on a 360 px one), 2 + 1 on a 3x one, 2 + 1 on a 1x or 2x screen, always
+   more bars than the old 1.6 + 2. */
 const CHART_BW_MIN = 1.6;
 function chartSetBarW(w){
   const own = chartOwnFit();
-  chart.barW = clamp(w, own ? Math.max(1, 3.05 / Math.min(window.devicePixelRatio || 1, 3)) / 1.4 : CHART_BW_MIN, 64);
+  chart.barW = clamp(w, own ? Math.max(1, 3.05 / Math.min(window.devicePixelRatio || 1, CHART_OWN_BMP)) / 1.4 : CHART_BW_MIN, 64);
   chart.gap = own && chart.barW < 5 ? chart.barW * 0.4 : 2;
 }
 function chartGoLatest(){          // the «›|» button: glide back to the newest bar
@@ -23945,7 +23949,7 @@ function setupChartCanvas(){
       // the owner's axis takes the scale on the finger's first move (ontouchmove): a tap there leaves the auto-fit alone
       const live = !chartOwnFit();
       if(live) chartEnterManual();
-      chart.axis = { y: getY(e), vz: chart.vZoom, live };
+      chart.axis = { x: getX(e), y: getY(e), vz: chart.vZoom, live };
       chart.drag = null; chart.cross = null;
       return;
     }
@@ -23969,14 +23973,23 @@ function setupChartCanvas(){
     if(chart.axis && e.touches.length === 1){
       if(e.cancelable) e.preventDefault();
       const A = chart.axis, yy = getY(e);
-      if(!A.live){                                   // the owner's first move on the axis: the scale is now manual
-        if(Math.abs(yy - A.y) < 4) return;
-        chartEnterManual(); A.live = true; A.y = yy; A.vz = chart.vZoom;
+      let plot = false;
+      if(!A.live){                                   // the owner's first decisive move on the axis decides it
+        const ax = Math.abs(getX(e) - A.x), ay = Math.abs(yy - A.y);
+        if(ay < 4 && ax < 4) return;
+        if(ay > 2 * ax){ chartEnterManual(); A.live = true; A.y = yy; A.vz = chart.vZoom; }   // up / down: the price scale
+        else{                                        // sideways (a swipe begun on the labels): the plot's pan, the fit kept
+          chart.axis = null; plot = true;
+          chart.drag = { x:A.x, y:A.y, lx:A.x, ly:A.y, off:chart.offset, active:false, dx:0, dy:0, vpan:false, trail:[], trailY:[], vc0:null, vy0:0 };
+          chart.holdT = Date.now();
+        }
       }
-      // drag up = squeeze the range (zoom in), down = widen it
-      chart.vZoom = clamp(A.vz * Math.exp((A.y - yy)/160), V_MIN, V_MAX);
-      chartDraw();
-      return;
+      if(!plot){
+        // drag up = squeeze the range (zoom in), down = widen it
+        chart.vZoom = clamp(A.vz * Math.exp((A.y - yy)/160), V_MIN, V_MAX);
+        chartDraw();
+        return;
+      }
     }
     if(e.touches.length >= 2 && chart.pinch){
       e.preventDefault();
@@ -24078,11 +24091,15 @@ function tdist(e){ const a=e.touches[0], b=e.touches[1]; return Math.hypot(a.cli
    mostly-vertical one scales price — the way cTrader behaves. */
 function tspanX(e){ return Math.abs(e.touches[0].clientX - e.touches[1].clientX); }
 function tspanY(e){ return Math.abs(e.touches[0].clientY - e.touches[1].clientY); }
+// the owner's chart bitmap goes up to 4×: the owner's phone is 4× (360 CSS px over 1440), and a 3× bitmap scaled by 4/3 drew
+// the thinnest bars as a mix of 1-4 px soft bodies that changed as the chart slid; at 4× they are cTrader's crisp 3 px body,
+// 1 px wick and 1 px gap (the final review, 2026-12-20)
+const CHART_OWN_BMP = 4;
 function fitCanvas(c){
   // The bitmap matches the screen's own pixels (capped at 3×): a 2× bitmap upscaled to a
   // 2.75× phone let thin, zoomed-out candles blur differently every frame as they slid,
   // which read as a low frame rate. Per-frame cost is JS, not pixels — measured the same.
-  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const dpr = Math.min(window.devicePixelRatio || 1, c.id === "chartCanvas" && typeof lgNewOn === "function" && lgNewOn() ? CHART_OWN_BMP : 3);
   const w = (c.parentElement && c.parentElement.clientWidth) || c.clientWidth || 320;
   // logical height comes ONLY from data-h — never from the height attribute, which
   // canvas mirrors from the .height property we set below (would double each call).
