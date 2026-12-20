@@ -66,6 +66,7 @@ function engine({ seed = 11, n0 = 300, crowd = false, worker = false } = {}) {
         if(S.sig && S.sig.on) sigTick(); if(each) each(); } };
     globalThis.E = { get S(){ return S; }, set S(v){ S = v; }, DEFAULTS, seedMarket, simOpen, simClose, simAdvance, simEnter, simLeave, quoteOf,
       crowdCur, crowdNew, crowdSimBegin, crowdSimFlush, crowdSimEnd, capC, r7Defaults, sigTick, r7Text, r7Views, r7Reacts, setLang: l => { LANG = l; }, lite: _lite,
+      shiftSimTime, dayDurationMs, r7Set,
       get _crowd(){ return _crowd; } };`, ctx);
   const E = ctx.E;
   Object.assign(E, { toasts, clock, ctx, XC: ctx.XC, draws: () => draws });
@@ -244,3 +245,63 @@ test('the channel is the owner\'s alone, off by default, and its numbers live in
   const code = section('/* ======== «R7 MASTA»', "/* ======== XAUCORE'S CAPITAL");
   assert.ok(!/Math\.random/.test(code.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')), 'his own stream only');
 });
+
+// THE CLOCK RE-ANCHORED (the final review, 2026-12-20): in the app the game day runs in 4 real hours, so every new day sends the
+// clock back the whole days it ran ahead of real time (anchorClockToReal → shiftSimTime). The channel moves with it: before,
+// it sat 12-20 game hours ahead after each roll-over - no bars read, no signal, its newest posts hidden.
+test('the channel keeps step with the market when a new day sends the clock back a day', () => {
+  const E = launch(engine({ seed: 7 })); channel(E);
+  const real = E.dayDurationMs() / DAY;                            // real ms per game ms
+  let last = E.S.simClock, back = 0, ahead = 0;
+  play(E, 6 * DAY, E => {
+    E.clock.now += 14000 * real;                                   // (real time goes on as the app's does)
+    if (E.S.simClock < last) back++;
+    last = E.S.simClock;
+    const g = E.S.sig;
+    if (g.lastBar) ahead = Math.max(ahead, g.lastBar - E.S.simClock);
+  });
+  assert.ok(back >= 3, 'the clock went back at the roll-overs: ' + back);
+  assert.ok(ahead <= 60000, 'the channel never reads ahead of the market: ' + ahead);
+  const g = E.S.sig, heads = g.posts.filter(p => ['head', 'head2', 'again', 'news'].includes(p.k)).length;
+  assert.ok(heads >= 4, 'the signals kept coming: ' + heads);
+  assert.ok(g.posts.every(p => p.t <= E.S.simClock + 2 * HOUR), 'no post is left hours ahead of the clock');
+  if (g.cur) assert.ok(g.cur.t0 <= E.S.simClock + HOUR && g.cur.exp - g.cur.t0 <= 4 * HOUR, 'the signal in play moved with the clock');
+});
+
+test('a shift of the clock moves every time the channel keeps, and nothing else of it', () => {
+  const E = engine({ seed: 3 }); channel(E);
+  play(E, 3 * DAY);
+  const g = E.S.sig;
+  g.cur = { kind: 'zone', side: 1, near: 4000, far: 3995, sl: 3990, lv: [4000, 3995], f: [0, 0], t0: E.S.simClock - HOUR, exp: E.S.simClock + HOUR, id: 99 };
+  g.lastWin = { t: E.S.simClock - 3 * HOUR, side: -1 }; g.lastEnd = E.S.simClock - 2 * HOUR;
+  g.posts.push({ id: 900, t: E.S.simClock - 600000, k: 'cal', a: [E.S.simClock + 1800000, 'CPI', 3, 3.1, '%'], s: 1, n: 10 },
+               { id: 901, t: E.S.simClock - 300000, k: 'pips', a: [130], s: 2, n: 10, img: { tf: 'M5', t0: E.S.simClock - 5 * HOUR, t1: E.S.simClock - 300000 } });
+  const was = JSON.parse(JSON.stringify(g)), ms = -DAY;
+  E.shiftSimTime(ms);
+  assert.equal(g.lastBar, was.lastBar + ms); assert.equal(g.lastEnd, was.lastEnd + ms); assert.equal(g.lastWin.t, was.lastWin.t + ms);
+  assert.equal(g.cur.t0, was.cur.t0 + ms); assert.equal(g.cur.exp, was.cur.exp + ms);
+  g.posts.forEach((p, i) => assert.equal(p.t, was.posts[i].t + ms, 'post ' + p.k));
+  assert.equal(g.posts.at(-2).a[0], was.posts.at(-2).a[0] + ms, 'the calendar card\'s release');
+  assert.equal(g.posts.at(-1).img.t0, was.posts.at(-1).img.t0 + ms); assert.equal(g.posts.at(-1).img.t1, was.posts.at(-1).img.t1 + ms);
+  assert.equal(g.day.d, was.day.d - 1, 'the day it counts');
+  assert.equal(JSON.stringify(g.st), JSON.stringify(was.st), 'its results are not touched'); assert.equal(g.seed, was.seed, 'nor its random stream');
+});
+
+test('switched off with a signal in play, he closes it (or calls it off): the feed has its last word, the count adds up', () => {
+  for (const filled of [false, true]) {
+    const E = engine({ seed: 3 }); channel(E);
+    play(E, 2 * DAY);
+    const g = E.S.sig, q = E.quoteOf('XAUUSD').mid;
+    if (g.cur) { g.st.n--; g.cur = null; }                          // (a signal of its own in play: taken out, uncounted)
+    g.cur = { kind: 'mkt', side: 1, sl: q - 8, sl0: q - 8, lv: [q], f: [filled ? 1 : 0], nF: filled ? 1 : 0, best: q, avg: q, peak: q, mfe: 0, mi: 0,
+              be: false, risk: 0, t0: E.S.simClock - 600000, exp: E.S.simClock + HOUR, id: g.seq, hid: 0, zid: 0 };
+    g.st.n++;
+    const n0 = g.posts.length;
+    E.r7Set(false);
+    assert.equal(g.on, false); assert.equal(g.cur, null);
+    const st = g.st;
+    assert.equal(st.w + st.be + st.l + st.cut, st.n, (filled ? 'cut' : 'called off') + ': every signal counted once');
+    assert.ok(g.posts.length > n0, 'a closing post');
+  }
+});
+

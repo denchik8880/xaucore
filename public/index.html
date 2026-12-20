@@ -5834,6 +5834,7 @@ function shiftSimTime(ms){
   for(const r of (S.dayLog || [])) if(r && r.endedAt) r.endedAt += ms;
   if(S.cap) capShift(ms);                                          // the capital's days, hours, rows and episode (2026-12-16)
   if(typeof crowdShift === "function") crowdShift(ms);
+  if(S.sig && typeof r7Shift === "function") r7Shift(ms);          // R7 Masta's channel: its bars read, its signal, its posts
   _rowVer++;                                                       // the kept JSON of those rows is stale now
   for(const e of (S.events || [])) if(e.time) e.time += ms;
   // the news in progress and its aftermath run on the game clock too - left behind, a Fed move was undone and the event
@@ -8691,6 +8692,25 @@ function r7Notify(){
   if(S.ui && S.ui.tab === "channel"){ S._needRender = true; return; }
   const line = r7Text(top).split("\n")[0];
   if(line && typeof isOwnerHere === "function" && isOwnerHere() && !document.hidden) toast("", R7_NAME + ": " + line);
+}
+/* THE CLOCK RE-ANCHORED (a new day goes back the whole days the market ran ahead of real time, a boot brings an idle market up
+   to date: shiftSimTime moves the candles, the trades, the news): the channel moves with them - the last bar it read, the
+   signal in play, every post and its picture, the calendar card's release, the day it counts. Left behind, it sat 12-20 game
+   hours ahead after every roll-over: it read no bars and gave no signal until the clock caught up, its newest posts were
+   hidden, and its followers in the crowd lost the signal in play (the final review, 2026-12-20). */
+function r7Shift(ms){
+  const g = S.sig; if(!g || !ms) return;
+  if(g.lastBar) g.lastBar += ms;
+  if(g.lastEnd) g.lastEnd += ms;
+  if(g.lastWin && g.lastWin.t) g.lastWin.t += ms;
+  const c = g.cur;
+  if(c){ if(c.t0) c.t0 += ms; if(c.exp) c.exp += ms; }
+  for(const p of g.posts || []){
+    p.t += ms;
+    if(p.img){ if(p.img.t0) p.img.t0 += ms; if(p.img.t1) p.img.t1 += ms; }
+    if(p.k === "cal" && p.a && typeof p.a[0] === "number") p.a[0] += ms;     // (the release it announces)
+  }
+  if(g.day && typeof g.day.d === "number") g.day.d += Math.round(ms / 86400000);
 }
 
 /* ======== XAUCORE'S CAPITAL: the broker wallet (2026-12-16; the owner: «это сама сумма всего XAUCORE») ========
@@ -16387,9 +16407,13 @@ function screenR7(){
 }
 function r7Set(on){
   if(!S.sig) S.sig = r7Defaults();
-  S.sig.on = !!on;
-  if(on) S.sig.lastBar = 0;                                        // (the time it was off is not read back)
-  else S.sig.cur = null;
+  const g = S.sig;
+  // switched off with a signal in play: he closes it at the market (or calls it off before any entry), so the feed has its
+  // last word and the count adds up (an unresolved signal stayed in st.n)
+  if(!on && g.on && g.cur) r7End(g.cur, g.cur.nF ? "cut" : "cancel", S.simClock, quoteOf(GOLD).mid);
+  g.on = !!on;
+  if(on) g.lastBar = 0;                                            // (the time it was off is not read back)
+  else g.cur = null;
 }
 // the channel opens at its newest post, as a messenger does
 function r7Open0(){ nav("channel"); requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight)); }
