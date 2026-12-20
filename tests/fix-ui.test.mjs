@@ -162,7 +162,7 @@ test('escape: the account e-mail in the drawer, «Мой cTrader» and «Нас�
     XC: { email: mail, token: 't' }, MC_GEAR: '', xcLogoSVG: stub, amRow: stub, AM_PROF: '', MC_NAME: 'Denis Goldman', mcIc: stub, mcInitials: () => 'DG',
     mcSoon: stub, MC_TILE: { copy: '', algo: '', plug: '' }, WALLET_SOON: true, walletFmt: String, recalcAccount() {},
     glassOn: () => false, currentTheme: () => 'light', themeSwitchMarkup: stub, TH_NAME: { light: 'Светлая' }, langName: String, LANG: 'ru',
-    DISP: { on: false }, pfIc: stub, PF_CHEV: '', appbar: stub, newsButtonsMarkup: stub,
+    DISP: { on: false }, pfIc: stub, PF_CHEV: '', appbar: stub, newsButtonsMarkup: stub, lgNewOn: () => false,
   });
   ctx.S.wallet = { balance: 0 };
   for (const [name, html] of [['drawer', ctx.appMenuMarkup()], ['Мой cTrader', ctx.screenMore()], ['Настройки', ctx.screenPrefs()]]) {
