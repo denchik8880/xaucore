@@ -343,7 +343,8 @@ test('our other rows take the tab bar\'s drop and every slider becomes theirs (t
   assert.match(sec('function lgsBind(el, v0, onInput, onDone){', '\n}\n'), /if\(typeof lgxRowsOn === \"function\" && lgxRowsOn\(\)\)\{ lgxSlider\(el, v0, onInput, onDone\); return; \}/, 'every slider');
   const row = sec('function lgxRow(row, kind){', '\n}\n');
   assert.match(row, /g\(row, Object\.assign\(\{ type: "tabs" \}, lgxRowOpts\(\)\)\)/);
-  assert.match(row, /it\.drop\.aim\(a, it\.roundness\(a\)\); it\.drop\.jump\(\); it\.on = pi; it\.go\(i\);/, 'the drop flies on from the tab of the screen before');
+  assert.match(row, /const prev = old && old\.host !== row \? old\.inst : null, from = prev && !prev\.dead \? lgxNavWhere\(prev\) : null;/, 'read before it goes');
+  assert.match(row, /  lgxNavCalm\(it\);\n  _lgxRows\.set\(kind, \{ host: row, inst: it \}\);\n  if\(from\) lgxNavFrom\(it, from\);/, 'the drop flies on from the screen before, and no refresh of the new row cuts its flight');
   assert.match(row, /if\(old && old\.host !== row\)\{ try\{ g\.remove\(old\.host\); \}catch\(e\)\{\}/, 'the old row\'s tabs leave with it');
   assert.match(sec('function lgxMark(row){', '\n}\n'), /b\.setAttribute\("aria-selected", String\(on\)\)/, 'our «on» read as their mark');
   assert.match(sec('function lgxRowOpts(){', '\n'), /return \{ bar: false, drop: lgxNavOpts\(\)\.drop \};/, 'our dials, as on the bar');

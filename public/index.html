@@ -22438,18 +22438,26 @@ function lgxNavCalm(it){
   };
   return it;
 }
-// where a bar's drop is: its tab, and while it moves the box it is passing through (their springs: the middle and the size)
+// where a bar's drop is: its tab, and while it moves the box it is passing through (their springs: the middle and the size),
+// how high it is lifted and how fast it goes
 function lgxNavWhere(it){
   const d = it && it.drop; if(!d || !(it.on >= 0)) return null;
   const m = d.m, w = d.w && d.w.x, h = d.h && d.h.x;
   const box = m && m.x && m.y && w > 0 && h > 0 && (d.busy || d.lifted) ? { x: m.x.x - w / 2, y: m.y.x - h / 2, w, h } : null;
-  return { on: it.on, box, r: d.radius };
+  return { on: it.on, box, r: d.radius, up: d.up ? d.up.x : 0, upv: d.up ? d.up.v : 0, vx: box ? m.x.v : 0, vy: box ? m.y.v : 0 };
 }
-// a new bar's drop sets off from where the old one was (the old tab, or where it was flying through) to the tab now chosen
+// a new bar's drop sets off from where the old one was (the old tab, or where it was flying through) to the tab now chosen;
+// caught mid-flight it goes on at the height and the speed it had, even when it was already flying to this very tab
 function lgxNavFrom(it, from){
   const i = it.on, a = from && it.items[from.on];
-  if(!a || !(i >= 0) || from.on === i || !it.items[i]) return;
-  try{ it.drop.aim(from.box || a, from.box && from.r != null ? from.r : it.roundness(a)); it.drop.jump(); it.on = from.on; it.go(i); }catch(e){}
+  if(!a || !(i >= 0) || !it.items[i] || (from.on === i && !from.box)) return;
+  try{
+    const d = it.drop;
+    d.aim(from.box || a, from.box && from.r != null ? from.r : it.roundness(a)); d.jump();
+    if(from.box){ if(d.up){ d.up.x = from.up; d.up.v = from.upv; } d.m.x.v = from.vx; d.m.y.v = from.vy; }
+    it.on = from.on === i ? -1 : from.on;                              // (-1: their go() lifts it as for another tab)
+    it.go(i);
+  }catch(e){}
 }
 function lgxNavApply(){
   const bar = lgxNavOn() ? document.querySelector("#app > .bottomnav.lgx-drop") : null;
@@ -22508,17 +22516,18 @@ function lgxRow(row, kind){
   row.classList.add("lgx-row");
   lgxMark(row);
   if(!row._lgxSeen){ row._lgxSeen = new MutationObserver(() => lgxMark(row)); row._lgxSeen.observe(row, { subtree: true, attributes: true, attributeFilter: ["class"] }); }
-  // the row of the screen before: its tab, so the drop flies from there instead of appearing
-  const prev = old && old.host !== row ? old.inst : null, pi = prev && !prev.dead ? prev.on : -1;
+  // the row of the screen before: where its drop was (its tab, or the box it was flying through), so the new drop flies from
+  // there instead of appearing. A new row is refreshed by their tabs as soon as it is made (its fonts, its first size) and a
+  // refresh lays the drop on its tab at once: the same guard as the bar's (lgxNavCalm) holds it until the drop rests - the
+  // owner's sub-tabs «Позиции / Ордера / История» skipped their flight on every hop (2026-12-20)
+  const prev = old && old.host !== row ? old.inst : null, from = prev && !prev.dead ? lgxNavWhere(prev) : null;
   if(old && old.host !== row){ try{ g.remove(old.host); }catch(e){} if(old.host._lgxSeen){ old.host._lgxSeen.disconnect(); old.host._lgxSeen = null; } }
   for(const [k, v] of _lgxRows) if(k !== kind && !v.host.isConnected){ try{ g.remove(v.host); }catch(e){} _lgxRows.delete(k); }
   let it = g.get(row);
   if(!it){ try{ it = g(row, Object.assign({ type: "tabs" }, lgxRowOpts())); }catch(e){ console.warn("liquid-glass row", e); return; } }
+  lgxNavCalm(it);
   _lgxRows.set(kind, { host: row, inst: it });
-  const i = it.on;
-  if(pi >= 0 && i >= 0 && pi !== i && it.items[pi]){
-    try{ const a = it.items[pi]; it.drop.aim(a, it.roundness(a)); it.drop.jump(); it.on = pi; it.go(i); }catch(e){}
-  }
+  if(from) lgxNavFrom(it, from);
 }
 // our slider made theirs: its value in an <input type=range> (live as it moves, kept on release), their track and knob
 function lgxSlider(el, v0, onInput, onDone){

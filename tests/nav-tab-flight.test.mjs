@@ -102,7 +102,7 @@ function carry(){
   vm.runInContext(sec('function lgxNavWhere(it){', '\n}\n') + '\n}\n' + sec('function lgxNavFrom(it, from){', '\n}\n') + '\n}\nthis.where = lgxNavWhere; this.from = lgxNavFrom;', c);
   return c;
 }
-const spring = x => ({ x, to: x });
+const spring = (x, v = 0) => ({ x, to: x, v });
 function oldBar(on, at){
   const d = { m: { x: spring(at[0]), y: spring(at[1]) }, w: spring(at[2]), h: spring(at[3]), radius: 28, busy: false, lifted: false };
   return { on, drop: d };
@@ -111,7 +111,7 @@ function newBar(on){
   const log = [];
   const items = [0, 1, 2, 3, 4].map(i => ({ x: 8 + 77 * i, y: 4, w: 72, h: 56 }));
   const it = { on, items, log, roundness: () => 28,
-    drop: { aim: (b, r) => log.push(['aim', b, r]), jump: () => log.push(['jump']) },
+    drop: { aim: (b, r) => log.push(['aim', b, r]), jump: () => log.push(['jump']), m: { x: spring(0), y: spring(0) }, up: spring(0) },
     go(i){ log.push(['go', i, 'from', this.on]); this.on = i; } };
   return it;
 }
@@ -119,9 +119,11 @@ function newBar(on){
 test('a bar rebuilt in the tap\'s own render: the new drop sets off where the old one was', () => {
   const c = carry();
   const rest = oldBar(2, [192, 32, 72, 56]);
-  assert.deepEqual(JSON.parse(JSON.stringify(c.where(rest))), { on: 2, box: null, r: 28 }, 'at rest: its tab');
+  assert.deepEqual(JSON.parse(JSON.stringify(c.where(rest))), { on: 2, box: null, r: 28, up: 0, upv: 0, vx: 0, vy: 0 }, 'at rest: its tab');
   const flying = oldBar(2, [230, 32, 90, 60]); flying.drop.lifted = true;
-  assert.deepEqual(JSON.parse(JSON.stringify(c.where(flying))), { on: 2, box: { x: 185, y: 2, w: 90, h: 60 }, r: 28 }, 'lifted toward the finger: where it is');
+  flying.drop.up = spring(0.7, 3); flying.drop.m.x.v = 400; flying.drop.m.y.v = -20;
+  assert.deepEqual(JSON.parse(JSON.stringify(c.where(flying))), { on: 2, box: { x: 185, y: 2, w: 90, h: 60 }, r: 28, up: 0.7, upv: 3, vx: 400, vy: -20 },
+    'lifted toward the finger: where it is, how high and how fast');
   assert.equal(c.where(null), null);
   assert.equal(c.where({ on: -1, drop: rest.drop }), null, 'a drop with no tab');
   let it = newBar(3);
@@ -130,6 +132,12 @@ test('a bar rebuilt in the tap\'s own render: the new drop sets off where the ol
   it = newBar(3);
   c.from(it, c.where(flying));
   assert.deepEqual(JSON.parse(JSON.stringify(it.log)), [['aim', { x: 185, y: 2, w: 90, h: 60 }, 28], ['jump'], ['go', 3, 'from', 2]]);
+  assert.equal(it.drop.up.x, 0.7, 'it goes on as high as it was'); assert.equal(it.drop.up.v, 3);
+  assert.equal(it.drop.m.x.v, 400, 'and as fast'); assert.equal(it.drop.m.y.v, -20);
+  it = newBar(2); c.from(it, c.where(flying));
+  assert.deepEqual(JSON.parse(JSON.stringify(it.log)), [['aim', { x: 185, y: 2, w: 90, h: 60 }, 28], ['jump'], ['go', 2, 'from', -1]],
+    'rebuilt while flying to this very tab (a count changed mid-hop): it goes on flying, lifted');
+  assert.equal(it.drop.up.x, 0.7);
   it = newBar(2); c.from(it, c.where(rest));
   assert.deepEqual(it.log, [], 'the same tab (a theme, a language): nothing moves');
   it = newBar(-1); c.from(it, c.where(rest));
