@@ -13797,7 +13797,8 @@ function render(){
     for(const n of [...app().childNodes]) if(n !== keepBar) n.remove();
     app().insertBefore(tpl.content, keepBar);
     keepBar._kept = true;
-    keepBar.querySelectorAll("button[data-nav]").forEach((b, i) => { const on = NAV_ICONS[i][3].includes(t); if(b.classList.contains("on") !== on) b.classList.toggle("on", on);
+    const lgxOn = keepBar.classList.contains("lgx-drop") ? navIndexOf(t) : -1;   // (their bar: one tab always chosen, as bottomNav marks it)
+    keepBar.querySelectorAll("button[data-nav]").forEach((b, i) => { const on = lgxOn >= 0 ? i === lgxOn : NAV_ICONS[i][3].includes(t); if(b.classList.contains("on") !== on) b.classList.toggle("on", on);
       if(keepBar.classList.contains("lgx-drop") && b.hasAttribute("aria-current") !== on){ if(on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } });   // (their drop flies to the mark)
   }else{
     app().innerHTML = html + navHtml;
@@ -19274,7 +19275,10 @@ function bottomNav(){
     // caption marked so their copy under the drop can turn red in a loss
     navLayoutScale();
     const bk = typeof B === "function" ? B() : S, tag = { positions: bk.positions.length, orders: bk.pendings.length };
-    const row = NAV_ICONS.map((x, i) => { const on = x[3].includes(t), pos = x[0] === "positions" ? " npos" : "";
+    // (the chosen tab as our own drop has it, navIndexOf: a screen in no tab's list - R7's channel - is «Мой cTrader»'s;
+    // with no mark their drop had no tab, and its first hop from there was a jump)
+    const cur = navIndexOf(t);
+    const row = NAV_ICONS.map((x, i) => { const on = i === cur, pos = x[0] === "positions" ? " npos" : "";
       return `<button data-nav="${x[0]}" class="${on ? "on" : ""}"${on ? ' aria-current="page"' : ""} style="${navSlotStyle(i)}"><span class="ic${pos}">${I(x[1])}${tag[x[0]] ? `<span class="navpill">${tag[x[0]]}</span>` : ""}</span><span class="lb${pos}">${L(x[2])}</span></button>`; }).join("");
     return `<div class="bottomnav lgx-drop${navLoss() ? " pnl-loss" : ""}" style="--nrsx:1;--nrsy:1;--nry:0px;--nrgx:0px;--nrgy:0px;--nrtx:0px"><span class="nav-shadow" aria-hidden="true"></span><span class="nav-surface" aria-hidden="true"></span><span class="nav-neutral"><span class="nav-panel">${row}</span></span></div>`;
   }
@@ -22281,6 +22285,10 @@ var _lgx = null, _lgxQ = null, _lgxT = 0, _lgxBar = null;
 function lgxLoad(){
   return _lgxQ || (_lgxQ = import("/vendor/liquid-glass/liquid-glass.js").then(m => (_lgx = m)).catch(e => { console.warn("liquid-glass", e); return null; }));
 }
+// THE DROP IS THERE FOR THE FIRST TAP (owner 2026-12-20: «в основном это когда только заходим в симулятор»): the first render
+// used to ask for their 330 KB, and a tab tapped while they were still on the way had no drop to fly - they are fetched now,
+// while the market is still being made ready (the owner's alone: html.lgnew is set before the first paint)
+if(lgNewOn()) lgxLoad();
 function lgxNavOn(){ return typeof LG_LENS !== "undefined" && LG_LENS && lgNewOn() && glassOn() && glassOn("nav"); }
 function lgxNavOpts(){
   const bend = glassOn("refract"), r = bend ? Math.min(1.5, LG_UI.refract) : 0, n = v => +v.toFixed(3);
@@ -22350,17 +22358,67 @@ function lgxNavRefit(bar){
   bar._lgxFit = true;
   const it = _lgx && _lgx.glass.get(bar); if(it) try{ it.refresh(); }catch(e){}
 }
+/* A TAP ALWAYS FLIES (owner 2026-12-20, video 13718: «анимация может пропуститься, то есть сразу открыться, такого не должно
+   быть, она должна всегда работать»). Their tabs lay the drop on its tab AT ONCE whenever they are refreshed, and a refresh
+   comes from many places: a new light or dial on a render (lgxNavApply → set: the light moves with every finger off the bar
+   and with the tilt), a class or style of <html> (their theme watch), the bar's size, the fonts, our refit - and their own
+   watch of the row: when a tap's marks and a new print of the labels fall into one batch (the finger lands where the lifted
+   drop has cut its button away, the click goes to the bar and they pass it on to the button inside the same task) they
+   read the row as rebuilt and refresh it. One of those in the ~0.3 s of a hop, or between the touch and the click, and the
+   drop sat on the new tab with no flight. Now a refresh that comes while the drop is held, lifted or on its way waits until
+   it rests and then runs once, whoever asked - nothing they draw changes, only when. */
+function lgxNavCalm(it){
+  if(!it || it._lgxCalm || typeof it.refresh !== "function") return it;
+  const own = it.refresh;
+  let wait = 0, since = 0;
+  // (a finger on it, or its springs still going: their drop's flag, its lift, how far it still has to go - plain fields)
+  const moving = () => { const d = it.drop; return !it.dead && !!(it.p || (d && (d.busy || d.lifted || d.left > .5))); };
+  it._lgxCalm = true;
+  it.refresh = function(){
+    if(it.dead || !moving()) return own.apply(it, arguments);
+    if(!wait){
+      since = performance.now();
+      const poll = () => {
+        wait = 0;
+        if(it.dead) return;
+        const now = performance.now();
+        if(it.p) since = now;                                          // (a finger is waited for; the count starts when it lets go)
+        if(moving() && now - since < 3000){ wait = requestAnimationFrame(poll); return; }   // (a drop that never rests: in 3 s anyway)
+        try{ own.call(it); }catch(e){}
+      };
+      wait = requestAnimationFrame(poll);
+    }
+    return it;
+  };
+  return it;
+}
+// where a bar's drop is: its tab, and while it moves the box it is passing through (their springs: the middle and the size)
+function lgxNavWhere(it){
+  const d = it && it.drop; if(!d || !(it.on >= 0)) return null;
+  const m = d.m, w = d.w && d.w.x, h = d.h && d.h.x;
+  const box = m && m.x && m.y && w > 0 && h > 0 && (d.busy || d.lifted) ? { x: m.x.x - w / 2, y: m.y.x - h / 2, w, h } : null;
+  return { on: it.on, box, r: d.radius };
+}
+// a new bar's drop sets off from where the old one was (the old tab, or where it was flying through) to the tab now chosen
+function lgxNavFrom(it, from){
+  const i = it.on, a = from && it.items[from.on];
+  if(!a || !(i >= 0) || from.on === i || !it.items[i]) return;
+  try{ it.drop.aim(from.box || a, from.box && from.r != null ? from.r : it.roundness(a)); it.drop.jump(); it.on = from.on; it.go(i); }catch(e){}
+}
 function lgxNavApply(){
   const bar = lgxNavOn() ? document.querySelector("#app > .bottomnav.lgx-drop") : null;
   // a bar rebuilt (a new count, the language, the theme) or gone: their tabs leave with it - its observers and its listeners
-  // on the window too
-  if(_lgxBar && _lgxBar !== bar){ try{ if(_lgx) _lgx.glass.remove(_lgxBar); }catch(e){} _lgxBar = null; }
+  // on the window too. A tab tapped as its count changed rebuilt the bar in that very render, and the new drop appeared on
+  // the new tab: it starts where the old one was and flies (lgxNavFrom)
+  let from = null;
+  if(_lgxBar && _lgxBar !== bar){ try{ if(_lgx){ from = lgxNavWhere(_lgx.glass.get(_lgxBar)); _lgx.glass.remove(_lgxBar); } }catch(e){} _lgxBar = null; }
   if(!bar) return;
   if(!_lgx){ lgxLoad().then(m => { if(m) lgxNavApply(); }); return; }
   const g = _lgx.glass, o = lgxNavOpts(), key = JSON.stringify(o), it = g.get(bar);
   if(!bar._lgxFit && lgxNavFit(bar)){ bar._lgxFit = true; if(it) try{ it.refresh(); }catch(e){} }   // (a bar built hidden: once it shows)
   lgxNavPlate(bar);
-  if(!it){ try{ g(bar, Object.assign({ type: "tabs" }, o)); bar._lgxKey = key; _lgxBar = bar; }catch(e){ console.warn("liquid-glass tabs", e); } return; }
+  if(!it){ try{ const n = lgxNavCalm(g(bar, Object.assign({ type: "tabs" }, o))); bar._lgxKey = key; _lgxBar = bar; if(from) lgxNavFrom(n, from); }catch(e){ console.warn("liquid-glass tabs", e); } return; }
+  lgxNavCalm(it);
   if(bar._lgxKey !== key){ bar._lgxKey = key; try{ it.set(o); }catch(e){} }
   for(const [, v] of _lgxRows) if(v.host.isConnected && v.host._lgxKey !== key){ v.host._lgxKey = key; try{ v.inst.set(lgxRowOpts()); }catch(e){} }
 }
