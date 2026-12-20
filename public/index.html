@@ -21428,8 +21428,8 @@ let chart = { barW: _coarse ? 5 : 6, gap: 2, offset: 0, cross: null, drag:null, 
               vZoom: 1, vCenter: null, vBase: 0 };
 const V_MIN = 0.18, V_MAX = 14;
 const CHART_BW_DEF = _coarse ? 5 : 6;                                 // ~45 bars across a phone, like cTrader's default
-function chartZoom(k){ chart.barW = clamp(chart.barW*k, 1.6, 64); chart.offset = chartClampOffset(chart.offset); drawChart(); }
-function chartReset(){ chartStopFling(); chart.barW = CHART_BW_DEF; chart.offset = 0; chart.cross = null;
+function chartZoom(k){ if(chartOwnFit()) chartAutoFit(); chartSetBarW(chart.barW*k); chart.offset = chartClampOffset(chart.offset); drawChart(); }
+function chartReset(){ chartStopFling(); chartSetBarW(CHART_BW_DEF); chart.offset = 0; chart.cross = null;
   chart.vZoom = 1; chart.vCenter = null; chart.vBase = 0; drawChart(); }
 /* Freeze the price axis at what is on screen right now. Once manual, the range
    is an ABSOLUTE span in dollars — cTrader keeps it put while price moves, it
@@ -21466,7 +21466,7 @@ function chartZoomAt(k, xPx){
   const unitOld = chart.barW + chart.gap;
   const barsW = (chart._barsW || 0) || 1;
   const fromRightOld = (barsW - xPx) / unitOld;
-  chart.barW = clamp(chart.barW * k, 1.6, 64);
+  chartSetBarW(chart.barW * k);                          // (the owner's gap follows the width: unitNew below is the new one)
   const fromRightNew = (barsW - xPx) / (chart.barW + chart.gap);
   // barAt(x) = (len - offset) - (barsW - x)/unit; holding that fixed gives
   // off_new = off_old + (fromRightOld - fromRightNew)
@@ -21555,7 +21555,35 @@ function chartDragFrame(now){
     drawChart();
   }
 }
+/* THE OWNER'S CHART FITS ITSELF TO ITS CANDLES (2026-12-20, the user's cTrader video beside ours: «график как я его
+   листаю, страница сама меняется под график (на оригинале) а у нас нет, просто пустота»). cTrader's price scale keeps
+   re-fitting to the candles on screen while the chart is swiped or pinched. Ours froze: a mostly vertical drag or the
+   vertical half of a pinch made the scale manual (chartEnterManual), and only a timeframe or instrument switch thawed it,
+   so swiped back the candles slid off the frozen scale and «fell» out of the plot. In the owner's build (html.lgnew) the
+   chart's own area only pans and zooms TIME and hands the price scale back to the auto-fit; a manual scale comes from
+   the price axis alone (a drag or a pinch begun there), and a scale made manual there still pans up / down with a
+   clearly vertical drag. (typeof: the gesture code also runs sliced out in the tests, without the glass code.) */
+function chartOwnFit(){ return typeof lgNewOn === "function" && lgNewOn(); }
+/* back to the auto-fit, gliding from the manual range on screen: drawChart eases chart._easeRange to the fitted one */
+function chartAutoFit(){
+  if(chart.vCenter == null && chart.vZoom === 1) return;
+  const r = chart._lastRange, c = document.getElementById("chartCanvas");
+  chart.vZoom = 1; chart.vCenter = null; chart.vBase = 0;
+  if(r && c && typeof S !== "undefined" && S) chart._easeRange = { hi: r.hi, lo: r.lo, t: performance.now(), key: S.ui.chartTF + "|" + c._h };
+}
+/* The bar width (and the owner's gap). Zoomed all the way out, cTrader's bars (the user's video, a 1440 px phone) are ~4
+   device px apart: a 3 px body, a 1 px wick and a 1 px gap, some 260-300 bars across the plot. Ours stopped at ~95 (a
+   1.6 px body and a fixed 2 px gap). In the owner's build the gap shrinks with the body below the default width (2/5 of
+   it, so the default 5 + 2 stays as it is) down to a unit of 4 bitmap px (fitCanvas caps the bitmap at 3x): the same
+   3 px body and 1 px gap on any phone, ~1.35 CSS px a bar at 3x (a 1x screen keeps the old 1.6 floor). */
+const CHART_BW_MIN = 1.6;
+function chartSetBarW(w){
+  const own = chartOwnFit();
+  chart.barW = clamp(w, own ? Math.min(CHART_BW_MIN, 4.05 / Math.min(window.devicePixelRatio || 1, 3) / 1.4) : CHART_BW_MIN, 64);
+  chart.gap = own && chart.barW < 5 ? chart.barW * 0.4 : 2;
+}
 function chartGoLatest(){          // the «›|» button: glide back to the newest bar
+  if(chartOwnFit()) chartAutoFit();
   const from = chart.offset;
   if(from <= 0) return;
   chartGlide(from, -from, Math.min(600, 220 + from * 4), u => 1 - Math.pow(1 - u, 3));
@@ -23611,7 +23639,7 @@ function setupChartCanvas(){
     e.preventDefault();
     const k = e.deltaY < 0 ? 1.12 : 0.89;
     if(onAxis(getX(e)) || e.ctrlKey || e.metaKey) chartVZoomAt(k, getY(e));
-    else chartZoomAt(k, getX(e));
+    else{ if(chartOwnFit()) chartAutoFit(); chartZoomAt(k, getX(e)); }   // (owner: time only, the scale fits the candles)
   };
 
   /* MOUSE: drag to pan, hover for crosshair. Window listeners live only during a drag. */
@@ -23620,10 +23648,14 @@ function setupChartCanvas(){
     chartStopFling();
     rect = c.getBoundingClientRect();
     if(onAxis(getX(e))){
-      chartEnterManual();
-      const a = { y:getY(e), vz:chart.vZoom };
+      // the owner's axis takes the scale on its first move: a click there leaves the auto-fit alone
+      const live = !chartOwnFit();
+      if(live) chartEnterManual();
+      const a = { y:getY(e), vz:chart.vZoom, live };
       const mvA = ev=>{
-        chart.vZoom = clamp(a.vz * Math.exp((a.y - getY(ev))/160), V_MIN, V_MAX); chartDraw(); };
+        const yy = getY(ev);
+        if(!a.live){ if(Math.abs(yy - a.y) < 4) return; chartEnterManual(); a.live = true; a.y = yy; a.vz = chart.vZoom; }
+        chart.vZoom = clamp(a.vz * Math.exp((a.y - yy)/160), V_MIN, V_MAX); chartDraw(); };
       const upA = ()=>{ rect = null; window.removeEventListener("mousemove", mvA); window.removeEventListener("mouseup", upA); };
       window.addEventListener("mousemove", mvA); window.addEventListener("mouseup", upA);
       return;
@@ -23633,8 +23665,11 @@ function setupChartCanvas(){
       const D = chart.drag, nx = getX(ev), ny = getY(ev);
       // sideways keeps the price axis auto-fitting, as cTrader does while you scroll; up/down
       // pans price only on an already manual axis or a clearly vertical drag
-      if(D.vpan === null && Math.abs(nx - D.x) + Math.abs(ny - D.y) > 6)
-        D.vpan = chart.vCenter != null || Math.abs(ny - D.y) > 2 * Math.abs(nx - D.x);
+      if(D.vpan === null && Math.abs(nx - D.x) + Math.abs(ny - D.y) > 6){
+        const vert = Math.abs(ny - D.y) > 2 * Math.abs(nx - D.x);
+        if(chartOwnFit()){ D.vpan = chart.vCenter != null && vert; if(!D.vpan) chartAutoFit(); }   // owner: the plot never takes the scale
+        else D.vpan = chart.vCenter != null || vert;
+      }
       chart.offset = chartClampOffset(D.off + (nx - D.x)/(chart.barW+chart.gap));
       const stepY = ny - D.ly;
       if(D.vpan && stepY) chartVPan(stepY, chart._plotH);
@@ -23656,13 +23691,20 @@ function setupChartCanvas(){
     chartStopFling();                              // a touch catches a gliding chart
     rect = c.getBoundingClientRect();
     if(e.touches.length === 1 && onAxis(getX(e))){
-      chartEnterManual();
-      chart.axis = { y: getY(e), vz: chart.vZoom };
+      // the owner's axis takes the scale on the finger's first move (ontouchmove): a tap there leaves the auto-fit alone
+      const live = !chartOwnFit();
+      if(live) chartEnterManual();
+      chart.axis = { y: getY(e), vz: chart.vZoom, live };
       chart.drag = null; chart.cross = null;
       return;
     }
     if(e.touches.length >= 2){
-      chart.pinch = { d: tdist(e), dx: tspanX(e), dy: tspanY(e), w: chart.barW, vz: chart.vZoom };
+      // owner: a pinch begun with a finger on the price axis scales price, anywhere else it scales time and the
+      // price scale goes back to fitting the candles
+      const own = chartOwnFit(), axis = own && !!chart.axis;
+      chart.pinch = { d: tdist(e), dx: tspanX(e), dy: tspanY(e), w: chart.barW, vz: chart.vZoom, own, axis,
+                      off: chart.offset, u: chart.barW + chart.gap, x: (e.touches[0].clientX + e.touches[1].clientX) / 2 - rc().left };
+      if(own && !axis) chartAutoFit();
       chart.drag = null;
       chart.cross = null;
     }else{
@@ -23675,14 +23717,36 @@ function setupChartCanvas(){
   c.ontouchmove = e=>{
     if(chart.axis && e.touches.length === 1){
       if(e.cancelable) e.preventDefault();
+      const A = chart.axis, yy = getY(e);
+      if(!A.live){                                   // the owner's first move on the axis: the scale is now manual
+        if(Math.abs(yy - A.y) < 4) return;
+        chartEnterManual(); A.live = true; A.y = yy; A.vz = chart.vZoom;
+      }
       // drag up = squeeze the range (zoom in), down = widen it
-      chart.vZoom = clamp(chart.axis.vz * Math.exp((chart.axis.y - getY(e))/160), V_MIN, V_MAX);
+      chart.vZoom = clamp(A.vz * Math.exp((A.y - yy)/160), V_MIN, V_MAX);
       chartDraw();
       return;
     }
     if(e.touches.length >= 2 && chart.pinch){
       e.preventDefault();
       const P = chart.pinch;
+      if(P.own){
+        // the owner's pinch follows the fingers' distance, whichever way they spread (cTrader's thins the bars under a
+        // mostly vertical pinch too): on the axis it scales price, anywhere else time. Swiped back, the bars between the
+        // fingers stay under them, as cTrader's do; at the live edge the newest bar stays where it is
+        if(P.d > 24){
+          if(P.axis){ chartEnterManual(); chart.vZoom = clamp(P.vz * tdist(e)/P.d, V_MIN, V_MAX); }
+          else{
+            chartSetBarW(P.w * tdist(e)/P.d);
+            if(P.off > 0){
+              const fx = Math.max(0, (chart._barsW || 0) - P.x);      // px from the pinch to the bars' right end
+              chart.offset = chartClampOffset(Math.max(0, P.off + fx / P.u - fx / (chart.barW + chart.gap)));
+            }
+          }
+        }
+        chartDraw();
+        return;
+      }
       // each axis follows its own component of the pinch; a span below ~24px is
       // too noisy to derive a ratio from, so that axis is simply left alone
       if(P.dx > 24) chart.barW = clamp(P.w * tspanX(e)/P.dx, 1.6, 64);
@@ -23703,7 +23767,11 @@ function setupChartCanvas(){
     // a clearly vertical drag
     if(!chart.drag.active && (Math.abs(chart.drag.dx) > 8 || Math.abs(chart.drag.dy) > 8)){
       chart.drag.active = true;
-      chart.drag.vpan = chart.vCenter != null || Math.abs(chart.drag.dy) > 2 * Math.abs(chart.drag.dx);
+      const vert = Math.abs(chart.drag.dy) > 2 * Math.abs(chart.drag.dx);
+      // the owner's chart area never takes the price scale (chartOwnFit): a clearly vertical drag still moves a scale the
+      // axis made manual, anything else pans time and the scale goes back to fitting the candles
+      if(chartOwnFit()){ chart.drag.vpan = chart.vCenter != null && vert; if(!chart.drag.vpan) chartAutoFit(); }
+      else chart.drag.vpan = chart.vCenter != null || vert;
       // anchor for the up/down price pan chartDragFrame() applies every frame
       if(chart.drag.vpan){ chartEnterManual(); chart.drag.vc0 = chart.vCenter; chart.drag.vy0 = chart.drag.ly; }
     }
@@ -23913,6 +23981,36 @@ function bidCandles(vis){
   if(!hs) return vis;
   return vis.map(b => ({ t: b.t, o: b.o - hs, h: b.h - hs, l: b.l - hs, c: b.c - hs, v: b.v }));
 }
+/* The prices the auto scale fits (drawChart → autoScale), [hi, lo]. A bar only partly on screen (sliding in or out at
+   either edge) widens the range by the share of it that is visible, so the scale - and every line drawn on it - glides
+   while panning instead of jumping the moment a tall bar crosses the edge. The live Bid / Ask (q) are always in it,
+   except in the owner's build: there the scale is the candles' alone and the price counts only as much as the live bar
+   (vis[liveIdx], -1 = off screen) is on screen, so swiped back through history the candles fill the plot as cTrader's
+   do («просто пустота» beside a far-off price line), and the scale glides from one to the other as the live bar slides
+   out. vis[i] starts at barsW - (vis.length - i - offF) * (bw + gap) + gap / 2, as drawChart lays it. */
+function chartFitRange(vis, offF, bw, gap, barsW, liveIdx, own, q){
+  const unit = bw + gap, partial = [];
+  let dHi = own ? -Infinity : q.ask, dLo = own ? Infinity : q.bid, fLive = 0;
+  for(let i = 0; i < vis.length; i++){
+    const x0 = barsW - (vis.length - i - offF)*unit + gap/2;
+    const f = clamp((Math.min(x0 + bw, barsW) - Math.max(x0, 0)) / (bw || 1), 0, 1);
+    if(i === liveIdx) fLive = f;
+    if(f >= 1){ dHi = Math.max(dHi, vis[i].h); dLo = Math.min(dLo, vis[i].l); }
+    else if(f > 0) partial.push([vis[i], f]);
+  }
+  if(own){
+    if(!(dHi >= dLo)){ dHi = q.ask; dLo = q.bid; }                 // no whole bar on screen: the price, as before
+    else if(fLive > 0){
+      if(q.ask > dHi) dHi += (q.ask - dHi) * fLive;
+      if(q.bid < dLo) dLo -= (dLo - q.bid) * fLive;
+    }
+  }
+  for(const [b, f] of partial){
+    if(b.h > dHi) dHi += (b.h - dHi) * f;
+    if(b.l < dLo) dLo -= (dLo - b.l) * f;
+  }
+  return [dHi, dLo];
+}
 
 function drawChart(){
   if(!S) return;
@@ -23940,6 +24038,8 @@ function drawChart(){
   const tf = S.ui.chartTF;
   const data = candlesOf(curSym(), tf);
   if(!data.length) return;
+  const own = chartOwnFit();                                       // the owner's build: the scale fits the candles alone
+  if(!own && (chart.gap !== 2 || chart.barW < CHART_BW_MIN)) chartSetBarW(chart.barW);   // the owner's thin bars, after a switch
   const bw = chart.barW, gap = chart.gap, unit = bw+gap;
   const plotW = W - padR;               // gridlines / price lines end here, the axis begins
   const barsW = plotW - 7;              // candles stop short of it — cTrader keeps this gap so
@@ -23967,21 +24067,7 @@ function drawChart(){
   if(!vis.length) return;
   const liveIdx = endIdx === data.length ? vis.length - 1 : -1;   // the still-forming bar
 
-  // A bar only partly on screen (sliding in or out at either edge) widens the range by the
-  // share of it that is visible, so the scale — and every line drawn on it — glides while
-  // panning instead of jumping the moment a tall bar crosses the edge.
-  let dHi = VQ().ask, dLo = VQ().bid;
-  const partial = [];
-  for(let i = 0; i < vis.length; i++){
-    const x0 = barsW - (vis.length - i - offF)*unit + gap/2;
-    const f = clamp((Math.min(x0 + bw, barsW) - Math.max(x0, 0)) / (bw || 1), 0, 1);
-    if(f >= 1){ dHi = Math.max(dHi, vis[i].h); dLo = Math.min(dLo, vis[i].l); }
-    else if(f > 0) partial.push([vis[i], f]);
-  }
-  for(const [b, f] of partial){
-    if(b.h > dHi) dHi += (b.h - dHi) * f;
-    if(b.l < dLo) dLo -= (dLo - b.l) * f;
-  }
+  const [dHi, dLo] = chartFitRange(vis, offF, bw, gap, barsW, liveIdx, own, VQ());
   // manual price-axis scale (pinch / axis drag) — untouched data range when vZoom is 1
   let sc;
   if(chart.vCenter != null){
@@ -24096,6 +24182,7 @@ function drawChart(){
   // SOLID, like cTrader — dashed / dash-dot lines belong to positions, orders and ТП / СЛ
   // …and it runs dead straight into its tag: the few px past plotW are hidden by the tag's fill
   const priceLine = (yy, col)=>{               // yy is already on the pixel grid (crispY)
+    if(own && (yy < 0 || yy > H - padB)) return;   // the owner's price off the fitted scale: no line over the time axis
     ctx.strokeStyle = col; ctx.setLineDash([]); ctx.lineWidth = hair;
     ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW + 6, yy); ctx.stroke();
     ctx.lineWidth = 1;
@@ -24104,8 +24191,16 @@ function drawChart(){
   // candles — clipped at barsW, so a bar sliding in or out is cut at the gap before the axis.
   // Wick and body are pixel-aligned rects filled together: one fill per colour a frame (it was
   // a stroke plus a fillStyle change per bar — ~130 of them zoomed out).
-  const bodyW = Math.max(px1, snapPx(bw));
-  const wickOff = snapPx((bodyW - hairX) / 2);
+  let bodyW = Math.max(px1, snapPx(bw)), wickW = hairX;
+  if(own){
+    // the owner's bars thin out like cTrader's: the body always leaves a device pixel of gap (a band of touching
+    // bodies otherwise), and the wick narrows with the body - a hair of 1 device px once the body is ~7 px or less,
+    // the whole CSS px it is at the default width (cTrader zoomed out: a 3 px body, a 1 px wick, ~4 px apart)
+    const bodyDev = Math.max(1, Math.min(Math.round(bw * pxr), Math.floor(unit * pxr) - 1));
+    bodyW = bodyDev / pxr;
+    wickW = clamp(Math.round(bodyDev / 5), 1, hairDevX) / pxr;
+  }
+  const wickOff = snapPx((bodyW - wickW) / 2);
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, barsW, H - padB); ctx.clip();   // nor past the time axis
   for(const upPass of [true, false]){
@@ -24116,7 +24211,7 @@ function drawChart(){
       const x0 = xOf(i);
       if(x0 >= barsW || x0 + bodyW <= 0) continue;            // off the plot
       const yh = snapPy(y(b.h)), yl = snapPy(y(b.l));
-      ctx.rect(x0 + wickOff, yh, hairX, Math.max(py1, yl - yh));
+      ctx.rect(x0 + wickOff, yh, wickW, Math.max(py1, yl - yh));
       let yo = y(b.o), yc = y(b.c);
       // the live bar is drawn whole, open to close, as cTrader draws it (user videos 2026-09-27: cut at the Ask line it
       // was a hair above it and a block only below it, «свеча не правильно толстеет»). The Bid / Ask lines run under the
@@ -24372,8 +24467,12 @@ function drawChart(){
   // nudged apart); the live Bid/Ask tags go on last so they stay on top
   for(const m of marks) if(m.a > 0.001){ ctx.globalAlpha = m.a; axisTag(ctx, plotW + 2, m.ly, padR - 4, 18, vcx(m.price), m.col, TC.tagBg); }
   ctx.globalAlpha = 1;
+  // the owner's scale may leave the live price off the plot (swiped back): its tags slide out under the plot's edge,
+  // as cTrader's do, instead of riding over the time axis
+  if(own){ ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H - padB); ctx.clip(); }
   priceTag(tAsk, CL_ASK, vcx(VQ().ask));
   priceTag(tBid, CL_BID, vcx(VQ().bid));
+  if(own) ctx.restore();
 
   // crosshair: dashed lines, the price in a tag on the scale and the bar's time on the time axis;
   // the OHLC readout (DOM, written only on a change) shows only while it is up — cTrader's chart
