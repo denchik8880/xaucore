@@ -225,17 +225,50 @@ test('the tab bar is ours with their drop, and every dial reaches the drop', () 
   assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop .nav-surface::after{content:"";position:absolute;inset:10px;border-radius:999px;'));
   assert.match(html, /:root\.lgnew\[data-glass="on"\]:not\(\[data-lgoff~="nav"\]\) \.bottomnav\.lgx-drop \.nav-surface\{\n  clip-path:inset\([^\n]*round calc\(32px \* var\(--nrsx,1\)\) \/ calc\(32px \* var\(--nrsy,1\)\)\)\}/);
   // every white glass of ours with the screenshot's edge (the owner's, light): one crisp hairline darker at the round ends, no
-  // white line there, a grey fill inside the ends, white bands under the top and over the foot
+  // white line there, a grey fill inside the ends, white lines under the top and over the foot
   const edge = html.match(/:root\.lgnew:not\(\[data-theme="dark"\]\)\[data-glass="on"\]\{\n  --lg-ring:[^}]*\}/);
   assert.ok(edge, 'the owner\'s light glass tokens');
   assert.match(edge[0], /--lg-ring:0 0 0 \.5px rgba\(20,24,32,calc\(\.085 \* var\(--lgln,1\)\)\),-1\.3px 0 \.5px -\.75px rgba\(20,24,32,calc\(\.24 \* var\(--lgln,1\)\)\),1\.3px 0 \.5px -\.75px/);
-  assert.match(edge[0], /inset 28px 0 22px -17px rgba\(16,24,40,calc\(\.028 \* var\(--lgdk,1\) \* var\(--lgd,1\)\)\),inset -28px 0 22px -17px/);
-  assert.ok(!/inset 0 0 0 \.5px rgba\(255,255,255/.test(edge[0]), 'no white line inside the round ends');
+  const tok = name => { const m = edge[0].match(new RegExp('--' + name + ':([^;}]*)')); assert.ok(m, name); return m[1]; };
+  const cap = tok('lg-cap'), orb = tok('lg-orb'), panel = tok('lg-body');
+  assert.match(cap, /inset 28px 0 22px -17px rgba\(16,24,40,calc\(\.016 \* var\(--lgdk,1\) \* var\(--lgd,1\)\)\),inset -28px 0 22px -17px/, 'the capsule\'s end fill');
+  assert.match(orb, /inset 9px 0 8px -5px rgba\(16,24,40,calc\(\.02 \* var\(--lgdk,1\) \* var\(--lgd,1\)\)\),inset -9px 0 8px -5px/, 'a circle\'s, gone 10 px in');
+  for (const [nm, t] of [['capsule', cap], ['circle', orb]]) {
+    assert.ok(!/inset 0 0 0 \.5px rgba\(255,255,255/.test(t), nm + ': no white line inside the round ends');
+    // the white over what the glass bends stays a crisp line along the rim (the review, 2026-12-20: 4-5 px bands at .9 white hid
+    // the refraction under the top and over the foot): its inner edge (offset + spread) at most 1.5 px in, blurred at most .5 px
+    const lines = [...t.matchAll(/inset 0 (-?[\d.]+)px ([\d.]+)px (-?[\d.]+)px rgba\(255,255,255,/g)];
+    assert.equal(lines.length, 2, nm + ': a line under the top and one over the foot');
+    for (const [, y, b, s] of lines) {
+      assert.ok(Math.abs(+y) + +s <= 1.5, nm + ': the white line reaches ' + (Math.abs(+y) + +s) + ' px in');
+      assert.ok(+b <= .5, nm + ': the white line blurred ' + b + ' px');
+    }
+    assert.match(t, /rgba\(255,255,255,calc\(\.9 \* var\(--lgh,1\)\)\)/, nm + ': «Блик» owns the white');
+  }
+  // the panels, menus, dialogs, the drawer, the lot drum and the drops keep the body they had: no capsule end fill down their sides
+  assert.ok(panel.startsWith('inset 0 0 0 .5px rgba(255,255,255,calc(.85 * var(--lgln,1))),inset 0 1.3px .8px -.5px var(--lg-spec)'), 'the panels\' body');
+  assert.ok(!/inset 28px 0/.test(panel), 'no end fill on a panel');
+  // who wears which: the capsules and pills the capsule's edge, the round buttons the circle's
+  assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"] :is(.wl-search,.ab-bal,.chpill,.chlast,.chtrade,.lw-bar button,.mc-pill,.mc-acsel,.subtabs > .sub-glass),\n:root.lgnew:not([data-theme="dark"])[data-glass="on"] .subtabs::before{--lg-body:var(--lg-cap)}'));
+  assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"] .appbar .ttl{--crys-body:var(--lg-cap)}'));
+  assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"] :is(.wl-logo,.chfs,.chzoom button,.mini-tools button,.sheet .close,.ot-g .ot-st,.am-mark,.am-acl){--lg-body:var(--lg-orb)}'));
+  assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"] :is(.appbar .iconbtn,.mc-act-ic){--crys-body:var(--lg-orb)}'));
+  // the tab bar's white hairline along its top and its foot only - none just inside the outline at the round ends
+  const after = html.match(/\.bottomnav\.lgx-drop \.nav-surface::after\{content:"";position:absolute;inset:10px;border-radius:999px;pointer-events:none;\n  box-shadow:[^}]*\}/);
+  assert.ok(after, 'the light plate\'s inner light');
+  assert.ok(after[0].includes('box-shadow:inset 0 .5px 0 0 rgba(255,255,255,calc(.8 * var(--lgln,1))),inset 0 -.5px 0 0 rgba(255,255,255,calc(.8 * var(--lgln,1))),'));
+  assert.ok(!/inset 0 0 0 [\d.]+px rgba\(255,255,255/.test(after[0]), 'no white all the way round');
   // one glass for every plate (the owner's, every theme): the sub-tabs' inner light on their glass layer, above its frost
   assert.ok(html.includes(':root.lgnew[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs{box-shadow:var(--lg-ring),var(--lg-lift1)}'));
   assert.ok(html.includes(':root.lgnew[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs > .sub-glass,:root.lgnew[data-glass="on"]:not([data-lgoff~="headers"]) .subtabs::before{box-shadow:var(--lg-body)}'));
-  assert.match(html, /:root\.lgnew\[data-glass="on"\],:root\.lgnew\[data-theme="dark"\]\[data-glass="on"\],:root\.lgnew\[data-theme="dark"\]\[data-tone="aurora"\]\[data-glass="on"\]\{\n  --crys-body:var\(--lg-body\);/);
+  const plates = html.match(/:root\.lgnew\[data-glass="on"\],:root\.lgnew\[data-theme="dark"\]\[data-glass="on"\],:root\.lgnew\[data-theme="dark"\]\[data-tone="aurora"\]\[data-glass="on"\]\{\n  --crys-body:var\(--lg-body\);[^}]*\}/);
+  assert.ok(plates, 'the plates\' shared tokens');
   assert.ok(html.includes(':root.lgnew[data-theme="dark"][data-glass="on"],:root.lgnew[data-theme="dark"][data-tone="aurora"][data-glass="on"]{--crys-cap:var(--cap-glass)}'), 'the dark plates the top capsules\' body');
+  // a row whose choice our own white thumb or bubble marks keeps iOS's grey track; the white capsule track only under a drop's
+  // grey pill (.mq-track)
+  assert.ok(!/--opt-track/.test(plates[0]), 'no white track for every strip');
+  assert.ok(html.includes(':root.lgnew[data-glass="on"] .mq-track{--opt-track:var(--cap-glass);--opt-rim:var(--lg-ring),var(--lg-lift1),var(--lg-cap)}'));
+  assert.ok(!html.includes('.seg:not(.seg-drag){background:var(--cap-glass)'), 'the segmented controls keep their grey track');
 });
 
 // lgxNavFit run on a bar laid out as on the phone (measured in Chrome, 2026-12-19: our slots, icons, counts and the captions
