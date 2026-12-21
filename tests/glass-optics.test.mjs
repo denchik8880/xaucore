@@ -264,6 +264,19 @@ test('the tab bar is ours with their drop, and every dial reaches the drop', () 
   const plates = html.match(/:root\.lgnew\[data-glass="on"\],:root\.lgnew\[data-theme="dark"\]\[data-glass="on"\],:root\.lgnew\[data-theme="dark"\]\[data-tone="aurora"\]\[data-glass="on"\]\{\n  --crys-body:var\(--lg-body\);[^}]*\}/);
   assert.ok(plates, 'the plates\' shared tokens');
   assert.ok(html.includes(':root.lgnew[data-theme="dark"][data-glass="on"],:root.lgnew[data-theme="dark"][data-tone="aurora"][data-glass="on"]{--crys-cap:var(--cap-glass)}'), 'the dark plates the top capsules\' body');
+  // one veil in every theme (2026-12-21, the owner agreed): the light plates wear the capsules' veil too
+  assert.ok(html.includes('\n:root.lgnew[data-glass="on"],:root.lgnew[data-theme="dark"][data-glass="on"],:root.lgnew[data-theme="dark"][data-tone="aurora"][data-glass="on"]{--crys-cap:var(--cap-glass)}'), 'one veil: the light plates the top capsules\' veil');
+  // the pieces that wear the outline alone (the owner's, light) carry 588de35's two white lines on it, «Блик» owning them; the
+  // ticket's ± steps (which wear the circle's lines) keep the plain outline
+  const lit = html.match(/:root\.lgnew:not\(\[data-theme="dark"\]\)\[data-glass="on"\]\{--lg-ring-0:var\(--lg-ring\);\n  --lg-ring-lit:([^}]*)\}/);
+  assert.ok(lit, 'the lit outline');
+  assert.ok(lit[1].startsWith('var(--lg-ring),'), 'the outline itself first');
+  assert.equal([...lit[1].matchAll(/inset 0 -?1\.25px 1px -\.25px rgba\(255,255,255,calc\(\.9 \* var\(--lgh,1\)\)\)/g)].length, 2, 'a line under the top and one over the foot');
+  assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"] :is(.cht-lot,.mc-act-ic.dark,.mc-tile,.ot-g .otf,.ot-g .ot-opts,.ot-g .ot-go){--lg-ring:var(--lg-ring-lit)}'));
+  assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"] .ot-g .ot-st{--lg-ring:var(--lg-ring-0)}'));
+  // the quick picks' resting pill in the dark themes: a light one over the capsules' dark track (a black one was nearly lost)
+  assert.ok(html.includes(':root.lgnew[data-theme="dark"][data-glass="on"] .mq-track{--glass-pill:rgba(255,255,255,.06);--mq-rest:rgba(255,255,255,.06)}'));
+  assert.ok(html.includes(':root.lgnew[data-theme="dark"][data-tone="aurora"][data-glass="on"] .mq-track{--glass-pill:rgba(195,207,230,.08);--mq-rest:rgba(195,207,230,.08)}'));
   // a row whose choice our own white thumb or bubble marks keeps iOS's grey track; the white capsule track only under a drop's
   // grey pill (.mq-track)
   assert.ok(!/--opt-track/.test(plates[0]), 'no white track for every strip');
