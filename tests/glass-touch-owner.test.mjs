@@ -196,3 +196,54 @@ test("the owner's glass keeps the finger whichever way it goes (no browser pan t
   assert.ok(css.includes(':root[data-glass="on"]:not([data-lgoff~="headers"]) :is(.ab-bal,.wl-search,.wl-logo){touch-action:pan-y pinch-zoom}'));
   assert.ok(css.includes(':root[data-glass="on"]:not([data-lgoff~="tradebar"]) :is(.cht,.cht-lot){touch-action:pan-y pinch-zoom}'));
 });
+
+// The final review (2026-12-20/21, dark and Aurora): joined glass showed a SECOND RIM - the pressed member's own light (.lg-milk:
+// its inset rim and lit disc) inside the one body, and beside the drawn-out outline while the pair reached out; the trade
+// bar's pressed half drew its own capsule inside the bar. The owner's light leaves the facing end; everyone else's as before.
+test("the owner's joined glass is one body: the pressed light leaves its facing end, the trade bar's half has no rim of its own", () => {
+  const owner = css.match(/:root\.lgnew\[data-glass="on"\] :is\(\.wl-topbar,\.appbar,\.mini-tools,\.ot-steps,\.lw-bar\) \.pressing\.lq-on[^{]*>\.lg-milk\{[^}]*\}/g) || [];
+  assert.equal(owner.length, 4, "the stops, and one mask per facing side (start / end / both)");
+  assert.ok(owner[0].includes("--lc-inner:calc(var(--lc-pad,0px) + var(--lc-r));--lc-outer:calc(var(--lc-pad,0px) + var(--lc-r)*1.5)"),
+    "clear from the end to the cap's centre, back to full across another half radius");
+  for(const r of owner.slice(1)){
+    assert.ok(/var\(--lc-(start|end)-m,var\(--lc-(start|end),#000\)\)/.test(r), "its own (faster) fade, the rim's as the fallback: " + r.slice(0, 120));
+    assert.equal((r.match(/-webkit-mask-image:/g) || []).length, 1); assert.equal((r.match(/(^|[;{])\s*mask-image:/g) || []).length, 1);
+  }
+  assert.ok(owner[1].includes(".lq-prev:not(.lq-next)") && !owner[1].includes("--lc-end"), "a start-side join masks its start alone");
+  assert.ok(owner[2].includes(".lq-next:not(.lq-prev)") && !owner[2].includes("--lc-start"), "an end-side join masks its end alone");
+  assert.ok(owner[3].includes("min(var(--lc-inner),50%)") && owner[3].includes("max(calc(100% - var(--lc-inner)),50%)"), "both sides: each owns its half");
+  // the trade bar's halves (one capsule): the owner's pressed face is light alone, feathered, the bar's rim the only one
+  const tb = css.match(/:root\.lgnew\[data-glass="on"\] \.chtrade \.cht\.pressing>\.lg-milk\{[^}]*\}/);
+  assert.ok(tb && tb[0].includes("box-shadow:none") && tb[0].includes("mask-composite:intersect") && tb[0].includes("-webkit-mask-composite:source-in"), "the trade bar face");
+  // everyone else's: the old rules, untouched
+  assert.ok(css.includes(':root[data-glass="on"] .pressing.lq-on>.lg-milk{\n  --lc-inner:0px;--lc-outer:calc(var(--lc-r)*1.5);'));
+  assert.ok(css.includes(':root[data-glass="on"] .cht.pressing>.lg-milk{translate:var(--pdx,0px) var(--pdy,0px);scale:var(--psx,1) var(--psy,1);border-radius:24px}'));
+  assert.ok(css.includes('.lq-on>:is(.lq-depth,.lg-milk,.lq-lens,.lg-sample){\n  --lc-inner:calc(var(--lc-pad,0px) + var(--lc-r)*.65);'));
+});
+
+test("the owner's light hands its facing end over as the square of the rim's fade; everyone else writes no such value", () => {
+  const draw = fn("lqgDraw"), a = draw.indexOf("const side = (link,cls,prop) => {"), b = draw.indexOf("\n      };", a);
+  assert.ok(a > 0 && b > a, "lqgDraw's side()");
+  const make = nu => {
+    const vars = new Map(), cls = new Set();
+    const el = { style: { setProperty: (k, v) => vars.set(k, v), removeProperty: k => vars.delete(k), getPropertyValue: k => vars.get(k) || "" },
+      classList: { toggle: (c, on) => on ? cls.add(c) : cls.delete(c) } };
+    const side = new Function("el", "G", draw.slice(a, b + 9) + "\nreturn side;")(el, { nu });
+    return { el, vars, cls, side };
+  };
+  for(const nu of [true, false]){
+    const t = make(nu);
+    t.side({ draw: .5 }, "lq-next", "--lc-end");
+    assert.equal(t.vars.get("--lc-end"), "rgba(0,0,0,0.500)", "the rim's fade as before");
+    assert.equal(t.vars.get("--lc-end-m"), nu ? "rgba(0,0,0,0.250)" : undefined, nu ? "the owner's light: the square" : "everyone else: none");
+    t.side({ draw: .9 }, "lq-next", "--lc-end");
+    if(nu) assert.equal(t.vars.get("--lc-end-m"), "rgba(0,0,0,0.010)");
+    t.side({ draw: 1 }, "lq-next", "--lc-end");
+    assert.ok(!t.vars.has("--lc-end") && !t.vars.has("--lc-end-m") && t.cls.has("lq-next"), "drawn out: the class's transparent end for both");
+    t.side({ draw: .3 }, "lq-prev", "--lc-start"); t.side(0, "lq-prev", "--lc-start");
+    assert.ok(!t.vars.has("--lc-start") && !t.vars.has("--lc-start-m") && !t.cls.has("lq-prev"), "no link: nothing left");
+  }
+  // let go of the join: lqgGive takes them away with the rest
+  const give = fn("lqgGive");
+  assert.ok(give.includes('el.style.removeProperty("--lc-start-m"); el.style.removeProperty("--lc-end-m");'));
+});

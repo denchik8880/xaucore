@@ -110,19 +110,20 @@ function oldBar(on, at){
 function newBar(on){
   const log = [];
   const items = [0, 1, 2, 3, 4].map(i => ({ x: 8 + 77 * i, y: 4, w: 72, h: 56 }));
-  const it = { on, items, log, roundness: () => 28,
-    drop: { aim: (b, r) => log.push(['aim', b, r]), jump: () => log.push(['jump']), m: { x: spring(0), y: spring(0) }, up: spring(0) },
-    go(i){ log.push(['go', i, 'from', this.on]); this.on = i; } };
+  const it = { on, items, log, roundness: () => 28, p: null, landing: 3,
+    drop: { aim: (b, r) => log.push(['aim', b, r]), jump: () => log.push(['jump']), lift: up => log.push(['lift', up]), m: { x: spring(0), y: spring(0) }, up: spring(0) },
+    go(i){ log.push(['go', i, 'from', this.on]); this.on = i; },
+    live(){ log.push(['live']); }, drag(inHand){ log.push(['drag', inHand, this.p && this.p.i]); } };
   return it;
 }
 
 test('a bar rebuilt in the tap\'s own render: the new drop sets off where the old one was', () => {
   const c = carry();
   const rest = oldBar(2, [192, 32, 72, 56]);
-  assert.deepEqual(JSON.parse(JSON.stringify(c.where(rest))), { on: 2, box: null, r: 28, up: 0, upv: 0, vx: 0, vy: 0 }, 'at rest: its tab');
+  assert.deepEqual(JSON.parse(JSON.stringify(c.where(rest))), { on: 2, box: null, r: 28, up: 0, upv: 0, vx: 0, vy: 0, lifted: false, press: null }, 'at rest: its tab');
   const flying = oldBar(2, [230, 32, 90, 60]); flying.drop.lifted = true;
   flying.drop.up = spring(0.7, 3); flying.drop.m.x.v = 400; flying.drop.m.y.v = -20;
-  assert.deepEqual(JSON.parse(JSON.stringify(c.where(flying))), { on: 2, box: { x: 185, y: 2, w: 90, h: 60 }, r: 28, up: 0.7, upv: 3, vx: 400, vy: -20 },
+  assert.deepEqual(JSON.parse(JSON.stringify(c.where(flying))), { on: 2, box: { x: 185, y: 2, w: 90, h: 60 }, r: 28, up: 0.7, upv: 3, vx: 400, vy: -20, lifted: true, press: null },
     'lifted toward the finger: where it is, how high and how fast');
   assert.equal(c.where(null), null);
   assert.equal(c.where({ on: -1, drop: rest.drop }), null, 'a drop with no tab');
@@ -144,6 +145,50 @@ test('a bar rebuilt in the tap\'s own render: the new drop sets off where the ol
   assert.deepEqual(it.log, [], 'no tab chosen');
   it = newBar(3); c.from(it, { on: 7, box: null, r: 28 });
   assert.deepEqual(it.log, [], 'no such tab');
+});
+
+// the final review (2026-12-21): a rebuild late in a hop re-lifted a drop that had begun to land (a second puff), and a rebuild
+// under a finger flew the drop back to the old tab and on again after the click
+test('a bar rebuilt as its drop lands on this very tab: it lands on, never lifted again', () => {
+  const c = carry();
+  const landing = oldBar(2, [196, 32, 76, 57]); landing.drop.busy = true; landing.drop.lifted = false;   // (their land(): up.to 0, still moving)
+  landing.drop.up = spring(0.4, -6); landing.drop.m.x.v = 60;
+  const w = c.where(landing);
+  assert.equal(w.lifted, false); assert.ok(w.box, 'still on its way');
+  let it = newBar(2); c.from(it, w);
+  assert.deepEqual(JSON.parse(JSON.stringify(it.log)), [['aim', { x: 158, y: 3.5, w: 76, h: 57 }, 28], ['jump'], ['go', 2, 'from', 2]],
+    'their go() to the tab it is on already: aimed, no lift - it lands');
+  assert.equal(it.drop.up.x, 0.4, 'as high as it still was'); assert.equal(it.drop.up.v, -6, 'and coming down as fast');
+  assert.equal(it.drop.m.x.v, 60);
+  // the very same drop on its way to ANOTHER tab now chosen: a new hop, lifted as before
+  it = newBar(4); c.from(it, w);
+  assert.deepEqual(JSON.parse(JSON.stringify(it.log.at(-1))), ['go', 4, 'from', 2]);
+  // a where() from before this change (no lift state): the old way, lifted
+  it = newBar(2); const old = Object.assign({}, w); delete old.lifted; c.from(it, old);
+  assert.deepEqual(JSON.parse(JSON.stringify(it.log.at(-1))), ['go', 2, 'from', -1]);
+});
+
+test('a bar rebuilt under a finger: the press goes on in the new tabs, the drop stays up where the finger holds it', () => {
+  const c = carry();
+  const held = oldBar(2, [230, 32, 80, 58]); held.drop.busy = true; held.drop.lifted = true;
+  held.drop.up = spring(0.9, 1); held.drop.m.x.v = 250;
+  held.p = { id: 7, i: 3, on: true, at: { x: 239, y: 30 }, from: { x: 236, y: 31 }, dx: 0, dy: -2, trail: [[1, { x: 236, y: 31 }]] };
+  const w = c.where(held);
+  assert.ok(w.press && w.press !== held.p && w.press.trail !== held.p.trail, 'a copy of their press');
+  assert.deepEqual(JSON.parse(JSON.stringify(w.press)), JSON.parse(JSON.stringify(held.p)));
+  assert.equal(c.where(Object.assign({}, held, { p: { i: 3, on: false } })).press, null, 'a press their tabs never took (no lift): none');
+  let it = newBar(2); c.from(it, w);
+  assert.deepEqual(JSON.parse(JSON.stringify(it.log)), [['aim', { x: 190, y: 3, w: 80, h: 58 }, 28], ['jump'], ['live'], ['lift', true], ['drag', false, 3]],
+    'set off where the old drop was, lifted, aimed where the finger holds it - no flight back to the old tab');
+  assert.equal(it.p, w.press, 'their window listeners take the finger\'s moves and its lift from here');
+  assert.equal(it.on, 2, 'the tab stays chosen until the click picks the pressed one');
+  assert.equal(it.landing, 0);
+  assert.equal(it.drop.up.x, 0.9); assert.equal(it.drop.m.x.v, 250);
+  // a new bar that has a finger of its own already, or no such tab: the old way
+  it = newBar(2); it.p = { i: 1, on: true }; c.from(it, w);
+  assert.deepEqual(JSON.parse(JSON.stringify(it.log.at(-1))), ['go', 2, 'from', -1]);
+  it = newBar(2); it.items.length = 3; c.from(it, w);
+  assert.equal(it.p, null); assert.deepEqual(JSON.parse(JSON.stringify(it.log.at(-1))), ['go', 2, 'from', -1]);
 });
 
 test('the bar applies it: every instance of theirs calmed, a rebuilt bar carried, the library asked for early', () => {

@@ -654,6 +654,39 @@ body.trade-locked .ctp-lot input{pointer-events:none;opacity:.5}
 :root[data-glass="on"]:not([data-lgoff~="headers"]) :is(.wl-tool,.appbar .iconbtn,.appbar .ttl[data-act]){touch-action:pan-y pinch-zoom}
 :root[data-glass="on"] .lq-on{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 :root[data-glass="on"] .lq-on.lq-joined>.lq-lens{visibility:hidden}
+/* THE OWNER'S JOIN IS ONE BODY (2026-12-20/21, the final review against the user's iOS video 806a34ec). The pressed member's
+   own light (.lg-milk: its sheen and its inset rim) faded out only across the last part of its facing end, so joined, its
+   rim arc and its lit disc stood inside the one glass as a second boundary, and while the pair reached for each other its
+   rim ran ~1 px inside the drawn-out outline: a double rim. Here it clears the whole facing end cap (from r in, where the
+   outline of the joint takes over, fading in across another half radius), as the facing end draws out. Its own fade
+   (--lc-start-m / --lc-end-m, lqgDraw: the square of the rim's) hands the light over sooner than the rim and shadow do -
+   the light is the brightest line of the three. One gradient for the facing side alone: the four-stop mask's stops cross
+   on a circle (2r wide) into a hard edge, and two layers intersected leaked a 1 px line round the cleared end (Chromium,
+   the pressed pill moved by a fraction of a px). The finger's light is the joint's own (.lq-spot); the chart's members
+   keep their round cuts (--lc-cut). Measured on the logo / search / balance, dark and Aurora at DPR 3 (luma levels): the
+   pressed glass's own rim beside the outline 58-64 → ≤8 (the outline alone reads 4-9), its rim inside the joined body
+   22-24 → ≤3; light as it was. */
+:root.lgnew[data-glass="on"] :is(.wl-topbar,.appbar,.mini-tools,.ot-steps,.lw-bar) .pressing.lq-on>.lg-milk{
+  --lc-inner:calc(var(--lc-pad,0px) + var(--lc-r));--lc-outer:calc(var(--lc-pad,0px) + var(--lc-r)*1.5)}
+:root.lgnew[data-glass="on"] :is(.wl-topbar,.appbar,.mini-tools,.ot-steps,.lw-bar) .pressing.lq-on.lq-prev:not(.lq-next)>.lg-milk{
+  -webkit-mask-image:linear-gradient(var(--lc-axis,to right),var(--lc-start-m,var(--lc-start,#000)) var(--lc-inner),#000 var(--lc-outer));
+  mask-image:linear-gradient(var(--lc-axis,to right),var(--lc-start-m,var(--lc-start,#000)) var(--lc-inner),#000 var(--lc-outer))}
+:root.lgnew[data-glass="on"] :is(.wl-topbar,.appbar,.mini-tools,.ot-steps,.lw-bar) .pressing.lq-on.lq-next:not(.lq-prev)>.lg-milk{
+  -webkit-mask-image:linear-gradient(var(--lc-axis,to right),#000 calc(100% - var(--lc-outer)),var(--lc-end-m,var(--lc-end,#000)) calc(100% - var(--lc-inner)));
+  mask-image:linear-gradient(var(--lc-axis,to right),#000 calc(100% - var(--lc-outer)),var(--lc-end-m,var(--lc-end,#000)) calc(100% - var(--lc-inner)))}
+:root.lgnew[data-glass="on"] :is(.wl-topbar,.appbar,.mini-tools,.ot-steps,.lw-bar) .pressing.lq-on.lq-prev.lq-next>.lg-milk{
+  -webkit-mask-image:linear-gradient(var(--lc-axis,to right),var(--lc-start-m,var(--lc-start,#000)) min(var(--lc-inner),50%),#000 min(var(--lc-outer),50%),
+    #000 max(calc(100% - var(--lc-outer)),50%),var(--lc-end-m,var(--lc-end,#000)) max(calc(100% - var(--lc-inner)),50%));
+  mask-image:linear-gradient(var(--lc-axis,to right),var(--lc-start-m,var(--lc-start,#000)) min(var(--lc-inner),50%),#000 min(var(--lc-outer),50%),
+    #000 max(calc(100% - var(--lc-outer)),50%),var(--lc-end-m,var(--lc-end,#000)) max(calc(100% - var(--lc-inner)),50%))}
+/* (the same review, the chart's trade bar: «Продать» / «Купить» are halves of ONE capsule. A pressed half's lit face moves
+   and sinks inside it - the bar itself stays, for the tap areas and the colours - and the face's own inset rim drew a
+   second capsule 2-8 px inside the bar's rim. The owner's face is light alone: no rim of its own, its edges feathered so
+   it reads as light in the one glass; the bar's rim is the only one) */
+:root.lgnew[data-glass="on"] .chtrade .cht.pressing>.lg-milk{box-shadow:none;
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 22px,#000 calc(100% - 22px),transparent),linear-gradient(transparent,#000 9px,#000 calc(100% - 9px),transparent);
+  mask-image:linear-gradient(to right,transparent,#000 22px,#000 calc(100% - 22px),transparent),linear-gradient(transparent,#000 9px,#000 calc(100% - 9px),transparent);
+  -webkit-mask-composite:source-in;mask-composite:intersect}
 .chartinfo{position:absolute;left:16px;top:62px;max-width:calc(100% - 90px);z-index:4;font-size:10px;font-weight:600;color:var(--ink2);background:var(--chart-glass);border-radius:8px;padding:4px 7px;pointer-events:none;line-height:1.35;white-space:normal}
 .chartinfo[hidden]{display:none}
 /* «›|» back to the newest bar: bottom-right of the plot, beside the price axis (right is set in drawChart).
@@ -22524,22 +22557,34 @@ function lgxNavCalm(it){
   return it;
 }
 // where a bar's drop is: its tab, and while it moves the box it is passing through (their springs: the middle and the size),
-// how high it is lifted and how fast it goes
+// how high it is lifted and how fast it goes, whether it is still held up (lifted: their lift's goal - a drop that has begun
+// to land is not) and a finger's press still on it (press: theirs - the tab it was pressed on, where the finger took the
+// drop, its moves so far)
 function lgxNavWhere(it){
   const d = it && it.drop; if(!d || !(it.on >= 0)) return null;
   const m = d.m, w = d.w && d.w.x, h = d.h && d.h.x;
   const box = m && m.x && m.y && w > 0 && h > 0 && (d.busy || d.lifted) ? { x: m.x.x - w / 2, y: m.y.x - h / 2, w, h } : null;
-  return { on: it.on, box, r: d.radius, up: d.up ? d.up.x : 0, upv: d.up ? d.up.v : 0, vx: box ? m.x.v : 0, vy: box ? m.y.v : 0 };
+  const p = it.p && it.p.on ? Object.assign({}, it.p, { trail: (it.p.trail || []).slice() }) : null;
+  return { on: it.on, box, r: d.radius, up: d.up ? d.up.x : 0, upv: d.up ? d.up.v : 0, vx: box ? m.x.v : 0, vy: box ? m.y.v : 0,
+    lifted: !!d.lifted, press: p };
 }
 // a new bar's drop sets off from where the old one was (the old tab, or where it was flying through) to the tab now chosen;
 // caught mid-flight it goes on at the height and the speed it had, even when it was already flying to this very tab
+/* (2026-12-21, the final review) A BAR REBUILT LATE IN A HOP OR UNDER A FINGER. Rebuilt in the second half of a hop (a count
+   badge, a fill's render as the quick lots' drop lands, a render during a sub-tab hop) the drop had already begun to land on
+   this very tab, and their go() lifted it again: a second puff at the end of the flight. It lands on, as it was. Rebuilt
+   between the touch and the lift of the finger, the new drop knew no finger: it flew back to the old tab and on again after
+   the click. The press goes on in the new tabs instead - their window listeners take the finger's moves and its lift, the
+   drop stays up where the finger holds it, and the click that comes picks the pressed tab from there. */
 function lgxNavFrom(it, from){
-  const i = it.on, a = from && it.items[from.on];
-  if(!a || !(i >= 0) || !it.items[i] || (from.on === i && !from.box)) return;
+  const i = it.on, a = from && it.items[from.on], held = from && from.press && !it.p && it.items[from.press.i] ? from.press : null;
+  if(!a || !(i >= 0) || !it.items[i] || (from.on === i && !from.box && !held)) return;
   try{
     const d = it.drop;
     d.aim(from.box || a, from.box && from.r != null ? from.r : it.roundness(a)); d.jump();
     if(from.box){ if(d.up){ d.up.x = from.up; d.up.v = from.upv; } d.m.x.v = from.vx; d.m.y.v = from.vy; }
+    if(held){ it.p = held; it.live(); d.lift(true); it.landing = 0; it.drag(false); return; }   // (their grab(), the finger's own offset kept)
+    if(from.on === i && from.lifted === false){ it.on = i; it.go(i); return; }   // (the same tab: their go() aims it with no lift and lands it)
     it.on = from.on === i ? -1 : from.on;                              // (-1: their go() lifts it as for another tab)
     it.go(i);
   }catch(e){}
@@ -23527,6 +23572,7 @@ function lqgGive(el){
   el.classList.remove("lq-on","lq-joined","lq-prev","lq-next","lq-vert");
   el.style.removeProperty("--lqw"); el.style.removeProperty("--lc-r"); el.style.removeProperty("--lc-cut");
   el.style.removeProperty("--lc-start"); el.style.removeProperty("--lc-end");
+  el.style.removeProperty("--lc-start-m"); el.style.removeProperty("--lc-end-m");
   el._lqLens.depth.remove(); el._lqLens.remove(); el._lqLens = null;
   if(el._lg){ el.style.backdropFilter = el._lg; el.style.webkitBackdropFilter = el._lg; } else { el.style.removeProperty("backdrop-filter"); el.style.removeProperty("-webkit-backdrop-filter"); }
 }
@@ -23826,10 +23872,13 @@ function lqgDraw(G){
     if(group) lqgCut(el,group.pills[i]);
     else{
       // Cross-fade the native rim into its replacement as each end pulls.
+      // (the owner's, prop + "-m": the pressed glass's own light leaves its facing end as the square of that - by half way
+      // a quarter of it is left, never a lit band beside the outline drawing out; the owner's milk rules read it)
       const side = (link,cls,prop) => {
         el.classList.toggle(cls,!!link);
-        if(!link || link.draw===1){ el.style.removeProperty(prop); return; }
+        if(!link || link.draw===1){ el.style.removeProperty(prop); if(G.nu) el.style.removeProperty(prop+"-m"); return; }
         el.style.setProperty(prop,"rgba(0,0,0,"+(1-link.draw).toFixed(3)+")");
+        if(G.nu) el.style.setProperty(prop+"-m","rgba(0,0,0,"+((1-link.draw)*(1-link.draw)).toFixed(3)+")");
       };
       side(links[i-1],"lq-prev","--lc-start");
       side(links[i],"lq-next","--lc-end");
