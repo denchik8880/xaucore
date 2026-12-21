@@ -5471,7 +5471,7 @@ function isWeekend(){
    and was shut again by the next day's anchor, over and over. A clock behind the wall clock keeps its own; the fast
    market (_sim) has only its game clock. */
 function marketClosed(){
-  if(_sim) return marketClosedAt(S.simClock);
+  if(_sim || S.cal) return marketClosedAt(S.simClock);
   // (also shut on any real weekend: an idle account reopened on a Saturday has its game clock still on Friday)
   const w = Date.now() + (S.clockAhead || 0);
   return marketClosedAt(w) || marketClosedAt(Math.min(S.simClock, w));
@@ -5480,6 +5480,7 @@ function instrumentClosed(sym){ return marketClosed() && specOf(sym).kind !== "s
 
 /* ---------------- seed candle history from synthetic ticks ---------------- */
 function seedMarket(){
+  if(!S.cal && calWanted()) calBegin();                              // (the owner's build: a new market on the game's calendar)
   const digits = S.symbol.digits;
   S.price.bid = S.market.initialBid;
   S.price.ask = S.market.initialAsk;
@@ -5506,7 +5507,7 @@ function seedMarket(){
      account was made: every bar of the month is the live engine's own - its regimes, its days, the news, the Fed - and
      the price of «now» is simply where that month ended. Before the month, a short prelude of the old synthetic bars
      (genBars), so the four-hour and daily charts are not empty on the left. */
-  const now = Date.now(), t0 = histStart(now);
+  const now = S.cal ? CAL_START : Date.now(), t0 = histStart(now);   // (the game's calendar: its month ends on 1 January 2027)
   const startMid = S.price.mid;
 
   S.candles = {};
@@ -5910,9 +5911,63 @@ function shiftSimTime(ms){
 /* openNow = a new trading day starts: the clock lands exactly on real time.
    Otherwise (boot) only a whole-day offset is removed, so the running day keeps
    its time of day and an old or idle account simply comes to today's date. */
+/* THE GAME'S OWN CALENDAR (the owner 2026-12-21: «календарь не должен с нашим быть, всегда начинается с 1 января 2027 в
+   любого человека который начал играть»). A market with S.cal opens on 1 January 2027 (the device's midnight) after its
+   month of history, and from there keeps its own clock: a day every four real hours (daySpeedNow), never pulled to the
+   real date (anchorClockToReal), shut only on its own weekends (marketClosed), and those go by at once - Friday 21:00 UTC
+   on to Sunday 21:00, the chart keeping their gap («Пропускать сразу», normalTickFire). The owner's build first: a new
+   market there starts on it, and the owner's market of the real calendar starts over on it once (calRestart), the
+   balances kept («Начать с 1 января 2027»). */
+const CAL_START = new Date(2027, 0, 1).getTime();
+// the owner's: the server's answer (isOwnerHere), never the device's mark (lgNewOn is a look, kept on a device another
+// person may sign in on next - and starting a market over closes its deals)
+function calWanted(){ return typeof isOwnerHere === "function" && isOwnerHere(); }
+// a market goes onto the game's calendar: its weekends exist again, gone by at once (forceOpen, «Принудительно открытый
+// рынок», is on by default: a real weekend shut the market for two real days; the setting can still be turned on)
+function calBegin(){ S.cal = { v: 1, at: Date.now() }; S.market.forceOpen = false; }
+// the owner's market of the real calendar, on the device that drives it, its first month played
+function calDue(){ return !!S && !S.cal && !S.genTo && calWanted() && !(typeof XC !== "undefined" && XC && XC.follower)
+  && !(typeof _simBusy !== "undefined" && _simBusy); }
+/* the server says «the owner's» after the market has opened: it starts over here and now, goes up, and the page opens
+   again on it (as «Сбросить» does - the running market, its clients and its chart are the old one's). Refused or not sent,
+   the page opens again all the same: on the copy kept here (on the game's calendar), or on the server's if another device
+   took the market meanwhile (a mirror never starts it over) */
+function calSwitch(){
+  if(!calDue()) return;
+  calRestart(); saveNow();
+  const again = () => location.reload();
+  if(typeof XC !== "undefined" && XC.token){
+    const fresh = S;
+    xcPushSettled(5000).then(() => xcApi("PUT", "/api/state", { state: fresh, sid: XC.sid })).then(again, again);
+  } else again();
+}
+/* ...starts over on the game's calendar: every position closed at the market as the account's own deal (its balance and
+   XAUCORE's capital take the result), the orders gone, the deals' history cleared; the capital keeps its amount (its flows
+   start over with the new market's clients); R7 Masta's channel starts over, on or off as it was; a new market from
+   1 January 2027, its month played by the boot that follows (bootMarket). The settings, the accounts and their balances,
+   the wallet, the alerts and the ids stay. */
+function calRestart(){
+  const say = toast; toast = () => {};                             // (no «Закрыта #N» for each: the history goes anyway)
+  try{ for(const bk of allBooks()) for(const p of (bk.positions || []).slice()) closePosition(p.id, "calendar"); }
+  finally{ toast = say; }
+  for(const bk of allBooks()){ bk.positions = []; bk.pendings = []; bk.history = []; }
+  const C = S.cap;
+  if(C && typeof C === "object"){
+    C.base = capC(); for(const k of ["in", "out", "comm", "swap", "pl", "nbp", "fx"]) C[k] = 0;
+    C.cr = null; C.days = []; C.months = []; C.hrs = []; C.log = []; C.ep = null;
+  }
+  delete S.crowd;
+  if(S.sig){ const on = !!S.sig.on; S.sig = r7Defaults(); S.sig.on = on; }
+  S.events = []; S.newsLog = []; S._shut = 0;
+  _rowVer++;                                                       // (the kept JSON of the rows is stale)
+  calBegin();
+  seedMarket();
+  for(const bk of allBooks()) recalcAccount(bk);
+}
 function anchorClockToReal(openNow){
-  // a market still playing out its first month (simGenerate) is behind on purpose: it comes to now by itself
-  if(S.genTo) return 0;
+  // a market still playing out its first month (simGenerate) is behind on purpose: it comes to now by itself; a market
+  // on the game's own calendar never goes to the real date
+  if(S.genTo || S.cal) return 0;
   // the wall clock the market keeps to: real time plus every jump forward made (simJump, «Перемотка времени») - a
   // market moved to the 10th stays on the 10th, it is not pulled back to today at the next day or the next start
   const now = Date.now() + (S.clockAhead || 0), off = now - S.simClock;          // + : the market clock is behind
@@ -6100,6 +6155,13 @@ function normalTickFire(){
     if(S.manual.enabled && S.manual.frozen) return;               // God Mode PAUSE
     if(marketClosed()){
       S._shut = 1;
+      if(S.cal && !_sim){                                          // the game's calendar: its weekend goes by at once
+        const d = new Date(S.simClock), wd = d.getUTCDay();
+        const open = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (wd === 5 ? 2 : wd === 6 ? 1 : 0), 21, 0, 0);
+        S.simClock = Math.max(S.simClock + _normalTickMs, open);
+        insTick(); acctTick(true, true); save();
+        return;
+      }
       // shut, the clock keeps the wall clock's pace once it is level with it, so the weekend lasts the real one (Boom trades
       // on in it); behind it, the game's own pace up to it (2026-12-14: always the game's - the weekend went by in 8 hours)
       const wall = Date.now() + (S.clockAhead || 0), g = _normalTickMs * daySpeedNow() * simSpeed();
@@ -17333,6 +17395,7 @@ function ownerSet(on){
   on = !!on; _xcOwnerAt = Date.now();
   if(_xcOwner !== on){ _xcOwner = on; if(typeof S !== "undefined" && S) S._needRender = true; }   // (the row appears or goes)
   lgNewSet(on);
+  if(on && typeof calSwitch === "function" && typeof XC !== "undefined" && XC.booted) calSwitch();   // (the game's calendar, once)
 }
 var _ownerQ = null;
 async function ownerProbe(force){
@@ -25552,6 +25615,7 @@ async function xcTakeOver(force){
     XC.follower = false;
     if(XC._pollT){ clearInterval(XC._pollT); XC._pollT = null; }
     normalizeState();
+    if(typeof calDue === "function" && calDue()){ calRestart(); saveNow(); }                          // (the game's calendar: the owner's market starts over once)
     anchorClockToReal(false);            // an idle account's calendar comes to today
     // (a month the last driver left half played is played first). A hidden tab does not run it: the resume does
     // (2026-12-14, backend-6 - the engine ran in a background tab nobody watched)
@@ -25862,6 +25926,7 @@ function finishBoot(){
   if(XC.booted) return;
   XC.booted = true;
   normalizeState();
+  if(typeof calDue === "function" && calDue()){ calRestart(); saveNow(); }                         // (the game's calendar: the owner's market starts over once)
   if(anchorClockToReal(false)) saveNow();   // an old or idle account's calendar comes to today
   // start advancing only if the page is actually visible; ?boot=paused -> restore only (debug).
   // if it loads into a background tab, the loop starts on the first resume signal.

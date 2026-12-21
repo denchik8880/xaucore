@@ -1,0 +1,127 @@
+// THE GAME'S OWN CALENDAR (2026-12-21, the owner: «календарь не должен с нашим быть, всегда начинается с 1 января 2027 в
+// любого человека который начал играть»; asked: weekends skipped at once, existing markets start over on 1 January 2027
+// with their balances, the owner's build first). The real engine core runs in a vm, as in r7-channel.test.mjs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const source = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+function section(start, end) {
+  const a = source.indexOf(start), b = source.indexOf(end, a + start.length);
+  assert.ok(a >= 0 && b > a, `source section exists: ${start}`);
+  return source.slice(a, b);
+}
+const CORE = section('const LANGS =', '/* =========================================================================\n   UI')
+  + section('function accountFunds(action, amount){', 'function acctFundsModal(kind){')
+  + section('function walletLog(type, amount, note){', 'function walletAmountModal(kind){')
+  + section('function xcApplyLive(L){', '\n}\n') + '\n}\n';
+const NOW = Date.UTC(2026, 11, 21, 12, 10, 0), DAY = 86400000, HOUR = 3600000;
+
+function engine({ owner = false, seed = 5 } = {}) {
+  let x = (seed * 2654435761) >>> 0;
+  const math = Object.create(Math); math.random = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
+  const clock = { now: NOW }, RealDate = Date, own = { on: owner };
+  class FD extends RealDate { constructor(...v) { if (v.length === 0) super(clock.now); else super(...v); } static now() { return clock.now; } }
+  const toasts = [];
+  const ctx = vm.createContext({
+    Math: math, Date: FD, console, window: { requestIdleCallback: () => 0 }, location: { hostname: 'localhost', search: '' },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, XC: { token: null, follower: false }, modalEl: null,
+    document: { body: { classList: { toggle() {} } }, documentElement: {}, hidden: false }, toast: (k, m) => toasts.push([k, m]), ordTypeName: v => v,
+    closeModal() {}, render() {}, openSheet() {}, xcPushState() {}, xcSession: () => ({}), xcSessionCurrent: () => false,
+    performance, setTimeout: () => 0, clearTimeout() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {},
+    setInterval: () => 0, clearInterval() {}, fetch() { throw new Error('no network'); },
+    crypto: { getRandomValues: a => { a[0] = 0x5eed5eed + seed; return a; } },
+    isOwnerHere: () => own.on, lgNewOn: () => true,                   // (the device's mark alone never starts a market over)
+  });
+  const code = CORE.replace('function crowdNew(t){', 'function crowdNew(t){ return null;');
+  vm.runInContext(code + `
+    var _loopRunning = true; save = () => {}; saveNow = () => {}; histStoreMany = () => {}; histStore = () => {}; histFetch = async () => null;
+    globalThis.E = { get S(){ return S; }, set S(v){ S = v; }, DEFAULTS, seedMarket, anchorClockToReal, marketClosed, normalTickFire, calRestart,
+      calDue, openPosition, capC, allBooks, histStart, quoteOf, r7Defaults, CAL_START, setOpen: v => { S.market.forceOpen = v; } };`, ctx);
+  const E = ctx.E;
+  Object.assign(E, { toasts, clock, own, ctx });
+  E.S = E.DEFAULTS(); E.S.trading.slippageOn = false;
+  return E;
+}
+
+test('the owner\'s new market is on the game\'s calendar: its month ends on 1 January 2027 and no new day pulls it to the real date', () => {
+  const E = engine({ owner: true });
+  E.seedMarket();
+  const S = E.S;
+  assert.ok(S.cal && S.cal.v === 1, 'on the game\'s calendar');
+  assert.equal(S.market.forceOpen, false, 'its weekends exist (skipped at once), «Принудительно открытый рынок» off');
+  assert.equal(E.CAL_START, new Date(2027, 0, 1).getTime(), '1 January 2027, the device\'s midnight');
+  assert.equal(S.genTo, E.CAL_START, 'its month is played up to 1 January 2027');
+  assert.equal(S.simClock, E.histStart(E.CAL_START), 'and starts a month before it');
+  // played (the boot deletes genTo): the real date is in December 2026, the game's in January 2027 - no day pulls it back
+  delete S.genTo; S.simClock = E.CAL_START + 3 * DAY + 5 * HOUR;
+  const t = S.simClock;
+  assert.equal(E.anchorClockToReal(true), 0); assert.equal(E.anchorClockToReal(false), 0);
+  assert.equal(S.simClock, t, 'the clock stays the game\'s own');
+  E.clock.now = NOW + 40 * DAY;
+  assert.equal(E.anchorClockToReal(true), 0); assert.equal(S.simClock, t, 'whatever the real date');
+});
+
+test('the game\'s weekend goes by at once: Friday 21:00 UTC on to Sunday 21:00, open again', () => {
+  const E = engine({ owner: true });
+  E.seedMarket(); delete E.S.genTo;
+  const S = E.S, fri = Date.UTC(2027, 0, 8, 21, 0, 30), sun = Date.UTC(2027, 0, 10, 21, 0, 0);
+  E.clock.now = NOW;                                                // (a real Monday: the game's weekend is its own)
+  S.simClock = Date.UTC(2027, 0, 8, 20, 59, 0);
+  assert.equal(E.marketClosed(), false, 'Friday before 21:00 UTC: open');
+  S.simClock = fri;
+  assert.equal(E.marketClosed(), true, 'Friday 21:00 UTC: shut');
+  E.normalTickFire();
+  assert.equal(S.simClock, sun, 'straight to Sunday\'s open');
+  assert.equal(E.marketClosed(), false);
+  S.simClock = Date.UTC(2027, 0, 10, 9, 0, 0);                      // a Sunday morning (a jump landed there)
+  E.normalTickFire();
+  assert.equal(S.simClock, sun, 'from any hour of the weekend');
+});
+
+test('everyone else\'s market stays on the real calendar, as before', () => {
+  const E = engine({ owner: false });
+  E.seedMarket();
+  const S = E.S;
+  assert.equal(S.cal, undefined);
+  assert.equal(S.genTo, NOW, 'its month ends now');
+  delete S.genTo; S.simClock = NOW - 2 * DAY - HOUR;
+  assert.equal(E.anchorClockToReal(false), 2, 'an idle market\'s calendar comes to today');
+  assert.equal(E.calDue(), false, 'never started over');
+  assert.equal(S.market.forceOpen, true, 'its settings untouched');
+  S.market.forceOpen = false;
+  S.simClock = Date.UTC(2026, 11, 19, 12, 0, 0);                   // a game Saturday on a real Monday: shut, as before
+  assert.equal(E.marketClosed(), true);
+});
+
+test('the owner\'s market of the real calendar starts over on 1 January 2027 once: deals closed into the balance, the capital kept', () => {
+  const E = engine({ owner: false });
+  E.seedMarket(); delete E.S.genTo;
+  const S = E.S;
+  S.account.balance = 10000; S.account.initialBalance = 10000;
+  const p = E.openPosition('buy', 1, {});
+  assert.ok(p, 'a position open');
+  S.pendings.push({ id: 999, symbol: 'XAUUSD', side: 'buy', type: 'limit', price: 1, volume: .1 });
+  S.history.unshift({ id: 998, symbol: 'XAUUSD', side: 'sell', volume: .1, entry: 1, exit: 1, net: 0 });
+  S.sig = E.r7Defaults(); S.sig.on = true; S.sig.posts.push({ id: 1, t: S.simClock, k: 'hello', a: [] });
+  S.crowd = { v: 2, gen: 'old' };
+  // the market moves before the switch: the position has a result
+  S.price.mid += 3; S.price.bid += 3; S.price.ask += 3;
+  const bal0 = S.account.balance, cap0 = E.capC(), toasts0 = E.toasts.length;
+  assert.equal(E.calDue(), false, 'not in everyone else\'s build');
+  E.own.on = true;
+  assert.equal(E.calDue(), true, 'the owner\'s: due once');
+  E.calRestart();
+  assert.ok(S.cal, 'on the game\'s calendar');
+  assert.equal(S.genTo, E.CAL_START, 'a new market whose month ends on 1 January 2027');
+  for (const bk of E.allBooks()) { assert.equal(bk.positions.length, 0); assert.equal(bk.pendings.length, 0); assert.equal(bk.history.length, 0); }
+  const got = S.account.balance - bal0;
+  assert.ok(Math.abs(got) > 0, 'the position\'s result went into the balance: ' + got);
+  assert.ok(Math.abs(E.capC() - (cap0 - Math.round(got * 100))) <= 1, 'the capital took the other side of that deal and kept the rest');
+  assert.equal(S.crowd, undefined, 'the new market\'s clients come when it opens');
+  assert.equal(S.sig.on, true, 'R7 Masta on as it was'); assert.equal(S.sig.posts.length, 0, 'its feed starts over');
+  assert.equal(E.calDue(), false, 'never twice');
+  assert.equal(E.toasts.length, toasts0, 'no toast per closed deal');
+  assert.equal(S.market.forceOpen, false, 'its weekends on, skipped at once');
+});
