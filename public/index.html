@@ -1128,10 +1128,10 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .wl-left{flex:0 0 34%;min-width:0;display:flex;flex-direction:column;padding-bottom:5px}
 .wl-right{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
 .wl-sym{font-weight:500;font-size:24px;line-height:1.2;display:flex;align-items:center;white-space:nowrap;min-width:0}
-/* gold on the complex market («Сложный рынок»): «OTC» beside its name */
-.sym-otc{display:inline-block;margin-left:.35em;padding:.12em .38em;border-radius:.4em;font-size:.5em;font-weight:700;letter-spacing:.05em;
+/* gold on the complex market («Сложный рынок»): «Hard» beside its name (was «OTC»; the owner 2026-12-21: «его нужно изменить на Hard») */
+.sym-hard{display:inline-block;margin-left:.35em;padding:.12em .38em;border-radius:.4em;font-size:.5em;font-weight:700;letter-spacing:.05em;
   line-height:1.2;vertical-align:.32em;color:var(--orange-ink);background:var(--orange-bg);border:1px solid rgba(246,130,13,.45)}
-.wl-sym .sym-otc{vertical-align:middle}
+.wl-sym .sym-hard{vertical-align:middle}
 .wl-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 4px;
   margin-left:8px;border:1.5px solid var(--ink3);border-radius:6px;font-size:12px;font-weight:600;
   font-variant-numeric:tabular-nums;color:var(--ink2);vertical-align:2px;line-height:1}
@@ -14194,9 +14194,10 @@ function dayStatsOf(sym){
   return b ? { open: b.o, high: b.h, low: b.l } : null;
 }
 // an instrument's line under its name, as cTrader writes it
-// the instrument's name as the screen shows it: gold on the complex market reads «XAUUSD OTC» (owner 2026-12-17: «нужно
-// там как-то понимать что золото работает по OTC») - the markets list, its screen, the chart's symbol, the tables
-function symShown(sym){ return sym === GOLD && typeof cxOn === "function" && cxOn() ? `${sym}<span class="sym-otc">OTC</span>` : sym; }
+// the instrument's name as the screen shows it: gold on the complex market reads «XAUUSD Hard» (owner 2026-12-17: «нужно
+// там как-то понимать что золото работает по OTC»; 2026-12-21: «OTC у золота? его нужно изменить на Hard») - the markets
+// list, its screen, the chart's symbol, the tables
+function symShown(sym){ return sym === GOLD && typeof cxOn === "function" && cxOn() ? `${sym}<span class="sym-hard">Hard</span>` : sym; }
 function symDesc(sym){ return sym === "EURUSD" ? "Euro vs US Dollar" : sym === "BOOM1000" ? "Boom 1000 Index" : "Gold Ounce vs US Dollar"; }
 function watchStats(sym){
   sym = sym || GOLD;

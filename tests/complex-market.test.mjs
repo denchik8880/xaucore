@@ -152,17 +152,17 @@ test('the switch is the owner\'s alone: its row only on an owner device, and the
   assert.ok(!/OTC/.test(sheet), 'not called OTC');
 });
 
-test('gold reads «XAUUSD OTC» wherever its name is shown while the complex market runs - never EURUSD or Boom', () => {
+test('gold reads «XAUUSD Hard» wherever its name is shown while the complex market runs - never EURUSD or Boom', () => {
   const c = engine(13), G = c.G;
   vm.runInContext(sec('function symShown(sym){', '\n') + '\nthis.symShown = symShown;', c);
   assert.equal(c.symShown('XAUUSD'), 'XAUUSD', 'off: as always');
   G.setComplexMarket(true);
-  assert.equal(c.symShown('XAUUSD'), 'XAUUSD<span class="sym-otc">OTC</span>');
+  assert.equal(c.symShown('XAUUSD'), 'XAUUSD<span class="sym-hard">Hard</span>');
   assert.equal(c.symShown('EURUSD'), 'EURUSD');
   assert.equal(c.symShown('BOOM1000'), 'BOOM1000');
   // the markets list (and its live update), the instrument's screen, the chart's symbol, the positions tables
   for (const k of ['<span class="wl-sym" id="wlSym-${sym}">${symShown(sym)}${wlCountBadge(sym)}</span>',
     'const want = `${symShown(sym)}${wlCountBadge(sym)}`;', 'return appbar(symShown(curSym()), { back: true, caret: true, share: true })',
     'data-act="chartsym">${symShown(curSym())}<svg', '<span class="nm">${typeof symShown === "function" ? symShown(sym) : sym}</span>']) assert.ok(html.includes(k), k);
-  assert.match(html, /\.sym-otc\{display:inline-block;/);
+  assert.match(html, /\.sym-hard\{display:inline-block;/);
 });
