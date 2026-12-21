@@ -23,7 +23,7 @@ try{if(localStorage.getItem("xc_glass_v")!==LG_PRESET_VERSION){["xc_glass_clear_
 </script>
 <script>/* apply the saved theme and the liquid-glass mode before first paint — no flash */document.documentElement.dataset.glass="on";try{document.documentElement.dataset.glass=localStorage.getItem("xc_glass")==="off"?"off":"on";var tt=localStorage.getItem("xc_theme");if(tt==="dark"||tt==="aurora")document.documentElement.dataset.theme="dark";if(tt==="aurora")document.documentElement.dataset.tone="aurora";var mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.setAttribute("content",tt==="aurora"?"#142141":tt==="dark"?"#000000":"#eff1f4");var lo=localStorage.getItem("xc_glass_off");if(lo)document.documentElement.dataset.lgoff=lo;var th=tt==="aurora"?"aurora":document.documentElement.dataset.theme==="dark"?"dark":"light";var gc=lgSavedClarity(th);var q=lgq(gc),st=document.documentElement.style;try{var u=JSON.parse(localStorage.getItem("xc_lg_ui")||"null");if(u){var nm=function(v){return lgNumber("depth",v)};st.setProperty("--lgd",nm(u.d).toFixed(2));st.setProperty("--lgh",nm(u.l).toFixed(2));st.setProperty("--lgsh",nm(u.s).toFixed(2));st.setProperty("--lgln",nm(u.ln).toFixed(2));st.setProperty("--lgdk",nm(u.dk).toFixed(2));}}catch(e){}st.setProperty("--lgk",q.k.toFixed(3));st.setProperty("--lgb",q.b.toFixed(3));st.setProperty("--lgs",q.s.toFixed(3));st.setProperty("--lgsb",q.sb.toFixed(3));st.setProperty("--lgn",q.n.toFixed(3));st.setProperty("--lgt",(lgSavedTint(th)/100).toFixed(3));var l=localStorage.getItem("xc_lang");document.documentElement.lang=/^(ru|uk|fr|tr)$/.test(l||"")?l:"en";}catch(e){document.documentElement.lang="en";}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111418'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f5820d' font-family='Arial' font-weight='bold'%3EX%3C/text%3E%3C/svg%3E">
-<script>document.documentElement.classList.add("booting");try{localStorage.removeItem("xc_lgmk");if(localStorage.getItem("xc_lgnew")==="1")document.documentElement.classList.add("lgnew")}catch(e){}(function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b0d12");})();</script>
+<script>document.documentElement.classList.add("booting");try{localStorage.removeItem("xc_lgmk");document.documentElement.classList.add("lgnew")}catch(e){}(function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b0d12");})();</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="mobile-web-app-capable" content="yes">
@@ -4363,6 +4363,13 @@ const I18N = {
 "Закрыть позицию по рынку":["Close position at market","Закрити позицію за ринком","Clôturer la position au marché","Pozisyonu piyasadan kapat"],
 "Назад":["Back","Назад","Retour","Geri"],
 "Сохранить":["Save","Зберегти","Enregistrer","Kaydet"],
+"Как вас зовут?":["What's your name?","Як вас звати?","Comment vous appelez-vous ?","Adınız nedir?"],
+"Имя и фамилия будут в профиле и на карте кошелька.":["Your name will be on your profile and on your wallet card.","Ім'я та прізвище будуть у профілі та на картці гаманця.","Votre nom figurera sur votre profil et sur la carte du portefeuille.","Adınız ve soyadınız profilinizde ve cüzdan kartınızda yer alacak."],
+"Имя":["First name","Ім'я","Prénom","Ad"],
+"Фамилия":["Last name","Прізвище","Nom","Soyad"],
+"Введите имя и фамилию":["Enter your first and last name","Введіть ім'я та прізвище","Saisissez votre prénom et votre nom","Adınızı ve soyadınızı girin"],
+"Имя и фамилия":["Name","Ім'я та прізвище","Prénom et nom","Ad soyad"],
+"Сменить имя можно раз в 7 дней. Следующая смена: {0}":["You can change your name once every 7 days. Next change: {0}","Змінити ім'я можна раз на 7 днів. Наступна зміна: {0}","Vous pouvez changer de nom une fois tous les 7 jours. Prochain changement : {0}","Adınızı 7 günde bir değiştirebilirsiniz. Sonraki değişiklik: {0}"],
 "Ордер #{0} изменён":["Order #{0} modified","Ордер #{0} змінено","Ordre #{0} modifié","Emir #{0} değiştirildi"],
 "Подтвердить":["Confirm","Підтвердити","Confirmer","Onayla"],
 "Применено к движку: колебания ×{0} · дрейф ×{1}":["Applied to the engine: swing ×{0} · drift ×{1}","Застосовано до рушія: коливання ×{0} · дрейф ×{1}","Appliqué au moteur : amplitude ×{0} · dérive ×{1}","Motora uygulandı: dalgalanma ×{0} · kayma ×{1}"],
@@ -5919,9 +5926,9 @@ function shiftSimTime(ms){
    market there starts on it, and the owner's market of the real calendar starts over on it once (calRestart), the
    balances kept («Начать с 1 января 2027»). */
 const CAL_START = new Date(2027, 0, 1).getTime();
-// the owner's: the server's answer (isOwnerHere), never the device's mark (lgNewOn is a look, kept on a device another
-// person may sign in on next - and starting a market over closes its deals)
-function calWanted(){ return typeof isOwnerHere === "function" && isOwnerHere(); }
+// everyone's since 2026-12-21 («Да, открыть всё всем», before the APK): every market goes onto the game's calendar, an
+// older one starting over once (its deals closed into the balance, as the owner's did)
+function calWanted(){ return true; }
 // a market goes onto the game's calendar: its weekends exist again, gone by at once (forceOpen, «Принудительно открытый
 // рынок», is on by default: a real weekend shut the market for two real days; the setting can still be turned on)
 function calBegin(){ S.cal = { v: 1, at: Date.now() }; S.market.forceOpen = false; }
@@ -8813,7 +8820,7 @@ function r7Notify(){
   if(typeof xcPushState === "function" && typeof XC !== "undefined" && XC && XC.token) xcPushState(false);
   if(S.ui && S.ui.tab === "channel"){ S._needRender = true; return; }
   const line = r7Text(top).split("\n")[0];
-  if(line && typeof isOwnerHere === "function" && isOwnerHere() && !document.hidden) toast("", R7_NAME + ": " + line);
+  if(line && !document.hidden) toast("", R7_NAME + ": " + line);
 }
 /* THE CLOCK RE-ANCHORED (a new day goes back the whole days the market ran ahead of real time, a boot brings an idle market up
    to date: shiftSimTime moves the candles, the trades, the news): the channel moves with them - the last bar it read, the
@@ -13973,6 +13980,7 @@ const WALLET_SOON = false;                                         // open again
 let _renderKey = "", _cvOffRaf = 0;
 function render(){
   if(!S) return;                       // guard against a stray render() during boot
+  if(typeof profNeeded === "function" && profNeeded()){ screenName(); return; }   // («Как вас зовут?»: an account without a name)
   queueMicrotask(() => { lgPrune(); for(const b of _glass) if(!b.isConnected) glassCancel(b); try{ litWrite(true); }catch(e){} });   // the screen this replaces lets go of its glass; the new one takes the light
   if(WALLET_SOON && S.ui.tab === "wallet") S.ui.tab = "more";   // a saved state may still point at it
   const t = S.ui.tab;
@@ -15415,7 +15423,95 @@ function listOrders(sym){
    drawings (gradients and plain glyphs), the mark is XAUCORE's. Panels: inset, 26 px corners, iOS spacing - opaque
    cells flat, translucent cells with a lit rim in glass (no backdrop filter on a scrolling card: it would be redrawn
    every frame of a scroll). */
-const MC_NAME = ACCT_NAME0;                                     // "Denis Goldman": the person, and a new account's default name
+/* WHO PLAYS (the owner 2026-12-21: «не у всех на карте должно быть Denis FX, людей же по-другому зовут, нужно чтобы имя и
+   фамилию как-то спрашивали соответственно и их логотип рисовался»): each login's first and last name, asked at sign-up and
+   once of everyone signed up before («Как вас зовут?»), kept in its state (every device of the login has it). The name is
+   the profile's and a new account's; the broker's card says «<first name> FX» under «<initials> Wallet» (the owner's: «Denis
+   FX», «DG Wallet»), the initials its logo in gold and the round mark of «Мой cTrader». A change: once every 7 real days. */
+const PROF_MAX = 30, PROF_GAP = 7 * 86400000;
+// a name as typed: letters of any alphabet, a space, a hyphen, an apostrophe, a dot; each word with its capital
+function profClean(v){
+  const t = String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, PROF_MAX);
+  if(!/^\p{L}[\p{L}\p{M}' .-]*$/u.test(t)) return "";
+  return t.split(" ").map(w => w ? w[0].toLocaleUpperCase() + w.slice(1) : w).join(" ");
+}
+function profOf(){ const p = typeof S !== "undefined" && S && S.profile; return p && p.first ? p : null; }
+// before a name is given (a mirror, the moment before the question): the e-mail's name
+function profFallback(){
+  const m = String((typeof XC !== "undefined" && XC && XC.email) || "").split("@")[0].replace(/[^\p{L}]/gu, "");
+  return m ? m[0].toUpperCase() + m.slice(1) : "XAUCORE";
+}
+function mcName(){ const p = profOf(); return p ? (p.first + " " + p.last).trim() : profFallback(); }
+const mcBroker = () => (profOf() ? profOf().first : profFallback()) + " FX";
+function profCanChange(){ const p = profOf(); return !p || !(Date.now() - (p.at || 0) < PROF_GAP); }
+// the name given (or changed): the accounts named after the person follow it - the «Denis Goldman» every account had by
+// default, or the name before this one
+function profSet(first, last){
+  const was = mcName(), name = acctNameOk(first + " " + last);
+  S.profile = { first, last, at: Date.now() };
+  for(const a of (Array.isArray(S.accts) ? S.accts : [])) if(a && (a.name === ACCT_NAME0 || a.name === was)) a.name = name;
+  if(typeof saveNow === "function") saveNow();
+  if(typeof xcPushState === "function") xcPushState(true);
+}
+// the names typed at sign-up, given to the account once it is open here (the device that signed up drives its new market)
+function profBoot(){
+  if(!S || S.profile || (typeof XC !== "undefined" && XC.follower)) return;
+  let v = null; try{ v = JSON.parse(localStorage.getItem("xc_prof_new") || "null"); }catch(e){}
+  if(!v || (v.e && XC.email && v.e !== String(XC.email).toLowerCase())) return;
+  const first = profClean(v.first), last = profClean(v.last);
+  if(first && last) profSet(first, last);
+  try{ localStorage.removeItem("xc_prof_new"); }catch(e){}
+}
+// the question is asked of an account without a name, on the device that drives it, its market open
+function profNeeded(){
+  return !!S && !S.profile && typeof XC !== "undefined" && !!XC.token && !!XC.booted && !XC.follower && !S.genTo
+    && !(typeof _simBusy !== "undefined" && _simBusy);
+}
+let _nmTyped = { first: "", last: "" };
+function screenName(msg){
+  if(!msg && document.getElementById("nmFirst")) return;          // (on screen: render() runs every frame, the fields keep what is typed)
+  document.body.classList.remove("route-wallet", "route-chart", "chart-full", "navcard-open");
+  app().innerHTML = `
+    <div class="appbar auth-bar"><div class="ttl"><span class="ttl-run">XAUCORE</span></div><div class="sp"></div></div>
+    <div class="wrap" style="max-width:420px;margin:0 auto">
+      <div class="card">
+        <h2 style="margin:4px 0 6px">${L("Как вас зовут?")}</h2>
+        <div class="hint" style="margin-bottom:12px">${L("Имя и фамилия будут в профиле и на карте кошелька.")}</div>
+        ${msg ? `<div class="hint" style="color:var(--red-ink);font-weight:600;margin-bottom:8px">${msg}</div>` : ""}
+        <div class="field"><label>${L("Имя")}</label><input id="nmFirst" autocomplete="given-name" maxlength="${PROF_MAX}" value="${escHtml(_nmTyped.first)}"></div>
+        <div class="field"><label>${L("Фамилия")}</label><input id="nmLast" autocomplete="family-name" maxlength="${PROF_MAX}" value="${escHtml(_nmTyped.last)}"></div>
+        <button class="btn green" id="nmGo">${L("Сохранить")}</button>
+      </div>
+    </div>`;
+  const go = () => {
+    _nmTyped = { first: document.getElementById("nmFirst").value, last: document.getElementById("nmLast").value };
+    const first = profClean(_nmTyped.first), last = profClean(_nmTyped.last);
+    if(!first || !last) return screenName(L("Введите имя и фамилию"));
+    profSet(first, last); _nmTyped = { first: "", last: "" };
+    S._needRender = true; render();
+  };
+  document.getElementById("nmGo").onclick = go;
+  for(const id of ["nmFirst", "nmLast"]) document.getElementById(id).addEventListener("keydown", e => { if(e.key === "Enter") go(); });
+}
+// Settings → «Имя и фамилия»: changed once every 7 real days
+function profSheet(msg){
+  if(typeof XC !== "undefined" && XC.follower){ toast("o", L("Рынок ведёт другое устройство")); return; }
+  const p = profOf() || { first: "", last: "", at: 0 }, can = profCanChange();
+  openSheet(`<h2>${L("Имя и фамилия")}</h2>
+    ${can ? "" : `<div class="hint" style="margin-bottom:10px">${L("Сменить имя можно раз в 7 дней. Следующая смена: {0}", r7Date(p.at + PROF_GAP))}</div>`}
+    ${msg ? `<div class="loterr" style="min-height:16px">${msg}</div>` : ""}
+    <div class="field"><label>${L("Имя")}</label><input id="pfFirst" autocomplete="given-name" maxlength="${PROF_MAX}" value="${escHtml(p.first)}"${can ? "" : " disabled"}></div>
+    <div class="field"><label>${L("Фамилия")}</label><input id="pfLast" autocomplete="family-name" maxlength="${PROF_MAX}" value="${escHtml(p.last)}"${can ? "" : " disabled"}></div>
+    ${can ? `<button class="btn dark" id="pfGo">${L("Сохранить")}</button>` : ""}
+    <button class="btn ghost" data-close>${L(can ? "Отмена" : "Закрыть")}</button>`);
+  const b = document.getElementById("pfGo");
+  if(b) b.onclick = () => {
+    const first = profClean(document.getElementById("pfFirst").value), last = profClean(document.getElementById("pfLast").value);
+    if(!first || !last) return profSheet(L("Введите имя и фамилию"));
+    if(first !== p.first || last !== p.last) profSet(first, last);
+    closeModal(); S._needRender = true; render();
+  };
+}
 const MC_IC = {
   plus:  '<path d="M12 5.2v13.6M5.2 12h13.6" stroke-width="2.2"/>',
   up:    '<path d="M12 18.8V5.6M6.4 11.2L12 5.6l5.6 5.6" stroke-width="2"/>',
@@ -15442,7 +15538,7 @@ const MC_IC = {
 };
 const mcIc = (k, cls) => `<svg class="${cls || "mc-ic"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MC_IC[k]}</svg>`;
 const mcSoon = () => `<span class="mc-soon">${L("Скоро")}</span>`;
-const mcInitials = () => MC_NAME.split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
+const mcInitials = () => { const p = profOf(); return (p ? [p.first, p.last] : [profFallback()]).map(w => (w || "")[0] || "").join("").toUpperCase().slice(0, 2); };
 const MC_GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10.2 2.6h3.6l.5 2.6c.6.2 1.1.5 1.6.9l2.5-.9 1.8 3.1-2 1.7c.1.6.1 1.2 0 1.9l2 1.7-1.8 3.1-2.5-.9c-.5.4-1 .7-1.6.9l-.5 2.6h-3.6l-.5-2.6c-.6-.2-1.1-.5-1.6-.9l-2.5.9-1.8-3.1 2-1.7a6 6 0 0 1 0-1.9l-2-1.7 1.8-3.1 2.5.9c.5-.4 1-.7 1.6-.9ZM12 8.7a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6Z"/></svg>';
 /* the three tiles: our own pictures - a stack of cards (copying a trader), a little robot face (an algorithm), a puzzle
    piece (a plugin) - in white glass over the tile's own gradient */
@@ -15455,9 +15551,9 @@ const MC_TILE = {
 const mcBalCls = (s, mark) => (n => n <= 10 ? "" : n <= 13 ? " s1" : n <= 16 ? " s2" : " s3")(s.length + (mark == null ? mcMark() : mark).length - 1);   // (a mark longer than «$» counts)
 // the mark of the account on screen (2026-12-15: its currency's; «$» for a screen drawn without the accounts' core)
 const mcMark = () => typeof B === "function" ? curMark(curOf(B())) : "$";
-// the line of the account on screen, { id, no, name, cur } - the pill's and the drawer's name ({ name: MC_NAME } likewise
+// the line of the account on screen, { id, no, name, cur } - the pill's and the drawer's name (the person's likewise
 // without the accounts' core)
-const mcAcct = () => (typeof acctMeta === "function" && acctMeta(acctView())) || { id: "1", no: "", name: MC_NAME, cur: "USD" };
+const mcAcct = () => (typeof acctMeta === "function" && acctMeta(acctView())) || { id: "1", no: "", name: mcName(), cur: "USD" };
 const mcBalInner = (bal, num, mark) => `${bal < 0 ? "−" : ""}<span class="mc-cur">${mark == null ? mcMark() : mark}</span>${num}`;   // the figure; updateLive keeps it current
 // «Мой cTrader» in liquid glass (owner 2026-12-17: «эта вкладка не соответствует UI liquid glass iOS 27 как на предыдущих»):
 // a row's picture is a colour square, as in Settings; without glass it stays the original's line icon
@@ -15499,7 +15595,7 @@ function screenMore(){
       <button type="button" class="mc-tile t-plug" data-mcsoon="plug"><span class="mc-tile-t">${L("Плагины")}</span>${mcSoon()}${MC_TILE.plug}</button>
     </section>
     ${typeof crowdOn === "function" && typeof crowdRankLine === "function" && crowdOn() ? `<section class="mc-card mc-list"><button type="button" class="mc-row" data-act="gotocrowd">${mcRowIc("people")}<span class="mc-row-t">${L("Рейтинг трейдеров")}<small id="mcRank">${crowdRankLine()}</small></span>${mcIc("right", "mc-chev")}</button></section>` : ""}
-    ${typeof isOwnerHere === "function" && isOwnerHere() ? `<section class="mc-card mc-list"><button type="button" class="mc-row" data-act="gotor7">${mcRowIc("plane")}<span class="mc-row-t">${R7_NAME}<small>${L(r7On() ? "Сигналы по золоту" : "Выкл")}</small></span>${mcIc("right", "mc-chev")}</button></section>` : ""}
+    ${true ? `<section class="mc-card mc-list"><button type="button" class="mc-row" data-act="gotor7">${mcRowIc("plane")}<span class="mc-row-t">${R7_NAME}<small>${L(r7On() ? "Сигналы по золоту" : "Выкл")}</small></span>${mcIc("right", "mc-chev")}</button></section>` : ""}
     <section class="mc-card mc-list">${row("mcalerts", "bell", L("Оповещения о цене"), (S.alerts || []).length ? `<span class="mc-row-n">${S.alerts.length}</span>` : "")}</section>
     <section class="mc-card mc-list">
       ${row("mccal", "cal", L("Экономический календарь"))}
@@ -15594,7 +15690,7 @@ function acnMarkup(cur){
   const ps = acnPresets(cur), def = ps[2];
   return `<h2>${L("Новый счёт")}</h2>
     <div class="hint" style="margin-bottom:12px">${L("Тот же рынок — свой баланс, позиции и история")}</div>
-    <div class="field"><label>${L("Название счёта")}</label><input id="acnName" value="${escHtml(ACCT_NAME0)}" maxlength="${ACCT_NAME_MAX}" autocomplete="off" spellcheck="false"></div>
+    <div class="field"><label>${L("Название счёта")}</label><input id="acnName" value="${escHtml(acctNameOk(typeof mcName === "function" ? mcName() : ACCT_NAME0))}" maxlength="${ACCT_NAME_MAX}" autocomplete="off" spellcheck="false"></div>
     <div class="field"><label>${L("Валюта счёта")}</label>
       <div class="acn-cur" role="radiogroup" aria-label="${L("Валюта счёта")}">${CUR_ORDER.map(c => `<button type="button" role="radio" aria-checked="${c === cur}" data-acccur="${c}"${c === cur ? ` class="on"` : ""}><span class="cur-ic">${curIconSVG(c)}</span><span>${c}</span></button>`).join("")}</div>
       <div class="acn-curname" id="acnCurName">${curName(cur)} · ${curMark(cur).trim()}</div></div>
@@ -15706,6 +15802,7 @@ function mcOpenCal(){ S.ui.moreView = "calendar"; if(S.ui.tab !== "more") S.ui.t
 function mcBind(root, act){
   act("gotoprefs", () => navTo("prefs"));
   act("gotomore", () => navTo("more"));
+  act("profname", () => profSheet());
   act("mcdeposit", () => acctFundsModal("deposit"));
   act("mcwithdraw", () => acctFundsModal("withdraw"));
   act("mcshare", mcShareSheet);
@@ -15755,6 +15852,7 @@ const MC_ILL = {
    icon in a system colour, the value and a chevron on the right, switches in the row. The account at the head opens
    «Мой cTrader», as iOS's own account row does. */
 const PF_IC = {
+  person:'<circle cx="12" cy="8.6" r="3.6"/><path d="M4.8 19.6c.8-3.9 3.6-6.2 7.2-6.2s6.4 2.3 7.2 6.2"/>',
   globe: '<circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8c2.3 2.3 3.5 5 3.5 8.2s-1.2 5.9-3.5 8.2c-2.3-2.3-3.5-5-3.5-8.2S9.7 6.1 12 3.8z"/>',
   theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16z" fill="currentColor"/>',
   drop:  '<path d="M12 3.6c3.4 4.2 6 7.2 6 10.1A6 6 0 0 1 6 13.7c0-2.9 2.6-5.9 6-10.1z" fill="currentColor" stroke="none"/>',
@@ -15781,7 +15879,8 @@ function screenPrefs(){
         <button data-theme-set="aurora" class="${t === "aurora" ? "on" : ""}" aria-pressed="${t === "aurora"}"><span>${L("🌌 Сияние")}</span><span class="ck" aria-hidden="true">✓</span></button>
       </div>`;
   return appbar(L("Настройки"), { demo: true }) + `<div class="pf-page">
-    <section class="pf-grp"><button type="button" class="pf-row pf-me" data-act="gotomore"><span class="mc-ava pf-ava" aria-hidden="true">${mcInitials()}</span><span class="pf-t"><b>${MC_NAME}</b><small>${mail ? escHtml(mail) : L("Не выполнен вход")}</small></span><span class="v pf-v">${PF_CHEV}</span></button></section>
+    <section class="pf-grp"><button type="button" class="pf-row pf-me" data-act="gotomore"><span class="mc-ava pf-ava" aria-hidden="true">${mcInitials()}</span><span class="pf-t"><b>${escHtml(mcName())}</b><small>${mail ? escHtml(mail) : L("Не выполнен вход")}</small></span><span class="v pf-v">${PF_CHEV}</span></button>
+      ${row("profname", pfIc("person", "#ff9f0a"), L("Имя и фамилия"), escHtml(mcName()))}</section>
     <div class="pf-h">${L("Оформление")}</div>
     <section class="pf-grp">
       ${row("langpick", pfIc("globe", "#0a84ff"), L("Язык"), langName(LANG))}
@@ -15908,12 +16007,12 @@ function walletProbePhoto(){
 }
 function walletCardMarkup(){
   const W = S.wallet;
-  const brand = W.cardBrand || "DG Wallet";                  // editable in S.wallet.cardBrand
+  const ini = mcInitials(), brand = ini + " Wallet";            // the person's initials (2026-12-21: no more «DG» on everyone's card)
   // 2026-12-16: a black metal card with gold foil (user: «сменить дизайн карты», «DG» instead of «Core»)
   return `<div class="wcard">
-    <div class="wc-wm" aria-hidden="true">${brand.split(" ")[0]}</div>
+    <div class="wc-wm" aria-hidden="true">${escHtml(ini)}</div>
     <div class="wc-row1">
-      <div class="wc-brand wc-gold">${brand}</div>
+      <div class="wc-brand wc-gold">${escHtml(brand)}</div>
       <div class="wc-tag">
         <div class="wc-tag-l">${L("Брокерский кошелёк")}</div>
         <div class="wc-tag-n mono wc-gold">${W.walletNo}</div>
@@ -15923,7 +16022,7 @@ function walletCardMarkup(){
       <svg class="wc-chip" viewBox="0 0 46 34"><defs><linearGradient id="wcChipG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4dfb0"/><stop offset=".48" stop-color="#cfa466"/><stop offset="1" stop-color="#8d6838"/></linearGradient></defs><rect x=".6" y=".6" width="44.8" height="32.8" rx="6.5" fill="url(#wcChipG)" stroke="rgba(52,34,12,.55)" stroke-width="1.2"/><path d="M1 11.5h13M1 22.5h13M32 11.5h13M32 22.5h13M14 1v32M32 1v32M14 17h18" fill="none" stroke="rgba(66,44,16,.5)" stroke-width="1.1"/></svg>
       <svg class="wc-nfc" viewBox="0 0 24 24"><path d="M7.6 8.4a5 5 0 0 1 0 7.2M11.1 6a8.6 8.6 0 0 1 0 12M14.6 3.6a12.2 12.2 0 0 1 0 16.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
     </div>
-    <div class="wc-owner wc-gold">${W.owner}</div>
+    <div class="wc-owner wc-gold">${escHtml(mcBroker())}</div>
   </div>`;
 }
 /* ---- the wallet page: XAUCORE's capital (2026-12-16). A mirror shows the driving device's figures of its last frame
@@ -16097,7 +16196,7 @@ function screenWallet(){
     <div class="wallet-bg${_walletBg === "jpg" ? " has-photo" : ""}" aria-hidden="true"></div>
     <div class="wallet-inner">
       <button class="wp-back" data-act="back">${L("‹ НАЗАД")}</button>
-      <h1 class="wp-h1">Zenin Markets</h1>
+      <h1 class="wp-h1">${escHtml(mcBroker())}</h1>
       <div class="wp-sub">${L("Капитал брокера XAUCORE: контрагент каждой сделки клиентов (B-book).")}</div>
       ${V.ins ? `<div class="wins-banner" id="wIns">${L("Капитал ниже нуля с {0}. Выводы клиентов приостановлены, новые клиенты не регистрируются. Внесите капитал, чтобы восстановить работу.", fmtYMD(V.ins.ts) + " " + fmtHM(V.ins.ts))}</div>` : ""}
 
@@ -16167,7 +16266,7 @@ function screenWallet(){
       <div class="wfeat">
         ${feat.map(f => `<div><div class="wfeat-ic" aria-hidden="true">${f[0]}</div><div class="wfeat-t">${f[1]}</div><div class="wfeat-d">${f[2]}</div></div>`).join("")}
       </div>
-      <div class="wfoot-cr">© ${new Date().getUTCFullYear()} Zenin Markets<br>
+      <div class="wfoot-cr">© ${new Date().getUTCFullYear()} ${escHtml(mcBroker())}<br>
         <a data-act="wlegal">${L("Условия использования")}</a> · <a data-act="wlegal">${L("Политика конфиденциальности")}</a></div>
     </div></div>
   </div>`;
@@ -16503,7 +16602,7 @@ function r7Poll(a){
 }
 const R7_EYE = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>`;
 function screenR7(){
-  const g = S.sig, on = r7On(), own = typeof isOwnerHere === "function" && isOwnerHere();
+  const g = S.sig, on = r7On(), own = true;                         // (everyone's since 2026-12-21: the switch on every channel page)
   const posts = g ? g.posts.filter(p => p.t <= S.simClock).sort((a, b) => a.t - b.t || a.id - b.id) : [];
   let lastDay = "";
   const byId = new Map(g ? g.posts.map(x => [x.id, x]) : []);
@@ -17383,11 +17482,11 @@ function screenSettings(){
    nothing the owner may do reads it (isOwnerHere is the server's answer alone, never remembered on the device). */
 function lgNewOn(){ return document.documentElement.classList.contains("lgnew"); }
 function lgNewSet(on){
-  try{ if(on) localStorage.setItem("xc_lgnew", "1"); else localStorage.removeItem("xc_lgnew"); }catch(e){}
-  if(lgNewOn() === !!on) return;
-  document.documentElement.classList.toggle("lgnew", !!on);
-  if(typeof lgRefresh === "function") lgRefresh();                // every lens laid again, the other way
-  if(typeof S !== "undefined" && S) S._needRender = true;         // (the tab bar is rebuilt: theirs or ours)
+  // since 2026-12-21 the new look is everyone's (the owner, before the APK: «Да, открыть всё всем»): html.lgnew is on from the
+  // first paint for every device and never taken off; the server's answer about the owner still gates the owner's tools
+  // (the complex market, the site lock) through isOwnerHere
+  try{ localStorage.setItem("xc_lgnew", "1"); }catch(e){}
+  if(!lgNewOn()){ document.documentElement.classList.add("lgnew"); if(typeof lgRefresh === "function") lgRefresh(); if(typeof S !== "undefined" && S) S._needRender = true; }
 }
 var _xcOwner = null, _xcOwnerAt = 0;
 function isOwnerHere(){ return _xcOwner === true; }
@@ -19574,16 +19673,10 @@ function bindScreen(){
   act("wledger", ()=> walletLedgerSheet());
   act("gotocrowd", ()=> nav("crowd"));
   act("gotor7", ()=> r7Open0());
-  // R7 Masta on / off: the owner's alone (asked of the server behind the tap, as the complex market is)
-  act("r7toggle", ()=>{
-    if(!isOwnerHere()) return;
+  // R7 Masta on / off
+  act("r7toggle", ()=>{                                          // (everyone's since 2026-12-21)
     if(XC.follower){ toast("o", L("Рынок ведёт другое устройство")); return; }
     r7Set(!r7On()); render(); saveNow(); if(typeof xcPushState === "function") xcPushState(true);
-    ownerProbe(true).then(ok => {
-      if(ok) return;
-      if(r7On()){ r7Set(false); render(); saveNow(); if(typeof xcPushState === "function") xcPushState(true); }
-      toast("o", L("Только для владельца"));
-    });
   });
   act("crowdset", ()=> crowdSettingsSheet());
   act("cxset", ()=> cxSettingsSheet());
@@ -25616,6 +25709,7 @@ async function xcTakeOver(force){
     if(XC._pollT){ clearInterval(XC._pollT); XC._pollT = null; }
     normalizeState();
     if(typeof calDue === "function" && calDue()){ calRestart(); saveNow(); }                          // (the game's calendar: the owner's market starts over once)
+    if(typeof profBoot === "function") profBoot();                    // (the names typed at sign-up)
     anchorClockToReal(false);            // an idle account's calendar comes to today
     // (a month the last driver left half played is played first). A hidden tab does not run it: the resume does
     // (2026-12-14, backend-6 - the engine ran in a background tab nobody watched)
@@ -25758,6 +25852,8 @@ function screenAuth(msg, kind){
           <button data-am="login" class="${!reg?'on':''}">${L("Вход")}</button>
         </div>
         ${msg?`<div class="hint" style="color:${bad?'var(--red-ink)':'var(--green-ink)'};font-weight:600;margin-bottom:8px">${msg}</div>`:""}
+        ${reg ? `<div class="field"><label>${L("Имя")}</label><input id="au-first" autocomplete="given-name" maxlength="${PROF_MAX}" value="${escHtml(_nmTyped.first)}"></div>
+        <div class="field"><label>${L("Фамилия")}</label><input id="au-last" autocomplete="family-name" maxlength="${PROF_MAX}" value="${escHtml(_nmTyped.last)}"></div>` : ""}
         <div class="field"><label>Email</label><input id="au-email" type="email" inputmode="email" autocomplete="email" value="${XC.email||''}"></div>
         <div class="field"><label>${L("Пароль")}${reg?" "+L("(минимум 6 символов)"):''}</label><input id="au-pass" type="password" autocomplete="${reg?'new-password':'current-password'}"></div>
         ${reg?`<div class="field"><label>${L("Повторите пароль")}</label><input id="au-pass2" type="password" autocomplete="new-password"></div>`:""}
@@ -25773,6 +25869,12 @@ function screenAuth(msg, kind){
   const val = id => (document.getElementById(id) ? (document.getElementById(id).value||"") : "");
   const go = async ()=>{
     const email = val("au-email").trim(), pass = val("au-pass");
+    let first = "", last = "";
+    if(reg){                                                         // (the person's name: their card and profile, 2026-12-21)
+      _nmTyped = { first: val("au-first"), last: val("au-last") };
+      first = profClean(_nmTyped.first); last = profClean(_nmTyped.last);
+      if(!first || !last) return screenAuth(L("Введите имя и фамилию"), "err");
+    }
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return screenAuth(L("Введите корректный email"), "err");
     if(reg){
       if(pass.length < 6) return screenAuth(L("Пароль минимум 6 символов"), "err");
@@ -25782,6 +25884,7 @@ function screenAuth(msg, kind){
     try{
       const res = await xcApi("POST", reg ? "/api/auth/register" : "/api/auth/login", { email, password: pass });
       if(reg) try{ localStorage.setItem("xc_glass", "off"); }catch(e){}   // a new account starts plain; the mode is theirs to turn on
+      if(reg){ try{ localStorage.setItem("xc_prof_new", JSON.stringify({ e: email.toLowerCase(), first, last })); }catch(e){} _nmTyped = { first: "", last: "" }; }
       xcSetSession(res);
       await bootAfterAuth(true);
     }catch(e){
@@ -25792,7 +25895,7 @@ function screenAuth(msg, kind){
   document.getElementById("au-go").onclick = go;
   { const f = document.getElementById("au-forgot");
     if(f) f.onclick = ()=>{ _rs = { step: "ask", email: (val("au-email") || XC.email || "").trim() }; _authMode = "reset"; screenAuth(); }; }
-  ["au-pass","au-pass2","au-email"].forEach(id=>{
+  ["au-first","au-last","au-pass","au-pass2","au-email"].forEach(id=>{
     const el = document.getElementById(id);
     if(el) el.addEventListener("keydown", e=>{ if(e.key === "Enter") go(); });
   });
@@ -25927,6 +26030,7 @@ function finishBoot(){
   XC.booted = true;
   normalizeState();
   if(typeof calDue === "function" && calDue()){ calRestart(); saveNow(); }                         // (the game's calendar: the owner's market starts over once)
+  if(typeof profBoot === "function") profBoot();                   // (the names typed at sign-up)
   if(anchorClockToReal(false)) saveNow();   // an old or idle account's calendar comes to today
   // start advancing only if the page is actually visible; ?boot=paused -> restore only (debug).
   // if it loads into a background tab, the loop starts on the first resume signal.

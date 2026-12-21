@@ -159,7 +159,7 @@ test('escape: the account e-mail in the drawer, «Мой cTrader» and «Нас�
   const stub = () => '';
   const ctx = context(section('function appMenuMarkup(){', '/* THE DRAWER COMES IN') + section('const mcBalCls =', '// a menu poured out of one of the card')
     + section('function screenPrefs(){', '/* ================= BROKER WALLET'), {
-    XC: { email: mail, token: 't' }, MC_GEAR: '', xcLogoSVG: stub, amRow: stub, AM_PROF: '', MC_NAME: 'Denis Goldman', mcIc: stub, mcInitials: () => 'DG',
+    XC: { email: mail, token: 't' }, MC_GEAR: '', xcLogoSVG: stub, amRow: stub, AM_PROF: '', MC_NAME: 'Denis Goldman', mcName: () => 'Denis Goldman', mcIc: stub, mcInitials: () => 'DG', R7_NAME: 'R7 Masta', r7On: () => false,
     mcSoon: stub, MC_TILE: { copy: '', algo: '', plug: '' }, WALLET_SOON: true, walletFmt: String, recalcAccount() {},
     glassOn: () => false, currentTheme: () => 'light', themeSwitchMarkup: stub, TH_NAME: { light: 'Светлая' }, langName: String, LANG: 'ru',
     DISP: { on: false }, pfIc: stub, PF_CHEV: '', appbar: stub, newsButtonsMarkup: stub, lgNewOn: () => false,

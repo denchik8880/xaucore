@@ -198,7 +198,7 @@ test('the bar applies it: every instance of theirs calmed, a rebuilt bar carried
   assert.ok(apply.indexOf('  lgxNavCalm(it);\n') > 0 && apply.indexOf('  lgxNavCalm(it);\n') < apply.indexOf('it.set(o)'), 'a bar made before this is calmed before a dial or the light reaches it');
   // their 330 KB on the way while the market is made ready - the owner's alone (html.lgnew before the first paint)
   assert.match(html, /function lgxLoad\(\)\{\n[^\n]*\n\}\n(\/\/[^\n]*\n)+if\(lgNewOn\(\)\) lgxLoad\(\);\n/);
-  assert.match(html, /<script>document\.documentElement\.classList\.add\("booting"\);try\{[^<]*if\(localStorage\.getItem\("xc_lgnew"\)==="1"\)document\.documentElement\.classList\.add\("lgnew"\)/);
+  assert.match(html, /<script>document\.documentElement\.classList\.add\("booting"\);try\{[^<]*document\.documentElement\.classList\.add\("lgnew"\)/, 'everyone\'s since 2026-12-21');
   // the vendored file is not touched for it (pinned in glass-liquid-lib.test.mjs)
   assert.ok(!/lgxNavCalm|_lgxCalm/.test(fs.readFileSync(new URL('../public/vendor/liquid-glass/liquid-glass.js', import.meta.url), 'utf8')));
 });

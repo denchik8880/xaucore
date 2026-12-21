@@ -350,10 +350,10 @@ test('the sub-tab drop and the dials scale every lens at its full strength, ours
   assert.equal(c.full({ getAttribute: () => '5.5' }), 5.5);
 });
 
-test('the new glass is the owner\'s: a mark the server\'s answer sets, kept for the first frame; everyone else keeps the glass as it was', () => {
-  assert.match(html, /try\{localStorage\.removeItem\("xc_lgmk"\);if\(localStorage\.getItem\("xc_lgnew"\)==="1"\)document\.documentElement\.classList\.add\("lgnew"\)\}/, 'the test\'s mark goes for good');
+test('the new glass is everyone\'s (2026-12-21, before the APK): on from the first frame, never taken off; the owner\'s tools stay the server\'s answer', () => {
+  assert.match(html, /try\{localStorage\.removeItem\("xc_lgmk"\);document\.documentElement\.classList\.add\("lgnew"\)\}/, 'every device, before the first paint');
   const set = sec('function lgNewSet(on){', '\n}\n');
-  assert.match(set, /localStorage\.setItem\("xc_lgnew", "1"\); else localStorage\.removeItem\("xc_lgnew"\);/);
+  assert.ok(!/classList\.(remove|toggle)\("lgnew"/.test(set), 'never taken off');
   assert.match(set, /lgRefresh\(\);/); assert.match(set, /S\._needRender = true;/);
   assert.match(sec('function ownerSet(on){', '\n}\n'), /lgNewSet\(on\);/);
   assert.ok(!/lgnew|lgNewOn/.test(sec('function isOwnerHere(){', '\n')), 'the glass mark is a look, never the owner\'s right');

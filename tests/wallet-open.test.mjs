@@ -22,19 +22,23 @@ test('the wallet is open: the «Мой cTrader» row and the drawer go to the pa
   assert.doesNotMatch(source, /\nconst WALLET_SOON = true;/);
 });
 
-test('the card is «DG Wallet» on black metal with a chip, and the old default names give way', () => {
-  const ctx = vm.createContext({ L, S: { wallet: { walletNo: 'W01507396USD', owner: 'Denis Fx', cardBrand: 'DG Wallet' } } });
+test('the card is the person\'s on black metal with a chip: «<initials> Wallet», «<first name> FX» (2026-12-21: not «Denis FX» on everyone\'s)', () => {
+  const who = { first: 'Denis', last: 'Goldman' };
+  const ctx = vm.createContext({ L, escHtml: s => String(s), S: { wallet: { walletNo: 'W01507396USD', owner: 'Denis Fx', cardBrand: 'DG Wallet' } },
+    mcInitials: () => (who.first[0] + who.last[0]).toUpperCase(), mcBroker: () => who.first + ' FX' });
   vm.runInContext(section('function walletCardMarkup(){', 'function walletLedgerRow(l){'), ctx);
   const html = ctx.walletCardMarkup();
   assert.match(html, /<div class="wc-wm" aria-hidden="true">DG<\/div>/);
   assert.match(html, /<div class="wc-brand wc-gold">DG Wallet<\/div>/);
   assert.match(html, /class="wc-chip"/);
   assert.match(html, /W01507396USD/);
-  assert.match(html, /Denis Fx/);
+  assert.match(html, /<div class="wc-owner wc-gold">Denis FX<\/div>/);
   assert.doesNotMatch(html, /Core/);
   assert.match(html, /<div class="wc-tag-l">Брокерский кошелёк<\/div>/);  // (was «Виртуальный кошелёк», 2026-12-16)
-  ctx.S.wallet.cardBrand = '';                                      // (no name stored: today's default)
-  assert.match(ctx.walletCardMarkup(), />DG Wallet</);
+  Object.assign(who, { first: 'Ivan', last: 'Petrov' });            // another person: their card, whatever the state stored
+  const h2 = ctx.walletCardMarkup();
+  assert.match(h2, />IP Wallet</); assert.match(h2, /aria-hidden="true">IP<\/div>/); assert.match(h2, />Ivan FX</);
+  assert.doesNotMatch(h2, /Denis|DG/);
   // DEFAULTS and the migration: «Core Wallet» and «Zenin Core» become «DG Wallet», a name set by hand stays
   assert.match(source, /cardBrand: "DG Wallet", ledger: \[\]/);
   const mig = source.split('\n').find(l => l.includes('S.wallet.cardBrand === "Core Wallet"'));

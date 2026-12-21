@@ -38,7 +38,8 @@ function engine({ seed = 7, now, patch = s => s } = {}) {
     lgNewOn: () => false,                                            // (everyone's build: the owner's wording is tested in owner-nosynth)
   };
   // every event a news starts for is noted (ran): one marked out any other way is a bug
-  const code = patch(CODE).replaceAll('if(ev) ev.released = true;', 'if(ev){ ev.released = true; ran.add(ev.id); }')
+  const code = patch(CODE).replace('function calWanted(){ return true; }', 'function calWanted(){ return false; }')   // (the real calendar these were written on; the game's: game-calendar.test.mjs)
+    .replaceAll('if(ev) ev.released = true;', 'if(ev){ ev.released = true; ran.add(ev.id); }')
     .replace('function fedAfter(d){', 'function fedAfter(d){ hook.fed++;')
     .replace('function startGameNews(type, sc, ev, rel){', 'function startGameNews(type, sc, ev, rel){ hook.game.push({ type, rel, day: S.daySeq, ev: ev && ev.id });');
   const names = Object.keys(env);

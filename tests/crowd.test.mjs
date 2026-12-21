@@ -55,7 +55,7 @@ function engine({ seed = 11, n0 = 1500, crowd = true, worker = false, extra = {}
     ...(worker ? fakeWorkerEnv() : {}), ...extra
   });
   // fewer clients for speed (the base stays at n0 unless a test asks for its growth: ramp); with crowd:false there is none
-  let code = CORE.replace('const CROWD_N0 = 200,', `const CROWD_N0 = ${n0},`).replace('ramp: { n: 10000, days: 50 }', `ramp: { n: ${ramp || n0}, days: ${ramp ? 10 : 50} }`);
+  let code = CORE.replace('function calWanted(){ return true; }', 'function calWanted(){ return false; }').replace('const CROWD_N0 = 200,', `const CROWD_N0 = ${n0},`).replace('ramp: { n: 10000, days: 50 }', `ramp: { n: ${ramp || n0}, days: ${ramp ? 10 : 50} }`);
   assert.ok(code.includes(`const CROWD_N0 = ${n0},`), 'the first day\'s clients are set');
   if (!crowd) code = code.replace('function crowdNew(t){', 'function crowdNew(t){ return null;');
   vm.runInContext(code + `

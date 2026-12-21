@@ -2,7 +2,8 @@
 // crowd.test.mjs). What is asserted: the channel never touches gold's random stream, it keeps a trained trader's rules
 // (at most four signals a day, London / New York only, a stop on every signal, breakeven from 100 pips on), the same seed
 // gives the same channel, a mirror never runs it, every post speaks the five languages, its newbies follow it in the crowd
-// (and the fast market's Worker hears it exactly as this thread does), and it is the owner's alone.
+// (and the fast market's Worker hears it exactly as this thread does); everyone's since 2026-12-21 (before the APK). These tests
+// run on the real calendar they were written on (calWanted patched off: the game's calendar has its own tests).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -55,6 +56,7 @@ function engine({ seed = 11, n0 = 300, crowd = false, worker = false } = {}) {
   });
   let code = CORE.replace('const CROWD_N0 = 200,', `const CROWD_N0 = ${n0},`).replace('ramp: { n: 10000, days: 50 }', `ramp: { n: ${n0}, days: 50 }`);
   if (!crowd) code = code.replace('function crowdNew(t){', 'function crowdNew(t){ return null;');
+  code = code.replace('function calWanted(){ return true; }', 'function calWanted(){ return false; }');   // (the real calendar)
   vm.runInContext(code + `
     var _loopRunning = true; save = () => {}; saveNow = () => {}; histStoreMany = () => {}; histStore = () => {}; histFetch = async () => null;
     histCut = (tf, arr) => { arr.splice(0, arr.length - TF_CAP[tf]); };
@@ -233,13 +235,13 @@ test('the fast market\'s Worker hears the channel exactly as this thread does', 
   assert.equal(A.capC(), B.capC(), 'the same capital');
 });
 
-test('the channel is the owner\'s alone, off by default, and its numbers live in the state', () => {
+test('the channel is everyone\'s (2026-12-21), off by default, and its numbers live in the state', () => {
   const E = engine({ seed: 3 });
   assert.equal(E.S.sig, undefined, 'a new account has no channel');
-  assert.match(source, /isOwnerHere\(\) \? `<section class="mc-card mc-list"><button type="button" class="mc-row" data-act="gotor7">/);
+  assert.match(source, /\$\{true \? `<section class="mc-card mc-list"><button type="button" class="mc-row" data-act="gotor7">/, 'the row on every «Мой cTrader»');
   const tog = section('act("r7toggle", ()=>{', '  });');
-  assert.match(tog, /if\(!isOwnerHere\(\)\) return;/);
-  assert.match(tog, /ownerProbe\(true\)/);
+  assert.ok(!/isOwnerHere|ownerProbe/.test(tog), 'anyone switches it');
+  assert.match(tog, /if\(XC\.follower\)/, 'on the device that drives the market');
   assert.match(source, /if\(S\.sig && S\.sig\.on\) sigTick\(\);/, 'read on the driving device\'s frame');
   // never Math.random inside the channel's code
   const code = section('/* ======== «R7 MASTA»', "/* ======== XAUCORE'S CAPITAL");

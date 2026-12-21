@@ -26,7 +26,7 @@ function engine(seed = 7, patch = s => s) {
     fetch() { throw new Error('no network in these tests'); }, stored, rollovers,
   };
   const names = Object.keys(env);
-  const E = new Function(...names, patch(CORE) + `
+  const E = new Function(...names, patch(CORE).replace('function calWanted(){ return true; }', 'function calWanted(){ return false; }') + `   // (the real calendar these were written on; the game's: game-calendar.test.mjs)
     save = () => {}; saveNow = () => {};
     histStoreMany = (gen, list) => { for (const r of list) stored.push(r); };
     histStore = (gen, tf, k, data) => stored.push([tf, k, data]);

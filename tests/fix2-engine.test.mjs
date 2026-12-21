@@ -38,7 +38,8 @@ function engine({ seed = 7, now, patch = s => s } = {}) {
     setInterval: (fn, ms) => { const id = tid++; timers.set(id, { fn, ms, next: clock.now + ms }); return id; },
     clearInterval: id => timers.delete(id), fetch() { throw new Error('no network in these tests'); }, hook,
   };
-  const code = patch(CODE)
+  const code = patch(CODE).replace('function calWanted(){ return true; }', 'function calWanted(){ return false; }')   // (the real calendar these were written on; the game's: game-calendar.test.mjs)
+   
     .replace('function startGameNews(type, sc, ev, rel){', 'function startGameNews(type, sc, ev, rel){ hook.game.push({ type, rel, day: S.daySeq, ev: ev && ev.id, manual: !!(ev && ev.manual) });');
   const names = Object.keys(env);
   const E = new Function(...names, code + `
