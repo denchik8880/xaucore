@@ -16470,7 +16470,13 @@ function r7Set(on){
   const g = S.sig;
   // switched off with a signal in play: he closes it at the market (or calls it off before any entry), so the feed has its
   // last word and the count adds up (an unresolved signal stayed in st.n)
-  if(!on && g.on && g.cur) r7End(g.cur, g.cur.nF ? "cut" : "cancel", S.simClock, quoteOf(GOLD).mid);
+  if(!on && g.on && g.cur){
+    // as it stands at the market: a gain taken is a win, a trade on breakeven a breakeven, the rest cut; dated after the
+    // signal's own posts (a zone, a late stop) so the feed never closes it before it opened (the final review, 2026-12-21)
+    const c = g.cur, px = quoteOf(GOLD).mid, up = (px - c.avg) * c.side;
+    const at = Math.max(S.simClock, ...g.posts.filter(p => p.id >= (c.hid || Infinity)).map(p => p.t));
+    r7End(c, !c.nF ? "cancel" : up > 0 ? "ex" : c.be ? "be" : "cut", at, px);
+  }
   g.on = !!on;
   if(on) g.lastBar = 0;                                            // (the time it was off is not read back)
   else g.cur = null;
@@ -21747,7 +21753,8 @@ function chartAutoFit(){
 const CHART_BW_MIN = 1.6;
 function chartSetBarW(w){
   const own = chartOwnFit();
-  chart.barW = clamp(w, own ? Math.max(1, 3.05 / Math.min(window.devicePixelRatio || 1, CHART_OWN_BMP)) / 1.4 : CHART_BW_MIN, 64);
+  const pxr = Math.min(window.devicePixelRatio || 1, CHART_OWN_BMP);   // (a whole number of device px a bar: 3.5x made 3/4 px steps)
+  chart.barW = clamp(w, own ? (Math.max(3, Math.round(pxr)) + .05) / pxr / 1.4 : CHART_BW_MIN, 64);
   chart.gap = own && chart.barW < 5 ? chart.barW * 0.4 : 2;
 }
 function chartGoLatest(){          // the «›|» button: glide back to the newest bar
@@ -24050,7 +24057,7 @@ function setupChartCanvas(){
       if(!A.live){                                   // the owner's first decisive move on the axis decides it
         const ax = Math.abs(getX(e) - A.x), ay = Math.abs(yy - A.y);
         if(ay < 4 && ax < 4) return;
-        if(ay > 2 * ax){ chartEnterManual(); A.live = true; A.y = yy; A.vz = chart.vZoom; }   // up / down: the price scale
+        if(ay > ax){ chartEnterManual(); A.live = true; A.y = yy; A.vz = chart.vZoom; }   // up / down (a thumb's slant too): the price scale
         else{                                        // sideways (a swipe begun on the labels): the plot's pan, the fit kept
           chart.axis = null; plot = true;
           chart.drag = { x:A.x, y:A.y, lx:A.x, ly:A.y, off:chart.offset, active:false, dx:0, dy:0, vpan:false, trail:[], trailY:[], vc0:null, vy0:0 };

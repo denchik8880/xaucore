@@ -192,6 +192,12 @@ test("the owner's glass keeps the finger whichever way it goes (no browser pan t
     assert.ok(none.includes(sel), "no pan on " + sel);
   for(const sel of [".mc-act", ".mc-acsel", ".mc-pill", ".ot-go", ".btn"]) assert.ok(pany.includes(sel), "a sideways drag keeps " + sel);
   assert.ok(!/mc-tile|mc-link|mc-bal/.test(pany + none), "the big plates keep the page's pan");
+  // the final review's last ones: the instrument page's sell / buy and lot caret, the alerts, «Добавить инструмент», the toggles
+  const last = rules.find(r => r.includes(".ctp-cap"));
+  assert.ok(last && last.endsWith("{touch-action:pan-y pinch-zoom}"), "the last glass buttons keep a sideways drag");
+  for(const sel of [".ctp-cap", ".ctp-px", ".ctp-caret-btn", ".pa-chip", ".pa-bell", ".pa-all", ".wl-addbtn", ".wl-head .ic[data-act]", ".pill-toggle button", ".seg:not(.seg-drag) button"])
+    assert.ok(last.includes(sel), "pan-y on " + sel);
+  assert.ok(!/seg-drag\)? button|\.seg\.seg-drag/.test(last.replace(".seg:not(.seg-drag) button", "")), "the segmented drops keep their own gesture");
   // everyone else's rules are the old ones
   assert.ok(css.includes(':root[data-glass="on"]:not([data-lgoff~="headers"]) :is(.ab-bal,.wl-search,.wl-logo){touch-action:pan-y pinch-zoom}'));
   assert.ok(css.includes(':root[data-glass="on"]:not([data-lgoff~="tradebar"]) :is(.cht,.cht-lot){touch-action:pan-y pinch-zoom}'));

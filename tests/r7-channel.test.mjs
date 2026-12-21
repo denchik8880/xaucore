@@ -288,20 +288,26 @@ test('a shift of the clock moves every time the channel keeps, and nothing else 
 });
 
 test('switched off with a signal in play, he closes it (or calls it off): the feed has its last word, the count adds up', () => {
-  for (const filled of [false, true]) {
+  for (const [filled, gain, as] of [[false, 0, 'cancel'], [true, -3, 'cut'], [true, 6, 'w']]) {
     const E = engine({ seed: 3 }); channel(E);
     play(E, 2 * DAY);
-    const g = E.S.sig, q = E.quoteOf('XAUUSD').mid;
+    const g = E.S.sig, q = E.quoteOf('XAUUSD').mid, e = q - gain;    // (gain: dollars the trade is up at the market)
     if (g.cur) { g.st.n--; g.cur = null; }                          // (a signal of its own in play: taken out, uncounted)
-    g.cur = { kind: 'mkt', side: 1, sl: q - 8, sl0: q - 8, lv: [q], f: [filled ? 1 : 0], nF: filled ? 1 : 0, best: q, avg: q, peak: q, mfe: 0, mi: 0,
-              be: false, risk: 0, t0: E.S.simClock - 600000, exp: E.S.simClock + HOUR, id: g.seq, hid: 0, zid: 0 };
+    const hid = g.seq;
+    g.posts.push({ id: g.seq++, t: E.S.simClock + 5 * 60000, k: 'mkt', a: [1, e - 8], s: 1, n: 10 });   // (its own post, still to come)
+    g.cur = { kind: 'mkt', side: 1, sl: e - 8, sl0: e - 8, lv: [e], f: [filled ? 1 : 0], nF: filled ? 1 : 0, best: e, avg: e, peak: Math.max(e, q), mfe: 0, mi: 0,
+              be: false, risk: 0, t0: E.S.simClock - 600000, exp: E.S.simClock + HOUR, id: hid, hid, zid: 0 };
     g.st.n++;
-    const n0 = g.posts.length;
+    const before = JSON.parse(JSON.stringify(g.st)), n0 = g.posts.length;
     E.r7Set(false);
     assert.equal(g.on, false); assert.equal(g.cur, null);
     const st = g.st;
-    assert.equal(st.w + st.be + st.l + st.cut, st.n, (filled ? 'cut' : 'called off') + ': every signal counted once');
-    assert.ok(g.posts.length > n0, 'a closing post');
+    assert.equal(st.w + st.be + st.l + st.cut, st.n, as + ': every signal counted once');
+    if (as === 'cancel') assert.equal(st.cancel, before.cancel + 1);
+    else assert.equal(st[as], before[as] + 1, 'closed at the market as it stood: ' + as);
+    const mine = g.posts.slice(n0);
+    assert.ok(mine.length, 'a closing post');
+    assert.ok(mine.every(p => p.t >= E.S.simClock + 5 * 60000), 'never before the signal\'s own posts');
   }
 });
 

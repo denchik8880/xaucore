@@ -179,12 +179,12 @@ test('the owner\'s thinnest bar is one CSS px, never under 3 bitmap px, and dens
   for (const dpr of [1, 2, 2.625, 3, 3.5, 4, 4.5]) {
     const e = chartEnv({ dpr });
     e.ctx.chartSetBarW(0.1);
-    const pxr = Math.min(dpr, 4), unit = e.chart.barW + e.chart.gap;
-    assert.ok(Math.abs(unit - Math.max(1, 3.05 / pxr)) < 1e-9, `dpr ${dpr}: the owner's chart bitmap is capped at 4x`);
+    const pxr = Math.min(dpr, 4), unit = e.chart.barW + e.chart.gap, dev = Math.max(3, Math.round(pxr));
+    assert.ok(Math.abs(unit * pxr - (dev + .05)) < 1e-9, `dpr ${dpr}: a whole ${dev} device px a bar (the owner's bitmap capped at 4x)`);
     const body = Math.min(Math.round(e.chart.barW * pxr), Math.floor(unit * pxr) - 1);
-    assert.equal(body, pxr >= 4 ? 3 : 2, `dpr ${dpr}: a ${pxr >= 4 ? 3 : 2} px body and a 1 px gap`);
+    assert.equal(body, dev - 1, `dpr ${dpr}: a ${dev - 1} px body and a 1 px gap, the same for every bar`);
     assert.ok(unit < 1.6 + 2, `dpr ${dpr}: more bars than the old 1.6 + 2`);
-    if (dpr === 4) assert.equal(unit * dpr, 4, 'the user\'s 4x phone: 4 device px a bar - a 3 px body, a 1 px gap - as cTrader\'s');
+    if (dpr === 4) assert.ok(Math.abs(unit * dpr - 4.05) < 1e-9, 'the user\'s 4x phone: 4 device px a bar - a 3 px body, a 1 px gap - as cTrader\'s');
   }
   // the chart's bitmap: up to 4x in the owner's build, 3x for everyone else (and for every other canvas)
   const fit = slice('function fitCanvas(c){', '\n}\n');
