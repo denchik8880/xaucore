@@ -15,6 +15,7 @@
 param(
   [string]$Version = '',
   [switch]$Install,
+  [switch]$NoPad,
   [string]$Keystore = 'C:\xcbuild\pwab-pkg\signing.keystore',
   [string]$Alias = 'xaucore',
   [string]$Tools = 'C:\xcbuild',
@@ -126,6 +127,17 @@ $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
 try { & robocopy $SRC $WORK /MIR /XD build .gradle /XF local.properties *.apk *.aab /NFL /NDL /NJH /NJS /NP | Out-Null; $rc = $LASTEXITCODE } finally { $ErrorActionPreference = $old }
 if ($rc -ge 8) { Stop-Build "копия проекта не удалась (robocopy $rc)" }
 [IO.File]::WriteAllText("$WORK\local.properties", "sdk.dir=" + ($SDK -replace '\\', '\\\\' -replace ':', '\:') + "`n")
+# ВЕС ПРИЛОЖЕНИЯ (владелец 2026-12-21: «мне нужно около 10мб… без фонов просто какую-то фигню накинуть к 10»). Само
+# приложение весит ~46 КБ: всё содержимое грузится с xaucore.pro. В APK кладётся файл данных ~10 МБ: одни и те же
+# байты в каждой сборке, приложение его не читает. Без него: -NoPad.
+if (-not $NoPad) {
+  $padDir = "$WORK\app\src\main\assets"
+  New-Item -ItemType Directory -Force $padDir | Out-Null
+  $pad = New-Object byte[] 9960000
+  (New-Object System.Random 20270101).NextBytes($pad)
+  [IO.File]::WriteAllBytes("$padDir\xaucore-data.bin", $pad)
+  Write-Host "   файл данных в APK: 9,96 МБ"
+}
 Push-Location $WORK
 try { Invoke-Tool 'gradle' "$WORK\gradlew.bat" @('--no-daemon', 'clean', 'lintRelease', 'assembleRelease', 'bundleRelease') } finally { Pop-Location }
 $UNSIGNED_APK = "$WORK\app\build\outputs\apk\release\app-release-unsigned.apk"
