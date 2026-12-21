@@ -15900,7 +15900,7 @@ function screenPrefs(){
       ${row("mknews", pfIc("news", "#ff9500"), L(lgNewOn() ? "Создать новость" : "Создать Synthetic News"), "", `<span class="pf-plus" aria-hidden="true">+</span>`)}
       ${row("newsresult", pfIc("chart", "#34c759"), L("Последний News Result"))}
       ${row("timejump", pfIc("ffwd", "#5856d6"), L("Перемотка времени"))}
-      ${typeof isOwnerHere === "function" && isOwnerHere() ? row("cxset", pfIc("wave", "#bf5af2"), L("Сложный рынок"), `<span class="dv">${L(cxOn() ? "Вкл" : "Выкл")}</span>`) : ""}
+      ${true ? row("cxset", pfIc("wave", "#bf5af2"), L("Сложный рынок"), `<span class="dv">${L(cxOn() ? "Вкл" : "Выкл")}</span>`) : ""}
       ${typeof crowdOn === "function" && S.crowd ? row("crowdset", pfIc("chart", "#ff2d55"), L("Трейдеры XAUCORE"), `<span class="dv">${L(crowdOn() ? "Вкл" : "Выкл")}</span>`) : ""}
       ${row("triggerroll", pfIc("bolt", "#ffb800"), L("Форсировать смену дня / своп"), "", "")}
     </section>
@@ -16729,7 +16729,7 @@ function godCrowdText(){
 }
 // Settings → «Сложный рынок» (gold only; cxStep)
 function cxSettingsSheet(){
-  if(!isOwnerHere()) return;                                       // (the owner's alone)
+  // everyone's since 2026-12-21 (the owner, after the test deploy and the APK: «это должны все иметь»)
   const on = cxOn();
   openSheet(`<h2>${L("Сложный рынок")}</h2>
     <section class="pf-grp">
@@ -16737,9 +16737,7 @@ function cxSettingsSheet(){
     </section>
     <p class="hint">${L("Только золото (XAUUSD). Цена ходит как обычное золото и может пройти $1000 и больше, но её не прочитать: тренды, уровни, выносы ликвидности и открытия сессий не повторяются. Новости на золото не действуют, вместо них бывают импульсы без причины.")}</p>
     <button class="btn ghost" data-close>${L("Закрыть")}</button>`);
-  // it moves at once, and the server is asked behind it (2026-12-17 video: waiting for the answer first, a tap did nothing
-  // for seconds, six taps piled up and their answers flipped it back and forth); not the owner's device after all - it
-  // goes back to off and the sheet closes
+  // it moves at once (2026-12-17 video: waiting for an answer first, a tap did nothing for seconds)
   const show = () => {
     const sw = document.getElementById("cxSw");
     if(sw){ sw.classList.toggle("on", cxOn()); sw.setAttribute("aria-checked", String(cxOn())); }
@@ -16750,11 +16748,6 @@ function cxSettingsSheet(){
     setComplexMarket(!cxOn());
     show();
     saveNow(); if(typeof xcPushState === "function") xcPushState(true);
-    ownerProbe(true).then(ok => {
-      if(ok) return;
-      if(cxOn()){ setComplexMarket(false); show(); saveNow(); if(typeof xcPushState === "function") xcPushState(true); }
-      toast("o", L("Только для владельца")); closeModal();
-    });
   };
 }
 // Settings → «Трейдеры XAUCORE»

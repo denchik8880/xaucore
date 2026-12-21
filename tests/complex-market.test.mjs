@@ -126,18 +126,15 @@ test('nothing of it is in the other instruments\' engines (EURUSD and Boom are n
   assert.match(sec('function cxStep(', '\n}\n'), /if\(was > 0 && P\.swing\) P\.swing \*= Math\.sqrt\(was \/ X\.tau\);/, 'a phase change rescales the leg in hand');
 });
 
-test('the switch is the owner\'s alone: its row only on an owner device, and the server asked again before it moves', () => {
+test('the switch is everyone\'s (2026-12-21, «это должны все иметь»): its row on every «Настройки», it moves at once, a mirror is refused', () => {
   const prefs = sec('function screenPrefs(){', '\n}\n');
-  assert.ok(prefs.includes('${typeof isOwnerHere === "function" && isOwnerHere() ? row("cxset", pfIc("wave", "#bf5af2"), L("Сложный рынок"), `<span class="dv">${L(cxOn() ? "Вкл" : "Выкл")}</span>`) : ""}'),
-    'Настройки → «Симулятор»: the row exists only where this device is the owner\'s');
+  assert.ok(prefs.includes('${true ? row("cxset", pfIc("wave", "#bf5af2"), L("Сложный рынок"), `<span class="dv">${L(cxOn() ? "Вкл" : "Выкл")}</span>`) : ""}'),
+    'Настройки → «Симулятор»: the row on every device');
   const sheet = sec('function cxSettingsSheet(){', '\n}\n');
-  assert.match(sheet, /^function cxSettingsSheet\(\)\{\n  if\(!isOwnerHere\(\)\) return;/);
-  // it moves at once (2026-12-17 video: waiting for the server first, six taps did nothing for seconds and then flipped it
-  // back and forth), and the server is asked behind it: not the owner's device - back to off, the sheet closes
-  const a = sheet.indexOf('if(XC.follower)'), c = sheet.indexOf('setComplexMarket(!cxOn());'), b = sheet.indexOf('ownerProbe(true).then(ok => {');
-  assert.ok(a > 0 && c > a && b > c, 'a mirror is refused, then it moves, then the server is asked');
-  assert.ok(!/await ownerProbe/.test(sheet), 'no tap waits for the server');
-  assert.match(sheet.slice(b), /if\(ok\) return;\s+if\(cxOn\(\)\)\{ setComplexMarket\(false\); show\(\); saveNow\(\);[^\n]*\}\s+toast\("o", L\("Только для владельца"\)\); closeModal\(\);/);
+  assert.ok(!/isOwnerHere|ownerProbe/.test(sheet), 'no owner check: anyone switches it');
+  // it moves at once (2026-12-17 video: waiting for the server first, six taps did nothing for seconds)
+  const a = sheet.indexOf('if(XC.follower)'), c = sheet.indexOf('setComplexMarket(!cxOn());');
+  assert.ok(a > 0 && c > a, 'a mirror is refused, then it moves');
   assert.match(sec('async function ownerProbe(force){', '\n}\n'), /if\(_ownerQ\) return _ownerQ;/, 'one question to the server at a time');
   assert.match(sheet, /saveNow\(\); if\(typeof xcPushState === "function"\) xcPushState\(true\);/);
   // the owner flag comes only from the server: /api/owner, the lock card's answer, its own sign-in and sign-out
