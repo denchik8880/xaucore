@@ -251,7 +251,12 @@ test('the tab bar is ours with their drop, and every dial reaches the drop', () 
   // who wears which: the capsules and pills the capsule's edge, the round buttons the circle's
   assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"] :is(.wl-search,.ab-bal,.chpill,.chlast,.chtrade,.lw-bar button,.mc-pill,.mc-acsel,.subtabs > .sub-glass),\n:root.lgnew:not([data-theme="dark"])[data-glass="on"] .subtabs::before{--lg-body:var(--lg-cap)}'));
   assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"] .appbar .ttl{--crys-body:var(--lg-cap)}'));
-  assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"] :is(.wl-logo,.chfs,.chzoom button,.mini-tools button,.sheet .close,.ot-g .ot-st,.am-mark,.am-acl){--lg-body:var(--lg-orb)}'));
+  assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"] :is(.wl-logo,.chfs,.chzoom button,.mini-tools button,.sheet .close,.ot-g .ot-st,.am-mark,.am-acl,.mc-logo){--lg-body:var(--lg-orb)}'));
+  // the X is a glass ball wherever it stands, never the flat black disc (the owner 2026-11-28, 2026-12-22: «так нельзя»): every
+  // place the app draws it in is in the rule that takes its disc away
+  const X = [...html.matchAll(/class="([\w-]+)"[^>]*>\$\{xcLogoSVG\(\)\}/g)].map(m => m[1]);
+  assert.deepEqual([...new Set(X)].sort(), ['am-acl', 'am-mark', 'mc-logo', 'wl-logo']);
+  for (const c of X) assert.ok(c === 'wl-logo' ? html.includes(':root[data-glass="on"] .wl-logo svg circle{display:none}') : new RegExp('\\[data-glass="on"\\]:not\\(\\[data-lgoff~="headers"\\]\\) :is\\([^)]*\\.' + c + '[^)]*\\) svg circle\\{display:none\\}').test(html), c);
   assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"] :is(.appbar .iconbtn,.mc-act-ic){--crys-body:var(--lg-orb)}'));
   // the tab bar's white hairline along its top and its foot only - none just inside the outline at the round ends
   const after = html.match(/\.bottomnav\.lgx-drop \.nav-surface::after\{content:"";position:absolute;inset:10px;border-radius:999px;pointer-events:none;\n  box-shadow:[^}]*\}/);
