@@ -67,7 +67,7 @@ function engine({ seed = 11, n0 = 300, crowd = false, worker = false } = {}) {
         if(S.day.elapsedMs >= dayDurationMs()) rolloverDay();
         if(S.sig && S.sig.on) sigTick(); if(each) each(); } };
     globalThis.E = { get S(){ return S; }, set S(v){ S = v; }, DEFAULTS, seedMarket, simOpen, simClose, simAdvance, simEnter, simLeave, quoteOf,
-      crowdCur, crowdNew, crowdSimBegin, crowdSimFlush, crowdSimEnd, capC, r7Defaults, sigTick, r7Text, r7Views, r7Reacts, setLang: l => { LANG = l; }, lite: _lite,
+      crowdCur, crowdNew, crowdSimBegin, crowdSimFlush, crowdSimEnd, capC, r7Defaults, sigTick, r7Text, r7Views, r7Votes, r7Reacts, setLang: l => { LANG = l; }, lite: _lite,
       shiftSimTime, dayDurationMs, r7Set,
       get _crowd(){ return _crowd; } };`, ctx);
   const E = ctx.E;
@@ -194,6 +194,48 @@ test('as the owner\'s video: results answer their signal, the risk is named, a r
   assert.ok(poll.t < t0 + DAY + 4 * HOUR && poll.t > t0 + DAY + 4 * HOUR - 75 * 60000, 'before the release, within its hour');
   for (const lang of ['en', 'ru', 'uk', 'fr', 'tr']) { E.setLang(lang); for (const p of posts) { const x = E.r7Text(p); assert.ok(!/undefined|NaN|\{\d\}/.test(x), lang + ' ' + p.k + ': ' + x); } }
   E.setLang('ru');
+});
+
+// (the owner 2026-12-22, a poll 67 minutes before NFP and then silence: «человек не дал сигнал на новость, продумайте логику,
+// владелец тоже может отвечать на сигнал … чуть больше людей должны были голосовать»)
+test('before a release: the poll half an hour ahead, his own answer to it, then the signal ten minutes before - or why not', () => {
+  const MIN = 60000; let went = 0, passed = 0;
+  for (const [seed, sd] of [[13, 515], [21, 90], [34, 7], [55, 3141], [8, 2024], [3, 77]]) {
+    const E = engine({ seed }), g = channel(E, sd), T = Math.ceil((E.S.simClock + DAY + 2 * HOUR) / HOUR) * HOUR + 30 * MIN;
+    E.S.events = [{ id: 77, name: 'NFP (Non-Farm Payrolls)', unit: 'K', previous: 180, forecast: 190, actual: null, impact: 3, time: T, released: false, manual: false }];
+    play(E, T - 1000 - E.S.simClock);
+    const posts = g.posts.filter(p => p.t < T), poll = posts.find(p => p.k === 'poll'), said = posts.filter(p => p.k === 'answer' || p.k === 'pass');
+    assert.ok(poll && T - poll.t >= 29 * MIN && T - poll.t <= 39 * MIN, 'the poll about 35 minutes before: ' + (poll && (T - poll.t) / MIN));
+    assert.equal(posts.filter(p => p.k === 'poll').length, 1);
+    assert.equal(said.length, 1, 'he answers his own question, once'); assert.equal(said[0].r, poll.id, 'as a reply to the poll');
+    assert.ok(said[0].t > poll.t && T - said[0].t >= 12 * MIN && T - said[0].t <= 15 * MIN);
+    const call = posts.find(p => p.k === 'news'), late = posts.filter(p => ['head', 'head2', 'again'].includes(p.k) && T - p.t < 45 * MIN);
+    assert.equal(late.length, 0, 'no plain signal right before a release');
+    if (said[0].k === 'answer') {
+      went++;
+      assert.ok(call && T - call.t > 9 * MIN && T - call.t < 11 * MIN, 'in ten minutes before'); assert.equal(call.a[0], said[0].a[0], 'the side he named');
+      const m = posts.find(p => p.k === 'mkt' && p.r === call.id); assert.ok(m && m.t >= call.t && m.a[1] > 0, 'its stop is given');
+      const w = E.r7Text(said[0]); assert.match(w, said[0].a[0] > 0 ? /^Я за покупку\n(Тренд вверх|Цена идёт вверх|Прогноз ниже прошлого)$/ : /^Я за продажу\n(Тренд вниз|Цена идёт вниз|Прогноз выше прошлого)$/, w);
+    } else { passed++; assert.ok(!call); assert.ok([1, 3, 4, 5, 6].includes(said[0].a[0])); if (said[0].a[0] === 1) assert.ok(g.cur == null || g.cur.side === said[0].a[1] || g.cur.kind === 'news'); }
+    for (const lang of ['en', 'ru', 'uk', 'fr', 'tr']) { E.setLang(lang); for (const p of posts) assert.ok(!/undefined|NaN|\{\d\}/.test(E.r7Text(p))); } E.setLang('ru');
+  }
+  assert.ok(went >= 3, `he trades most releases: ${went} of 6, passed ${passed}`);
+});
+
+test('a poll\'s votes come from its views, add up to its per cents, only grow, and stop at the release', () => {
+  const { E } = week(), S = E.S, now = S.simClock, T = now + 30 * 60000;
+  const p = n => ({ id: 1, k: 'poll', t: now, s: 0x5eedbeef, n, a: ['CPI y/y', 45, 49, 6, T] });
+  const small = p(60), last = { n: 0, c: [0, 0, 0] };
+  for (let m = 0; m <= 90; m += 5) {
+    S.simClock = now + m * 60000; const q = E.r7Votes(small), v = E.r7Views(small);
+    assert.equal(q.c.reduce((a, x) => a + x, 0), q.n); assert.equal(q.pc.reduce((a, x) => a + x, 0), 100);
+    q.pc.forEach((x, i) => assert.ok(Math.abs(x - q.c[i] / q.n * 100) <= 1, 'the per cent of the votes shown'));
+    assert.ok(q.n <= v && (m > 30 || q.n >= v * .4), `${q.n} of ${v}`); q.c.forEach((x, i) => assert.ok(x >= last.c[i], 'a vote is not taken back'));
+    if (m > 30) assert.equal(q.n, last.n, 'nobody guesses after the release'); Object.assign(last, q);
+  }
+  const big = E.r7Votes(p(20000)); assert.ok(big.n > 100 && big.n < 1500, 'a big channel: about one reader in five, ' + big.n); assert.ok(Math.abs(big.pc[0] - 45) <= 1 && Math.abs(big.pc[1] - 49) <= 1);
+  const old = Object.assign(p(60), { a: ['NFP', 45, 49, 6, 4] }); assert.ok(E.r7Votes(old).n > 10, 'a poll saved before this counts the same way');
+  S.simClock = now;
 });
 
 test('the newbies follow it in the crowd: a signal takes them into gold, the channel off takes none', () => {

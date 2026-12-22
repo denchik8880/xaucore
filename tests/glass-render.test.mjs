@@ -48,6 +48,7 @@ function engine({ actualFilters = false } = {}) {
     LGQ: { b: 1, r: 1, ch: 0 }, LG_UI: { refract: 1, chroma: false },
     _lgEls: new Set(), _lgRain: new Set(), _lgPanels: new Set(),
     _rainRaf: 0, _rainLvl: 1, _rainMove: true,
+    performance: { now: () => ctx.clock }, clock: 10000, CALMQ: { hand: -1e9 },   // (when a finger last touched the page)
     DISP: { top: false, on: true, str: 50 }, DISP_BD: 2.2,
     DISP_SPEC: [[1, 0, .05], [.9, .6, 0], [.15, 1, .2], [0, .55, 1], [.6, 0, .9]],
     DISP_LV: [0, 1, .6, .3],
@@ -106,6 +107,19 @@ test("unchanged bindings retain both pending work and ready motion filters", () 
   assert.equal(el._dispF, ready);
   assert.equal(el._lgMove, move);
   assert.equal(e.timers.size, 0);
+});
+
+test("motion filters are not built under a tap: they wait until the finger has been still for a moment", () => {
+  for (const owner of [false, true]) {
+    const e = engine(), el = new Element(); e.ctx.lgNewOn = () => owner;
+    e.ctx.lgGlass(el, 320, 58);
+    e.ctx.CALMQ.hand = e.ctx.clock - 100; e.flush();
+    assert.equal(el._lgMove, null, "a tap 100 ms ago");
+    assert.equal(e.timers.size, 1, "asked again later");
+    e.ctx.clock += 400; e.flush();
+    assert.ok(el._lgMove);
+    assert.equal(e.timers.size, 0);
+  }
 });
 
 test("old binding callbacks cannot replace a newer geometry, including a return to the old key", () => {

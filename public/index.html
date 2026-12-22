@@ -4425,6 +4425,20 @@ const I18N = {
 "{0}: кто в какую сторону?":["{0}: which way are you?","{0}: хто в який бік?","{0} : vous êtes de quel côté ?","{0}: kim hangi tarafta?"],
 "Итоги по новостям":["News results","Підсумки по новинах","Bilan des annonces","Haber sonuçları"],
 "Винрейт: ~{0}%":["Win rate: ~{0}%","Вінрейт: ~{0}%","Taux de réussite : ~{0} %","Kazanma oranı: ~%{0}"],
+"Я за покупку":["I'm for a buy","Я за купівлю","Je suis à l’achat","Ben alıştan yanayım"],
+"Я за продажу":["I'm for a sell","Я за продаж","Je suis à la vente","Ben satıştan yanayım"],
+"Тренд вверх":["The trend is up","Тренд угору","La tendance est haussière","Trend yukarı"],
+"Тренд вниз":["The trend is down","Тренд униз","La tendance est baissière","Trend aşağı"],
+"Цена идёт вверх":["The price is moving up","Ціна йде вгору","Le prix monte","Fiyat yukarı gidiyor"],
+"Цена идёт вниз":["The price is moving down","Ціна йде вниз","Le prix baisse","Fiyat aşağı gidiyor"],
+"Прогноз выше прошлого":["The forecast is above the last figure","Прогноз вищий за минулий","La prévision est au-dessus du dernier chiffre","Beklenti önceki veriden yüksek"],
+"Прогноз ниже прошлого":["The forecast is below the last figure","Прогноз нижчий за минулий","La prévision est sous le dernier chiffre","Beklenti önceki veriden düşük"],
+"Мы уже в покупке, на новости держим":["We're already in a buy, holding through the news","Ми вже в купівлі, на новині тримаємо","On est déjà à l’achat, on garde pendant l’annonce","Zaten alıştayız, haberde tutuyoruz"],
+"Мы уже в продаже, на новости держим":["We're already in a sell, holding through the news","Ми вже в продажу, на новині тримаємо","On est déjà à la vente, on garde pendant l’annonce","Zaten satıştayız, haberde tutuyoruz"],
+"После стопов новость пропускаем":["After the stops we skip this news","Після стопів новину пропускаємо","Après les stops, on passe cette annonce","Stoplardan sonra bu haberi geçiyoruz"],
+"На сегодня сигналов хватит, новость пропускаем":["Enough signals for today, we skip the news","На сьогодні сигналів досить, новину пропускаємо","Assez de signaux pour aujourd’hui, on passe l’annonce","Bugünlük sinyal yeter, haberi geçiyoruz"],
+"Сегодня без сигналов, новость пропускаем":["No signals today, we skip the news","Сьогодні без сигналів, новину пропускаємо","Pas de signaux aujourd’hui, on passe l’annonce","Bugün sinyal yok, haberi geçiyoruz"],
+"Новость пропускаем, стороны не вижу":["Skipping this news, I don't see a side","Новину пропускаємо, сторони не бачу","On passe l’annonce, je ne vois pas de sens","Haberi geçiyoruz, yön görmüyorum"],
 "Анонимный опрос":["Anonymous poll","Анонімне опитування","Sondage anonyme","Anonim anket"],
 "В обе стороны":["Both ways","В обидва боки","Dans les deux sens","İki yönlü"],
 "{0} голосов":["{0} votes","{0} голосів","{0} votes","{0} oy"],
@@ -8621,7 +8635,7 @@ function r7Result(c, at, k, pips, fin){
   const img = pips >= c.shotAt ? r7Shot(c, at) : null;
   const a = [pips, fin ? 1 : 0, r7Rand() < .3 ? 1 : 0, c.risk === 2 ? 1 : 0];   // (a 2x signal's results say so: «60 pip✅👊👊 2x»)
   if(img && !fin && r7Rand() < .25) return r7Re(c, "shot", at + r7Rnd(10, 60) * 1000, a, img);   // (its pips kept: shown once the picture goes)
-  return r7Re(c, k, at + (fin ? r7Rnd(1, 6) * 60000 : r7Rnd(10, 60) * 1000), a, img);
+  return r7Re(c, k, at + (fin ? (c.quick ? r7Rnd(45, 100) * 1000 : r7Rnd(1, 6) * 60000) : r7Rnd(10, 60) * 1000), a, img);
 }
 // the bars to read since the last one: M1 where the chart still has them, M15 and H1 for what a long jump took past them
 function r7Since(t){
@@ -8647,18 +8661,65 @@ function sigTick(){
     r7Bar(b);
     g.lastBar = b.e;
     // a new idea only live (never in a past an hour's jump went through) and at the close of a quarter
-    if(b.e % R7_TF.M15 === 0 && S.simClock - b.e < 30 * 60000){ r7Calendar(b.e); r7Think(b.e); }
+    if(b.e % R7_TF.M15 === 0 && S.simClock - b.e < 30 * 60000){ r7Calendar(b.e); r7News(b.e); r7Think(b.e); }
   }
   r7Notify();
 }
-// a release coming in 20-75 minutes: now and then its calendar card, and always a poll of which way the subscribers think it goes
+/* A RELEASE, FROM THE QUESTION TO THE TRADE (the owner 2026-12-22, a poll 67 minutes before NFP and then silence: «человек не
+   дал сигнал на новость, продумайте логику, владелец тоже может отвечать»). Now and then its calendar card, and always the
+   poll about 35 minutes before; at the last closed quarter he answers it himself - his side and why, or why he passes - and
+   ten minutes before the release he goes in («Через 10 минут новости»). */
+function r7Next(t, lo, hi){
+  return (S.events || []).find(e => !e.released && e.impact >= 3 && !/Press/i.test(e.name) && e.time - t > lo * 60000 && e.time - t <= hi * 60000);
+}
 function r7Calendar(t){
-  const g = S.sig, ev = (S.events || []).find(e => !e.released && e.impact >= 3 && !/Press/i.test(e.name) && e.time - t > 20 * 60000 && e.time - t <= 75 * 60000 && e.id !== g.polled);
-  if(!ev || marketClosedAt(ev.time)) return;
-  g.polled = ev.id;
-  if(r7Rand() < .55) r7Post("cal", t + r7Rnd(1, 5) * 60000, [ev.time, ev.name, ev.forecast, ev.previous, ev.unit || ""]);
+  const g = S.sig, ev = r7Next(t, 23, 50);
+  if(!ev || ev.id === g.polled || marketClosedAt(ev.time)) return;
+  g.polled = ev.id; g.pollId = 0;
+  if(r7Rand() < .55) r7Post("cal", t + r7Rnd(1, 4) * 60000, [ev.time, ev.name, ev.forecast, ev.previous, ev.unit || ""]);
   const buy = Math.round(r7Rnd(30, 58)), sell = Math.round(r7Rnd(24, 96 - buy)), both = 100 - buy - sell;
-  r7Post("poll", t + r7Rnd(6, 12) * 60000, [ev.name, buy, sell, both, Math.max(3, Math.round(r7Subs() * r7Rnd(.05, .08)))]);
+  g.pollId = r7Post("poll", Math.max(t + r7Rnd(4, 6) * 60000, ev.time - r7Rnd(31, 38) * 60000), [ev.name, buy, sell, both, ev.time]).id;
+}
+// what a trader reads on the chart: the hour's trend (EMA 20 / 50) in the hour's own range, the four hours' way, the quarter's range
+function r7Chart(){
+  const H = r7Bars("H1"), Q = r7Bars("M15");
+  if(H.length < 60 || Q.length < 40) return null;
+  const hc = H.map(b => b.c), e20 = r7Ema(hc.slice(-120), 20), e50 = r7Ema(hc.slice(-160), 50);
+  const aH = r7Atr(H, 14), aQ = Math.max(.8, r7Atr(Q, 14)), px = quoteOf(GOLD).mid, F = r7Bars("H4").map(b => b.c);
+  if(!(aH > 0)) return null;
+  return { Q, e20, e50, aH, aQ, px, tr: (e20 - e50) / aH, h4: F.length >= 60 ? Math.sign(r7Ema(F.slice(-120), 20) - r7Ema(F.slice(-160), 50)) : null };
+}
+// his side for a release, from what anyone sees before it: the trend, the last hour's move, the forecast against the last
+// figure (a higher one is good for the dollar, so gold down; unemployment the other way) - never the figure to come
+function r7Side(ev, m){
+  if(!m) return null;
+  const cl = x => Math.max(-1, Math.min(1, x)), back = m.Q[m.Q.length - 5];
+  const fc = Math.sign((ev.forecast || 0) - (ev.previous || 0)) * (/Unemployment/i.test(ev.name) ? 1 : -1);
+  const parts = [["t", cl(m.tr) + .3 * (m.h4 || 0)], ["m", .35 * cl((m.px - back.c) / (2 * m.aQ))], ["f", .3 * (fc || 0)]];
+  const sum = parts.reduce((a, x) => a + x[1], 0);
+  if(Math.abs(sum) < .15) return null;
+  const side = sum > 0 ? 1 : -1, why = parts.reduce((a, x) => x[1] * side > a[1] * side ? x : a)[0];
+  return { side, why, sure: Math.abs(m.tr) > R7_K.tr && Math.sign(m.tr) === side && m.h4 !== -side };
+}
+function r7News(t){
+  const g = S.sig, ev = r7Next(t, 8, 23);
+  if(!ev || ev.id === g.said || marketClosedAt(ev.time)) return;
+  g.said = ev.id;
+  const day = r7Day(t), poll = g.polled === ev.id && g.pollId ? g.pollId : 0, wk = new Date(ev.time);
+  const m = r7Chart(), v = r7Side(ev, m), c = g.cur;
+  // a trade on already: the same way (or no other to see) it is held through the news; against his read it is closed first.
+  // A zone the price never reached is called off - the release would run through it
+  const hold = !!(c && c.nF && (!v || v.side === c.side));
+  if(c && !hold){ const px = quoteOf(GOLD).mid, up = (px - c.avg) * c.side; c.quick = true; r7End(c, !c.nF ? "cancel" : up > 0 ? "ex" : c.be ? "be" : "cut", t, px); }
+  const rest = g.st.streak <= -R7_K.rest, at = t + (c && !hold ? r7Rnd(105, 140) : r7Rnd(50, 110)) * 1000;   // (after the closed one's result)
+  // he passes, and says why (only where he asked): in the trade already, after stops, enough for the day, a day he called off
+  // or the week's close near, no side to see
+  const no = hold ? 1 : day.stops >= R7_STOPS_DAY || (rest && t - (g.lastEnd || 0) < R7_K.restH * 3600000) ? 3 : day.used >= 4 ? 4
+    : day.quiet || (wk.getUTCDay() === 5 && wk.getUTCHours() >= 19) || (S.lock && S.lock.active) || (S.news && S.news.active) ? 5 : !v ? 6 : 0;
+  if(no){ if(poll) r7Post("pass", at, [no, hold ? c.side : 0], null, poll); return; }
+  if(poll) r7Post("answer", at, [v.side, v.why], null, poll);
+  r7Open(Math.max(t + 150000, ev.time - r7Rnd(595, 625) * 1000), { kind: "news", side: v.side, ev: ev.id, evName: ev.name, strict: rest || !v.sure,
+    sl: m.px - v.side * Math.max(8, Math.round(m.aH * r7Rnd(1, 1.4))) });
 }
 // the day: how many signals it may bring, and the subscribers it gained or lost for the last one's results
 function r7Day(t){
@@ -8693,26 +8754,14 @@ function r7Think(t){
   const strict = g.st.streak <= -R7_K.rest;
   if(strict && t - (g.lastEnd || 0) < R7_K.restH * 3600000) return;
   if(t - (g.lastEnd || 0) < r7Rnd(40, 90) * 60000) return;
-  const H = r7Bars("H1"), Q = r7Bars("M15");
-  if(H.length < 60 || Q.length < 40) return;
-  const hc = H.map(b => b.c), e20 = r7Ema(hc.slice(-120), 20), e50 = r7Ema(hc.slice(-160), 50);
-  const aH = r7Atr(H, 14), aQ = Math.max(.8, r7Atr(Q, 14)), px = quoteOf(GOLD).mid;
-  if(!(aH > 0)) return;
-  const tr = (e20 - e50) / aH;
+  if(r7Next(t, 0, 50)) return;                                      // (a release near: that trade is r7News's)
+  const m = r7Chart(); if(!m) return;
+  const { Q, e20, e50, aH, aQ, px, tr } = m;
   let dir = tr > R7_K.tr && px > e50 ? 1 : tr < -R7_K.tr && px < e50 ? -1 : 0;
-  if(R7_K.h4){                                                       // the four hours must say the same, else no trend trade
-    const F = r7Bars("H4").map(b => b.c);
-    if(F.length >= 60){ const k = Math.sign(r7Ema(F.slice(-120), 20) - r7Ema(F.slice(-160), 50)); if(dir && k !== dir) return; if(!dir && Math.abs(tr) > R7_K.tr) return; }
-  }
+  if(R7_K.h4 && m.h4 != null){ if(dir && m.h4 !== dir) return; if(!dir && Math.abs(tr) > R7_K.tr) return; }   // the four hours must say the same, else no trend trade
   if(strict && (!dir || Math.abs(tr) < R7_K.strictTr)) return;
   // spread the day's signals over its session: a clean setup is taken more readily as the session runs out
   const left = Math.max(1, (R7_HOURS[1] - h) * 4), want = Math.min(1, (day.n - day.used) / left * 5);
-  // a release in 10 minutes: in before it, the hour's way (his read; the release decides)
-  const ev = (S.events || []).find(e => !e.released && e.impact >= 3 && e.time - t > 5 * 60000 && e.time - t <= 15 * 60000);
-  if(ev){
-    if(!dir || r7Rand() > .7) return;
-    return r7Open(t, { kind: "news", side: dir, sl: px - dir * Math.max(8, Math.round(aH * r7Rnd(1, 1.4))), ev: ev.id, evName: ev.name, strict });
-  }
   if(r7Rand() > want) return;
   const swing = Q.slice(-16), sLo = Math.min(...swing.map(b => b.l)), sHi = Math.max(...swing.map(b => b.h));
   const last = Q[Q.length - 1], body = last.c - last.o;
@@ -8773,7 +8822,7 @@ function r7Open(t, o){
                      be: false, beAt: 100 + 10 * Math.round(r7Rand() * r7Rand() * 10), cutTry: false, slLate: false,
                      shotAt: 115 + 5 * Math.floor(r7Rand() * 7) });
   // (breakeven «от 100 пип и больше»: 100 most often, up to 200)
-  if(o.kind === "news") r7Post("newsintro", t - r7Rnd(60, 180) * 1000, [o.evName || "CPI"]);
+  if(o.kind === "news" && r7Rand() < .35) r7Post("newsintro", t - r7Rnd(25, 50) * 1000, [o.evName || "CPI"]);
   c.hid = r7Post(o.kind === "news" ? "news" : o.again ? "again" : r7Rand() < .35 ? "head2" : "head", t + d, [side, risk]).id;   // («Покупка золота, заходим»)
   if(c.kind === "zone"){
     c.slLate = r7Rand() < .2;                                        // now and then the stop comes in a post of its own
@@ -8831,7 +8880,7 @@ function r7End(c, how, at, px){
   const g = S.sig, day = r7Day(at), s = c.side, st = g.st;
   const real = c.nF ? (px - c.avg) * s * R7_PIP : 0;                // the honest pips: the average entry to the exit
   const shown = r7Pips((c.peak - c.best) * s);
-  if(how === "cancel"){ st.cancel++; st.n--; day.used = Math.max(0, day.used - 1); r7Re(c, "cancel", at + r7Rnd(1, 8) * 60000); }
+  if(how === "cancel"){ st.cancel++; st.n--; day.used = Math.max(0, day.used - 1); r7Re(c, "cancel", at + (c.quick ? r7Rnd(10, 40) * 1000 : r7Rnd(1, 8) * 60000)); }
   else if(how === "stop"){ st.l++; day.stops++; st.streak = Math.min(0, st.streak) - 1; st.worst = Math.min(st.worst, st.streak);
     const t2 = at + r7Rnd(2, 15) * 60000;
     r7Re(c, "stop", t2, [c.risk === 1 ? 1 : 0]);
@@ -8879,6 +8928,7 @@ function r7Shift(ms){
     p.t += ms;
     if(p.img){ if(p.img.t0) p.img.t0 += ms; if(p.img.t1) p.img.t1 += ms; }
     if(p.k === "cal" && p.a && typeof p.a[0] === "number") p.a[0] += ms;     // (the release it announces)
+    if(p.k === "poll" && p.a && p.a[4] > 1e11) p.a[4] += ms;                 // (the release its votes close at)
   }
   if(g.day && typeof g.day.d === "number") g.day.d += Math.round(ms / 86400000);
 }
@@ -14133,6 +14183,8 @@ function render(){
   runTitles();
   lqRehide();                                                      // a button rebuilt while its menu is out stays hidden
   sheetWarm();
+  // the tables on screen are those of this moment: the first look of uiFrame drew «Позиции» a second time (2026-12-22)
+  if(typeof countsKey === "function") _lastCounts = countsKey();
   if(_navDir){ const d = _navDir; _navDir = 0; navEnter(d); }     // last, so every measurement above saw the screen at rest
 }
 /* THE BIG WINDOWS, LAID OUT AHEAD (2026-11-28, «зависают при открытии»). The first time the account panel or the order
@@ -14151,27 +14203,27 @@ function sheetWarm(){
   const k = LANG + "|" + (S && S.ui && S.ui.theme) + "|" + innerWidth;
   if(_sheetWarm === k || !document.body || !glassOn("sheets")) return;
   _sheetWarm = k;
-  _idle(() => {
-    if(modalEl || document.querySelector("body > .modal")){ _sheetWarm = ""; return; }   // a window is up: another time
-    const one = (sheetCls, modalCls, html) => {
-      const m = document.createElement("div");
-      m.className = "modal" + (modalCls ? " " + modalCls : ""); m.setAttribute("aria-hidden", "true"); m.inert = true;
-      m.style.cssText = "visibility:hidden;pointer-events:none;animation:none";
-      m.innerHTML = `<div class="sheet ${sheetCls}" style="animation:none"><button class="iconbtn close" tabindex="-1">✕</button>${html}</div>`;
-      document.body.append(m);
-      const sh = m.firstChild, w = sh.offsetWidth, h = sh.offsetHeight;
-      // the lens lgPanelBuild would draw in the window's first frame, under the same name
-      if(LG_LENS && glassOn("refract") && w >= 40 && h >= 40){
-        const rad = Math.round(Math.min(parseFloat(getComputedStyle(sh).borderTopLeftRadius) || 0, Math.min(w, h) / 2));
-        lgPanelFilter(Math.ceil(w), Math.ceil(h), rad, 15, 24);
-      }
-      m.remove();
-    };
-    try{ one("am-sheet", "amodal", appMenuMarkup()); }catch(e){ console.error(e); }
-    const keep = OT;
-    try{ OT = otNew(); if(OT.G) one("ot-sheet ot-g", "", otMarkup()); }catch(e){ console.error(e); }
-    finally{ OT = keep; }
-  });
+  const one = (sheetCls, modalCls, html) => {
+    const m = document.createElement("div");
+    m.className = "modal" + (modalCls ? " " + modalCls : ""); m.setAttribute("aria-hidden", "true"); m.inert = true;
+    m.style.cssText = "visibility:hidden;pointer-events:none;animation:none";
+    m.innerHTML = `<div class="sheet ${sheetCls}" style="animation:none"><button class="iconbtn close" tabindex="-1">✕</button>${html}</div>`;
+    document.body.append(m);
+    const sh = m.firstChild, w = sh.offsetWidth, h = sh.offsetHeight;
+    const rad = Math.round(Math.min(parseFloat(getComputedStyle(sh).borderTopLeftRadius) || 0, Math.min(w, h) / 2));
+    m.remove();
+    // the lens lgPanelBuild would draw in the window's first frame, under the same name - a piece of its own
+    if(LG_LENS && glassOn("refract") && w >= 40 && h >= 40) steps.unshift(() => { lgPanelFilter(Math.ceil(w), Math.ceil(h), rad, 15, 24); });
+  };
+  const steps = [() => { one("am-sheet", "amodal", appMenuMarkup()); },
+    () => { const keep = OT; try{ OT = otNew(); if(OT.G) one("ot-sheet ot-g", "", otMarkup()); }finally{ OT = keep; } }];
+  // (2026-12-22, the first tap: each piece in a calm moment of its own, the tab bar's lenses first - it was all one task of
+  // 200-700 ms on a phone, at most 0.8 s after the first screen)
+  calmDo("sheets", () => {
+    if(modalEl || document.querySelector("body > .modal")){ _sheetWarm = ""; return false; }   // a window is up: another time
+    try{ steps.shift()(); }catch(e){ console.error(e); }
+    return steps.length > 0;
+  }, 2500);
 }
 
 /* A title longer than the room the bar leaves it (the DEMO badge takes most of a
@@ -16580,6 +16632,12 @@ function r7Text(p){
     case "morning": return L("Доброе утро! Начинаем?");
     case "cal":    return "";                                        // (the card alone, as the video's calendar picture)
     case "poll":   return "#News_time\n" + L("{0}: кто в какую сторону?", a[0]);
+    case "answer": return (buy ? L("Я за покупку") : L("Я за продажу")) + "\n"
+                     + (a[1] === "f" ? (/Unemployment/i.test(r7PollName(p)) === buy ? L("Прогноз выше прошлого") : L("Прогноз ниже прошлого"))
+                       : a[1] === "m" ? (buy ? L("Цена идёт вверх") : L("Цена идёт вниз")) : (buy ? L("Тренд вверх") : L("Тренд вниз")));
+    case "pass":   return a[0] === 1 ? (a[1] > 0 ? L("Мы уже в покупке, на новости держим") : L("Мы уже в продаже, на новости держим"))
+                     : a[0] === 3 ? L("После стопов новость пропускаем") : a[0] === 4 ? L("На сегодня сигналов хватит, новость пропускаем")
+                     : a[0] === 5 ? L("Сегодня без сигналов, новость пропускаем") : L("Новость пропускаем, стороны не вижу");
     case "nres": {                                                   // the news trades summed up («NEWS Results», «Winrate ~93%»)
       const list = a[0] || [], won = list.filter(x => x[1] > 0).length;
       return "📊 " + L("Итоги по новостям") + "\n" + list.map((x, i) => (i + 1) + ". " + (x[1] > 0 ? L("{0} пип ✅", x[1]) : "✖") + " (" + x[0] + ")").join("\n")
@@ -16590,6 +16648,8 @@ function r7Text(p){
   }
   return "";
 }
+// (the release an answer is about: its poll's)
+function r7PollName(p){ const q = S.sig && p.r ? S.sig.posts.find(x => x.id === p.r) : null; return q && q.a ? String(q.a[0]) : ""; }
 // «230 пип ✅» or «300 пунктов ✅», and more fists the bigger it is (the owner's screenshots: 👊👊 … 👊👊👊👊👊)
 const r7Pt = a => a[2] ? L("{0} пунктов ✅", a[0]) : L("{0} пип ✅", a[0]);
 function r7Fists(a){ const n = a[0] < 100 ? (a[1] ? 2 : 0) : a[0] < 200 ? 2 : a[0] < 300 ? 3 : a[0] < 400 ? 4 : 5; return n ? " " + "👊".repeat(n) : ""; }
@@ -16626,10 +16686,22 @@ function r7ShotSVG(m){
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="XAUUSD"><rect width="${W}" height="${H}" fill="#fff"/><line x1="${W - R}" x2="${W - R}" y1="18" y2="${H - bot}" stroke="#ddd" stroke-width=".6"/>${g}</svg>`;
 }
 // views come in over the hours after a post (most within the first three); reactions follow the views, results get more
-function r7Views(p){
-  const age = Math.max(0, S.simClock - p.t) / 3600000, m = .82 + ((p.s >>> 4) % 1000) / 1000 * .36;
+function r7Views(p, now){
+  const age = Math.max(0, (now || S.simClock) - p.t) / 3600000, m = .82 + ((p.s >>> 4) % 1000) / 1000 * .36;
   const share = Math.max(.16, Math.min(.88, 1.25 - .26 * Math.log10(Math.max(10, p.n))));   // (~80 % at 60, ~45 % at 1K, ~17 % at 20K)
   return Math.max(1, Math.round(p.n * m * share * (.35 + .65 * (1 - Math.exp(-age / 2.5)))));
+}
+/* THE POLL'S VOTES COME FROM ITS VIEWS (the owner 2026-12-22, 29 views and 4 votes, 45 / 49 / 6 % over 2 / 2 / 0: «чуть больше
+   людей должны были голосовать»): of a small channel's readers about half vote, of a big one's one in five; they come
+   in with the views, one after another, until the release - after it nobody guesses - and the per cent are those votes'. */
+function r7Votes(p){
+  const a = p.a, v = r7Views(p, a[4] > 1e11 ? Math.min(S.simClock, a[4]) : 0), j = .88 + ((p.s >>> 7) % 100) / 100 * .24;
+  const n = Math.min(v, Math.max(1, Math.round(v * Math.max(.18, Math.min(.6, .82 - .155 * Math.log10(Math.max(10, p.n)))) * j)));
+  const c = [0, 0, 0]; let u = (p.s % 9973) / 9973;
+  for(let i = 0; i < n; i++){ u = (u + .6180339887) % 1; c[u * 100 < a[1] ? 0 : u * 100 < a[1] + a[2] ? 1 : 2]++; }
+  const pc = c.map(x => Math.floor(x / n * 100)), rest = c.map((x, i) => [x / n * 100 - pc[i], i]).sort((x, y) => y[0] - x[0] || x[1] - y[1]);
+  for(let k = 0, left = 100 - pc[0] - pc[1] - pc[2]; k < left; k++) pc[rest[k][1]]++;
+  return { n, c, pc };
 }
 const R7_RX = { head: [.009, .004, .003], head2: [.009, .004, .003], again: [.009, .004, .003], news: [.01, .005, .003],
   zone: [.008, .004, .003], zone0: [.008, .004, .003], mkt: [.008, .004, .003], sl: [.004, .002, .002], tp: [.01, .005, .003],
@@ -16637,6 +16709,7 @@ const R7_RX = { head: [.009, .004, .003], head2: [.009, .004, .003], again: [.00
   be: [.004, .002, .002], trail: [.004, .002, .002], ex: [.006, .003, .002], stop: [.003, .002, .001], cut: [.003, .002, .001],
   again2: [.006, .002, .002], cancel: [.002, .001, .001], quiet: [.004, .002, .002], hello: [.01, .004, .004], newsintro: [.006, .003, .002],
   signalq: [.028, .012, .009], react: [.02, .009, .007], morning: [.02, .01, .007], cal: [.006, .003, .002], poll: [.009, .004, .003],
+  answer: [.014, .006, .004], pass: [.004, .002, .003],
   nres: [.026, .014, .01] };
 function r7Reacts(p, v){
   // (a small channel's readers react more often: up to 2.6× the big one's share)
@@ -16658,10 +16731,10 @@ function r7Cal(a){
   return `<div class="r7-cal"><div class="r7-cal-d">${r7Date(a[0])}</div><div class="r7-cal-r"><span>${fmtHM(a[0])}</span><b>USD</b><span>${escHtml(a[1])}</span></div>
     <div class="r7-cal-f">${L("Прогноз")} ${fmt(a[2], a[4] === "K" ? 0 : 2)}${escHtml(a[4])} · ${L("Предыдущее")} ${fmt(a[3], a[4] === "K" ? 0 : 2)}${escHtml(a[4])}</div></div>`;
 }
-function r7Poll(a){
-  const opt = (w, pc) => `<div class="r7-opt"><b>${pc}%</b><span>${w}</span><em>${fmt(Math.round(a[4] * pc / 100), 0)}</em><i style="width:calc((100% - 46px) * ${pc / 100})"></i></div>`;
-  return `<div class="r7-poll"><div class="r7-pa">${L("Анонимный опрос")}</div>${opt(L("Покупка"), a[1])}${opt(L("Продажа"), a[2])}${opt(L("В обе стороны"), a[3])}
-    <div class="r7-tot">${L("{0} голосов", fmt(a[4], 0))}</div></div>`;
+function r7Poll(p){
+  const q = r7Votes(p), opt = (w, k) => `<div class="r7-opt"><b>${q.pc[k]}%</b><span>${w}</span><em>${fmt(q.c[k], 0)}</em><i style="width:calc((100% - 46px) * ${q.pc[k] / 100})"></i></div>`;
+  return `<div class="r7-poll"><div class="r7-pa">${L("Анонимный опрос")}</div>${opt(L("Покупка"), 0)}${opt(L("Продажа"), 1)}${opt(L("В обе стороны"), 2)}
+    <div class="r7-tot">${L("{0} голосов", fmt(q.n, 0))}</div></div>`;
 }
 const R7_EYE = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>`;
 function screenR7(){
@@ -16674,7 +16747,7 @@ function screenR7(){
     lastDay = d;
     const v = r7Views(p), rx = r7Reacts(p, v);
     const tx = r7Text(p), ed = (p.s & 31) < 3 && /^(pips|safepips|bepips|be|head|head2|zone|mkt|stop|ex)$/.test(p.k);   // (now and then edited)
-    return sep + `<div class="r7-msg${p.img ? " r7-has-img" : ""}">${p.r ? r7Quote(byId.get(p.r)) : ""}${p.img ? `<div class="r7-img">${r7ShotSVG(p.img)}</div>` : ""}${p.k === "cal" ? r7Cal(p.a) : ""}${tx ? `<div class="r7-tx">${escHtml(tx).replace(/\n/g, "<br>")}</div>` : ""}${p.k === "poll" ? r7Poll(p.a) : ""}
+    return sep + `<div class="r7-msg${p.img ? " r7-has-img" : ""}">${p.r ? r7Quote(byId.get(p.r)) : ""}${p.img ? `<div class="r7-img">${r7ShotSVG(p.img)}</div>` : ""}${p.k === "cal" ? r7Cal(p.a) : ""}${tx ? `<div class="r7-tx">${escHtml(tx).replace(/\n/g, "<br>")}</div>` : ""}${p.k === "poll" ? r7Poll(p) : ""}
       <div class="r7-ft">${rx.length ? `<span class="r7-rx">${rx.map(([e, n]) => `<span class="r7-r">${e} ${fmt(n, 0)}</span>`).join("")}</span>` : ""}
       <span class="r7-meta">${R7_EYE}${r7K(v)}<span>${ed ? L("изменено") + " " : ""}${fmtHM(p.t)}</span></span></div></div>`;
   }).join("");
@@ -17548,7 +17621,9 @@ var _xcOwner = null, _xcOwnerAt = 0;
 function isOwnerHere(){ return _xcOwner === true; }
 function ownerSet(on){
   on = !!on; _xcOwnerAt = Date.now();
-  if(_xcOwner !== on){ _xcOwner = on; if(typeof S !== "undefined" && S) S._needRender = true; }   // (the row appears or goes)
+  // (the row appears or goes; the first answer «not the owner» changes nothing on screen - it drew the whole page again 2.5 s
+  // after every start, 2026-12-22)
+  if(_xcOwner !== on){ const same = !on && _xcOwner === null; _xcOwner = on; if(!same && typeof S !== "undefined" && S) S._needRender = true; }
   lgNewSet(on);
   if(on && typeof calSwitch === "function" && typeof XC !== "undefined" && XC.booted) calSwitch();   // (the game's calendar, once)
 }
@@ -22266,7 +22341,7 @@ function lgoRainBind(el, p, tail, disp){
   const build = () => {
     if(!el.isConnected || !_lgRain.has(el) || el._dispBind !== binding) return;
     el._dispT = 0;
-    if(_rainRaf){ el._dispT = setTimeout(build, 200); return; }     // not in the middle of a scroll
+    if(_rainRaf || performance.now() - CALMQ.hand < 350){ el._dispT = setTimeout(build, 200); return; }   // not in the middle of a scroll, nor under a tap
     const f = opt => "url(#" + lgoFilterId(p.w, p.h, p.r, p.o, Object.assign({ k: p.str, stretch: p.st, frost: / blur\((?:[2-9]|\d\d)/.test(tail) }, opt)) + ")" + tail;
     el._lgMove = f({});
     if(disp) el._dispF = DISP_LV.map(k => k ? f({ rainbow: lgoRainPx(place) * k, edge }) : null);
@@ -22596,7 +22671,7 @@ function lgRainBind(el, w, h, sc, rad, rm, tail, disp){
   const build = () => {
     if(!el.isConnected || !_lgRain.has(el) || el._dispBind !== binding) return;
     el._dispT = 0;
-    if(_rainRaf){ el._dispT = setTimeout(build, 200); return; }     // not in the middle of a scroll
+    if(_rainRaf || performance.now() - CALMQ.hand < 350){ el._dispT = setTimeout(build, 200); return; }   // not in the middle of a scroll, nor under a tap
     el._lgMove = "url(#" + lgFilterId(w, h, sc, false, true, rad, rm, stretch, 0) + ")" + tail;
     if(disp) el._dispF = DISP_LV.map(k => k ? "url(#" + lgDispFilter(w, h, sc, rad, rm, edge, k, place) + ")" + tail : null);
     el._dispL = -1; lgRainApply(el);
@@ -22665,6 +22740,41 @@ function dispApply(hard){
    (lgxNavFit) - so «Мой cTrader» lies in it whole. Our dials drive it: «Преломление» its bend, «Глубина» how far it swells
    when lifted, «Блик» its lit line, «Обводка» its hairline and the line's width, «Внутренняя тень» the grey of its resting
    pill (our --nav-rest), «Дисперсия» its rainbow. Chromium only, as our lenses. */
+/* THE FIRST TAP IS NOT KEPT WAITING (the owner 2026-12-22: «когда сразу заходим … оно не сразу реагирует а с задержкой, через
+   пару секунд это проходит»). In the first seconds the page was busy with work nobody had asked for yet - every lens the tab
+   bar's drop may need, the big windows laid out ahead - in pieces of 100-400 ms on a phone, one after another, and a tap
+   waited for them. That work now waits its turn: one piece at a time, in an idle moment, once the opening is over, and
+   never while a finger is down, for the 600 ms after it lifts, in a scroll or as a window opens. */
+const CALMQ = { jobs: new Map(), t: 0, hand: -1e9, open: 0 };
+{ const touch = () => { CALMQ.hand = performance.now(); };
+  for(const n of ["pointerdown", "pointerup", "pointercancel"]) document.addEventListener(n, touch, { capture: true, passive: true }); }
+function calmNow(){
+  const now = performance.now();
+  if(document.documentElement.classList.contains("booting")){ CALMQ.open = 0; return false; }
+  if(!CALMQ.open) CALMQ.open = now;
+  return now - CALMQ.open > 500 && now - CALMQ.hand > 600 && ![..._xcPtrs.values()].some(at => Date.now() - at < 15000) && !_rainRaf && now > _lgOpenUntil;
+}
+// fn() does one piece and says whether there is more; wait: not before this long from now; the same key again takes its place
+function calmDo(key, fn, wait){
+  CALMQ.jobs.set(key, { fn, at: performance.now() + (wait || 0) });
+  if(!CALMQ.t) CALMQ.t = setTimeout(calmRun, 60);
+}
+function calmRun(){
+  const later = ms => { CALMQ.t = setTimeout(calmRun, ms); };
+  CALMQ.t = -1;
+  const run = () => {
+    if(!CALMQ.jobs.size){ CALMQ.t = 0; return; }
+    if(!calmNow()) return later(200);
+    const now = performance.now();
+    for(const [k, j] of CALMQ.jobs) if(j.at <= now){
+      let more = false; try{ more = j.fn(); }catch(e){ console.error(e); }
+      if(!more && CALMQ.jobs.get(k) === j) CALMQ.jobs.delete(k);
+      return later(50);
+    }
+    later(200);
+  };
+  if(window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 1500 }); else run();
+}
 var _lgx = null, _lgxQ = null, _lgxT = 0, _lgxBar = null;
 function lgxLoad(){
   return _lgxQ || (_lgxQ = import("/vendor/liquid-glass/liquid-glass.js").then(m => (_lgx = m)).catch(e => { console.warn("liquid-glass", e); return null; }));
@@ -22741,6 +22851,83 @@ function lgxNavRefit(bar){
   if(!lgxNavFit(bar)) return;
   bar._lgxFit = true;
   const it = _lgx && _lgx.glass.get(bar); if(it) try{ it.refresh(); }catch(e){}
+}
+/* THEIR DROP'S LENSES, MADE IN CALM MOMENTS (2026-12-22, the first tap): their Drop makes a lens for every tab's width and
+   every 10 px between (a flight passes through them all), 60-120 ms each on a phone, from 0.1 s after the bar is there; and
+   one that is missing it makes inside the frame that needs it - a stall in the middle of the flight. The same lenses in the
+   same sizes now come through the calm queue (warm), and until the exact one is there the nearest made of that height is
+   drawn, stretched the few pixels as their drop is stretched anyway (lensFor). At rest and once warm nothing differs. */
+function lgxEase(it){
+  const d = it && it.drop, D = d && Object.getPrototypeOf(d);
+  if(!D || !Object.prototype.hasOwnProperty.call(D, "warm") || !Object.prototype.hasOwnProperty.call(D, "lensFor") || D._lgxEase) return it;
+  D._lgxEase = true;
+  const own = D.lensFor, STEP = 10;                                  // (their STEP2: a lens for every 10 px of width)
+  const due = (o, a) => { const k = a.map(x => Math.round(x * 10)).join(); (o._lgxDue || (o._lgxDue = new Map())).set(k, a);
+    calmDo(o._lgxId || (o._lgxId = "drop" + (++_lgxDropN)), () => {
+      if(!o.host || !o.host.isConnected) return false;               // (its bar is gone)
+      if(o.busy || o.lifted) return true;
+      const [k1, b] = o._lgxDue.entries().next().value || []; if(!b) return false;
+      o._lgxDue.delete(k1); own.apply(o, b);
+      return o._lgxDue.size > 0;
+    }); };
+  D.warm = function(sizes){
+    clearTimeout(this.later);
+    if(!sizes.length) return;
+    const all = sizes.map(s => s.w), least = Math.min(...all), most = this.widest = Math.max(...all), a = sizes[0];
+    if(this._lgxDue) this._lgxDue.clear();
+    for(const s of sizes) if(!lgxLens(this, s.w, s.h, s.r, s.w)) due(this, [s.w, s.h, s.r, s.w]);
+    if(most - least > 1) for(let k = Math.ceil(least / STEP) * STEP; k < most + STEP - 1; k += STEP) if(!lgxLens(this, a.w, a.h, a.r, k)) due(this, [a.w, a.h, a.r, k]);
+  };
+  D.lensFor = function(w, h, r, now = w){
+    const s = lgxLens(this, w, h, r, now), near = s === null ? lgxLens(this, w, h, r, now, true) : null;
+    if(!near) return own.call(this, w, h, r, now);
+    due(this, [w, h, r, now]);
+    this.lying = null;                                               // (their put() sizes the resting pill only when the lens changes: with a stand-in, every time)
+    return near;
+  };
+  // (the very first one was made before this was in place: its lenses ahead come through the queue too)
+  clearTimeout(d.later);
+  if(it.items && it.items.length) d.warm(it.items.map(t => ({ w: t.w, h: t.h, r: it.roundness(t) })));
+  return it;
+}
+var _lgxDropN = 0;
+// a drop's lens for a box, as their shape() names it; null: not made yet; near: the made one closest in width (same height
+// and corner, within a third)
+function lgxLens(d, w, h, r, now, near){
+  if(d.way === "copy" || !d.shapes) return undefined;
+  const g = d.gainOf(h), W = Math.ceil((d.step(w, now) + g.x * 2) / 2) * 2, H = Math.ceil((h + g.y * 2) / 2) * 2, R = Math.min(r + g.y, W / 2, H / 2);
+  if(!near) return d.shapes.get(W + "x" + H + "x" + R.toFixed(1)) || null;
+  let best = null;
+  for(const s of d.shapes.values()) if(s.H === H && Math.abs(s.R - R) < 1.5 && Math.abs(s.W - W) < W / 3 && (!best || Math.abs(s.W - W) < Math.abs(best.W - W))) best = s;
+  return best;
+}
+/* THE LABELS ARE PRINTED ONCE (2026-12-22, the first tap): their tabs print the labels again, in the drop's colour, after
+   every refresh - and one comes with the fonts, the bar's first size, a class of <html>, a render - 100-350 ms on a phone
+   each time, for the same labels. A refresh still reads everything again; the print is kept when nothing in it changed. */
+function lgxInkKeep(it){
+  if(!it || it._lgxInk || typeof it.refresh !== "function" || typeof it.print !== "function") return it;
+  it._lgxInk = true;
+  const ownR = it.refresh, ownP = it.print, ownL = it.live, H = document.documentElement;
+  let of = "", must = false;
+  const sign = () => {
+    const cs = it.items && it.items[0] ? getComputedStyle(it.items[0].el) : null;
+    return [it.key, it.night, _fitGen, devicePixelRatio, innerWidth, H.dataset.theme, H.dataset.tone, cs && cs.font, it.el.style.cssText,
+      ...(it.items || []).map(t => [t.x, t.y, t.w, t.h, t.r].map(v => (+v).toFixed(1)).join() + t.el.outerHTML.replace(/ data-lg-[a-z]+="[^"]*"| style=""/g, ""))].join("|");
+  };
+  if(typeof ownL === "function") it.live = function(){ must = true; try{ return ownL.apply(it, arguments); }finally{ must = false; } };   // (the drop goes up: now)
+  it.print = function(){
+    // (ahead of time, but the fonts are still on their way: printed once, when they are here)
+    if(!must && !it.dead && document.fonts && document.fonts.status === "loading"){ clearTimeout(it.early); it.early = setTimeout(() => { if(!it.dead) it.print(); }, 160); return; }
+    const fresh = !it.ink || !!it.stale, res = ownP.apply(it, arguments);
+    if(fresh && it.ink && !it.stale) of = sign();
+    return res;
+  };
+  it.refresh = function(){
+    const res = ownR.apply(it, arguments);
+    if(!it.dead && it.ink && it.stale && of && of === sign()){ it.stale = false; clearTimeout(it.early); }
+    return res;
+  };
+  return it;
 }
 /* A TAP ALWAYS FLIES (owner 2026-12-20, video 13718: «анимация может пропуститься, то есть сразу открыться, такого не должно
    быть, она должна всегда работать»). Their tabs lay the drop on its tab AT ONCE whenever they are refreshed, and a refresh
@@ -22821,7 +23008,7 @@ function lgxNavApply(){
   const g = _lgx.glass, o = lgxNavOpts(), key = JSON.stringify(o), it = g.get(bar);
   if(!bar._lgxFit && lgxNavFit(bar)){ bar._lgxFit = true; if(it) try{ it.refresh(); }catch(e){} }   // (a bar built hidden: once it shows)
   lgxNavPlate(bar);
-  if(!it){ try{ const n = lgxNavCalm(g(bar, Object.assign({ type: "tabs" }, o))); bar._lgxKey = key; _lgxBar = bar; if(from) lgxNavFrom(n, from); }catch(e){ console.warn("liquid-glass tabs", e); } return; }
+  if(!it){ try{ const n = lgxNavCalm(lgxInkKeep(lgxEase(g(bar, Object.assign({ type: "tabs" }, o))))); bar._lgxKey = key; _lgxBar = bar; if(from) lgxNavFrom(n, from); }catch(e){ console.warn("liquid-glass tabs", e); } return; }
   lgxNavCalm(it);
   if(bar._lgxKey !== key){ bar._lgxKey = key; try{ it.set(o); }catch(e){} }
   for(const [, v] of _lgxRows) if(v.host.isConnected && v.host._lgxKey !== key){ v.host._lgxKey = key; try{ v.inst.set(lgxRowOpts()); }catch(e){} }
@@ -22874,7 +23061,7 @@ function lgxRow(row, kind){
   if(old && old.host !== row){ try{ g.remove(old.host); }catch(e){} if(old.host._lgxSeen){ old.host._lgxSeen.disconnect(); old.host._lgxSeen = null; } }
   for(const [k, v] of _lgxRows) if(k !== kind && !v.host.isConnected){ try{ g.remove(v.host); }catch(e){} _lgxRows.delete(k); }
   let it = g.get(row);
-  if(!it){ try{ it = g(row, Object.assign({ type: "tabs" }, lgxRowOpts())); }catch(e){ console.warn("liquid-glass row", e); return; } }
+  if(!it){ try{ it = lgxInkKeep(lgxEase(g(row, Object.assign({ type: "tabs" }, lgxRowOpts())))); row._lgxKey = JSON.stringify(lgxNavOpts()); }catch(e){ console.warn("liquid-glass row", e); return; } }
   lgxNavCalm(it);
   _lgxRows.set(kind, { host: row, inst: it });
   if(from) lgxNavFrom(it, from);
@@ -25193,8 +25380,7 @@ function uiFrame(){
     // render, a mirror's «Закрыть все» for one, cut the drag on the leader)
     const held = typeof _xcPtrs !== "undefined" && [..._xcPtrs.values()].some(at => Date.now() - at < 15000);
     if(S._needRender && !modalEl && !typing && !held){ S._needRender = false; render(); return; }
-    // (the account on screen, 2026-12-15 - the one account where the accounts' core is not there)
-    const ub = typeof B === "function" ? B() : S, key = (typeof acctView === "function" ? acctView() : "")+"/"+ub.positions.length+"/"+ub.pendings.length+"/"+ub.history.length+"/"+(tradingLocked()?1:0);
+    const key = countsKey();
     if(key !== _lastCounts && !modalEl){
       _lastCounts = key;
       if(["positions","orders","history"].includes(S.ui.tab) ||
@@ -25207,6 +25393,11 @@ function uiFrame(){
     if(!modalEl) _lastCounts = key;
     updateLive();
   }catch(e){ console.error(e); }
+}
+// what the tables of trades show, in short (the account on screen, 2026-12-15 - the one account where the accounts' core is not there)
+function countsKey(){
+  const ub = typeof B === "function" ? B() : S;
+  return (typeof acctView === "function" ? acctView() : "")+"/"+ub.positions.length+"/"+ub.pendings.length+"/"+ub.history.length+"/"+(tradingLocked()?1:0);
 }
 function restartLoop(){
   if(rtTimer){ clearInterval(rtTimer); rtTimer = null; }
