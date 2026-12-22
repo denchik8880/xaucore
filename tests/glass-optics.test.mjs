@@ -257,6 +257,11 @@ test('the tab bar is ours with their drop, and every dial reaches the drop', () 
   const X = [...html.matchAll(/class="([\w-]+)"[^>]*>\$\{xcLogoSVG\(\)\}/g)].map(m => m[1]);
   assert.deepEqual([...new Set(X)].sort(), ['am-acl', 'am-mark', 'mc-logo', 'wl-logo']);
   for (const c of X) assert.ok(c === 'wl-logo' ? html.includes(':root[data-glass="on"] .wl-logo svg circle{display:none}') : new RegExp('\\[data-glass="on"\\]:not\\(\\[data-lgoff~="headers"\\]\\) :is\\([^)]*\\.' + c + '[^)]*\\) svg circle\\{display:none\\}').test(html), c);
+  // and without the glass it is flat as the search beside it: its fill, no rim, no shadow (the owner 2026-12-23)
+  const flat = ':is(:root:not([data-glass="on"]),:root[data-lgoff~="headers"]) :is(.wl-logo,.am-mark,.am-acl,.mc-logo)';
+  assert.ok(html.includes('\n' + flat + '{border-radius:50%;background:var(--line);box-shadow:none}\n')); assert.ok(html.includes('\n' + flat + ' svg circle{display:none}\n'));
+  assert.ok(!/\n:root:not\(\[data-theme="dark"\]\) :is\(\.wl-logo/.test(html), 'no white ball of its own in the light theme');
+  assert.match(html, /applyGlass\(want\); render\(\); otReform\(\); if\(!want\) say\(\); \}\);/, 'the message of the switch-off is a flat one');
   assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"] :is(.appbar .iconbtn,.mc-act-ic){--crys-body:var(--lg-orb)}'));
   // the tab bar's white hairline along its top and its foot only - none just inside the outline at the round ends
   const after = html.match(/\.bottomnav\.lgx-drop \.nav-surface::after\{content:"";position:absolute;inset:10px;border-radius:999px;pointer-events:none;\n  box-shadow:[^}]*\}/);

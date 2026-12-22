@@ -2155,10 +2155,14 @@ body.amenu-open .wl-logo{opacity:0}
 .am-ids{flex:1 1 auto;min-width:0}
 .am-mark{flex:none;width:36px;height:36px}
 .am-mark svg,.am-acl svg{display:block;width:100%;height:100%}
-/* the light theme without glass: the marks are a light disc with the X on it, as the glass ball reads - not the flat
-   black one (user 2026-11-29: «В белой теме без стекла значок XAUCORE тоже черный»). The glass rules sit over these */
-:root:not([data-theme="dark"]) :is(.wl-logo,.am-mark,.am-acl,.mc-logo){border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(16,24,40,.1),0 1px 3px rgba(16,24,40,.1)}
-:root:not([data-theme="dark"]) :is(.wl-logo,.am-mark,.am-acl,.mc-logo) svg circle{display:none}
+/* WITHOUT THE GLASS THE X IS FLAT, as everything beside it (user 2026-12-23, a white ball with a rim and a shadow over the
+   flat search: «почему не в жидком стекле логотип икс в жидком стекле? так нельзя»): a plain disc of the search's own
+   fill, no rim, no shadow, in every theme - and not the black one either (user 2026-11-29: «В белой теме без стекла
+   значок XAUCORE тоже черный»). In the account button, which has that fill itself, a disc that shows on it */
+:is(:root:not([data-glass="on"]),:root[data-lgoff~="headers"]) :is(.wl-logo,.am-mark,.am-acl,.mc-logo){border-radius:50%;background:var(--line);box-shadow:none}
+:is(:root:not([data-glass="on"]),:root[data-lgoff~="headers"]) .mc-logo{background:#fff}
+:is(:root[data-theme="dark"]:not([data-glass="on"]),:root[data-theme="dark"][data-lgoff~="headers"]) .mc-logo{background:rgba(0,0,0,.3)}
+:is(:root:not([data-glass="on"]),:root[data-lgoff~="headers"]) :is(.wl-logo,.am-mark,.am-acl,.mc-logo) svg circle{display:none}
 /* with glass on, the drawer's marks are the bar mark's own glass ball with the X on it - not the flat black disc
    (user 2026-11-28, the drawer: «почему-то черный логотип»); so is the account button's on «Мой cTrader» (user 2026-12-22:
    «почему не в жидком стекле логотип икс в жидком стекле? так нельзя») */
@@ -2863,9 +2867,6 @@ body.amenu-open .wl-logo{opacity:0}
 /* was L595 (flat; the glass .toast L1169 is (0,4,0) and still wins in glass) and L1169's text-shadow */
 :root[data-tone="aurora"] .toast{box-shadow:0 6px 18px rgba(2,4,30,.3)}
 :root[data-tone="aurora"][data-glass="on"]:not([data-lgoff~="toasts"]) .toast{text-shadow:none}
-
-/* ── WATCHLIST LOGO, FLAT (JS xcLogoSVG draws its disc fill="#111418"; glass hides that circle) ── */
-:root[data-tone="aurora"] .wl-logo svg circle:first-child{fill:#1d1f33}
 
 /* ── OPTIONAL: accents that are not grey but are cTrader blues, and the owner-only manual-market panel ── */
 /* was L183 / L781: the ★ in the overview header #5b8def, «Добавить инструменты» #2a6bd0 */
@@ -13936,14 +13937,16 @@ function setGlass(on){
   const want = !!on;
   S.ui.glass = want;
   const saved = glassClarity();
-  const swap = () => smoothSwap(() => { applyGlass(want); render(); otReform(); });
+  // (switched off, its message comes with the flat page: said before, it was a drop of glass itself and melted away as one)
+  const say = () => toast("", want ? L("💧 Жидкое стекло включено") : L("Жидкое стекло выключено"));
+  const swap = () => smoothSwap(() => { applyGlass(want); render(); otReform(); if(!want) say(); });
   // GLASS IS A MATERIAL, so it arrives and leaves like one instead of being cross-faded with a different picture:
   // switched off it thins away to nothing first and the flat page takes the place it left; switched on the flat
   // page becomes the glass one while the glass is still invisible, and the material then condenses into it.
   if(!want) moClarity(saved, 100, 190, () => { swap(); applyClarity(saved); });
   else { applyClarity(100); swap(); setTimeout(() => moClarity(100, saved, 360), 50); }
   save();
-  toast("", S.ui.glass ? L("💧 Жидкое стекло включено") : L("Жидкое стекло выключено"));
+  if(want) say();
 }
 /* the glass theme switch (setTheme re-renders the screen, so the knob that moves is the NEW one: it is placed where the
    old one stood, this very frame, and flies on from there - TH below) */
