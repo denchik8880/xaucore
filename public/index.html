@@ -3667,8 +3667,9 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss .lg-ink .npos{color:var(--nav-loss)!important}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss .lg-ink .npos .navpill{background:var(--nav-loss)!important}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop:not(.pnl-loss) .lg-ink .npos .navpill{background:var(--blue)!important}
-.xc-menu-lens{position:absolute;pointer-events:none;border-radius:50%;color:var(--ink)}
+.xc-menu-lens{position:absolute;min-width:0;pointer-events:none;border-radius:50%;color:var(--ink)}
 .xc-menu-lens .lg-key svg{width:100%;height:100%}
+.xc-menu-lens .lg-key svg circle{display:none}                    /* the disc is the glass itself, as on the button: only the X rides in it (2026-12-22, a black disc on the way in and out) */
 .xc-menu-lens .lg-list{padding:0;right:auto;bottom:auto}
 .modal.amodal .sheet.am-sheet.xc-menu-body{position:relative;z-index:21;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* Only a mounted native pane replaces our existing surface. Keep it visible during a failed import. */
@@ -4090,6 +4091,7 @@ const I18N = {
 "Комментарий (необязательно)":["Comment (optional)","Коментар (необов'язково)","Commentaire (facultatif)","Açıklama (isteğe bağlı)"],
 "Недоступно":["Unavailable","Недоступно","Indisponible","Kullanılamıyor"],
 "История сделок":["Trade History","Історія угод","Historique des trades","İşlem Geçmişi"],
+"Перейти на игровой календарь? Все позиции закроются с зачислением результата в баланс. Заявки, история сделок и лента R7 будут удалены по всем счетам. Отменить переход нельзя.":["Switch to the game calendar? All positions will be closed and their result added to the balance. Orders, the trade history and the R7 feed will be deleted on every account. The switch cannot be undone.","Перейти на ігровий календар? Усі позиції закриються із зарахуванням результату на баланс. Заявки, історія угод і стрічка R7 будуть видалені на всіх рахунках. Скасувати перехід не можна.","Passer au calendrier du jeu ? Toutes les positions seront clôturées et leur résultat ajouté au solde. Les ordres, l'historique des trades et le fil R7 seront supprimés sur tous les comptes. Ce passage est irréversible.","Oyun takvimine geçilsin mi? Tüm pozisyonlar kapatılacak ve sonuçları bakiyeye eklenecek. Emirler, işlem geçmişi ve R7 akışı tüm hesaplarda silinecek. Bu geçiş geri alınamaz."],
 "Статистика":["Statistics","Статистика","Statistiques","İstatistikler"],
 "История пуста":["No history yet","Історія порожня","Aucun historique pour l'instant","Henüz geçmiş yok"],
 "Стакан заявок (DOM)":["Depth of Market (DOM)","Стакан заявок (DOM)","Profondeur du marché (DOM)","Piyasa Derinliği (DOM)"],
@@ -14552,9 +14554,10 @@ function amGlassMenu(m, sh, mark, open, done){
     const size = () => {
       const a = q?.mark || mark;
       if(!a.isConnected) return;
-      const x = a.getBoundingClientRect(), origin = m.getBoundingClientRect();
-      const left = x.left - origin.left, top = x.top - origin.top;
-      Object.assign(host.style,{left:left+"px",top:top+"px",width:x.width+"px",height:x.height+"px"});
+      // the button as it lies, not as the finger has squeezed it: the drop comes home to exactly its place and size
+      const x = a.getBoundingClientRect(), origin = m.getBoundingClientRect(), w = a.offsetWidth, h = a.offsetHeight;
+      const left = x.left + (x.width - w) / 2 - origin.left, top = x.top + (x.height - h) / 2 - origin.top;
+      Object.assign(host.style,{left:left+"px",top:top+"px",width:w+"px",height:h+"px"});
       Object.assign(list.style,{left:(sh.offsetLeft-left)+"px",top:(sh.offsetTop-top)+"px",
         width:sh.offsetWidth+"px",height:sh.offsetHeight+"px", borderRadius:getComputedStyle(sh).borderTopLeftRadius});
     };
@@ -14568,7 +14571,15 @@ function amGlassMenu(m, sh, mark, open, done){
       it.beside = () => {};
       const draw = it.draw.bind(it), rest = it.rest.bind(it);
       it.draw = (...args) => {
+        // the page under it was drawn anew: the same mark there, or no page to go home to - the X never stays over another page
+        if(!q.mark.isConnected){
+          const k = document.querySelector("#app .wl-logo");
+          if(k){ q.mark = k; k.style.opacity = "0"; }
+          else if(q.closing && !args[0]){ q.end(); return; }
+        }
         draw(...args);
+        // home, to half a pixel: the button takes over at once instead of waiting for the last of the spring
+        if(q.closing && !args[0] && it.p.x <= .002 && Math.abs(it.up.x) * host.offsetHeight < 1){ q.end(); return; }
         if(SHD.sh === sh && SHD.drag?.on) return;
         for(const name of ["opacity","transform","filter"]) sh.style[name] = list.style[name];
         m.style.setProperty("--shd",clamp(it.p.x,0,1).toFixed(3));
@@ -14580,12 +14591,9 @@ function amGlassMenu(m, sh, mark, open, done){
           sh.style.removeProperty("filter"); sh.style.removeProperty("opacity");
           m.classList.remove("shd"); m.style.removeProperty("--shd");
           document.body.classList.add("amenu-open"); q.mark.style.removeProperty("opacity");
-        }else if(q.closing){
-          const finish = q.done;
-          q.dispose();
-          if(finish) finish();
-        }
+        }else if(q.closing) q.end();
       };
+      q.end = () => { const f = q.done; q.done = null; q.dispose(); if(f) f(); };
       const resize = new ResizeObserver(() => { if(host.isConnected && !q.closing){ size(); it.refresh(); } });
       q.dispose = () => {
         if(!m._glassMenu) return;
