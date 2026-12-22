@@ -28,11 +28,11 @@ test('the library is vendored with its licences, changed in one marked line, and
 });
 
 test('loaded in one place, only for the owner\'s tab bar', () => {
-  assert.match(sec('function lgxLoad(){', '\n}\n'), /import\("\/vendor\/liquid-glass\/liquid-glass\.js"\)/);
+  assert.match(sec('function lgxLoad(){', '\n}\n'), /import\("\/vendor\/liquid-glass\/liquid-glass\.js" \+ \(_lgxTries \? "\?retry=" \+ _lgxTries : ""\)\)/);
   assert.equal((html.match(/liquid-glass\/liquid-glass\.js/g) || []).length, 1, 'one place loads it');
   const apply = sec('function lgxNavApply(){', '\n}\n');
   assert.match(apply, /^function lgxNavApply\(\)\{\n  const bar = lgxNavOn\(\) \? document\.querySelector\("#app > \.bottomnav\.lgx-drop"\) : null;/);
-  assert.match(apply, /if\(_lgxBar && _lgxBar !== bar\)\{ try\{ if\(_lgx\)\{ from = lgxNavWhere\(_lgx\.glass\.get\(_lgxBar\)\); _lgx\.glass\.remove\(_lgxBar\); \} \}catch\(e\)\{\} _lgxBar = null; \}\n  if\(!bar\) return;\n  if\(!_lgx\)\{ lgxLoad\(\)/, 'a rebuilt or gone bar takes their tabs with it (where its drop was is kept for the new one: nav-tab-flight)');
+  assert.match(apply, /if\(_lgxBar && _lgxBar !== bar\)\{ try\{ if\(_lgx\)\{ from = lgxNavWhere\(_lgx\.glass\.get\(_lgxBar\)\); _lgx\.glass\.remove\(_lgxBar\); \} \}catch\(e\)\{\} _lgxBar = null; \}[\s\S]*v\.inst\.set\(settings\);[\s\S]*\n  if\(!bar\) return;\n  if\(!_lgx\)\{ lgxLoad\(\)/, 'a rebuilt or gone bar takes their tabs with it (where its drop was is kept for the new one: nav-tab-flight)');
   assert.match(sec('function lgxNavOn(){', '\n'), /lgNewOn\(\)/);
   // our lenses, our press: no test in their way any more
   assert.ok(!/lgmk/.test(html.replace('localStorage.removeItem("xc_lgmk")', '')), 'the test glass is gone, all of it');

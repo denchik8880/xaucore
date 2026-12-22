@@ -194,10 +194,10 @@ test('a bar rebuilt under a finger: the press goes on in the new tabs, the drop 
 test('the bar applies it: every instance of theirs calmed, a rebuilt bar carried, the library asked for early', () => {
   const apply = sec('function lgxNavApply(){', '\n}\n');
   assert.match(apply, /if\(_lgxBar && _lgxBar !== bar\)\{ try\{ if\(_lgx\)\{ from = lgxNavWhere\(_lgx\.glass\.get\(_lgxBar\)\); _lgx\.glass\.remove\(_lgxBar\); \} \}catch\(e\)\{\} _lgxBar = null; \}/, 'read before it goes');
-  assert.match(apply, /const n = lgxNavCalm\(lgxInkKeep\(lgxEase\(g\(bar, Object\.assign\(\{ type: "tabs" \}, o\)\)\)\)\); bar\._lgxKey = key; _lgxBar = bar; if\(from\) lgxNavFrom\(n, from\);/);
+  assert.match(apply, /const n = lgxNavCalm\(lgxInkKeep\(lgxEase\(g\(bar, Object\.assign\(\{ type: "tabs" \}, o\)\)\)\)\); bar\._lgxKey = key; _lgxBar = bar; if\(preview && n\.bar\) bar\.classList\.add\("xc-pane"\); if\(from\) lgxNavFrom\(n, from\);/);
   assert.ok(apply.indexOf('  lgxNavCalm(it);\n') > 0 && apply.indexOf('  lgxNavCalm(it);\n') < apply.indexOf('it.set(o)'), 'a bar made before this is calmed before a dial or the light reaches it');
   // their 330 KB on the way while the market is made ready - the owner's alone (html.lgnew before the first paint)
-  assert.match(html, /function lgxLoad\(\)\{\n[^\n]*\n\}\n(\/\/[^\n]*\n)+if\(lgNewOn\(\)\) lgxLoad\(\);\n/);
+  assert.match(html, /function lgxLoad\(\)\{[\s\S]*?\n\}\n(\/\/[^\n]*\n)+if\(lgNewOn\(\)\) lgxLoad\(\);\n/);
   assert.match(html, /<script>document\.documentElement\.classList\.add\("booting"\);try\{[^<]*document\.documentElement\.classList\.add\("lgnew"\)/, 'everyone\'s since 2026-12-21');
   // the vendored file is not touched for it (pinned in glass-liquid-lib.test.mjs)
   assert.ok(!/lgxNavCalm|_lgxCalm/.test(fs.readFileSync(new URL('../public/vendor/liquid-glass/liquid-glass.js', import.meta.url), 'utf8')));

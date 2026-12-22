@@ -14,6 +14,9 @@ import {
   ownerCookie, clearOwnerCookie, isOwnerRequest,
 } from "./_lib/owner.js";
 
+// Signed owner sessions only. Do not persist the rollout on a device or in a market snapshot.
+const OWNER_PREVIEW = { revision: 1, blur: 0.4, frost: 0, veil: 0.85, tint: 0.5 };
+
 const isLocalhost = (req) => /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/i.test(req.headers.host || "");
 
 export default async function handler(req, res) {
@@ -21,9 +24,11 @@ export default async function handler(req, res) {
   const secure = !isLocalhost(req);
 
   if (req.method === "GET") {
+    const isOwner = isOwnerRequest(req.headers.cookie || "");
+    res.setHeader("Vary", "Cookie");
     return json(res, 200, {
-      configured: ownerConfigured(),
-      isOwner: isOwnerRequest(req.headers.cookie || ""),
+      configured: ownerConfigured(), isOwner,
+      ...(isOwner ? { preview: OWNER_PREVIEW } : {}),
     });
   }
 
@@ -39,7 +44,7 @@ export default async function handler(req, res) {
     if (!checkOwnerKey(key)) return json(res, 401, { error: "Неверный ключ" });
     await clear(ipKey).catch(() => {});
     res.setHeader("Set-Cookie", ownerCookie(makeOwnerToken(), { secure }));
-    return json(res, 200, { ok: true, isOwner: true });
+    return json(res, 200, { ok: true, isOwner: true, preview: OWNER_PREVIEW });
   }
 
   // DELETE -> sign out of owner mode

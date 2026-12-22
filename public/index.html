@@ -3667,6 +3667,17 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss .lg-ink .npos{color:var(--nav-loss)!important}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss .lg-ink .npos .navpill{background:var(--nav-loss)!important}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop:not(.pnl-loss) .lg-ink .npos .navpill{background:var(--blue)!important}
+.xc-menu-lens{position:absolute;pointer-events:none;border-radius:50%;color:var(--ink)}
+.xc-menu-lens .lg-key svg{width:100%;height:100%}
+.xc-menu-lens .lg-list{padding:0;right:auto;bottom:auto}
+.modal.amodal .sheet.am-sheet.xc-menu-body{position:relative;z-index:21;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* Only a mounted native pane replaces our existing surface. Keep it visible during a failed import. */
+:root[data-glass="on"] .bottomnav.lgx-drop.xc-pane > .nav-surface,
+:root[data-glass="on"] .subtabs.lgx-row.xc-pane > .sub-glass,
+:root[data-glass="on"] .subtabs.lgx-row.xc-pane::before{display:none!important}
+:root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.xc-pane{
+  left:calc(50% - 192px);transform:scale(var(--nav-scale,1));transform-origin:50% 100%}
+:root[data-glass="on"] .lgx-row.xc-pane{background:transparent!important;box-shadow:var(--lg-lift1)!important}
 /* THEIR DROP ON OUR ROWS (lgxRow): the sub-tabs' capsule steps down to their layers; their accent is ours */
 :root[data-glass="on"] .lgx-row{--glass-accent:var(--blue)}
 :root[data-glass="on"] .subtabs.lgx-row > .sub-glass{z-index:-1}
@@ -5943,6 +5954,8 @@ const CAL_START = new Date(2027, 0, 1).getTime();
 // everyone's since 2026-12-21 («Да, открыть всё всем», before the APK): every market goes onto the game's calendar, an
 // older one starting over once (its deals closed into the balance, as the owner's did)
 function calWanted(){ return true; }
+// No local preference, URL or saved account selects the rollout. Only /api/owner supplies its profile.
+function ownerPreview(){ return typeof _xcOwner !== "undefined" && _xcOwner === true && typeof _xcPreview !== "undefined" && _xcPreview?.revision === 1 ? _xcPreview : null; }
 // a market goes onto the game's calendar: its weekends exist again, gone by at once (forceOpen, «Принудительно открытый
 // рынок», is on by default: a real weekend shut the market for two real days; the setting can still be turned on)
 function calBegin(){ S.cal = { v: 1, at: Date.now(), fx: 0 }; S.market.forceOpen = false; }
@@ -5962,14 +5975,14 @@ function calFxClean(){
   }
 }
 // the owner's market of the real calendar, on the device that drives it, its first month played
-function calDue(){ return !!S && !S.cal && !S.genTo && calWanted() && !(typeof XC !== "undefined" && XC && XC.follower)
+function calDue(explicit){ return !!S && !S.cal && !S.genTo && (explicit === true || typeof _xcOwner === "undefined" || _xcOwner === false) && calWanted() && !(typeof XC !== "undefined" && XC && XC.follower)
   && !(typeof _simBusy !== "undefined" && _simBusy); }
 /* the server says «the owner's» after the market has opened: it starts over here and now, goes up, and the page opens
    again on it (as «Сбросить» does - the running market, its clients and its chart are the old one's). Refused or not sent,
    the page opens again all the same: on the copy kept here (on the game's calendar), or on the server's if another device
    took the market meanwhile (a mirror never starts it over) */
-function calSwitch(){
-  if(!calDue()) return;
+function calSwitch(explicit){
+  if(!calDue(explicit)) return;
   calRestart(); saveNow();
   const again = () => location.reload();
   if(typeof XC !== "undefined" && XC.token){
@@ -6048,7 +6061,7 @@ function rolloverDay(forced){
   if(!forced) anchorClockToReal(true);               // the new day opens at the real current time
   S.lastSimDay = simDateStr(S.simClock - DAY_MS);    // …and counts as exactly one swap day
   startNewDay(newOpen);
-  checkRollover();
+  checkRollover(forced);
   if(typeof xcPushState === "function") xcPushState(true);   // history moved: mirrors re-pull it
   S._needRender = true;
   // in the language on screen, the regime too (2026-12-14: its English label, which dayLog keeps, was shown in every one)
@@ -8183,10 +8196,20 @@ function insTick(shut){                                             // shut: the
   if(!S || !S.price || !(S.simClock > 0)) return;
   if(!S.ins || typeof S.ins !== "object") S.ins = {};
   for(const k of Object.keys(S.ins)) if(!INS[k]) delete S.ins[k];      // an instrument dropped (Crash 1000)
+  const prevBoom = S.ins.BOOM1000?.t;
   const news = !!(S.news && S.news.active);
   // God Mode PAUSE holds their own engines too (a release still moves them with gold, as it moves gold); on the complex
   // market gold does not hear a release, the dollar does: EURUSD follows gold plus the release's own move (S.news.ghost)
   insAdvance(S.ins, S.simClock, { mid: S.price.mid + (news && cxOn() ? S.news.ghost || 0 : 0), news, closed: !!shut || marketClosed(), hold: !!(S.manual && S.manual.enabled && S.manual.frozen && !news) });
+  // Unlike FX, BOOM trades every UTC night. Book it before stops and pending orders
+  // on the first tick past midnight, including each minute of shutRun and simClosedStep.
+  if(prevBoom > 0 && Math.floor(S.simClock / DAY_MS) > Math.floor(prevBoom / DAY_MS) && ownerPreview()){
+    const dc = Math.floor(S.simClock / DAY_MS) - Math.floor(prevBoom / DAY_MS);
+    const day = simDateStr();
+    for(const bk of allBooks()) if(bk.positions.length) rolloverSwaps(bk, day, dc, 7, 0, 0, "boom");
+    // 7 cannot equal any triple day. Zero multipliers leave both FX symbols alone.
+    if(typeof crowdNight === "function") crowdNight(dc, 7, 0, 0);
+  }
 }
 // their state for the save: the bars through the same per-bar cache as gold's (barJSON)
 function insJSON(box){
@@ -9720,7 +9743,7 @@ function processPendings(bk){
 }
 
 /* ---------------- rollover / swap ---------------- */
-function checkRollover(){
+function checkRollover(forced){
   const day = simDateStr();
   if(S.lastSimDay == null){ S.lastSimDay = day; return; }
   if(day === S.lastSimDay) return;
@@ -9741,18 +9764,28 @@ function checkRollover(){
   const mult = nights + (wd === S.trading.tripleSwapDay ? 2 : 0);
 
   // the market's night is counted once (above); every account takes its swaps (2026-12-15: two accounts, shown or not)
-  for(const bk of allBooks()) rolloverSwaps(bk, day, daysCrossed, wd, mult, nights);
-  if(typeof crowdNight === "function") crowdNight(daysCrossed, wd, mult, nights);   // (the clients' swaps, the same tariff)
+  const dailyBoom = !forced && ownerPreview();
+  for(const bk of allBooks()) rolloverSwaps(bk, day, daysCrossed, wd, mult, nights, dailyBoom ? "settle" : null);
+  if(typeof crowdNight === "function") crowdNight(dailyBoom ? 0 : daysCrossed, wd, mult, nights);   // (the clients' swaps, the same tariff)
   save();
 }
 // one account's swaps for the night(s) checkRollover counted: booked in the account's money
-function rolloverSwaps(bk, day, daysCrossed, wd, mult, nights){
+function rolloverSwaps(bk, day, daysCrossed, wd, mult, nights, mode){
   const r = bookRate(bk);
   let anySwap = false;
   for(const p of bk.positions){
     const ps = symOf(p), spec = INS[ps];
     // gold: the account's swap a lot a night; EURUSD: FxPro's points (triple on its own day); Boom: Deriv's % a year, every night
-    const m = spec ? (spec.kind === "fx" ? nights : daysCrossed) + (spec.tripleDay === wd ? 2 : 0) : mult;
+    if(mode === "boom" && ps !== "BOOM1000") continue;
+    let m = spec ? (spec.kind === "fx" ? nights : daysCrossed) + (spec.tripleDay === wd ? 2 : 0) : mult;
+    if(mode && ps === "BOOM1000"){
+      // Catch up a restored position once. Never bill a midnight before its fill.
+      const opened = Math.floor(p.openTime / DAY_MS), last = Date.parse(p.lastSwapDay) / DAY_MS;
+      const now = Math.floor(S.simClock / DAY_MS);
+      const since = Math.max(Number.isFinite(opened) ? opened : now - daysCrossed, Number.isFinite(last) ? last : now - daysCrossed);
+      m = Math.max(0, now - since);
+      if(!m) continue;
+    }
     const amt = spec ? insSwap(spec, p.side, p.volume, quoteOf(ps).mid) * m
                      : (p.side === "buy" ? S.trading.swapLong : S.trading.swapShort) * p.volume * mult;   // USD per lot per day
     p.swap = r === 1 ? p.swap + amt : bookAmt(p.swap + amt * r, r);   // (USD as it always was; another money in its cents)
@@ -11034,7 +11067,9 @@ function crowdKernel(OPT) {
   // ---------------- nights, days, life of the base ----------------
   function night(n) {
     for (let i = 0; i < top; i++) { if (st[i] !== 1 || psym[i] < 0) continue;
-      const s = psym[i], tri = FEES && FEES.tri ? FEES.tri[s] : s === EUR ? 3 : -1, spm = s === GOLD ? n.mult : (s === EUR ? n.nt ?? n.dc : n.dc) + (n.wd === tri ? 2 : 0);
+      const s = psym[i];
+      if((n.wd === 7 && s !== BOOM) || (!n.dc && s === BOOM)) continue;
+      const tri = FEES && FEES.tri ? FEES.tri[s] : s === EUR ? 3 : -1, spm = s === GOLD ? n.mult : (s === EUR ? n.nt ?? n.dc : n.dc) + (n.wd === tri ? 2 : 0);
       pswap[i] += cents(swapNight(s, pside[i], plots[i], M[s].mid) * spm); markDirty(i); }
     flushDirty();
   }
@@ -14505,8 +14540,75 @@ function amEnter(m){
 /* The X moves from the tapped disc into the menu header. The drawer is
    laid out at its final size, then revealed with one moving rounded clip.
    Shape, material and content all use the same progress, also in reverse. */
+// Use the library's own Menu spring, moving outline, refraction and return. The real
+// scrollable drawer stays in its original modal, with its own input/focus handling.
+function amGlassMenu(m, sh, mark, open, done){
+  let q = m._glassMenu;
+  if(!q){
+    if(!open || !ownerPreview() || !_lgx || !lgxSupported() || MO.soft || !glassOn("refract")) return false;
+    const host = document.createElement("div"), key = document.createElement("span"), list = document.createElement("span");
+    host.className = "xc-menu-lens"; host.setAttribute("aria-hidden","true");
+    key.innerHTML = xcLogoSVG(); host.append(key,list); m.insertBefore(host,sh);
+    const size = () => {
+      const a = q?.mark || mark;
+      if(!a.isConnected) return;
+      const x = a.getBoundingClientRect(), origin = m.getBoundingClientRect();
+      const left = x.left - origin.left, top = x.top - origin.top;
+      Object.assign(host.style,{left:left+"px",top:top+"px",width:x.width+"px",height:x.height+"px"});
+      Object.assign(list.style,{left:(sh.offsetLeft-left)+"px",top:(sh.offsetTop-top)+"px",
+        width:sh.offsetWidth+"px",height:sh.offsetHeight+"px", borderRadius:getComputedStyle(sh).borderTopLeftRadius});
+    };
+    try{
+      size();
+      const o = { type:"menu", tint:getComputedStyle(sh).backgroundColor, depth:36 * LG_UI.refract };
+      if(LGQ.b < lgq(85).b) o.blur = 8 * Math.max(0,(LGQ.b-lgq(100).b)/(lgq(85).b-lgq(100).b));
+      const it = _lgx.glass(host,o);
+      q = m._glassMenu = sh._lq = { host, it, mark, closing:false };
+      // The backdrop and back key already belong to closeModal.
+      it.beside = () => {};
+      const draw = it.draw.bind(it), rest = it.rest.bind(it);
+      it.draw = (...args) => {
+        draw(...args);
+        if(SHD.sh === sh && SHD.drag?.on) return;
+        for(const name of ["opacity","transform","filter"]) sh.style[name] = list.style[name];
+        m.style.setProperty("--shd",clamp(it.p.x,0,1).toFixed(3));
+      };
+      it.rest = () => {
+        rest();
+        if(it.opened){
+          if(!SHD.sh) sh.style.removeProperty("transform");
+          sh.style.removeProperty("filter"); sh.style.removeProperty("opacity");
+          m.classList.remove("shd"); m.style.removeProperty("--shd");
+          document.body.classList.add("amenu-open"); q.mark.style.removeProperty("opacity");
+        }else if(q.closing){
+          const finish = q.done;
+          q.dispose();
+          if(finish) finish();
+        }
+      };
+      const resize = new ResizeObserver(() => { if(host.isConnected && !q.closing){ size(); it.refresh(); } });
+      q.dispose = () => {
+        if(!m._glassMenu) return;
+        resize.disconnect(); _lgx.glass.remove(host); host.remove();
+        sh.classList.remove("xc-menu-body");
+        q.mark.style.removeProperty("opacity");
+        m._glassMenu = sh._lq = null;
+      };
+      sh.classList.add("xc-menu-body");
+      resize.observe(sh);
+    }catch(e){
+      _lgx.glass.remove(host); host.remove(); m._glassMenu = sh._lq = null;
+      sh.classList.remove("xc-menu-body"); console.warn("liquid-glass menu",e); return false;
+    }
+  }
+  q.mark = mark; q.done = done; q.closing = !open;
+  m.classList.add("shd"); sh.style.opacity = open ? "0" : "1";
+  if(open) q.it.open(); else q.it.close();
+  return true;
+}
 function amLiquid(m, mark, open, done){
   const sh = m.querySelector(".am-sheet"); if(!sh) return false;
+  if((!sh._lq || m._glassMenu) && amGlassMenu(m,sh,mark,open,done)) return true;
   let Q = sh._lq;
   if(!Q){
     const F = sh.getBoundingClientRect(), a = mark.getBoundingClientRect();
@@ -17685,31 +17787,39 @@ function lgNewSet(on){
   try{ localStorage.setItem("xc_lgnew", "1"); }catch(e){}
   if(!lgNewOn()){ document.documentElement.classList.add("lgnew"); if(typeof lgRefresh === "function") lgRefresh(); if(typeof S !== "undefined" && S) S._needRender = true; }
 }
-var _xcOwner = null, _xcOwnerAt = 0;
+var _xcOwner = null, _xcOwnerAt = 0, _xcPreview = null, _ownerEpoch = 0;
 function isOwnerHere(){ return _xcOwner === true; }
-function ownerSet(on){
+function ownerSet(on, profile){
+  const prev = _xcPreview;
   on = !!on; _xcOwnerAt = Date.now();
+  if(!on) _xcPreview = null;
+  else if(profile !== undefined) _xcPreview = profile?.revision === 1 ? profile : null;
   // (the row appears or goes; the first answer «not the owner» changes nothing on screen - it drew the whole page again 2.5 s
   // after every start, 2026-12-22)
   if(_xcOwner !== on){ const same = !on && _xcOwner === null; _xcOwner = on; if(!same && typeof S !== "undefined" && S) S._needRender = true; }
   lgNewSet(on);
-  if(on && typeof calSwitch === "function" && typeof XC !== "undefined" && XC.booted) calSwitch();   // (the game's calendar, once)
+  if(!!prev !== !!_xcPreview && typeof lgxChangeProfile === "function") lgxChangeProfile();
 }
 var _ownerQ = null;
 async function ownerProbe(force){
+  if(_ownerQ) return _ownerQ;  // taps share the in-flight request
   if(!force && _xcOwnerAt && Date.now() - _xcOwnerAt < 60000) return isOwnerHere();
-  if(_ownerQ) return _ownerQ;                                      // (one question at a time: taps share its answer)
   _xcOwnerAt = Date.now();
+  const epoch = _ownerEpoch;
   _ownerQ = (async () => {
-    let on;
-    try{ const r = await xcApi("GET", "/api/owner"); on = !!(r && r.isOwner); }catch(e){ return isOwnerHere(); }   // (no answer: nothing changes)
-    ownerSet(on);
-    return on;
+    let r;
+    try{ r = await xcApi("GET", "/api/owner"); }catch(e){ return isOwnerHere(); }
+    if(epoch !== _ownerEpoch) return isOwnerHere();
+    if(typeof r?.isOwner === "boolean") ownerSet(r.isOwner, r.preview || null);
+    return isOwnerHere();
   })();
   try{ return await _ownerQ; } finally { _ownerQ = null; }
 }
-// once a little after the start: is this the owner's device (its glass, lgNewOn) - without waiting for «Настройки»
-setTimeout(() => { try{ ownerProbe(true); }catch(e){} }, 2500);
+// Start alongside sign-in. Revalidate on return, including a sign-out in another tab.
+setTimeout(() => ownerProbe(), 0);
+setInterval(() => { if(_xcOwner && !document.hidden) ownerProbe(true); }, 60000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden && _xcOwner) ownerProbe(true); });
+window.addEventListener("pageshow", e => { if(e.persisted) ownerProbe(true); });
 
 /* ---------- "🔒 Доступ к сайту" card (Settings) ----------
    Talks to /api/lock + /api/owner. The real enforcement is server-side
@@ -17718,12 +17828,15 @@ async function refreshLockCard(){
   const card = document.getElementById("lockCard");
   if(!card) return;
   let info;
+  const epoch = _ownerEpoch;
   try{ info = await xcApi("GET", "/api/lock"); }
   catch(e){ return; }                              // leave the card hidden on error
 
+  if(epoch !== _ownerEpoch) return;
   if(!info.configured){ card.remove(); ownerSet(false); return; }   // feature not set up on the server — stays hidden
   card.style.display = "";
   ownerSet(info.isOwner);
+  if(info.isOwner && !_xcPreview) await ownerProbe(true);
 
   const stateRow = (locked)=>`<div class="row" style="margin-bottom:8px">
       <span class="k">${L("Для обычных посетителей")}</span>
@@ -17736,6 +17849,7 @@ async function refreshLockCard(){
         <button data-lock="1" class="${info.locked?'on':''}">${L("ON · закрыт")}</button>
         <button data-lock="0" class="${info.locked?'':'on'}">${L("OFF · открыт")}</button>
       </div>
+      ${ownerPreview() && calDue(true) ? '<button class="btn ghost" id="ownerCalendar" style="margin-top:10px">Перейти на игровой календарь</button>' : ""}
       <button class="btn ghost" id="ownerLogout" style="margin-top:10px">${L("Выйти из режима владельца")}</button>`;
     card.querySelectorAll("[data-lock]").forEach(b=> b.onclick = async ()=>{
       const want = b.dataset.lock === "1";
@@ -17747,9 +17861,14 @@ async function refreshLockCard(){
       }catch(e){ toast("o", L(e.message || "Не удалось изменить")); }
       refreshLockCard();
     });
+    const migrate = card.querySelector("#ownerCalendar");
+    if(migrate) migrate.onclick = () => {
+      if(!ownerPreview() || !calDue(true)) return;
+      if(confirm(L("Перейти на игровой календарь? Все позиции закроются с зачислением результата в баланс. Заявки, история сделок и лента R7 будут удалены по всем счетам. Отменить переход нельзя."))) calSwitch(true);
+    };
     card.querySelector("#ownerLogout").onclick = async ()=>{
       try{ await xcApi("DELETE", "/api/owner"); }catch(e){}
-      ownerSet(false);
+      _ownerEpoch++; ownerSet(false);
       toast("", L("Режим владельца выключен на этом устройстве"));
       refreshLockCard();
     };
@@ -17770,8 +17889,8 @@ async function refreshLockCard(){
     if(!inp.value){ inp.focus(); return; }
     btn.disabled = true; msg.textContent = "";
     try{
-      await xcApi("POST", "/api/owner", { key: inp.value });
-      ownerSet(true);
+      const auth = await xcApi("POST", "/api/owner", { key: inp.value });
+      _ownerEpoch++; ownerSet(!!auth?.isOwner, auth?.preview || null);
       toast("", L("Вы вошли как владелец"));
       refreshLockCard();
     }catch(e){ msg.style.color = "var(--red-ink)"; msg.textContent = e && e.status === 429 ? authErrText(e) : L("Неверный ключ"); btn.disabled = false; }
@@ -17912,7 +18031,14 @@ function navRailIdle(){ return !NB.rail && !NB.rv && !NB.eL && !NB.eR && !NB.evL
 // Preserve the complete 384 x 64 composition, including its raised circular lens.
 // Scale the rail, type, skin and optics together: fitting only the drop made phone silhouettes differ.
 function navLayoutScale(){
-  const scale = Math.max(1, Math.min(500, (window.innerWidth || 412) - 16)) / 384;
+  const vw = window.innerWidth || 412;
+  let scale = Math.max(1, Math.min(500, vw - 16)) / 384;
+  if(typeof ownerPreview === "function" && ownerPreview() && lgxNavOn()){
+    // The raised 59 px pill grows on both sides. Give scales the rail up to 1.026.
+    // Keep two screen pixels for antialiasing even on a narrow phone.
+    const spill = Math.max(0, 59 * .16 * LG_UI.depth * 1.33 - 2.5);
+    scale = Math.min(scale, Math.max(1, vw - 4) / ((384 + spill * 2) * 1.026));
+  }
   const style = document.documentElement.style, value = scale.toFixed(6);
   if(style.getPropertyValue("--nav-scale") !== value) style.setProperty("--nav-scale", value);
   return Number(value);
@@ -21212,6 +21338,7 @@ function shdPut(){
   const S2 = SHD; if(!S2.sh) return;
   const o = S2.o;
   S2.sh.style.transform = S2.h ? "translate3d(" + (-o).toFixed(1) + "px,0,0)" : "translate3d(0," + o.toFixed(1) + "px,0)";
+  if(S2.m._glassMenu) S2.m._glassMenu.host.style.transform = S2.sh.style.transform;
   S2.m.style.setProperty("--shd", (1 - Math.min(1, Math.abs(o) / S2.size)).toFixed(3));
 }
 function shdFrame(now){
@@ -21232,6 +21359,7 @@ function shdFrame(now){
 function shdClear(){
   const S2 = SHD;
   if(S2.sh){ S2.sh.style.removeProperty("transform"); S2.sh.style.removeProperty("will-change"); }
+  if(S2.m?._glassMenu) S2.m._glassMenu.host.style.removeProperty("transform");
   if(S2.m){ S2.m.classList.remove("shd"); S2.m.style.removeProperty("--shd"); }
   S2.sh = null; S2.m = null; S2.drag = null; S2.go = false; S2.o = 0; S2.v = 0; S2.t = 0;
 }
@@ -21353,6 +21481,7 @@ function closeModal(now){
   if(m._closed){ const f = m._closed; m._closed = null; f(); }    // whatever the sheet turned on while it was open
   otMenuClose(true); closeLotList();
   if(m.querySelector(".ot-sheet")) OT = null;
+  if(now === true && m._glassMenu) m._glassMenu.dispose();
   if(now === true){ if(m.classList.contains("morph")) lgStop("sheet"); morphShow(m); m.remove(); return; }
   if(m.contains(document.activeElement)) document.activeElement.blur();   // no keyboard riding down with it
   if(m.classList.contains("amodal")){                             // a panel goes back to its edge, at the speed it has
@@ -21367,6 +21496,7 @@ function closeModal(now){
       amLiquid(m, mk, false, () => { m.remove(); mk.style.removeProperty("opacity"); });
       return;
     }
+    if(m._glassMenu) m._glassMenu.dispose();
     if(sh){
       const W = Math.max(1, sh.offsetWidth || 320);
       let x = SHD.sh === sh ? -SHD.o : 0, v = SHD.sh === sh ? -SHD.v : 0;
@@ -22845,23 +22975,92 @@ function calmRun(){
   if(window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 1500 }); else run();
 }
 var _lgx = null, _lgxQ = null, _lgxT = 0, _lgxBar = null;
+var _lgxTries = 0, _lgxRetry = 0;
 function lgxLoad(){
-  return _lgxQ || (_lgxQ = import("/vendor/liquid-glass/liquid-glass.js").then(m => (_lgx = m)).catch(e => { console.warn("liquid-glass", e); return null; }));
+  if(_lgxQ) return _lgxQ;
+  // Browsers remember a rejected import by URL. A bounded new URL is essential on recovery.
+  const load = import("/vendor/liquid-glass/liquid-glass.js" + (_lgxTries ? "?retry=" + _lgxTries : ""));
+  return _lgxQ = load.then(m => (_lgx = m)).catch(e => {
+    console.warn("liquid-glass", e);
+    if(typeof ownerPreview === "function" && ownerPreview()) lgxRetrySoon();
+    return null;
+  });
+}
+function lgxRetrySoon(online){
+  if(_lgx || !ownerPreview() || (!online && _lgxTries >= 3) || !glassOn()) return;
+  if(_lgxRetry && !online) return;
+  clearTimeout(_lgxRetry);
+  _lgxRetry = setTimeout(async () => {
+    _lgxRetry = 0;
+    if(_lgx || !ownerPreview() || navigator.onLine === false) return;
+    if(!await _lgxQ && !_lgx && ownerPreview() && (online || _lgxTries < 3)){
+      _lgxQ = null; _lgxTries++;
+      if(await lgxLoad()) lgxRestoreControls();
+    }
+  }, online ? 60 : [750, 2000, 6000][_lgxTries]);
+}
+window.addEventListener("online", () => { if(!_lgx && ownerPreview()) lgxRetrySoon(true); });
+function lgxRestoreControls(){
+  lgxNavApply();
+  document.querySelectorAll(".lgx-row,[data-lgx-row]").forEach(row => { if(row.dataset.lgxRow && lgxRowsOn()) lgxRow(row, row.dataset.lgxRow); });
+  for(const el of _lgxSl) if(el.isConnected && !_lgx.glass.get(el)) _lgx.glass(el, { type: "slider" });
+}
+function lgxChangeProfile(){
+  if(_lgxRetry){ clearTimeout(_lgxRetry); _lgxRetry = 0; }
+  if(typeof modalEl !== "undefined" && modalEl?._glassMenu) closeModal(true);
+  if(!_lgx && ownerPreview()) lgxRetrySoon();
+  if(typeof LG_LENS === "undefined") return;
+  if(typeof S !== "undefined" && S) S._needRender = true;
+  if(_lgxBar){
+    _lgx?.glass.remove(_lgxBar);
+    _lgxBar.classList.remove("xc-pane");
+    _lgxBar._lgxFit = false; _lgxBar._plate = null; _lgxBar = null;
+  }
+  if(_lgx && _lgxRows) for(const [kind,v] of Array.from(_lgxRows)){
+    _lgx.glass.remove(v.host);
+    v.host.classList.remove("xc-pane"); _lgxRows.delete(kind);
+    if(v.host.isConnected && lgxRowsOn()) lgxRow(v.host, kind);
+  }
+  navLayoutScale();
+  if(_lgx && document.querySelector("#app > .bottomnav.lgx-drop")) lgxNavApply();
 }
 // THE DROP IS THERE FOR THE FIRST TAP (owner 2026-12-20: «в основном это когда только заходим в симулятор»): the first render
 // used to ask for their 330 KB, and a tab tapped while they were still on the way had no drop to fly - they are fetched now,
 // while the market is still being made ready (the owner's alone: html.lgnew is set before the first paint)
 if(lgNewOn()) lgxLoad();
-function lgxNavOn(){ return typeof LG_LENS !== "undefined" && LG_LENS && lgNewOn() && glassOn() && glassOn("nav"); }
+// The original library also renders a copy of the moving label on WebKit.
+// Keep URL backdrop filters in lgGlass restricted to live-capable engines.
+function lgxSupported(){
+  if(typeof LG_LENS === "undefined") return false;
+  if(LG_LENS) return true;
+  return !!(typeof ownerPreview === "function" && ownerPreview() && typeof CSS !== "undefined" &&
+    (CSS.supports("backdrop-filter","blur(1px)") || CSS.supports("-webkit-backdrop-filter","blur(1px)")) &&
+    !(window.matchMedia && matchMedia("(prefers-reduced-transparency: reduce)").matches));
+}
+function lgxNavOn(){ return lgxSupported() && lgNewOn() && glassOn() && glassOn("nav"); }
 function lgxNavOpts(){
   const bend = glassOn("refract"), r = bend ? Math.min(1.5, LG_UI.refract) : 0, n = v => +v.toFixed(3);
-  return { bar: false, drop: { depth: n(Math.max(.01, 9 * r)), rainbow: n(bend && DISP.on && DISP.drops ? 1.1 * DISP.str / 50 : 0),
+  const options = { bar: false, drop: { depth: n(Math.max(.01, 9 * r)), rainbow: n(bend && DISP.on && DISP.drops ? 1.1 * DISP.str / 50 : 0),
     grow: n(.16 * LG_UI.depth), shine: n(Math.min(1, .26 * LG_UI.light)), shade: n(Math.min(1, .27 * LG_UI.line)), rim: n(Math.max(.05, LG_UI.line)),
     light: lgxLitAngle() } };
+  const p = typeof ownerPreview === "function" && ownerPreview();
+  if(!p) return options;
+  // The author's ordinary dock, including Pane, Drop.lie and Give. The three RGBs are
+  // the existing --nav-surface colours. Only the amount of the veil changes.
+  const ds = document.documentElement.dataset, aur = ds.tone === "aurora";
+  const rgb = aur ? "52,62,104" : ds.theme === "dark" ? "72,72,76" : "255,255,255";
+  const fade = Math.max(0, Math.min(1, (LGQ.b - lgq(100).b) / (lgq(85).b - lgq(100).b)));
+  const blur = n(p.blur * fade + Math.max(0, LGQ.b - lgq(85).b) * 3);
+  const alpha = n(Math.min(1, p.tint + (LGQ.k - lgq(85).k) * .14));
+  const tint = "color-mix(in srgb,rgba(" + rgb + "," + alpha + "),var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%)))";
+  return { tint, blur, depth: n(24 * r), gap: n(10 * r), ior: 1.5, bezel: 21, profile: "soft",
+    saturate: 1.5, light: options.drop.light, rim: options.drop.rim, shine: n(.2 * LG_UI.light), shade: n(.06 * LG_UI.line),
+    drop: { ...options.drop, frost: p.frost, veil: p.veil } };
 }
 // where our light comes from, for their drop (degrees clockwise from the top, in 10° steps): our glass draws its rims along
 // --lit-a, the direction the light falls (151° at home - from the top left, so 331); «Свет от наклона» turns it
 function lgxLitAngle(){
+  if(typeof ownerPreview === "function" && ownerPreview()) return 0; // The dock uses the library's overhead light.
   let a = 151;
   try{ if(LIT && Number.isFinite(LIT.wa)) a = LIT.wa; }catch(e){}   // (before the light has a value: home)
   return (Math.round((a + 180) / 10) * 10) % 360;
@@ -23072,15 +23271,23 @@ function lgxNavApply(){
   // the new tab: it starts where the old one was and flies (lgxNavFrom)
   let from = null;
   if(_lgxBar && _lgxBar !== bar){ try{ if(_lgx){ from = lgxNavWhere(_lgx.glass.get(_lgxBar)); _lgx.glass.remove(_lgxBar); } }catch(e){} _lgxBar = null; }
+  const preview = typeof ownerPreview === "function" && ownerPreview();
+  // The rows have their own switches and survive a disabled or temporarily absent nav.
+  if(preview && _lgx && _lgxRows){
+    const settings = lgxRowOpts(), rowKey = JSON.stringify(settings);
+    for(const [, v] of _lgxRows) if(v.host.isConnected && v.host._lgxKey !== rowKey){
+      try{ v.inst.set(settings); v.host._lgxKey = rowKey; }catch(e){ console.warn("liquid-glass options", e); }
+    }
+  }
   if(!bar) return;
   if(!_lgx){ lgxLoad().then(m => { if(m) lgxNavApply(); }); return; }
   const g = _lgx.glass, o = lgxNavOpts(), key = JSON.stringify(o), it = g.get(bar);
   if(!bar._lgxFit && lgxNavFit(bar)){ bar._lgxFit = true; if(it) try{ it.refresh(); }catch(e){} }   // (a bar built hidden: once it shows)
-  lgxNavPlate(bar);
-  if(!it){ try{ const n = lgxNavCalm(lgxInkKeep(lgxEase(g(bar, Object.assign({ type: "tabs" }, o))))); bar._lgxKey = key; _lgxBar = bar; if(from) lgxNavFrom(n, from); }catch(e){ console.warn("liquid-glass tabs", e); } return; }
+  if(!preview) lgxNavPlate(bar);
+  if(!it){ try{ const n = lgxNavCalm(lgxInkKeep(lgxEase(g(bar, Object.assign({ type: "tabs" }, o))))); bar._lgxKey = key; _lgxBar = bar; if(preview && n.bar) bar.classList.add("xc-pane"); if(from) lgxNavFrom(n, from); }catch(e){ console.warn("liquid-glass tabs", e); } return; }
   lgxNavCalm(it);
   if(bar._lgxKey !== key){ bar._lgxKey = key; try{ it.set(o); }catch(e){} }
-  for(const [, v] of _lgxRows) if(v.host.isConnected && v.host._lgxKey !== key){ v.host._lgxKey = key; try{ v.inst.set(lgxRowOpts()); }catch(e){} }
+  if(!preview) for(const [, v] of _lgxRows) if(v.host.isConnected && v.host._lgxKey !== key){ v.host._lgxKey = key; try{ v.inst.set(lgxRowOpts()); }catch(e){} }
 }
 /* THE BAR'S PLATE BENDS AT ITS RIM TOO (owner 2026-12-20: «наша нижняя плашка не переломляет ничего, хотя это ошибка»): their
    pane's optics (Snell's law over a soft rim, 21 / 24 / 10 px) on our slab, in their order - the slab's own frost first,
@@ -23107,16 +23314,22 @@ function lgxNavPlate(bar){
    presets) take the drop of the bottom bar - their tabs with no bar of their own, on our capsule - and every slider of ours
    becomes theirs: an <input type=range> under their track and their knob, which lifts into a lens of glass under the
    finger, as iOS's. Our rows, labels, values and handlers stay; the owner's (html.lgnew). */
-function lgxRowsOn(){ return typeof LG_LENS !== "undefined" && LG_LENS && lgNewOn() && glassOn(); }
+function lgxRowsOn(){ return lgxSupported() && lgNewOn() && glassOn(); }
 var _lgxRows = new Map(), _lgxSl = new Set();   // (var: read by lgxNavApply, which may run before this line)
 // what a row's drop is: theirs, with our dials (as the tab bar's)
-function lgxRowOpts(){ return { bar: false, drop: lgxNavOpts().drop }; }
+function lgxRowOpts(){
+  const o = lgxNavOpts();
+  if(o.bar === false) return { bar: false, drop: o.drop };
+  // Use the theme's own capsule tint on quick controls, including Aurora.
+  return { ...o, tint: "var(--cap-glass)" };
+}
 // the chosen button of a row carries a mark their tabs read (a row of lots has aria-pressed already)
 function lgxMark(row){
   for(const b of row.querySelectorAll(":scope > button")){ const on = b.classList.contains("on");
     if(!b.hasAttribute("aria-pressed") && (b.getAttribute("aria-selected") === "true") !== on) b.setAttribute("aria-selected", String(on)); }
 }
 function lgxRow(row, kind){
+  row.dataset.lgxRow = kind;
   if(!_lgx){ lgxLoad().then(m => { if(m && row.isConnected) lgxRow(row, kind); }); return; }
   const g = _lgx.glass, old = _lgxRows.get(kind);
   row.classList.add("lgx-row");
@@ -23130,7 +23343,7 @@ function lgxRow(row, kind){
   if(old && old.host !== row){ try{ g.remove(old.host); }catch(e){} if(old.host._lgxSeen){ old.host._lgxSeen.disconnect(); old.host._lgxSeen = null; } }
   for(const [k, v] of _lgxRows) if(k !== kind && !v.host.isConnected){ try{ g.remove(v.host); }catch(e){} _lgxRows.delete(k); }
   let it = g.get(row);
-  if(!it){ try{ it = lgxInkKeep(lgxEase(g(row, Object.assign({ type: "tabs" }, lgxRowOpts())))); row._lgxKey = JSON.stringify(lgxNavOpts()); }catch(e){ console.warn("liquid-glass row", e); return; } }
+  if(!it){ try{ it = lgxInkKeep(lgxEase(g(row, Object.assign({ type: "tabs" }, lgxRowOpts())))); row._lgxKey = JSON.stringify(lgxRowOpts()); if(it.bar) row.classList.add("xc-pane"); }catch(e){ console.warn("liquid-glass row", e); return; } }
   lgxNavCalm(it);
   _lgxRows.set(kind, { host: row, inst: it });
   if(from) lgxNavFrom(it, from);
@@ -23157,7 +23370,7 @@ function lgxSlider(el, v0, onInput, onDone){
   inp.oninput = () => { el._v = +inp.value; onInput(el._v); };
   inp.onchange = () => { el._v = +inp.value; onDone(el._v); };
   const go = () => { if(!el.isConnected) return; try{ _lgx.glass(el, { type: "slider" }); _lgxSl.add(el); }catch(e){ console.warn("liquid-glass slider", e); } };
-  if(_lgx) go(); else lgxLoad().then(m => { if(m) go(); });
+  if(_lgx) go(); else { _lgxSl.add(el); lgxLoad().then(m => { if(m) go(); }); }
 }
 // a dial on the move reaches the drop once it pauses (a new drop map on every step of a slider would stall it)
 function lgxNavSoon(){ clearTimeout(_lgxT); _lgxT = setTimeout(() => { _lgxT = 0; lgxNavApply(); }, 120); }
@@ -25712,7 +25925,7 @@ async function xcApi(method, path, body){
   // 2026-12-15 (interaction-4): the way in waits 10 s at most for the server to answer /api/me and /api/state - a request
   // that hung (a stalled link, a cold function) left a blank page; now it falls into the boot's own paths (this device's
   // copy, or «Повторить»). Only until the answer starts: a big state still downloads on a slow link
-  const ac = !XC.booted && typeof AbortController === "function" && /^\/api\/(?:me|state)(?:[/?]|$)/.test(path) ? new AbortController() : null;
+  const ac = !XC.booted && typeof AbortController === "function" && /^\/api\/(?:me|state|owner)(?:[/?]|$)/.test(path) ? new AbortController() : null;
   const abortT = ac ? setTimeout(() => ac.abort(), 10000) : 0;
   if(ac) opt.signal = ac.signal;
   let r;
@@ -26544,6 +26757,7 @@ async function bootAfterAuth(){
   XC._session = (XC._session || 0) + 1;
   const session = xcSession();
   clearTimeout(_xcRetryT); XC._base = null; XC._basePush = null;
+  const ownerReady = typeof ownerProbe === "function" ? ownerProbe() : null;
   const leaseP = xcClaimLease(false);                  // asked alongside /api/me: one round trip less before the app opens
   leaseP.catch(() => {});                               // (its failure is read below, after /api/me)
   try{
@@ -26625,6 +26839,11 @@ async function bootAfterAuth(){
     if(!xcLoadOwnCache()) return xcOffline();
     XC._base = xcCacheBase(); XC.rev = Math.max(0, XC._base);
     XC._basePush = S.sync && S.sync.push || null;   // (2026-12-15, sync-1: the mark of its last unanswered PUT, see xcPushState)
+  }
+  // In particular, never run calendar migration ahead of the role answer for a legacy market.
+  if(ownerReady && S && !S.cal && !S.genTo){
+    await ownerReady;
+    if(!xcSessionCurrent(session)) return;
   }
   finishBoot();
   xcStartLivePublish();                 // mirrors on other devices follow these frames

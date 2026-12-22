@@ -139,10 +139,12 @@ test('the switch is everyone\'s (2026-12-21, «это должны все име
   assert.match(sheet, /saveNow\(\); if\(typeof xcPushState === "function"\) xcPushState\(true\);/);
   // the owner flag comes only from the server: /api/owner, the lock card's answer, its own sign-in and sign-out
   const probe = sec('async function ownerProbe(force){', '\n}\n');
-  assert.match(probe, /const r = await xcApi\("GET", "\/api\/owner"\); on = !!\(r && r\.isOwner\);/);
+  assert.match(probe, /r = await xcApi\("GET", "\/api\/owner"\)/);
+  assert.ok(probe.includes('if(typeof r?.isOwner === "boolean") ownerSet(r.isOwner, r.preview || null);'));
+  assert.ok(probe.includes('if(epoch !== _ownerEpoch) return isOwnerHere()'));
   assert.ok(!/localStorage/.test(sec('var _xcOwner = null', 'async function refreshLockCard')), 'never remembered on the device');
   const card = sec('async function refreshLockCard(){', '\n}\n');
-  for (const k of ['ownerSet(info.isOwner);', 'ownerSet(false);', 'ownerSet(true);']) assert.ok(card.includes(k), k);
+  for (const k of ['ownerSet(info.isOwner);', 'ownerSet(false);', 'ownerSet(!!auth?.isOwner, auth?.preview || null);']) assert.ok(card.includes(k), k);
   assert.match(html, /act\("cxset", \(\)=> cxSettingsSheet\(\)\);/);
   for (const k of ['Сложный рынок', 'Скрыт', 'Только для владельца']) assert.ok(new RegExp(`^"${k}":\\["[^"]+","[^"]+","[^"]+","[^"]+"\\],$`, 'm').test(html), k);
   assert.match(html, /complex: false,\s+\/\/ «Сложный рынок»/);

@@ -165,7 +165,7 @@ test('everything of our glass but its bend is as it was: the same frost, colour,
 });
 
 test('the tab bar is ours with their drop, and every dial reaches the drop', () => {
-  assert.match(sec('function lgxNavOn(){', '\n'), /LG_LENS && lgNewOn\(\) && glassOn\(\) && glassOn\("nav"\);/, 'the owner\'s');
+  assert.match(sec('function lgxNavOn(){', '\n'), /lgxSupported\(\) && lgNewOn\(\) && glassOn\(\) && glassOn\("nav"\);/, 'the owner\'s');
   const c = { LG_UI: { refract: 1, depth: 1, light: 1, line: 1 }, DISP: { on: true, drops: true, str: 50 }, on: true }; vm.createContext(c);
   c.glassOn = () => c.on;
   vm.runInContext(sec('function lgxNavOpts(){', '\n}\n') + '\n}\n' + sec('function lgxLitAngle(){', '\n}\n') + '\n}\nthis.f = lgxNavOpts;', c);
@@ -355,11 +355,11 @@ test('the new glass is everyone\'s (2026-12-21, before the APK): on from the fir
   const set = sec('function lgNewSet(on){', '\n}\n');
   assert.ok(!/classList\.(remove|toggle)\("lgnew"/.test(set), 'never taken off');
   assert.match(set, /lgRefresh\(\);/); assert.match(set, /S\._needRender = true;/);
-  assert.match(sec('function ownerSet(on){', '\n}\n'), /lgNewSet\(on\);/);
+  assert.match(sec('function ownerSet(on, profile){', '\n}\n'), /lgNewSet\(on\);/);
   assert.ok(!/lgnew|lgNewOn/.test(sec('function isOwnerHere(){', '\n')), 'the glass mark is a look, never the owner\'s right');
   assert.ok(html.indexOf('function lgNewSet(on){') < html.indexOf('var _xcOwner = null'), '(kept apart from the owner flag, which is never remembered)');
   assert.match(sec('async function ownerProbe(force){', '\n}\n'), /catch\(e\)\{ return isOwnerHere\(\); \}/, 'no answer changes nothing');
-  assert.match(html, /setTimeout\(\(\) => \{ try\{ ownerProbe\(true\); \}catch\(e\)\{\} \}, 2500\);/, 'asked once after the start');
+  assert.match(html, /setTimeout\(\(\) => ownerProbe\(\), 0\);/, 'probe alongside sign-in, before the first tap');
   const pm = sec('function lgPanelMap(w, h, rad, band, x0, y0, sw, sh){', '\n}\n');
   assert.match(pm, /const NEW = lgNewOn\(\), key = \(NEW \? "Po" : "P"\)/);
   assert.match(pm, /const val = NEW \? \(x, y\) => \{/);
@@ -383,7 +383,7 @@ test('the bar\'s plate bends at its rim, their pane, in their order, measured on
 });
 
 test('our other rows take the tab bar\'s drop and every slider becomes theirs (the owner\'s)', () => {
-  assert.match(sec('function lgxRowsOn(){', '\n'), /LG_LENS && lgNewOn\(\) && glassOn\(\);/);
+  assert.match(sec('function lgxRowsOn(){', '\n'), /lgxSupported\(\) && lgNewOn\(\) && glassOn\(\);/);
   assert.match(sec('function subGlass(bar){', '\n}\n'), /if\(typeof lgxRowsOn === "function" && lgxRowsOn\(\)\)\{[\s\S]*lgxRow\(bar, "sub:"[\s\S]*return;\n  \}/, 'the sub-tabs: our capsule, their drop');
   assert.match(sec('function quickLens(root){', '\n}\n'), /if\(typeof lgxRowsOn === \"function\" && lgxRowsOn\(\)\)\{ box\.classList\.add\("mq-track"\); if\(feature === "lots"\) mqMarkLots\(\); lgxRow\(box, "mq:" \+ key\); return; \}/, 'every row of quick picks');
   assert.match(sec('function lgsBind(el, v0, onInput, onDone){', '\n}\n'), /if\(typeof lgxRowsOn === \"function\" && lgxRowsOn\(\)\)\{ lgxSlider\(el, v0, onInput, onDone\); return; \}/, 'every slider');
@@ -393,7 +393,7 @@ test('our other rows take the tab bar\'s drop and every slider becomes theirs (t
   assert.match(row, /  lgxNavCalm\(it\);\n  _lgxRows\.set\(kind, \{ host: row, inst: it \}\);\n  if\(from\) lgxNavFrom\(it, from\);/, 'the drop flies on from the screen before, and no refresh of the new row cuts its flight');
   assert.match(row, /if\(old && old\.host !== row\)\{ try\{ g\.remove\(old\.host\); \}catch\(e\)\{\}/, 'the old row\'s tabs leave with it');
   assert.match(sec('function lgxMark(row){', '\n}\n'), /b\.setAttribute\("aria-selected", String\(on\)\)/, 'our «on» read as their mark');
-  assert.match(sec('function lgxRowOpts(){', '\n'), /return \{ bar: false, drop: lgxNavOpts\(\)\.drop \};/, 'our dials, as on the bar');
+  assert.match(sec('function lgxRowOpts(){', '\n}\n'), /const o = lgxNavOpts\(\);\n  if\(o\.bar === false\) return \{ bar: false, drop: o\.drop \};/, 'our dials, as on the bar');
   const sl = sec('function lgxSlider(el, v0, onInput, onDone){', '\n}\n');
   assert.match(sl, /inp\.type = "range"; inp\.min = "0"; inp\.max = "100"; inp\.step = "1";/);
   assert.match(sl, /inp\.oninput = \(\) => \{ el\._v = \+inp\.value; onInput\(el\._v\); \};/, 'live as it moves');
@@ -403,4 +403,37 @@ test('our other rows take the tab bar\'s drop and every slider becomes theirs (t
   for (const css of [':root[data-glass="on"] .subtabs.lgx-row > .sub-glass{z-index:-1}', ':root[data-glass="on"] .subtabs.lgx-row > button{margin-block:4px;height:38px;min-height:0}',
     '.lgs.lgx-sl > :is(.lgs-track,.lgs-knob){display:none}']) assert.ok(html.includes(css), css);
   assert.match(html, /^var _lgxRows = new Map\(\), _lgxSl = new Set\(\);/m, '(var: read before its line may run)');
+});
+
+test('owner dock uses the demo optics in all three palettes and respects reduced transparency', () => {
+  const dataset = {}, profile = { revision: 1, blur: .4, frost: 0, veil: .85, tint: .5 };
+  const c = {
+    LG_UI: { refract: 1, depth: 1, light: 1, line: 1 }, DISP: { on: true, drops: true, str: 50 },
+    LGQ: { b: .31, k: 1 }, lgq: v => ({ b: v === 100 ? .1 : .31, k: 1 }),
+    LG_LENS: false, CSS: { supports: () => true }, window: {}, document: { documentElement: { dataset } },
+    lgNewOn: () => true, glassOn: () => true, ownerPreview: () => null
+  };
+  vm.createContext(c);
+  vm.runInContext(sec('function lgxSupported(){', 'function lgxNavOpts(){') +
+    ['lgxNavOpts', 'lgxLitAngle', 'lgxRowOpts'].map(n => sec('function ' + n + '(){', '\n}\n') + '\n}\n').join(''), c);
+  assert.equal(c.lgxNavOn(), false, 'ordinary non-Chromium session retains the app fallback');
+  c.ownerPreview = () => profile;
+  assert.equal(c.lgxNavOn(), true, 'copy engine');
+  c.matchMedia = c.window.matchMedia = () => ({ matches: true });
+  assert.equal(c.lgxNavOn(), false);
+  c.matchMedia = c.window.matchMedia = () => ({ matches: false });
+  for (const [theme, tone, rgb] of [['light', '', '255,255,255'], ['dark', '', '72,72,76'], ['dark', 'aurora', '52,62,104']]) {
+    Object.assign(dataset, { theme, tone });
+    const o = c.lgxNavOpts();
+    assert.ok(o.tint.includes('rgba(' + rgb + ',0.5)'));
+    assert.deepEqual([o.bezel, o.depth, o.gap, o.blur, o.light], [21, 24, 10, .4, 0]);
+    assert.deepEqual([o.drop.frost, o.drop.veil, o.drop.grow, o.drop.rainbow, o.drop.light], [0, .85, .16, 1.1, 0]);
+    assert.equal(c.lgxRowOpts().drop.rainbow, 1.1);
+  }
+  c.DISP.on = false;
+  c.LGQ = c.lgq(100);
+  assert.equal(c.lgxNavOpts().blur, 0);
+  assert.equal(c.lgxRowOpts().drop.rainbow, 0);
+  c.ownerPreview = () => null;
+  assert.equal(c.lgxNavOpts().bar, false);
 });

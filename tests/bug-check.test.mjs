@@ -38,7 +38,7 @@ function engine({ owner = false, seed = 5 } = {}) {
   vm.runInContext(code + `
     var _loopRunning = true; save = () => {}; saveNow = () => {}; histStoreMany = () => {}; histStore = () => {}; histFetch = async () => null;
     globalThis.E = { get S(){ return S; }, set S(v){ S = v; }, DEFAULTS, seedMarket, anchorClockToReal, marketClosed, normalTickFire, calRestart,
-      calDue, openPosition, closePosition, insTick, checkRollover, calFxClean, calFxBar, marketClosedAt, candlesOf, specOf, r7Bar, r7Day, r7End, INS, TF_ORDER, capC, allBooks, histStart, quoteOf, r7Defaults, CAL_START, setOpen: v => { S.market.forceOpen = v; } };`, ctx);
+      calDue, openPosition, closePosition, insTick, checkRollover, insSwap, simOpen, simEnter, simAdvance, simLeave, simClose, rolloverDay, dayDurationMs, daySpeedNow, calFxClean, calFxBar, marketClosedAt, candlesOf, specOf, r7Bar, r7Day, r7End, INS, TF_ORDER, capC, allBooks, histStart, quoteOf, r7Defaults, CAL_START, setOpen: v => { S.market.forceOpen = v; } };`, ctx);
   const E = ctx.E;
   Object.assign(E, { toasts, clock, own, ctx });
   E.S = E.DEFAULTS(); E.S.trading.slippageOn = false;
@@ -190,3 +190,55 @@ test('a lot between the presets leaves no drop on the last one; the next choice,
   ctx.mark(); assert.equal(went.length, 1, 'once');
   tabs.on = 1; tabs.p = {}; ctx.mark(); assert.equal(went.length, 1, 'never under a finger');
 });
+
+// Rollout is opt-in per server session. A restored legacy market must survive a failed role probe.
+test('owner preview keeps an old market until explicit confirmation, including offline boot', () => {
+  const E = engine();
+  delete E.S.cal; delete E.S.genTo;
+  E.ctx._xcOwner = null;
+  assert.equal(E.calDue(), false);
+  E.ctx._xcOwner = true;
+  E.ctx._xcPreview = { revision: 1 };
+  assert.equal(E.calDue(), false);
+  assert.equal(E.calDue(true), true);
+  E.ctx.XC.follower = true;
+  assert.equal(E.calDue(true), false);
+  E.ctx.XC.follower = false;
+  E.ctx._xcOwner = false;
+  assert.equal(E.calDue(), true);
+  assert.equal(vm.runInContext('ownerPreview()', E.ctx), null);
+});
+
+for (const opened of ['friday', 'sunday']) for (const rewind of [false, true]) {
+  test(`preview BOOM1000 bills only nights after ${opened} fill (${rewind ? 'rewind' : 'live'})`, () => {
+    const E = market(4, FRI), S = E.S;
+    E.ctx._xcOwner = true;
+    E.ctx._xcPreview = { revision: 1 };
+    S.lastSimDay = '2027-01-08';
+    if (opened === 'sunday') over(E);
+    const end = Date.UTC(2027, 0, 11, 0, 3);
+    S.day.elapsedMs = E.dayDurationMs() - (Date.UTC(2027, 0, opened === 'sunday' ? 11 : 9, 0, 1) - S.simClock) / E.daySpeedNow();
+    const p = E.openPosition('buy', 1, { sym: 'BOOM1000' });
+    if (rewind) {
+      const sm = E.simOpen();
+      E.simEnter(sm);
+      try { E.simAdvance(end, Infinity); } finally { E.simLeave(); }
+      E.simClose(sm);
+    } else {
+      let steps = 0;
+      while (S.simClock < end && ++steps < 20000) {
+        const closed = E.marketClosed(), before = S.simClock;
+        E.normalTickFire();
+        if (!closed) S.day.elapsedMs += (S.simClock - before) / E.daySpeedNow();
+        if (S.day.elapsedMs >= E.dayDurationMs()) E.rolloverDay();
+      }
+    }
+    assert.ok(S.simClock >= end);
+    assert.equal(p.lastSwapDay, '2027-01-11');
+    const nights = p.swap / E.insSwap(E.INS.BOOM1000, 'buy', 1, E.quoteOf('BOOM1000').mid);
+    assert.ok(Math.abs(nights - (opened === 'sunday' ? 1 : 3)) < .1, String(nights));
+    const total = p.swap;
+    E.checkRollover();
+    assert.equal(p.swap, total);
+  });
+}
