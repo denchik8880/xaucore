@@ -479,3 +479,21 @@ test('a channel from before his account: its signals are counted, the pictures g
   assert.equal(g.acc.n, 3); assert.equal(g.acc.w, 2); assert.equal(g.acc.pl, 22000, '10 $ of gold by 0.22 lots');
   assert.equal(E.capC() - cap0, -22000); assert.equal(g.acc.bal, g.acc.dep + 22000);
 });
+
+// (the owner 2026-12-22: «когда канал выдает сигнал, если у меня скорость икс 5 стояла или икс 10 она переключается на обычную
+// автоматически … просто без уведомлений»)
+test('a signal brings the accelerator back to normal, once and without a word; a jump or an old signal does not', () => {
+  const E = engine({ seed: 3 }), S = E.S; delete S.genTo; const g = channel(E); g.lastBar = Math.floor(S.simClock / 60000) * 60000;
+  const set = []; E.ctx.setTimeScale = (v, quiet) => { set.push([v, quiet]); S.market.timeScale = v; };
+  for (const fast of [5, 10]) {
+    g.cur = null; S.market.timeScale = fast; set.length = 0;
+    const c = E.r7Open(S.simClock + 60000, { kind: 'mkt', side: 1, sl: E.gold() - 12 }); assert.ok(c);
+    E.sigTick(); assert.equal(S.market.timeScale, fast, 'not before the call is out');
+    S.simClock += 61000; E.sigTick(); assert.equal(JSON.stringify(set), '[[1,true]]', 'normal, and nothing said'); assert.equal(S.market.timeScale, 1);
+    S.market.timeScale = fast; S.simClock += 5000; E.sigTick(); assert.equal(set.length, 1, 'speeded up again by hand: left so');
+  }
+  g.cur = null; set.length = 0; S.market.timeScale = 10;
+  const c = E.r7Open(S.simClock, { kind: 'mkt', side: 1, sl: E.gold() - 12 }); g.posts.find(p => p.id === c.hid).t = S.simClock - 3 * HOUR;
+  E.sigTick(); assert.equal(set.length, 0, 'a call of hours ago');
+  assert.match(source, /if\(quiet !== true\) toast\("o", L\("Ускоритель:/);
+});

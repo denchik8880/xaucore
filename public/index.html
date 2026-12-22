@@ -8846,14 +8846,23 @@ function sigTick(){
   // (a minute or two late at most: after a longer gap the first bar past the post has the price, r7Bar)
   if(g.cur && g.cur.now != null && S.simClock >= g.cur.t0 && S.simClock - g.cur.t0 < 150000) r7Take(g.cur, quoteOf(GOLD).mid);
   if(!g.lastBar){ g.lastBar = closedTo; r7Subs(); if(!g.posts.length) r7Post("hello", S.simClock, []); return; }
-  if(closedTo <= g.lastBar) { r7Notify(); return; }
+  if(closedTo <= g.lastBar) { r7Calm(); r7Notify(); return; }
   for(const b of r7Since(g.lastBar)){
     r7Bar(b);
     g.lastBar = b.e;
     // a new idea only live (never in a past an hour's jump went through) and at the close of a quarter
     if(b.e % R7_TF.M15 === 0 && S.simClock - b.e < 30 * 60000){ r7Calendar(b.e); r7News(b.e); r7Think(b.e); }
   }
-  r7Notify();
+  r7Calm(); r7Notify();
+}
+/* A SIGNAL BRINGS THE SPEED BACK TO NORMAL (the owner 2026-12-22: «когда канал выдает сигнал, если у меня скорость икс 5 стояла
+   или икс 10 она переключается на обычную автоматически ... просто без уведомлений»): as his call comes out, once a signal
+   and without a word, so it can be followed in time. Speeded up again after that, it stays so until the next one. */
+function r7Calm(){
+  const c = S.sig.cur; if(!c || c.slow) return;
+  const h = S.sig.posts.find(p => p.id === c.hid); if(!h || h.t > S.simClock) return;
+  c.slow = 1;                                                      // (a call given on the way of a jump, or long ago, changes nothing)
+  if(!_sim && !_simBusy && S.simClock - h.t < 600000 && simSpeed() > 1 && typeof setTimeScale === "function") setTimeScale(1, true);
 }
 /* A RELEASE, FROM THE QUESTION TO THE TRADE (the owner 2026-12-22, a poll 67 minutes before NFP and then silence: «человек не
    дал сигнал на новость, продумайте логику, владелец тоже может отвечать»). Now and then its calendar card, and always the
@@ -22003,7 +22012,8 @@ function tjSummary(r, stopped){
     <button class="btn dark" data-close>${L("Готово")}</button>`, "tj-sheet");
 }
 /* SIMULATION ACCELERATOR — switch NORMAL / ×2 / ×5 / ×10 without resetting state */
-function setTimeScale(v){
+// (quiet: not by the user's hand - R7's signal, r7Calm: nothing is said)
+function setTimeScale(v, quiet){
   v = TIME_SCALES.includes(+v) ? +v : 1;
   if(v === S.market.timeScale) return;
   if(XC.follower){ toast("o", L("Рынок ведёт другое устройство")); return; }   // 2026-12-14: the leader's pace wins at its next push
@@ -22013,7 +22023,7 @@ function setTimeScale(v){
   document.querySelectorAll("[data-ts]").forEach(b=> b.classList.toggle("on", +b.dataset.ts === v));
   saveNow();
   if(typeof xcPushState === "function") xcPushState();
-  toast("o", L("Ускоритель: {0} — состояние не сброшено", (v === 1 ? L("ОБЫЧНАЯ") : "×"+v)));
+  if(quiet !== true) toast("o", L("Ускоритель: {0} — состояние не сброшено", (v === 1 ? L("ОБЫЧНАЯ") : "×"+v)));
 }
 
 /* =========================================================================

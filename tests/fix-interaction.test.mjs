@@ -17,7 +17,7 @@ const fn = start => { const a = source.indexOf(start), b = source.indexOf('\n}\n
 const saveSettings = section('function saveSettingsFromForm(silent){', 'function applyNewBalance(){');
 const settingsBind = section('act("savesettings", ()=> saveSettingsFromForm());', 'if(document.getElementById("lockCard"))');
 const tpsBind = section('// ---- ticks-per-second: live control', 'act("runnewstests"');
-const timeScale = fn('function setTimeScale(v){');
+const timeScale = fn('function setTimeScale(v, quiet){');
 const navEnd = section('const end = (e, go) => {', 'bar.onpointerdown = e => {', 'function navBind(bar){');
 const navFns = fn('function nav(tab, subtab){') + source.slice(source.indexOf('function navTo(tab){'), source.indexOf('\n', source.indexOf('function navTo(tab){')) + 1);
 const L = (m, ...v) => v.length ? String(m).replace(/\{(\d)\}/g, (_, n) => v[n]) : m;
