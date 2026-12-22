@@ -5931,7 +5931,22 @@ const CAL_START = new Date(2027, 0, 1).getTime();
 function calWanted(){ return true; }
 // a market goes onto the game's calendar: its weekends exist again, gone by at once (forceOpen, «Принудительно открытый
 // рынок», is on by default: a real weekend shut the market for two real days; the setting can still be turned on)
-function calBegin(){ S.cal = { v: 1, at: Date.now() }; S.market.forceOpen = false; }
+function calBegin(){ S.cal = { v: 1, at: Date.now(), fx: 0 }; S.market.forceOpen = false; }
+/* the candles EURUSD drew inside the skipped weekends before 2026-12-22 (shutRun): taken out of a market that has them,
+   once, and out of its older history as the chart reads it (histMore). S.cal.fx = the game time up to which they may be
+   there, 0 = none (a market made since, or one held open through its weekends) */
+function calFxBar(sym, tf, t){
+  return !!(S.cal && S.cal.fx) && !!INS[sym] && INS[sym].kind === "fx" && t * 1000 < S.cal.fx
+    && marketClosedAt(t * 1000) && marketClosedAt((t + TF[tf]) * 1000 - 1);
+}
+function calFxClean(){
+  if(!S.cal || S.cal.fx != null) return;
+  S.cal.fx = S.market.forceOpen ? 0 : S.simClock;
+  for(const sym of Object.keys(S.ins || {})){
+    const box = S.ins[sym] && S.ins[sym].candles; if(!box) continue;
+    for(const tf of Object.keys(box)) if(TF[tf] && Array.isArray(box[tf]) && box[tf].some(b => calFxBar(sym, tf, b.t))) box[tf] = box[tf].filter(b => !calFxBar(sym, tf, b.t));
+  }
+}
 // the owner's market of the real calendar, on the device that drives it, its first month played
 function calDue(){ return !!S && !S.cal && !S.genTo && calWanted() && !(typeof XC !== "undefined" && XC && XC.follower)
   && !(typeof _simBusy !== "undefined" && _simBusy); }
@@ -6156,6 +6171,25 @@ function restartNormalTicks(){
   _normalTickMs = Math.max(40, Math.round(1000 / normalTickRate()));
   normalTickTimer = setInterval(normalTickFire, _normalTickMs);
 }
+/* THE SHUT HOURS GONE BY AT ONCE (2026-12-22): minute by minute, as the fast market plays them (simClosedStep). The clock
+   used to land on the reopen in one step: the instruments were then stepped with the market already open, so EURUSD drew
+   48 hours of candles inside the weekend, and Boom's 48 hours were looked at once, at their end - a stop touched on the
+   way was missed or filled far past its price. Boom trades on, gold and EURUSD stand still; every minute meets the
+   orders, the stops, the stop-out and the price alerts; the clients get it ten minutes at a time (crowdShutTick) */
+function shutRun(to){
+  const cell = typeof crowdShutTick === "function" ? crowdCells() : null;
+  while(S.simClock < to){
+    S.simClock = Math.min(S.simClock + 60000, to);
+    insTick(true);
+    for(const bk of allBooks()){
+      if(!bk.positions.length && !bk.pendings.length) continue;
+      processPendings(bk); processPositionSLTP(bk);
+      if(bk.positions.length) checkStopOut(bk);
+    }
+    if(typeof alertsCheck === "function") alertsCheck();
+    if(cell) crowdShutTick(cell);
+  }
+}
 function normalTickFire(){
   try{
     if(newsOnGold() || S.manual.impulse) return;                  // news / impulse drive price via engineFrame
@@ -6165,8 +6199,8 @@ function normalTickFire(){
       if(S.cal && !_sim){                                          // the game's calendar: its weekend goes by at once
         const d = new Date(S.simClock), wd = d.getUTCDay();
         const open = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (wd === 5 ? 2 : wd === 6 ? 1 : 0), 21, 0, 0);
-        S.simClock = Math.max(S.simClock + _normalTickMs, open);
-        insTick(); acctTick(true, true); save();
+        shutRun(Math.max(S.simClock + _normalTickMs, open));
+        acctTick(true, true); save();
         return;
       }
       // shut, the clock keeps the wall clock's pace once it is level with it, so the weekend lasts the real one (Boom trades
@@ -6178,7 +6212,7 @@ function normalTickFire(){
       if(!_sim && S.simClock < wall && !marketClosedAt(wall)){
         const d = new Date(S.simClock), wd = d.getUTCDay();
         const open = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (wd === 5 ? 2 : wd === 6 ? 1 : 0), 21, 0, 0);
-        if(open > S.simClock) S.simClock = Math.min(open, wall);
+        if(open > S.simClock) shutRun(Math.min(open, wall));
       }
       insTick(); acctTick(true, true); save();
       return;
@@ -7666,7 +7700,8 @@ function histMore(tf, sym){
     if(!S.hist || S.hist.gen !== gen || _histLo[key] !== k + 1) return;
     if(!data){ histHold(key); return; }   // Another device can see state before its archive upload has finished.
     delete _histWait[key];
-    const bars = histDecode(data, S.hist.shift || 0);
+    let bars = histDecode(data, S.hist.shift || 0);
+    if(S.cal && S.cal.fx && sym) bars = bars.filter(b => !calFxBar(sym, tf, b.t));
     _histOld[key] = bars.concat(_histOld[key] || []); _histLo[key] = k; _histCombo[key] = null;
     if(tf === S.ui.chartTF && hkey(tf, curSym()) === key) chartDraw();
     // 2026-12-14: the overview's chart reads the history too (a long period): next frame - this fetch no longer busy - it
@@ -8130,14 +8165,14 @@ function marginFor(sym, lots, price, openLots){
 function openLotsOf(sym, bk){ let n = 0; for(const p of (bk || B()).positions) if(symOf(p) === sym) n += p.volume; return n; }   // (an account's own)
 // the other instruments move with gold's clock - after its every step (updateCandles); EURUSD stands still while gold's
 // market is closed, Boom never does
-function insTick(){
+function insTick(shut){                                             // shut: the hours before a reopen (shutRun), its own last minute too
   if(!S || !S.price || !(S.simClock > 0)) return;
   if(!S.ins || typeof S.ins !== "object") S.ins = {};
   for(const k of Object.keys(S.ins)) if(!INS[k]) delete S.ins[k];      // an instrument dropped (Crash 1000)
   const news = !!(S.news && S.news.active);
   // God Mode PAUSE holds their own engines too (a release still moves them with gold, as it moves gold); on the complex
   // market gold does not hear a release, the dollar does: EURUSD follows gold plus the release's own move (S.news.ghost)
-  insAdvance(S.ins, S.simClock, { mid: S.price.mid + (news && cxOn() ? S.news.ghost || 0 : 0), news, closed: marketClosed(), hold: !!(S.manual && S.manual.enabled && S.manual.frozen && !news) });
+  insAdvance(S.ins, S.simClock, { mid: S.price.mid + (news && cxOn() ? S.news.ghost || 0 : 0), news, closed: !!shut || marketClosed(), hold: !!(S.manual && S.manual.enabled && S.manual.frozen && !news) });
 }
 // their state for the save: the bars through the same per-bar cache as gold's (barJSON)
 function insJSON(box){
@@ -8745,16 +8780,21 @@ function r7Open(t, o){
     c.zid = r7Post(c.slLate ? "zone0" : "zone", t1, [side, c.near, c.far, c.slLate ? 0 : c.sl, c.tps || 0], null, c.hid).id;
     if(c.slLate) r7Post("sl", t1 + r7Rnd(2, 6) * 60000, [c.sl], null, c.zid);
   }else c.zid = r7Post("mkt", t1, [side, c.sl], null, c.hid).id;
-  if(c.kind !== "zone"){ c.f[0] = 1; c.nF = 1; c.best = c.avg = c.peak = c.lv[0]; }
-  else if(c.f.some(Boolean)){ c.nF = 1; c.best = c.avg = c.peak = c.lv[c.lv.length - 1]; }
+  if(c.kind !== "zone"){ c.f[0] = 1; c.nF = 1; c.best = c.avg = c.peak = c.lv[0]; c.now = 0; }
+  else if(c.f.some(Boolean)){ c.nF = 1; c.best = c.avg = c.peak = c.lv[c.lv.length - 1]; c.now = c.lv.length - 1; }
   g.cur = c; day.used++; g.st.n++;
   return c;
 }
 // one closed bar against the signal in play: fills, the stop, breakeven, the milestones, the way out
 function r7Bar(b){
   const g = S.sig, c = g.cur;
-  if(!c || b.e <= c.t0) return;
+  // only minutes begun after the post (2026-12-22): the minute it came out in counted whole, its part before the post too
+  if(!c || b.t < c.t0) return;
   const s = c.side, at = b.e;
+  if(c.now != null){                                                 // ...and what he took at once is taken at the price there after it
+    const i = c.now, o = +b.o.toFixed(2); c.now = null;
+    if(s * (o - c.sl) > 0){ c.lv[i] = o; c.peak = o; }
+  }
   if(!c.nF && at >= c.exp){ r7End(c, "cancel", at, 0); return; }
   for(let i = 0; i < c.lv.length; i++) if(!c.f[i] && (s > 0 ? b.l <= c.lv[i] : b.h >= c.lv[i])){ c.f[i] = 1; c.nF++; }
   if(!c.nF) return;
@@ -8807,7 +8847,8 @@ function r7End(c, how, at, px){
   }
   if(how !== "cancel") st.real += Math.round(real);
   // a news trade goes into the news list («NEWS Results»: its pips, or a miss)
-  if(c.kind === "news" && how !== "cancel"){ (g.nres || (g.nres = [])).push([c.ev || "News", how === "stop" || how === "cut" ? 0 : shown]); if(g.nres.length > 30) g.nres.splice(0, g.nres.length - 30); }
+  if(c.kind === "news" && how !== "cancel"){ (g.nres || (g.nres = [])).push([c.ev || "News", how === "stop" || how === "cut" ? 0 : shown]); const over = g.nres.length - 30;
+    if(over > 0){ g.nres.splice(0, over); g.nresAt = Math.max(0, (g.nresAt || 0) - over); } }   // (its mark goes along: at 30 kept the summaries stopped)
   g.cur = null; g.lastEnd = at;
 }
 // a post that has just come out: a toast on the owner's screen (one at a time, the newest), the server told at once
@@ -9620,24 +9661,28 @@ function checkRollover(){
   S.lastSimDay = day;
   if(daysCrossed < 1) return;
 
+  // the nights: any skipped day counts too, but a weekend the market was shut for is in the triple night already
+  // (2026-12-22: «Перемотка времени» took it again on Monday, 18 nights in two weeks for 14). Boom trades through it and
+  // pays every night
+  let nights = daysCrossed;
+  if(!S.market.forceOpen) for(let i = 0; i < daysCrossed && i < 400; i++){ const d = new Date(cur - i * DAY_MS).getUTCDay(); if(d === 0 || d === 6) nights--; }
+  nights = Math.max(1, nights);
   const wd = simDate().getUTCDay();
-  let mult = 1;
-  if(wd === S.trading.tripleSwapDay) mult = 3;
-  mult += (daysCrossed - 1); // accumulate any skipped days simply
+  const mult = nights + (wd === S.trading.tripleSwapDay ? 2 : 0);
 
   // the market's night is counted once (above); every account takes its swaps (2026-12-15: two accounts, shown or not)
-  for(const bk of allBooks()) rolloverSwaps(bk, day, daysCrossed, wd, mult);
-  if(typeof crowdNight === "function") crowdNight(daysCrossed, wd, mult);   // (the clients' swaps, the same tariff)
+  for(const bk of allBooks()) rolloverSwaps(bk, day, daysCrossed, wd, mult, nights);
+  if(typeof crowdNight === "function") crowdNight(daysCrossed, wd, mult, nights);   // (the clients' swaps, the same tariff)
   save();
 }
 // one account's swaps for the night(s) checkRollover counted: booked in the account's money
-function rolloverSwaps(bk, day, daysCrossed, wd, mult){
+function rolloverSwaps(bk, day, daysCrossed, wd, mult, nights){
   const r = bookRate(bk);
   let anySwap = false;
   for(const p of bk.positions){
     const ps = symOf(p), spec = INS[ps];
     // gold: the account's swap a lot a night; EURUSD: FxPro's points (triple on its own day); Boom: Deriv's % a year, every night
-    const m = spec ? 1 + (daysCrossed - 1) + (spec.tripleDay === wd ? 2 : 0) : mult;
+    const m = spec ? (spec.kind === "fx" ? nights : daysCrossed) + (spec.tripleDay === wd ? 2 : 0) : mult;
     const amt = spec ? insSwap(spec, p.side, p.volume, quoteOf(ps).mid) * m
                      : (p.side === "buy" ? S.trading.swapLong : S.trading.swapShort) * p.volume * mult;   // USD per lot per day
     p.swap = r === 1 ? p.swap + amt : bookAmt(p.swap + amt * r, r);   // (USD as it always was; another money in its cents)
@@ -10918,7 +10963,7 @@ function crowdKernel(OPT) {
   // ---------------- nights, days, life of the base ----------------
   function night(n) {
     for (let i = 0; i < top; i++) { if (st[i] !== 1 || psym[i] < 0) continue;
-      const s = psym[i], tri = FEES && FEES.tri ? FEES.tri[s] : s === EUR ? 3 : -1, spm = s === GOLD ? n.mult : 1 + (n.dc - 1) + (n.wd === tri ? 2 : 0);
+      const s = psym[i], tri = FEES && FEES.tri ? FEES.tri[s] : s === EUR ? 3 : -1, spm = s === GOLD ? n.mult : (s === EUR ? n.nt ?? n.dc : n.dc) + (n.wd === tri ? 2 : 0);
       pswap[i] += cents(swapNight(s, pside[i], plots[i], M[s].mid) * spm); markDirty(i); }
     flushDirty();
   }
@@ -11551,12 +11596,26 @@ function crowdStep0(){
   if(S.crowd.launched && S.simClock - (S.crowd.bt || 0) >= 3600000) crowdBoardsSoon();
   crowdPersistMaybe(rt);
 }
+const crowdCells = () => [0, 1, 2].map(() => ({ n: 0, bh: -Infinity, bl: Infinity, ah: -Infinity, al: Infinity }));
+function crowdCellAdd(cell){
+  for(let s = 0; s < 3; s++){ const q = quoteOf(CR_SYMS[s]), c = cell[s]; c.n++; if(q.bid > c.bh) c.bh = q.bid; if(q.bid < c.bl) c.bl = q.bid; if(q.ask > c.ah) c.ah = q.ask; if(q.ask < c.al) c.al = q.ask; }
+}
+// the weekend gone by at once (shutRun): Boom's ten minutes with their extremes, so a client's stop on the way is met too
+function crowdShutTick(cell){
+  try{
+    crowdCellAdd(cell);
+    if(S.simClock % 600000 >= 60000 || !S.crowd || S.crowd.v !== 2 || S.crowd.on === false) return;
+    const rt = crowdCur(); if(!rt || rt.remote) return;
+    crowdFeed(rt, S.simClock, cell);
+    for(const c of cell){ c.n = 0; c.bh = -Infinity; c.bl = Infinity; c.ah = -Infinity; c.al = Infinity; }
+  }catch(e){ crowdFail(_crowd, e); }
+}
 // the fast market (a jump, a new market's month, a birth run): the extremes of every 20-s cell of game time, then one evaluation
 function crowdSimTick(){ try{ crowdSimTick0(); }catch(e){ crowdFail(S && S._crowdRT || _crowd, e); } }
 function crowdSimTick0(){
   const rt = crowdCur(); if(!rt) return;
-  const t = S.simClock, cell = rt.cell || (rt.cell = [0, 1, 2].map(() => ({ n: 0, bh: -Infinity, bl: Infinity, ah: -Infinity, al: Infinity })));
-  for(let s = 0; s < 3; s++){ const q = quoteOf(CR_SYMS[s]), c = cell[s]; c.n++; if(q.bid > c.bh) c.bh = q.bid; if(q.bid < c.bl) c.bl = q.bid; if(q.ask > c.ah) c.ah = q.ask; if(q.ask < c.al) c.al = q.ask; }
+  const t = S.simClock, cell = rt.cell || (rt.cell = crowdCells());
+  crowdCellAdd(cell);
   const g = Math.floor(t / CROWD_GRID);
   if(rt.g == null) rt.g = g;
   if(g === rt.g) return;
@@ -11565,11 +11624,11 @@ function crowdSimTick0(){
   for(const c of cell){ c.n = 0; c.bh = -Infinity; c.bl = Infinity; c.ah = -Infinity; c.al = Infinity; }
 }
 // the night's swap (checkRollover, after the owner's books)
-function crowdNight(dc, wd, mult){ try{ crowdNight0(dc, wd, mult); }catch(e){ crowdFail(S && S._crowdRT || _crowd, e); } }
-function crowdNight0(dc, wd, mult){
+function crowdNight(dc, wd, mult, nt){ try{ crowdNight0(dc, wd, mult, nt); }catch(e){ crowdFail(S && S._crowdRT || _crowd, e); } }
+function crowdNight0(dc, wd, mult, nt){
   const rt = crowdCur(); if(!rt) return;
-  if(rt.remote){ const R = rt.remote, o = crowdRec(R, 4); R.buf[o] = 2; R.buf[o + 1] = dc; R.buf[o + 2] = wd; R.buf[o + 3] = mult; return; }
-  rt.K.night({ dc, wd, mult }); crowdBook(rt);
+  if(rt.remote){ const R = rt.remote, o = crowdRec(R, 5); R.buf[o] = 2; R.buf[o + 1] = dc; R.buf[o + 2] = wd; R.buf[o + 3] = mult; R.buf[o + 4] = nt; return; }
+  rt.K.night({ dc, wd, mult, nt }); crowdBook(rt);
 }
 // the trading day ends (rolloverDay): the day job of the base (blow-ups, quitting, winners taking money, sign-ups), the
 // profile rings and the ranking's week / month starting points
@@ -11950,7 +12009,7 @@ function crowdWorkerLoop(){
             K.setChannel(r[k + 34], r[k + 35], r[k + 36], r[k + 37], r[k + 38], r[k + 39]);
             K.evaluate(t, r[k + 2], { to: r[k + 3], id: r[k + 4] });
             k += 40;
-          }else if(type === 2){ K.night({ dc: r[k + 1], wd: r[k + 2], mult: r[k + 3] }); k += 4; }
+          }else if(type === 2){ K.night({ dc: r[k + 1], wd: r[k + 2], mult: r[k + 3], nt: r[k + 4] }); k += 5; }
           else if(type === 3){
             const pd = K.endOfDay(r[k + 1], r[k + 2], r[k + 3], r[k + 4]); if(!(pd && pd.pending)) K.dayMark(r[k + 3]);
             self.postMessage({ day: 1, run: m.run, t: r[k + 1], idx: r[k + 4], led: led(), lb: K.launchBase, inT: pd && pd.pending ? 0 : K.inToday,
@@ -14676,8 +14735,11 @@ function setSym(sym){
   // 2026-12-14: a manual price scale is in the old instrument's prices (gold's 4500 over EURUSD's 1.08 left a blank chart):
   // another instrument opens auto-fitted, as a new timeframe does, its offset kept inside its own bars
   if(moved){ chart.vZoom = 1; chart.vCenter = null; chart.vBase = 0; chart._easeRange = null; chart._lastRange = null; chart.offset = chartClampOffset(chart.offset); }
-  const sp = specOf(sym), l = Number(S.ui.lot);
-  S.ui.lot = clamp(roundTo(isFinite(l) && l > 0 ? l : sp.minLot, 2), sp.minLot, sp.maxLot);
+  // a lot the instrument's limits changed comes back on the next one (2026-12-22: 0.01 of gold, a look at Boom - 0.20 is its
+  // least - and gold was traded at 0.20); one the player set there meanwhile stays theirs
+  const sp = specOf(sym), k = S.ui.lotKept, l = Number(k && k.at === S.ui.lot ? k.v : S.ui.lot), v = roundTo(isFinite(l) && l > 0 ? l : sp.minLot, 2);
+  S.ui.lot = clamp(v, sp.minLot, sp.maxLot);
+  S.ui.lotKept = S.ui.lot !== v ? { v, at: S.ui.lot } : null;
 }
 const xcLogoSVG = () => `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#111418"/><circle cx="20" cy="20" r="19.5" fill="none" stroke="#fff" stroke-opacity=".1"/><text x="20" y="27.35" font-size="23.4" text-anchor="middle" fill="#f5820d" font-family="Arial,'Liberation Sans',Arimo,Helvetica,sans-serif" font-weight="bold">X</text></svg>`;
 /* THE INSTRUMENT (cTrader's Android update, user 2026-11-17): the bar of subtabs ОБЗОР · ПОЗИЦИИ · ОРДЕРА · ГРАФИК is gone -
@@ -18900,6 +18962,7 @@ function mqMarkLots(){
       b.setAttribute("aria-pressed", String(on));
       marked ||= on;
     }
+    if(!marked && typeof lgxRowNone === "function") lgxRowNone(row);
   }
 }
 /* Quick picks share the navigation drop's velocity and braking. Only the explicit
@@ -22816,6 +22879,13 @@ function lgxRow(row, kind){
   _lgxRows.set(kind, { host: row, inst: it });
   if(from) lgxNavFrom(it, from);
 }
+// nothing in the row is chosen (a lot typed between the presets): their tabs keep the drop on the last one, so it is put
+// away here, as on a row that opens with nothing chosen; the next choice, the same button too, brings it back
+function lgxRowNone(row){
+  const it = _lgx && _lgx.glass.get(row); if(!it || it.dead || it.on < 0 || it.p) return;
+  if(it.items[it.on]) it.items[it.on].el.removeAttribute("data-lg-on");
+  it.on = -1; it.go(-1);
+}
 // our slider made theirs: its value in an <input type=range> (live as it moves, kept on release), their track and knob
 function lgxSlider(el, v0, onInput, onDone){
   for(const x of _lgxSl) if(!x.isConnected){ try{ if(_lgx) _lgx.glass.remove(x); }catch(e){} _lgxSl.delete(x); }
@@ -25979,6 +26049,7 @@ function normalizeState(){
   if(!isFinite(S.hist.shift)) S.hist.shift = 0;
   if(!isFinite(S.clockAhead)) S.clockAhead = 0;
   if(!S.candles || !S.candles.M1 || !S.candles.M1.length) seedMarket();
+  calFxClean();                                    // EURUSD's candles inside the skipped weekends, once (2026-12-22)
   if(!S.news) S.news = d.news;
   if(!S.lock) S.lock = { active:false, until:0 };
   if(!S.newsLog) S.newsLog = [];
