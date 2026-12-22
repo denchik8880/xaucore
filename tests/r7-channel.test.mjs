@@ -67,7 +67,7 @@ function engine({ seed = 11, n0 = 300, crowd = false, worker = false } = {}) {
         if(S.day.elapsedMs >= dayDurationMs()) rolloverDay();
         if(S.sig && S.sig.on) sigTick(); if(each) each(); } };
     globalThis.E = { get S(){ return S; }, set S(v){ S = v; }, DEFAULTS, seedMarket, simOpen, simClose, simAdvance, simEnter, simLeave, quoteOf,
-      crowdCur, crowdNew, crowdSimBegin, crowdSimFlush, crowdSimEnd, capC, r7Defaults, sigTick, r7Text, r7Views, r7Votes, r7Reacts, setLang: l => { LANG = l; }, lite: _lite,
+      crowdCur, crowdNew, crowdSimBegin, crowdSimFlush, crowdSimEnd, capC, r7Defaults, sigTick, r7Text, r7Views, r7FeedViews, r7Votes, r7Reacts, setLang: l => { LANG = l; }, lite: _lite,
       shiftSimTime, dayDurationMs, r7Set,
       get _crowd(){ return _crowd; } };`, ctx);
   const E = ctx.E;
@@ -231,11 +231,49 @@ test('a poll\'s votes come from its views, add up to its per cents, only grow, a
     assert.equal(q.c.reduce((a, x) => a + x, 0), q.n); assert.equal(q.pc.reduce((a, x) => a + x, 0), 100);
     q.pc.forEach((x, i) => assert.ok(Math.abs(x - q.c[i] / q.n * 100) <= 1, 'the per cent of the votes shown'));
     assert.ok(q.n <= v && (m > 30 || q.n >= v * .4), `${q.n} of ${v}`); q.c.forEach((x, i) => assert.ok(x >= last.c[i], 'a vote is not taken back'));
-    if (m > 30) assert.equal(q.n, last.n, 'nobody guesses after the release'); Object.assign(last, q);
+    if (m === 30) last.rel = [q.n, v]; if (m > 30) assert.ok(q.n - last.rel[0] <= Math.ceil((v - last.rel[1]) * .4), 'few guess after the release'); Object.assign(last, q);
   }
+  S.simClock = now + 5 * DAY; { const q = E.r7Votes(small), v = E.r7Views(small); assert.ok(q.n >= v * .35 && q.n <= v * .65, `about half of its readers voted: ${q.n} of ${v}`); }
   const big = E.r7Votes(p(20000)); assert.ok(big.n > 100 && big.n < 1500, 'a big channel: about one reader in five, ' + big.n); assert.ok(Math.abs(big.pc[0] - 45) <= 1 && Math.abs(big.pc[1] - 49) <= 1);
   const old = Object.assign(p(60), { a: ['NFP', 45, 49, 6, 4] }); assert.ok(E.r7Votes(old).n > 10, 'a poll saved before this counts the same way');
   S.simClock = now;
+});
+
+test('the views are the readers since the post: an older one never has fewer than a newer one near it, a fresh one catches up', () => {
+  const { E } = week(), S = E.S, now = S.simClock, T = Math.floor(now / DAY) * DAY + 9 * HOUR;
+  const P = (id, h, n) => ({ id, k: 'head', t: T + h * HOUR, s: (id * 2654435761) >>> 0, n, a: [1, 0] });
+  // the owner's screenshot: a poll and a greeting days ago, a call and its numbers in the same minute; the channel grew meanwhile
+  const feed = [P(1, -72, 57), P(2, -26, 61), P(3, -3, 64), P(4, 0, 64), P(5, 0, 64), P(6, .02, 64)];
+  let last = null;
+  for (const h of [.03, .1, .25, .5, 1, 2, 4, 9, 24, 48, 120]) {
+    S.simClock = T + h * HOUR; const v = E.r7FeedViews(feed);
+    v.forEach((x, i) => { assert.ok(x >= 1 && x <= 64, `${x}`); if (i) assert.ok(x <= v[i - 1] || feed[i].t - feed[i - 1].t > DAY, `${h} h: ${v}`); if (last) assert.ok(x >= last[i], 'views are never taken back'); });
+    if (h === .03) assert.ok(v[4] < 10 && v[0] > 40, 'a post of this minute has hardly been read: ' + v);
+    if (h === 1) assert.ok(v[4] > 20 && v[4] < v[2], 'half of them within the hour: ' + v);
+    if (h === 120) assert.ok(v[0] - v[4] <= 6, 'in the end all are read alike: ' + v);
+    last = v;
+  }
+  // a night passes slowly
+  const night = P(9, 0, 64), day = P(9, 0, 64), tz = new Date(2027, 0, 1).getTimezoneOffset() * 60000, D0 = Math.floor(now / DAY) * DAY + tz;
+  night.t = D0 + 1 * HOUR; day.t = D0 + 12 * HOUR;
+  assert.ok(E.r7Views(night, night.t + 3 * HOUR) < E.r7Views(day, day.t + 3 * HOUR));
+  S.simClock = now;
+});
+
+test('«Перемотка времени» is lived through: signals on the days gone by, not only where the jump lands; gold is the same without them', () => {
+  // (a market past its first month, with the hours he reads the trend from; in that month the channel is silent)
+  const run = on => { const E = engine({ seed: 7 }), S = E.S; play(E, 4 * DAY); delete S.genTo; if (on) channel(E); E.toasts.length = 0;
+    const from = S.simClock; if (on) E.sigTick(); E.run(from + 4 * DAY); return { E, from, to: S.simClock, gold: E.gold(), m1: JSON.stringify(S.candles.M1.slice(-200)) }; };
+  const a = run(true), b = run(false), g = a.E.S.sig;
+  assert.equal(a.gold, b.gold); assert.equal(a.m1, b.m1, 'gold does not feel the channel');
+  const calls = g.posts.filter(p => /^(head|head2|again|news)$/.test(p.k)), days = new Set(calls.map(p => Math.floor(p.t / DAY)));
+  assert.ok(calls.length >= 2 && days.size >= 2, `signals on the way: ${calls.length} over ${days.size} days`);
+  assert.ok(calls.some(p => a.to - p.t > DAY), 'not only at the landing');
+  for (const p of calls) { const h = new Date(p.t).getUTCHours(); assert.ok(h >= 6 && h < 21, 'his hours'); }
+  assert.ok(g.st.w + g.st.be + g.st.l + g.st.cut >= 1, 'they played out on the way');
+  assert.ok(!a.E.toasts.some(x => /R7 Masta/.test(x[1])), 'no toast for each');
+  assert.ok(!g.posts.some(p => p.k === 'morning' && p.t < a.from), 'no greeting older than the channel');
+  a.E.sigTick(); assert.ok(a.E.toasts.filter(x => /R7 Masta/.test(x[1])).length <= 1, 'one at the end');
 });
 
 test('the newbies follow it in the crowd: a signal takes them into gold, the channel off takes none', () => {
@@ -243,7 +281,9 @@ test('the newbies follow it in the crowd: a signal takes them into gold, the cha
   const A = mk(), B = mk();
   const t = A.S.simClock, px = A.gold();
   for (const E of [A, B]) channel(E);
-  A.S.sig.cur = { id: 900, kind: 'mkt', side: 1, lv: [px], f: [1], sl: px - 9, sl0: px - 9, t0: t, nF: 1 };
+  // (the followers hear the stop he named, sl0; his own is kept away from the price so that the signal is in play all along -
+  // since 2026-12-22 he lives through a run of the fast market and is stopped out in it as live)
+  A.S.sig.cur = { id: 900, kind: 'mkt', side: 1, lv: [px], f: [1], sl: px - 90, sl0: px - 9, t0: t, nF: 1, cutTry: true };
   B.S.sig.on = false;
   A.run(t + 50 * 60000); B.run(t + 50 * 60000);     // (within the hour: a newbie takes a small profit soon after)
   // its subscribers are a share of these traders (a third at first), never more than there are

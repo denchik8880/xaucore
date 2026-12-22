@@ -8547,7 +8547,7 @@ function newPosId(bk){ const id = bkId(bk); _posMade.set(id, (_posMade.get(id) |
    hand against a signal: the analyst doesn't know it and takes the stop (or cuts first, as a trained trader would).
    His pips are counted as such a channel counts them: 1 $ of gold = 10 pips, from the best filled entry to the best
    price the move reached («180 pip» = 3605.5 → 3623.5).
-   He runs on the device driving the market, off its closed M1 bars (a jump of time is read bar by bar too), and draws
+   He runs on the device driving the market, off its closed M1 bars («Перемотка времени» too: r7SimTick), and draws
    only from his own random stream (S.sig.seed): the gold path is the same with the channel on or off. */
 const R7_NAME = "R7 Masta";
 const R7_POSTS_MAX = 160;                 // the feed keeps its last posts
@@ -8641,6 +8641,12 @@ function r7Result(c, at, k, pips, fin){
 function r7Since(t){
   const out = [];
   let from = t;
+  const m1 = (S.candles && S.candles.M1) || [];
+  if(m1.length && m1[0].t * 1000 <= t){                              // (the minutes are all there, as nearly always: read from the end)
+    let i = m1.length; while(i > 0 && m1[i - 1].t * 1000 >= t) i--;
+    for(; i < m1.length; i++){ const x = m1[i], xt = x.t * 1000; if(xt + 60000 <= S.simClock) out.push({ t: xt, e: xt + 60000, o: x.o, h: x.h, l: x.l, c: x.c }); }
+    return out;
+  }
   for(const tf of ["H1", "M15", "M1"]){
     const b = r7Bars(tf), firstNext = tf === "H1" ? r7Bars("M15")[0] : tf === "M15" ? r7Bars("M1")[0] : null;
     const until = firstNext ? firstNext.t * 1000 : Infinity;
@@ -8648,6 +8654,18 @@ function r7Since(t){
     if(out.length) from = out[out.length - 1].e;
   }
   return out;
+}
+/* «ПЕРЕМОТКА ВРЕМЕНИ» IS LIVED THROUGH, not looked back on (the owner 2026-12-22: four days gone by without a signal, then
+   one at the very minute the jump landed - «они были активными для других, и сигналы должны были быть»): the fast market
+   calls him at every closed minute, with the bars and the price of that minute, so he posts, trades and answers the news
+   on the way exactly as live, and his followers in the crowd trade along. Not in a new market's first month (the channel
+   opens with the market) nor on a birth run's throwaway market. One toast at the end, not one a post (r7Notify). */
+function r7SimTick(){
+  const m = Math.floor(S.simClock / 60000);
+  if(m === _sim.r7m) return;
+  _sim.r7m = m;
+  if(S.genTo || S._crowdRT) return;
+  sigTick();
 }
 /* every frame on the driving device: read the M1 bars that closed since the last look */
 function sigTick(){
@@ -8735,9 +8753,10 @@ function r7Day(t){
   const d0 = d * 86400000;
   if(!marketClosedAt(d0 + 6 * 3600000)){
     // a trading day opens with a greeting now and then («Assalamu alaykum boshlimizami»), the week's news trades summed up
-    if(g.day.n && r7Rand() < .4) r7Post("morning", d0 + r7Rnd(5.4, 6.4) * 3600000);
+    // (a day first seen later than that has no greeting: a channel opened at noon greeted at 8, before its own first post)
+    if(g.day.n && r7Rand() < .4 && t < d0 + 5.4 * 3600000) r7Post("morning", d0 + r7Rnd(5.4, 6.4) * 3600000);
     const nr = g.nres || [];
-    if(nr.length - (g.nresAt || 0) >= 5){ g.nresAt = nr.length; r7Post("nres", d0 + r7Rnd(6.5, 7.5) * 3600000, [nr.slice(-14)]); }
+    if(nr.length - (g.nresAt || 0) >= 5){ g.nresAt = nr.length; r7Post("nres", Math.max(t + 120000, d0 + r7Rnd(6.5, 7.5) * 3600000), [nr.slice(-14)]); }
   }
   return g.day;
 }
@@ -8902,6 +8921,7 @@ function r7End(c, how, at, px){
 }
 // a post that has just come out: a toast on the owner's screen (one at a time, the newest), the server told at once
 function r7Notify(){
+  if(_sim || _simBusy) return;                                     // (days gone by at once: one toast at their end)
   const g = S.sig;
   let top = null;
   for(const p of g.posts) if(p.id > g.seen && p.t <= S.simClock) top = p;
@@ -9946,6 +9966,7 @@ function simTick(){
   else if(marketClosed()) simClosedStep();
   else simGoldTick();
   if((S._evNext && S.simClock >= S._evNext) || ++_sim.n % 4096 === 0) checkEvents();
+  if(S.sig && S.sig.on) r7SimTick();                               // R7 Masta lives through it too (2026-12-22)
 }
 // the chunks a slice cut, to the history in one write (never those of a market being filled in: they go to its sink)
 function simFlushCut(sm){
@@ -16685,18 +16706,44 @@ function r7ShotSVG(m){
      + `<text x="3" y="${top + 8}" fill="#1f5fbf" font-size="7.5">XAUUSD · ${m.tf || "M1"}</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="XAUUSD"><rect width="${W}" height="${H}" fill="#fff"/><line x1="${W - R}" x2="${W - R}" y1="18" y2="${H - bot}" stroke="#ddd" stroke-width=".6"/>${g}</svg>`;
 }
-// views come in over the hours after a post (most within the first three); reactions follow the views, results get more
-function r7Views(p, now){
-  const age = Math.max(0, (now || S.simClock) - p.t) / 3600000, m = .82 + ((p.s >>> 4) % 1000) / 1000 * .36;
-  const share = Math.max(.16, Math.min(.88, 1.25 - .26 * Math.log10(Math.max(10, p.n))));   // (~80 % at 60, ~45 % at 1K, ~17 % at 20K)
-  return Math.max(1, Math.round(p.n * m * share * (.35 + .65 * (1 - Math.exp(-age / 2.5)))));
+/* THE VIEWS ARE THE READERS WHO CAME SINCE THE POST (the owner 2026-12-22, a call with 23 views over its own numbers with 25,
+   a greeting with more than an older poll: «как так вышло что просмотров меньше чем сверху, нужна логика как в реальности»).
+   Each post had a random share of its own, and a third of it the second it came out. Now one clock counts for all of them:
+   whoever opens the channel sees everything posted before - so an older post never has fewer views than a newer one near
+   it, a fresh one starts from nothing and catches up (half within the hour, most of it in a day, the last over a week), the nights are
+   slow, and those who join later read back what was posted in the last days. */
+const R7_TZ = new Date(2027, 0, 1).getTimezoneOffset() * 60000;     // (one offset for good: summer time would turn the clock back)
+const R7_HOURW = [.25, .12, .08, .06, .06, .1, .3, .7, 1, 1, 1, 1, 1, 1, 1, 1, 1.1, 1.1, 1.1, 1.1, 1.1, 1, .8, .5];   // how much the channel is opened, by the hour
+const R7_DAYW = R7_HOURW.reduce((a, x) => a + x, 0);
+function r7Awake(t){                                                 // the reading hours gone by up to t
+  const h = (t - R7_TZ) / 3600000, d = Math.floor(h / 24), r = h - d * 24, k = Math.floor(r);
+  let w = d * R7_DAYW; for(let i = 0; i < k; i++) w += R7_HOURW[i];
+  return w + (r - k) * R7_HOURW[k];
+}
+// the readers a post can have: ~90 % of a channel of 60, over half of 1K, ~20 % of 20K (the owner's video)
+const r7Reach = n => n * Math.max(.16, Math.min(.95, 1.42 - .285 * Math.log10(Math.max(10, n))));
+function r7Views(p, now, n){
+  const a = Math.max(0, r7Awake(now || S.simClock) - r7Awake(p.t));
+  return Math.max(1, Math.round(r7Reach(n || p.n) * (1 - .43 * Math.exp(-a / .3) - .33 * Math.exp(-a / 2.5) - .15 * Math.exp(-a / 20) - .09 * Math.exp(-a / 90))));
+}
+// the views of the posts on screen (oldest first): each with the readers who joined after it, fewer the further back it is
+function r7FeedViews(posts){
+  const v = new Array(posts.length);
+  let join = 0;
+  for(let i = posts.length - 1; i >= 0; i--){
+    const p = posts[i], q = posts[i + 1];
+    if(q) join = (join + Math.max(0, q.n - p.n)) * Math.exp(-(q.t - p.t) / (6 * 86400000));
+    v[i] = r7Views(p, 0, p.n + join);
+    if(q && q.t - p.t < 86400000) v[i] = Math.max(v[i], v[i + 1]);
+  }
+  return v;
 }
 /* THE POLL'S VOTES COME FROM ITS VIEWS (the owner 2026-12-22, 29 views and 4 votes, 45 / 49 / 6 % over 2 / 2 / 0: «чуть больше
    людей должны были голосовать»): of a small channel's readers about half vote, of a big one's one in five; they come
-   in with the views, one after another, until the release - after it nobody guesses - and the per cent are those votes'. */
+   in with the views, one after another - those who open it after the release seldom do - and the per cent are those votes'. */
 function r7Votes(p){
-  const a = p.a, v = r7Views(p, a[4] > 1e11 ? Math.min(S.simClock, a[4]) : 0), j = .88 + ((p.s >>> 7) % 100) / 100 * .24;
-  const n = Math.min(v, Math.max(1, Math.round(v * Math.max(.18, Math.min(.6, .82 - .155 * Math.log10(Math.max(10, p.n)))) * j)));
+  const a = p.a, rel = a[4] > 1e11 ? a[4] : p.t + 3600000, all = r7Views(p), v = S.simClock > rel ? r7Views(p, rel) : all, j = .88 + ((p.s >>> 7) % 100) / 100 * .24;
+  const n = Math.min(all, Math.max(1, Math.round((v + (all - v) / 3) * Math.max(.2, Math.min(.75, 1 - .16 * Math.log10(Math.max(10, p.n)))) * j)));
   const c = [0, 0, 0]; let u = (p.s % 9973) / 9973;
   for(let i = 0; i < n; i++){ u = (u + .6180339887) % 1; c[u * 100 < a[1] ? 0 : u * 100 < a[1] + a[2] ? 1 : 2]++; }
   const pc = c.map(x => Math.floor(x / n * 100)), rest = c.map((x, i) => [x / n * 100 - pc[i], i]).sort((x, y) => y[0] - x[0] || x[1] - y[1]);
@@ -16737,19 +16784,40 @@ function r7Poll(p){
     <div class="r7-tot">${L("{0} голосов", fmt(q.n, 0))}</div></div>`;
 }
 const R7_EYE = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>`;
+// a post's last line: its reactions, its views, its time
+function r7Foot(p, v){
+  const rx = r7Reacts(p, v), ed = (p.s & 31) < 3 && /^(pips|safepips|bepips|be|head|head2|zone|mkt|stop|ex)$/.test(p.k);   // (now and then edited)
+  return `${rx.length ? `<span class="r7-rx">${rx.map(([e, n]) => `<span class="r7-r">${e} ${fmt(n, 0)}</span>`).join("")}</span>` : ""}
+      <span class="r7-meta">${R7_EYE}${r7K(v)}<span>${ed ? L("изменено") + " " : ""}${fmtHM(p.t)}</span></span>`;
+}
+// the open page: the views, the reactions and the votes go up on it by themselves (every 2 s, only the lines that changed)
+const _r7Seen = new Map(); let _r7LiveT = 0;
+function r7Live(){
+  const now = performance.now(), g = S.sig;
+  if(!g || S.ui.tab !== "channel" || now - _r7LiveT < 2000) return;
+  _r7LiveT = now;
+  const posts = g.posts.filter(p => p.t <= S.simClock).sort((a, b) => a.t - b.t || a.id - b.id), views = r7FeedViews(posts);
+  posts.forEach((p, i) => {
+    const ft = r7Foot(p, views[i]);
+    if(!_r7Seen.has(p.id) || _r7Seen.get(p.id) === ft) return;       // (a post not on the page yet comes with its own render)
+    _r7Seen.set(p.id, ft);
+    const el = document.querySelector(`.r7-msg[data-r7="${p.id}"]`); if(!el) return;
+    el.querySelector(".r7-ft").innerHTML = ft;
+    if(p.k === "poll"){ const pl = el.querySelector(".r7-poll"); if(pl) pl.outerHTML = r7Poll(p); }
+  });
+}
 function screenR7(){
   const g = S.sig, on = r7On(), own = true;                         // (everyone's since 2026-12-21: the switch on every channel page)
   const posts = g ? g.posts.filter(p => p.t <= S.simClock).sort((a, b) => a.t - b.t || a.id - b.id) : [];
   let lastDay = "";
   const byId = new Map(g ? g.posts.map(x => [x.id, x]) : []);
-  const feed = posts.map(p => {
+  const views = r7FeedViews(posts); _r7Seen.clear(); _r7LiveT = performance.now();
+  const feed = posts.map((p, i) => {
     const d = fmtYMD(p.t), sep = d !== lastDay ? `<div class="r7-day"><span>${r7Date(p.t)}</span></div>` : "";
     lastDay = d;
-    const v = r7Views(p), rx = r7Reacts(p, v);
-    const tx = r7Text(p), ed = (p.s & 31) < 3 && /^(pips|safepips|bepips|be|head|head2|zone|mkt|stop|ex)$/.test(p.k);   // (now and then edited)
-    return sep + `<div class="r7-msg${p.img ? " r7-has-img" : ""}">${p.r ? r7Quote(byId.get(p.r)) : ""}${p.img ? `<div class="r7-img">${r7ShotSVG(p.img)}</div>` : ""}${p.k === "cal" ? r7Cal(p.a) : ""}${tx ? `<div class="r7-tx">${escHtml(tx).replace(/\n/g, "<br>")}</div>` : ""}${p.k === "poll" ? r7Poll(p) : ""}
-      <div class="r7-ft">${rx.length ? `<span class="r7-rx">${rx.map(([e, n]) => `<span class="r7-r">${e} ${fmt(n, 0)}</span>`).join("")}</span>` : ""}
-      <span class="r7-meta">${R7_EYE}${r7K(v)}<span>${ed ? L("изменено") + " " : ""}${fmtHM(p.t)}</span></span></div></div>`;
+    const tx = r7Text(p), ft = r7Foot(p, views[i]); _r7Seen.set(p.id, ft);
+    return sep + `<div data-r7="${p.id}" class="r7-msg${p.img ? " r7-has-img" : ""}">${p.r ? r7Quote(byId.get(p.r)) : ""}${p.img ? `<div class="r7-img">${r7ShotSVG(p.img)}</div>` : ""}${p.k === "cal" ? r7Cal(p.a) : ""}${tx ? `<div class="r7-tx">${escHtml(tx).replace(/\n/g, "<br>")}</div>` : ""}${p.k === "poll" ? r7Poll(p) : ""}
+      <div class="r7-ft">${ft}</div></div>`;
   }).join("");
   const st = g && g.st, head = `<section class="card r7-head">
       <span class="r7-ava" aria-hidden="true">R7</span>
@@ -21704,6 +21772,7 @@ function updateLive(){
     _bgLiveT = now;
   }
   const A = bk._acc;
+  if(S.ui.tab === "channel" && typeof r7Live === "function") r7Live();
   // overview
   setTxt("ovBid", vcx(VQ().bid));                           // no thousands separator, like cTrader's panel
   setTxt("ovAsk", vcx(VQ().ask));
