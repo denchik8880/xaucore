@@ -19,11 +19,11 @@ function section(start, end) {
 const HELPERS = section('function xcSession(){', 'async function xcApi(');
 const API = section('async function xcApi(', 'function xcSetSession(res){');
 const SESSION = section('function xcSetSession(res){', '/* ---- lease:');
-const PUSH = section('function xcPushState(force){', '/* Reliable save');
+const PUSH = section('function xcPushState(force, calm){', '/* Reliable save');
 const BEACON = section('function xcPushBeacon(){', 'function syncBadge(){');
 const POLL = section('async function xcPollLive(){', '/* Driver side: publish');
 const SAFE = section('const _xcPtrs = new Map();', '/* Mirror heartbeat');
-const TAKE = section('async function xcTakeOver(force){', 'function xcPushState(force){');
+const TAKE = section('async function xcTakeOver(force){', 'function xcPushState(force, calm){');
 const LIFE = section('let _lifecycleWired = false;', '/* start without a server');
 const BOOT = section('function startOffline(){', '/* Coming back to a tab');
 const INIT = section('// site data blocked', '// Async work belongs');

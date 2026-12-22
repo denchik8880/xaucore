@@ -16,7 +16,7 @@ const sessionFunctions = section('function xcSetSession(res){', '/* ---- lease:'
 const applyLive = section('function xcApplyLive(L){', '/* Turn this tab');
 const pollLive = section('async function xcPollLive(){', '/* Driver side: publish');
 const publishLive = section('function xcStartLivePublish(){', '/* Become the driver:');
-const pushState = section('function xcPushState(force){', '/* Reliable save');
+const pushState = section('function xcPushState(force, calm){', '/* Reliable save');
 const historyFunctions = section('const histServer =', '// the oldest chunk');
 const fetchHistory = section('async function histFetch(gen, tf, k){', '// one chunk further back');
 const pendingFunctions = section('function modifyPending(id, price, sl, tp){', 'function openOrderModify(id){');

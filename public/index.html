@@ -1360,6 +1360,12 @@ html.route-wallet{background:#0c0a08}
 .r7-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .r7-name b{font-size:17px}
 .r7-name small{font-size:13px;color:var(--ink2)}
+.r7-acc{display:block;width:100%;padding:12px 14px;margin:0 0 10px;text-align:left;color:var(--ink);font:inherit}
+.r7-acc .r7-at{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600;margin-bottom:4px}
+.r7-acc .r7-at i{font-style:normal;font-size:20px;line-height:1;color:var(--ink3)}
+.r7-acc .r7-ar{display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:1.3;padding:4px 0;color:var(--ink2)}
+.r7-acc .r7-ar b{color:var(--ink);font-weight:600;text-align:right}
+.r7-acc .r7-ar b.pos{color:var(--green)}.r7-acc .r7-ar b.neg{color:var(--red)}
 .r7-stat{font-size:12.5px;color:var(--ink2);margin:2px 4px 10px;line-height:1.45}
 .r7-feed{display:flex;flex-direction:column;gap:8px;padding-bottom:12px}
 .r7-day{display:flex;justify-content:center;margin:6px 0 2px}
@@ -1401,6 +1407,7 @@ html.route-wallet{background:#0c0a08}
 .cr-n{font-variant-numeric:tabular-nums;color:var(--ink2);font-size:14px}
 .cr-who{display:flex;align-items:center;gap:10px;min-width:0}
 .cr-ava{flex:none;width:30px;height:30px;border-radius:50%;background:hsl(var(--h) 48% 44%);color:#fff;font:600 12px/30px Inter,system-ui,sans-serif;text-align:center}
+.cr-ava.r7{background:linear-gradient(135deg,#ffcf5a,#d99a16);color:#1b1300}
 .cr-ava.big{width:52px;height:52px;font-size:19px;line-height:52px}
 .cr-nm{display:flex;flex-direction:column;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px}
 .cr-nm small{font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis}
@@ -4432,7 +4439,6 @@ const I18N = {
 "TP{0} ✅ +{1} пип":["TP{0} ✅ +{1} pips","TP{0} ✅ +{1} піп","TP{0} ✅ +{1} pips","TP{0} ✅ +{1} pip"],
 "Стоп в безубыток, {0}":["Stop to breakeven, {0}","Стоп у беззбиток, {0}","Stop au point mort, {0}","Stop başabaşa, {0}"],
 "Выходим по рынку на {0}":["Exiting at market at {0}","Виходимо по ринку на {0}","On sort au marché à {0}","{0} seviyesinden piyasadan çıkıyoruz"],
-"Закрываем. Будет ситуация, зайдём снова":["Closing. If the setup comes, we'll enter again","Закриваємо. Буде ситуація, зайдемо знову","On ferme. Si l’occasion revient, on rentre","Kapatıyoruz. Fırsat olursa yeniden gireriz"],
 "Стоп на мин. риске. Ждём, будет ситуация, зайдём с риском больше":["Stopped on min risk. We wait; if the setup comes, we'll go in with more risk","Стоп на мін. ризику. Чекаємо, буде ситуація, зайдемо з більшим ризиком","Stop touché en risque min. On attend ; si l’occasion vient, on rentre avec plus de risque","Min riskte stop oldu. Bekliyoruz, fırsat olursa riski artırıp gireriz"],
 "Будет ситуация, зайдём снова":["If the setup comes, we'll enter again","Буде ситуація, зайдемо знову","Si l’occasion revient, on rentre","Fırsat olursa yeniden gireriz"],
 "Сигнал?":["Signal?","Сигнал?","Signal ?","Sinyal?"],
@@ -4460,13 +4466,30 @@ const I18N = {
 "{0} голосов":["{0} votes","{0} голосів","{0} votes","{0} oy"],
 "изменено":["edited","змінено","modifié","düzenlendi"],
 "сейф":["safe","сейф","sécurisé","güvende"],
-"{0} пунктов ✅":["{0} points ✅","{0} пунктів ✅","{0} points ✅","{0} puan ✅"],
+"Покупаем сейчас по {0}":["Buying now at {0}","Купуємо зараз по {0}","On achète maintenant à {0}","Şimdi alıyoruz: {0}"],
+"Продаём сейчас по {0}":["Selling now at {0}","Продаємо зараз по {0}","On vend maintenant à {0}","Şimdi satıyoruz: {0}"],
+"Первый вход сейчас по {0}":["First entry now at {0}","Перший вхід зараз по {0}","Première entrée maintenant à {0}","İlk giriş şimdi: {0}"],
+"Цена в зоне, мы в сделке. Вход {0}":["Price is in the zone, we’re in. Entry {0}","Ціна в зоні, ми в угоді. Вхід {0}","Le prix est dans la zone, on est entrés. Entrée {0}","Fiyat bölgede, işlemdeyiz. Giriş {0}"],
+"Цена в зоне, мы в сделке. Входы {0}-{1}":["Price is in the zone, we’re in. Entries {0}-{1}","Ціна в зоні, ми в угоді. Входи {0}-{1}","Le prix est dans la zone, on est entrés. Entrées {0}-{1}","Fiyat bölgede, işlemdeyiz. Girişler {0}-{1}"],
+"Закрылись в безубыток, до этого было {0} пип":["Closed at breakeven, it was {0} pips before that","Закрилися в беззбиток, до цього було {0} піп","Clôturé au point mort, on était à {0} pips avant","Başabaş kapattık, öncesinde {0} pip vardı"],
+"Максимум был {0} пип":["The most was {0} pips","Максимум був {0} піп","Le maximum était de {0} pips","En fazla {0} pip oldu"],
+"Закрываем на {0}. Будет ситуация, зайдём снова":["Closing at {0}. If the setup comes, we'll enter again","Закриваємо на {0}. Буде ситуація, зайдемо знову","On ferme à {0}. Si l’occasion revient, on rentre","{0} seviyesinde kapatıyoruz. Fırsat olursa yeniden gireriz"],
+"Фиксируем на {0}":["Taking profit at {0}","Фіксуємо на {0}","On encaisse à {0}","{0} seviyesinde kârı alıyoruz"],
+"+{0} пип":["+{0} pips","+{0} піп","+{0} pips","+{0} pip"],
+"от {0}":["from {0}","від {0}","depuis {0}","{0} girişinden"],
+"по {0}":["at {0}","по {0}","à {0}","{0}"],
+"Отмена, не входим":["Called off, we don’t enter","Скасовуємо, не входимо","Annulé, on n’entre pas","İptal, girmiyoruz"],
+"Канал с сигналами":["Signal channel","Канал із сигналами","Canal de signaux","Sinyal kanalı"],
+"Сделки R7 Masta на XAUCORE":["R7 Masta’s trades on XAUCORE","Угоди R7 Masta на XAUCORE","Trades de R7 Masta sur XAUCORE","R7 Masta’nın XAUCORE’daki işlemleri"],
+"В плюс":["In profit","У плюс","Gagnants","Kârda"],
+"Открыто сейчас":["Open now","Відкрито зараз","Ouverts maintenant","Şu an açık"],
+"Входы":["Entries","Входи","Entrées","Girişler"],
+"Сейчас по ним":["Their result now","Зараз по них","Résultat en cours","Şu anki sonuç"],
 "Покупка золота, заходим":["Buying gold, we're in","Купівля золота, заходимо","Achat d’or, on entre","Altın alıyoruz, giriyoruz"],
 "Продажа золота, заходим":["Selling gold, we're in","Продаж золота, заходимо","Vente d’or, on entre","Altın satıyoruz, giriyoruz"],
 "Вы знаете, на {0} цена ходит очень быстро, поэтому заходим заранее":["You know, on {0} the price moves very fast, so we go in early","Ви знаєте, на {0} ціна ходить дуже швидко, тому заходимо заздалегідь","Vous savez, sur {0} le prix bouge très vite, alors on entre en avance","Biliyorsunuz, {0} sırasında fiyat çok hızlı hareket eder, bu yüzden önceden giriyoruz"],
 "Стоп переносим на {0}":["Moving the stop to {0}","Переносимо стоп на {0}","Stop déplacé à {0}","Stopu {0} seviyesine taşıyoruz"],
 "Стоп в безубыток":["Stop to breakeven","Стоп у беззбиток","Stop au point mort","Stop başabaşa"],
-"Фиксируем":["Taking profit","Фіксуємо","On encaisse","Kârı alıyoruz"],
 "Стоп. Бывает, ждём следующий вход":["Stopped out. It happens, wait for the next entry","Стоп. Буває, чекаємо наступний вхід","Stop touché. Ça arrive, on attend la prochaine entrée","Stop oldu. Olur böyle, sonraki girişi bekliyoruz"],
 "Закрываем раньше стопа":["Closing before the stop","Закриваємо раніше стопа","On ferme avant le stop","Stoptan önce kapatıyoruz"],
 "Цена не дошла до зоны, отмена":["Price didn’t reach the zone, cancelled","Ціна не дійшла до зони, скасовуємо","Le prix n’a pas atteint la zone, annulé","Fiyat bölgeye gelmedi, iptal"],
@@ -5268,22 +5291,31 @@ function migrateState(){
   capMigrate();                                                    // XAUCORE's capital (the broker wallet, 2026-12-16)
   if(!S.pipV){ for(const bk of allBooks()) for(const o of bk.pendings || []) if(o && o.symbol === "EURUSD" && o.lim > 0) o.lim /= 10; S.pipV = 1; }
 }
-let saveTimer = null;
+let saveTimer = null, _saveAt = 0, _saveSoon = false;
 const _idle = window.requestIdleCallback
   ? (fn)=> window.requestIdleCallback(fn, { timeout: 800 })
   : (fn)=> setTimeout(fn, 0);
-function save(){
+/* THE PHONE STAYS COOL (the owner 2026-12-22: «почему телефон греется во время игры, такого быть не должно»). The market's own
+   movement asked for a save on every frame: the whole state (~600 KB) was written to the phone's storage every second and
+   sent to the server again as soon as the last copy had gone - on a phone's link that is an upload that never ends, ~380 KB
+   a second, over a gigabyte an hour, with the radio at full power. Now what only moves the market (calm: saveTick) is
+   written every five seconds and sent once a minute while no other device watches; anything done - a trade, an order, a
+   setting - is written within the second and sent within seconds, as before (xcPushState). */
+function saveTick(){ if(!saveTimer && Date.now() - _saveAt >= 4000) save(true); }
+function save(calm){
+  if(calm !== true) _saveSoon = true;
   if(saveTimer) return;
   // Coalesce the ~2.5 writes/sec the engine asks for into ~1/sec, and run the
   // 200 KB JSON.stringify + localStorage write off the animation path so a busy
   // frame never stalls on it. saveNow()/unload handlers still flush immediately.
   saveTimer = setTimeout(()=>{
-    saveTimer = null;
+    saveTimer = null; _saveAt = Date.now();
+    const still = !_saveSoon; _saveSoon = false;
     _idle(()=>{
       try{ localStorage.setItem(LS_KEY, stateJSON()); }
       catch(e){ console.warn("save failed", e); }
     });
-    if(typeof xcPushState === "function") xcPushState();     // mirror to the server (debounced)
+    if(typeof xcPushState === "function") xcPushState(false, still);     // mirror to the server (debounced)
   }, 1000);
 }
 function saveNow(){
@@ -6047,6 +6079,7 @@ function rolloverDay(forced){
     endedAt: S.simClock                              // game time, moved with the history (2026-12-15)
   };
   if(typeof crowdNewDay === "function") crowdNewDay();             // the clients' day job first: its sign-ups and departures are the day's
+  if(typeof r7DayEnd === "function") r7DayEnd();                   // (R7 Masta's account: its day)
   if(typeof capDayClose === "function") capDayClose(D.index);    // the capital's day ends with the market's (2026-12-16)
   S.dayLog.unshift(stat);
   if(S.dayLog.length > 250) S.dayLog.pop();
@@ -6165,7 +6198,7 @@ function finishFrame(nowR, newsOn){
   if(Math.random() < 0.02 || (S._evNext && S.simClock >= S._evNext)) checkEvents();
   acctTick(false, true);
   if(S.sig && S.sig.on) sigTick();                                 // R7 Masta reads the minutes that closed (2026-12-20)
-  save();
+  saveTick();
 }
 
 /* ---- ordinary-market tick generator — its own timer at exactly 1000 / ticksPerSecond ms ---- */
@@ -6232,7 +6265,7 @@ function normalTickFire(){
         const d = new Date(S.simClock), wd = d.getUTCDay();
         const open = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (wd === 5 ? 2 : wd === 6 ? 1 : 0), 21, 0, 0);
         shutRun(Math.max(S.simClock + _normalTickMs, open));
-        acctTick(true, true); save();
+        acctTick(true, true); saveTick();
         return;
       }
       // shut, the clock keeps the wall clock's pace once it is level with it, so the weekend lasts the real one (Boom trades
@@ -6246,7 +6279,7 @@ function normalTickFire(){
         const open = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (wd === 5 ? 2 : wd === 6 ? 1 : 0), 21, 0, 0);
         if(open > S.simClock) shutRun(Math.min(open, wall));
       }
-      insTick(); acctTick(true, true); save();
+      insTick(); acctTick(true, true); saveTick();
       return;
     }
     if(S._shut){ S._shut = 0; marketReopen(); }                   // the week opens with a gap
@@ -6275,7 +6308,7 @@ function normalTickFire(){
       }
     }
     acctTick(true, true);
-    save();
+    saveTick();
     // the market's pace changed (an hour turned, a busier spell): the next ticks come at the new rate
     const ms = Math.max(40, Math.round(1000 / normalTickRate()));
     if(Math.abs(ms - _normalTickMs) > _normalTickMs * .15) restartNormalTicks();
@@ -8573,8 +8606,11 @@ function newPosId(bk){ const id = bkId(bk); _posMade.set(id, (_posMade.get(id) |
    more, never at once, and he holds for the most the move gives; he goes in 10 minutes before a news release; the posts
    speak the interface's language; the channel is «R7 Masta» and it grows with its results. The owner may move gold by
    hand against a signal: the analyst doesn't know it and takes the stop (or cuts first, as a trained trader would).
-   His pips are counted as such a channel counts them: 1 $ of gold = 10 pips, from the best filled entry to the best
-   price the move reached («180 pip» = 3605.5 → 3623.5).
+   His pips are counted as such a channel counts them: 1 $ of gold = 10 pips, from the best filled entry to the price he
+   writes at - the one in the picture under it (the owner 2026-12-22, «205 пунктов» twice over pictures worth 152 and 95:
+   until then to the best price the move had reached; now that one is named beside it, «Максимум был 205 пип»).
+   He trades on XAUCORE himself, 0.22 lots an entry: every entry is written in the feed, and he is one of the broker's
+   clients like any other (r7Acc below).
    He runs on the device driving the market, off its closed M1 bars («Перемотка времени» too: r7SimTick), and draws
    only from his own random stream (S.sig.seed): the gold path is the same with the channel on or off. */
 const R7_NAME = "R7 Masta";
@@ -8596,6 +8632,8 @@ const R7_K = { tr: .25, h4: 1, range: 1, rest: 3, restH: 30, lock: .38, trailAt:
 const R7_MILES = Array.from({ length: 40 }, (_, i) => 40 + 30 * i);
 const R7_SHOTS = 10;                      // the feed keeps the pictures of its last ten such posts (the state stays small)
 const R7_LOT = .22;                       // his lot on each entry, as his screenshots show it
+const R7_DEP = 3000000;                   // what he opened his account with, cents: 30,000 USD
+const R7_TID = -7;                        // his number among the broker's traders (the crowd's are 1, 2, 3 …)
 function r7Defaults(){
   return { v: 1, on: false, seed: crowdSeed(), subs: 0, share: .3, own: 60, posts: [], seq: 1, nres: [], nresAt: 0, polled: 0,
            cur: null, day: null, lastBar: 0, lastEnd: 0, lastWin: null, seen: 0,
@@ -8643,27 +8681,129 @@ const r7Pips = d => Math.max(0, Math.round(d * R7_PIP / 5) * 5);     // a channe
 // his screenshot of the trade: OUR chart as it was (the owner 2026-12-20: «график должен совпадать с тем что было, то есть
 // связь с нашим») - gold's own bars of the first timeframe that holds the trade in at most 60 (M1, M5, M15, H1), the forming
 // one too, the entries he took, his stop, the quotes of that moment; in cents over a base, ~1-2 KB
-function r7Shot(c, at){
-  const from = c.t0 - 20 * 60000, live = Math.abs(S.simClock - at) < 120000, q = quoteOf(GOLD);
+// (mid: the price he writes at, so the picture, its profit and the post's pips are one figure)
+function r7Shot(c, at, mid){
+  const from = c.t0 - 20 * 60000, h = r7Half();
   for(const tf of ["M1", "M5", "M15", "H1"]){
     const a = ((S.candles && S.candles[tf]) || []).filter(b => b.t * 1000 + R7_TF[tf] > from && b.t * 1000 < at);
     if(a.length > 60) continue;
     if(a.length < 3) return null;
     const lv = c.lv.filter((v, i) => c.f[i]);
-    const base = Math.floor(Math.min(...a.map(x => x.l), c.sl, ...lv) - 1), k = v => Math.round((v - base) * 100);
-    return { tf, s: c.side, b: base, d: a.map(x => [x.o, x.h, x.l, x.c].map(k)), lv: lv.map(k), sl: k(c.sl), t0: a[0].t * 1000, t1: at,
-             bid: live ? k(q.bid) : null, ask: live ? k(q.ask) : null };
+    const base = Math.floor(Math.min(...a.map(x => x.l), c.sl, mid, ...lv) - 1), k = v => Math.round((v - base) * 100);
+    const d = a.map(x => [x.o, x.h, x.l, x.c].map(k)), z = d[d.length - 1], m = k(mid);
+    z[1] = Math.max(z[1], m); z[2] = Math.min(z[2], m); z[3] = m;
+    return { tf, s: c.side, b: base, d, lv: lv.map(k), sl: k(c.sl), t0: a[0].t * 1000, t1: at, bid: k(mid - h), ask: k(mid + h) };
   }
   return null;
 }
 // a post of the signal in play, under its numbers (or its call): «Коллекция VIP / 3785-3792 sell Stop 3797» over «55 pip✅»
 const r7Re = (c, k, t, a, img) => r7Post(k, t, a, img, c.zid || c.hid);
-// a result post: its pips (as the channel counts them), «пип» or now and then «пунктов», and the picture from the signal's mark on
-function r7Result(c, at, k, pips, fin){
-  const img = pips >= c.shotAt ? r7Shot(c, at) : null;
-  const a = [pips, fin ? 1 : 0, r7Rand() < .3 ? 1 : 0, c.risk === 2 ? 1 : 0];   // (a 2x signal's results say so: «60 pip✅👊👊 2x»)
+// a result post: its pips from the best entry to x, the price he gets there (mid: the market's then), the most the move
+// had given when he closes well under it, the entry of a zone (a market one stands in the quote above), and the picture
+// from the signal's mark on
+function r7Result(c, at, k, x, mid, fin){
+  const n = r7Pips((x - c.best) * c.side), top = r7Pips((c.peak - c.best) * c.side), be = k === "bepips";
+  const img = (fin ? Math.max(n, top) : n) >= c.shotAt ? r7Shot(c, at, mid) : null;
+  const a = [be ? top : n, fin ? 1 : 0, 0, c.risk === 2 ? 1 : 0, fin && !be && top - n >= 20 ? top : 0, c.kind === "zone" ? c.best : 0];   // (a 2x signal's results say so: «60 pip✅👊👊 2x»)
   if(img && !fin && r7Rand() < .25) return r7Re(c, "shot", at + r7Rnd(10, 60) * 1000, a, img);   // (its pips kept: shown once the picture goes)
   return r7Re(c, k, at + (fin ? (c.quick ? r7Rnd(45, 100) * 1000 : r7Rnd(1, 6) * 60000) : r7Rnd(10, 60) * 1000), a, img);
+}
+/* HIS OWN ACCOUNT (the owner 2026-12-22: «точки входа обязательно пишутся», «не видно сколько сделок владелец канала открыл
+   (он ведь тоже открывает на этом брокере, его тоже нужно считать)»). Every entry he takes is a trade of 0.22 lots on
+   XAUCORE: bought at the ask, closed at the bid, with the broker's own commission and night swap. So he is a client: his
+   results are the capital's other side (r7Book), his open lots, his money and he himself are in the wallet's counts, in the
+   sentiment and in «Трейдеры XAUCORE», where his page lists the trades. Money in cents; the trades in play are g.cur's. */
+const r7Half = () => { const q = quoteOf(GOLD); return Math.max(0, (q.ask - q.bid) / 2); };
+const r7In = c => !!(c && c.nF && c.now == null);                  // in the market (what he takes at once: from its post on)
+const r7Exit = (c, mid) => +(mid - c.side * r7Half()).toFixed(2);  // the price he gets out at
+const r7Usd = (c, x) => c.lv.reduce((a, v, i) => a + (c.f[i] ? Math.round((x - v) * c.side * R7_LOT * S.symbol.contractSize * 100) : 0), 0);
+// (never in a new market's first month nor in a birth run's market: those are history, not the broker's money)
+const r7Cap = () => S.cap && !S.genTo && !S._crowdRT ? S.cap : null;
+function r7Book(cm, sw, pl){
+  const a = S.sig.acc, C = r7Cap(); if(!a) return;
+  a.bal += sw + pl - cm; a.comm += cm; a.swap += sw; a.pl += pl;
+  if(C){ const D = C.day; C.comm += cm; C.swap += sw; C.pl += pl; D.comm += cm; D.swap += sw; D.pl += pl; capSync(); }
+}
+function r7Fund(c, k){                                               // his money in (1 the first deposit, 2 a top-up)
+  const a = S.sig.acc, C = r7Cap();
+  a.dep += c; a.bal += c; a.money.unshift({ t: S.simClock, k, a: c / 100 }); if(a.money.length > 5) a.money.length = 5;
+  if(C){ C.dep += c; C.day.dep += c; }
+}
+// the account, opened with the channel. One that ran before it: each signal that was closed counts as one trade with its
+// honest pips, and the feed's own pictures give the entries and the pips its posts had left out
+function r7Acc0(){
+  const g = S.sig, st = g.st;
+  g.acc = { v: 1, t0: S.simClock, dep: 0, wd: 0, bal: 0, n: st.w + st.be + st.l + st.cut, w: st.w, comm: 0, swap: 0, pl: 0, deals: [], money: [], ring: [], mk: {} };
+  r7Fund(R7_DEP, 1);
+  if(g.acc.n) r7Book(0, 0, Math.round(st.real / R7_PIP * R7_LOT * S.symbol.contractSize * 100));
+  for(const p of g.posts) if(p.img && Array.isArray(p.img.lv) && p.img.lv.length && p.a && p.a.length <= 4){
+    const m = p.img, best = (m.s > 0 ? Math.min : Math.max)(...m.lv), q = g.posts.find(x => x.id === p.r), n = r7Pips((m.d[m.d.length - 1][3] - best) / 100 * m.s);
+    if(/^(pips|safepips|shot)$/.test(p.k)){ if(p.a[1] && p.a[0] - n >= 20) p.a[4] = p.a[0]; p.a[0] = n; }
+    if(q && q.k === "mkt" && !q.a[2]) q.a[2] = m.b + best / 100;
+  }
+  const c = g.cur;
+  if(r7In(c)){ r7Opened(c.nF); const q = g.posts.find(x => x.id === c.zid); if(q && q.k === "mkt" && !q.a[2]) q.a[2] = c.lv[0]; }
+}
+const r7Opened = k => { if(S.sig.acc) r7Book(Math.round(commissionFor(R7_LOT, quoteOf(GOLD).mid) * 100) * k, 0, 0); };
+// what he takes at once is taken when its post comes out, at the price there, and the post names it
+function r7Take(c, mid){
+  const i = c.now, s = c.side, p = +(mid + s * r7Half()).toFixed(2), post = S.sig.posts.find(x => x.id === c.zid);
+  c.now = null;
+  if(s * (p - c.sl) < 3){                                            // (the price ran to the stop before the post)
+    if(c.kind === "zone"){ c.lv.splice(i, 1); c.f.splice(i, 1); c.nF = 0; c.best = c.avg = c.peak = 0; if(post) post.a[5] = 0; return; }
+    c.sl = c.sl0 = Math.round(p - s * Math.max(4, c.d0 || 8)); if(post) post.a[1] = c.sl;
+  }
+  c.lv[i] = c.best = c.avg = c.peak = p;
+  if(post) post.a[c.kind === "zone" ? 5 : 2] = p;
+  r7Opened(1);
+}
+// every entry in play closed at x
+function r7Close(c, x, at){
+  const a = S.sig.acc; if(!a) return;
+  const got = c.lv.filter((v, i) => c.f[i]), cm = Math.round(commissionFor(R7_LOT, x) * 100) * got.length, pl = r7Usd(c, x), sw = c.swp || 0, C = r7Cap();
+  r7Book(cm, sw, pl);
+  a.n += got.length; a.w += got.filter(v => (x - v) * c.side > 0).length;
+  a.deals.unshift({ t: Math.round(at), lv: got.length, sym: 0, side: c.side, lots: roundTo(R7_LOT * got.length, 2), net: (pl + sw - cm) / 100, e: +(got.reduce((q, v) => q + v, 0) / got.length).toFixed(2), x });
+  if(a.deals.length > 12) a.deals.length = 12;
+  if(C && C.ep) C.ep.cl = (C.ep.cl || 0) + got.length;
+}
+// the night's swap on what he holds (checkRollover, as gold's positions: USD a lot a night)
+function r7Night(mult){
+  const g = S.sig, c = g && g.on && g.acc && g.cur;
+  if(r7In(c) && !S._crowdRT) c.swp = (c.swp || 0) + Math.round((c.side > 0 ? S.trading.swapLong : S.trading.swapShort) * R7_LOT * c.nF * mult * 100);
+}
+// the trading day ends (rolloverDay): his equity for the curve, the week's and the month's marks as the crowd's (dayMark);
+// an account traded down to a third is topped up
+function r7DayEnd(){
+  const g = S.sig, a = g && g.acc; if(!a || S.genTo || S._crowdRT) return;
+  const seq = (S.daySeq || 0) + 1, e = r7Eq();
+  a.ring.push(Math.round(e / 100)); if(a.ring.length > 30) a.ring.shift();
+  const mark = () => ({ e, f: a.dep - a.wd, n: a.n });
+  if(seq % 5 === 0) a.mk[0] = mark();
+  if(seq % 21 === 0) a.mk[1] = mark();
+  if(!r7In(g.cur) && a.bal < R7_DEP / 3) r7Fund(R7_DEP - a.bal, 2);
+}
+// his open result and his equity, cents; his open trades (what the counts below read, a mirror too: from its copy of the state)
+const r7Fl = () => { const c = S.sig && S.sig.acc && S.sig.cur; return r7In(c) ? r7Usd(c, r7Exit(c, quoteOf(GOLD).mid)) + (c.swp || 0) : 0; };
+const r7Eq = () => S.sig.acc.bal + r7Fl();
+const r7Open1 = () => { const c = S.sig && S.sig.acc && S.sig.cur; return r7In(c) ? c : null; };
+const r7Client = () => S && S.sig && S.sig.acc ? 1 : 0;
+// his return, by the ranking's formula (retOf): 0 the week, 1 the month, 2 all time; null: no trade in the period
+function r7Ret(per){
+  const a = S.sig && S.sig.acc; if(!a) return null;
+  const op = r7Open1(), E = r7Eq(), F = a.dep - a.wd, m = per < 2 && a.mk[per];
+  if(!a.n && !op) return null;
+  if(!m) return (E - F) / Math.max(1, a.dep);
+  if(!op && a.n - m.n < 1) return null;
+  const f = F - m.f; return (E - m.e - f) / Math.max(1, m.e + Math.max(0, f));
+}
+// his page in «Трейдеры XAUCORE» (crowdVis's shape)
+function r7Profile(){
+  const a = S.sig && S.sig.acc; if(!a) return null;
+  const c = r7Open1();
+  return { tid: R7_TID, a: -1, s: 0, lev: S.symbol.leverage || 500, d0: R7_DEP / 100, eq: r7Eq() / 100, dep: a.dep / 100, wd: a.wd / 100, n: a.n, w: a.w, so: 0,
+    age: S.simClock - a.t0, r: [0, 1, 2].map(r7Ret), ring: a.ring, deals: a.deals, money: a.money,
+    pos: c ? { s: 0, d: c.side, l: roundTo(R7_LOT * c.nF, 2), e: c.avg, fl: r7Fl() / 100 } : null };
 }
 // the bars to read since the last one: M1 where the chart still has them, M15 and H1 for what a long jump took past them
 function r7Since(t){
@@ -8701,6 +8841,9 @@ function sigTick(){
   const g = S.sig, m1 = S.candles && S.candles.M1, last = m1 && m1[m1.length - 1];
   if(!last) return;
   const closedTo = last.t * 1000 + R7_TF.M1 > S.simClock ? last.t * 1000 : last.t * 1000 + R7_TF.M1;   // (the end of the newest closed minute)
+  if(!g.acc && !S.genTo && !S._crowdRT) r7Acc0();
+  // (a minute or two late at most: after a longer gap the first bar past the post has the price, r7Bar)
+  if(g.cur && g.cur.now != null && S.simClock >= g.cur.t0 && S.simClock - g.cur.t0 < 150000) r7Take(g.cur, quoteOf(GOLD).mid);
   if(!g.lastBar){ g.lastBar = closedTo; r7Subs(); if(!g.posts.length) r7Post("hello", S.simClock, []); return; }
   if(closedTo <= g.lastBar) { r7Notify(); return; }
   for(const b of r7Since(g.lastBar)){
@@ -8755,8 +8898,8 @@ function r7News(t){
   const m = r7Chart(), v = r7Side(ev, m), c = g.cur;
   // a trade on already: the same way (or no other to see) it is held through the news; against his read it is closed first.
   // A zone the price never reached is called off - the release would run through it
-  const hold = !!(c && c.nF && (!v || v.side === c.side));
-  if(c && !hold){ const px = quoteOf(GOLD).mid, up = (px - c.avg) * c.side; c.quick = true; r7End(c, !c.nF ? "cancel" : up > 0 ? "ex" : c.be ? "be" : "cut", t, px); }
+  const hold = !!(r7In(c) && (!v || v.side === c.side));
+  if(c && !hold){ const px = quoteOf(GOLD).mid, up = (px - c.avg) * c.side; c.quick = true; r7End(c, !r7In(c) ? "cancel" : up > 0 ? "ex" : c.be ? "be" : "cut", t, px); }
   const rest = g.st.streak <= -R7_K.rest, at = t + (c && !hold ? r7Rnd(105, 140) : r7Rnd(50, 110)) * 1000;   // (after the closed one's result)
   // he passes, and says why (only where he asked): in the trade already, after stops, enough for the day, a day he called off
   // or the week's close near, no side to see
@@ -8848,7 +8991,7 @@ function r7Open(t, o){
     const near = Math.round(o.near), far = Math.round(o.far) === near ? near - side : Math.round(o.far), sl = Math.round(o.sl);
     if(side * (near - far) <= 0 || side * (far - sl) < 2) return;
     const n = 4 + Math.floor(r7Rand() * 5), lv = [];
-    for(let i = 0; i < n; i++) lv.push(+(near + (far - near) * i / (n - 1)).toFixed(2));
+    for(let i = 0; i < n; i++) lv.push(+(near + (far - near) * i / (n - 1)).toFixed(1));
     c = { kind: "zone", side, near, far, sl, lv, f: lv.map(() => 0) };
     // the first one at once, short of the zone (when the price is near it and well clear of the stop)
     if(r7Rand() < R7_K.early && side * (px - near) > 0 && side * (px - near) < 1.5 * Math.abs(far - near) + 1 && side * (px - sl) > 3){ c.lv.push(+px.toFixed(2)); c.f.push(1); }
@@ -8865,7 +9008,7 @@ function r7Open(t, o){
   if(c.kind === "zone" && !c.f.some(Boolean) && r7Rand() < .14){ r7Post(r7Rand() < .7 ? "signalq" : "react", t); d = r7Rnd(3, 9) * 60000; }
   const t1 = o.kind === "zone" ? t + d + r7Rnd(40, 150) * 1000 : t + r7Rnd(5, 40) * 1000;
   if(c.kind === "zone" && r7Rand() < .25){ const R = Math.abs(c.near - c.sl); c.tps = [1.5, 3, 6].map(k => Math.round(c.near + side * R * k)); c.tpHit = 0; }
-  Object.assign(c, { risk, ev: o.evName || null, id: g.seq, t0: t1, exp: t1 + r7Rnd(2, 3.5) * 3600000, sl0: c.sl, nF: 0, best: 0, avg: 0, peak: 0, mfe: 0, mi: 0,
+  Object.assign(c, { d0: Math.abs(px - c.sl), swp: 0, risk, ev: o.evName || null, id: g.seq, t0: t1, exp: t1 + r7Rnd(2, 3.5) * 3600000, sl0: c.sl, nF: 0, best: 0, avg: 0, peak: 0, mfe: 0, mi: 0,
                      be: false, beAt: 100 + 10 * Math.round(r7Rand() * r7Rand() * 10), cutTry: false, slLate: false,
                      shotAt: 115 + 5 * Math.floor(r7Rand() * 7) });
   // (breakeven «от 100 пип и больше»: 100 most often, up to 200)
@@ -8873,9 +9016,9 @@ function r7Open(t, o){
   c.hid = r7Post(o.kind === "news" ? "news" : o.again ? "again" : r7Rand() < .35 ? "head2" : "head", t + d, [side, risk]).id;   // («Покупка золота, заходим»)
   if(c.kind === "zone"){
     c.slLate = r7Rand() < .2;                                        // now and then the stop comes in a post of its own
-    c.zid = r7Post(c.slLate ? "zone0" : "zone", t1, [side, c.near, c.far, c.slLate ? 0 : c.sl, c.tps || 0], null, c.hid).id;
+    c.zid = r7Post(c.slLate ? "zone0" : "zone", t1, [side, c.near, c.far, c.slLate ? 0 : c.sl, c.tps || 0, 0], null, c.hid).id;
     if(c.slLate) r7Post("sl", t1 + r7Rnd(2, 6) * 60000, [c.sl], null, c.zid);
-  }else c.zid = r7Post("mkt", t1, [side, c.sl], null, c.hid).id;
+  }else c.zid = r7Post("mkt", t1, [side, c.sl, 0], null, c.hid).id;   // (its entry: written as the post comes out, r7Take)
   if(c.kind !== "zone"){ c.f[0] = 1; c.nF = 1; c.best = c.avg = c.peak = c.lv[0]; c.now = 0; }
   else if(c.f.some(Boolean)){ c.nF = 1; c.best = c.avg = c.peak = c.lv[c.lv.length - 1]; c.now = c.lv.length - 1; }
   g.cur = c; day.used++; g.st.n++;
@@ -8887,13 +9030,15 @@ function r7Bar(b){
   // only minutes begun after the post (2026-12-22): the minute it came out in counted whole, its part before the post too
   if(!c || b.t < c.t0) return;
   const s = c.side, at = b.e;
-  if(c.now != null){                                                 // ...and what he took at once is taken at the price there after it
-    const i = c.now, o = +b.o.toFixed(2); c.now = null;
-    if(s * (o - c.sl) > 0){ c.lv[i] = o; c.peak = o; }
-  }
+  if(c.now != null) r7Take(c, b.o);                                  // (...and what he took at once at the price there after it)
   if(!c.nF && at >= c.exp){ r7End(c, "cancel", at, 0); return; }
-  for(let i = 0; i < c.lv.length; i++) if(!c.f[i] && (s > 0 ? b.l <= c.lv[i] : b.h >= c.lv[i])){ c.f[i] = 1; c.nF++; }
+  const was = c.nF, hit = [];
+  for(let i = 0; i < c.lv.length; i++) if(!c.f[i] && (s > 0 ? b.l <= c.lv[i] : b.h >= c.lv[i])){ c.f[i] = 1; c.nF++; hit.push(c.lv[i]); }
   if(!c.nF) return;
+  if(hit.length){
+    r7Opened(hit.length);
+    if(!was) r7Re(c, "fill", at + r7Rnd(3, 9) * 1000, [hit[0], hit.length > 1 ? hit[hit.length - 1] : 0]);   // the zone is entered: where
+  }
   const got = c.lv.filter((v, i) => c.f[i]);
   c.best = s > 0 ? Math.min(...got) : Math.max(...got);
   c.avg = got.reduce((a, v) => a + v, 0) / got.length;
@@ -8901,20 +9046,24 @@ function r7Bar(b){
   if(s > 0 ? b.l <= c.sl : b.h >= c.sl){ r7End(c, !c.be ? "stop" : s * (c.sl - c.avg) >= 1 ? "safe" : "be", at, c.sl); return; }
   c.peak = s > 0 ? Math.max(c.peak, b.h) : Math.min(c.peak, b.l);
   c.mfe = (c.peak - c.best) * s * R7_PIP;
-  if(c.mi < R7_MILES.length && c.mfe >= R7_MILES[c.mi]){            // (one post a bar, however many marks it passed)
-    while(c.mi < R7_MILES.length && c.mfe >= R7_MILES[c.mi]) c.mi++;
-    r7Result(c, at, "pips", r7Pips((c.peak - c.best) * s), false);
+  const x = r7Exit(c, b.c), run = (x - c.best) * s * R7_PIP;         // (what he has as he writes, not what a wick once gave)
+  if(c.mi < R7_MILES.length && run >= R7_MILES[c.mi]){              // (one post a bar, however many marks it passed)
+    while(c.mi < R7_MILES.length && run + 15 > R7_MILES[c.mi]) c.mi++;   // (and never «65», then «70» a minute later)
+    r7Result(c, at, "pips", x, b.c, false);
   }
   if(c.tps) for(let k = c.tpHit; k < 3 && s * (c.peak - c.tps[k]) >= 0; k++){ c.tpHit = k + 1; r7Re(c, "tp", at + r7Rnd(10, 60) * 1000, [k + 1, r7Pips((c.tps[k] - c.best) * s)]); }
-  if(!c.be && c.mfe >= c.beAt){ c.be = true; c.sl = +(c.avg + s * .3).toFixed(2); r7Re(c, "be", at + r7Rnd(10, 90) * 1000, [r7Rand() < .5 ? Math.round(c.sl) : 0]); }
-  else if(c.be){                                                     // the stop follows, in whole dollars, never back
+  // (only with the price still past it: a wick that gave 100 pips and came back set the stop over the market, and the way out
+  // below it went into the count as a win, 2026-12-22)
+  const had = c.be;
+  if(!c.be && c.mfe >= c.beAt && s * (b.c - c.avg) > .6){ c.be = true; c.sl = +(c.avg + s * .3).toFixed(2); r7Re(c, "be", at + r7Rnd(10, 90) * 1000, [+c.sl.toFixed(1)]); }
+  else if(had){                                                      // the stop follows, in whole dollars, never back
     const keep = (c.peak - c.avg) * s * R7_K.lock, nsl = s > 0 ? Math.floor(c.avg + keep) : Math.ceil(c.avg - keep);
-    if(keep >= 2 && c.mfe >= c.beAt + R7_K.trailAt && s * (nsl - c.sl) >= 1){ c.sl = nsl; if(!c.trail){ c.trail = true; r7Re(c, "trail", at + r7Rnd(10, 90) * 1000, [nsl]); } }
+    if(keep >= 2 && c.mfe >= c.beAt + R7_K.trailAt && s * (nsl - c.sl) >= 1 && s * (b.c - nsl) > .3){ c.sl = nsl; if(!c.trail){ c.trail = true; r7Re(c, "trail", at + r7Rnd(10, 90) * 1000, [nsl]); } }
   }
   const age = at - c.t0, wd = new Date(at).getUTCDay(), hr = utcHour(at);
   // the way out: a good move given back by ~40 %, half a day held, or the weekend near
-  if(c.be && (c.peak - b.c) * s * R7_PIP >= Math.max(60, c.mfe * r7Rnd(.35, .5))){ r7End(c, "ex", at, b.c); return; }
-  if(age > 20 * 3600000 || (wd === 5 && hr >= 20)){ r7End(c, c.be || (b.c - c.avg) * s > 0 ? "ex" : "cut", at, b.c); return; }
+  if(had && (c.peak - b.c) * s * R7_PIP >= Math.max(60, c.mfe * r7Rnd(.35, .5))){ r7End(c, "ex", at, b.c); return; }
+  if(age > 20 * 3600000 || (wd === 5 && hr >= 20)){ r7End(c, (b.c - c.avg) * s > 0 ? "ex" : c.be ? "be" : "cut", at, b.c); return; }
   // a violent move against before breakeven: a trained trader cuts it (once he weighs it; not always)
   const risk = Math.abs(c.avg - c.sl0), against = (c.avg - b.c) * s;
   if(!c.be && !c.cutTry && risk > 0 && against > .65 * risk && b.h - b.l > .5 * risk){
@@ -8925,25 +9074,35 @@ function r7Bar(b){
 // the signal is over: its posts, its count, the day's
 function r7End(c, how, at, px){
   const g = S.sig, day = r7Day(at), s = c.side, st = g.st;
+  const stopped = px === c.sl, x = stopped || how === "cancel" ? px : r7Exit(c, px), mid = stopped ? px + s * r7Half() : px;   // (x: the price he gets)
   const real = c.nF ? (px - c.avg) * s * R7_PIP : 0;                // the honest pips: the average entry to the exit
-  const shown = r7Pips((c.peak - c.best) * s);
-  if(how === "cancel"){ st.cancel++; st.n--; day.used = Math.max(0, day.used - 1); r7Re(c, "cancel", at + (c.quick ? r7Rnd(10, 40) * 1000 : r7Rnd(1, 8) * 60000)); }
+  const shown = how === "be" ? 0 : r7Pips((x - c.best) * s);
+  if(how !== "cancel") r7Close(c, x, at);
+  else if(c.now != null){                                            // (called off before his numbers came out: they never do)
+    g.posts = g.posts.filter(p => !(p.id >= c.hid && p.t > S.simClock));
+    if(!g.posts.some(p => p.id === c.zid)) c.zid = 0;
+  }
+  if(how === "cancel"){ st.cancel++; st.n--; day.used = Math.max(0, day.used - 1); r7Re(c, "cancel", at + (c.quick ? r7Rnd(10, 40) * 1000 : r7Rnd(1, 8) * 60000), [c.kind === "zone" ? 0 : 1]); }
   else if(how === "stop"){ st.l++; day.stops++; st.streak = Math.min(0, st.streak) - 1; st.worst = Math.min(st.worst, st.streak);
     const t2 = at + r7Rnd(2, 15) * 60000;
     r7Re(c, "stop", t2, [c.risk === 1 ? 1 : 0]);
     if(c.risk !== 1 && r7Rand() < .45) r7Post("again2", t2 + r7Rnd(1, 10) * 60000); }
   else if(how === "cut"){ st.cut++; st.streak = Math.min(0, st.streak) - 1; st.worst = Math.min(st.worst, st.streak);
-    r7Re(c, "cut", at + r7Rnd(10, 60) * 1000, [r7Rand() < .5 ? Math.round(px) : 0]); }
+    r7Re(c, "cut", at + r7Rnd(10, 60) * 1000, [+x.toFixed(1)]); }
   else{
-    if(how === "be"){ st.be++; r7Result(c, at, "bepips", shown, true); }
-    else if(how === "safe"){ st.w++; day.w++; r7Result(c, at, "safepips", shown, true); }
-    else{ st.w++; day.w++; const u = r7Rand(); r7Re(c, "ex", at + r7Rnd(5, 40) * 1000, [u < .35 ? 1 : u < .6 ? 2 : 0, Math.round(px)]); r7Result(c, at, "pips", shown, true); }
+    if(how === "be"){ st.be++; r7Result(c, at, "bepips", x, mid, true); }
+    else if(how === "safe"){ st.w++; day.w++; r7Result(c, at, "safepips", x, mid, true); }
+    else{                                                            // (under 40 pips there is no result post of its own: the exit names them)
+      st.w++; day.w++; const u = r7Rand(), few = shown < R7_MILES[0];
+      r7Re(c, "ex", at + r7Rnd(5, 40) * 1000, [u < .35 ? 1 : u < .6 ? 2 : 0, +x.toFixed(1), few ? shown : 0]);
+      if(!few) r7Result(c, at, "pips", x, mid, true);
+    }
     st.streak = Math.max(0, st.streak) + 1; st.pips += shown;
     g.lastWin = { t: at, side: s };
   }
   if(how !== "cancel") st.real += Math.round(real);
   // a news trade goes into the news list («NEWS Results»: its pips, or a miss)
-  if(c.kind === "news" && how !== "cancel"){ (g.nres || (g.nres = [])).push([c.ev || "News", how === "stop" || how === "cut" ? 0 : shown]); const over = g.nres.length - 30;
+  if(c.kind === "news" && how !== "cancel"){ (g.nres || (g.nres = [])).push(how === "be" ? [c.ev || "News", 0, 1] : [c.ev || "News", how === "stop" || how === "cut" ? 0 : shown]); const over = g.nres.length - 30;
     if(over > 0){ g.nres.splice(0, over); g.nresAt = Math.max(0, (g.nresAt || 0) - over); } }   // (its mark goes along: at 30 kept the summaries stopped)
   g.cur = null; g.lastEnd = at;
 }
@@ -8972,6 +9131,7 @@ function r7Shift(ms){
   if(g.lastWin && g.lastWin.t) g.lastWin.t += ms;
   const c = g.cur;
   if(c){ if(c.t0) c.t0 += ms; if(c.exp) c.exp += ms; }
+  if(g.acc){ g.acc.t0 += ms; for(const x of g.acc.deals.concat(g.acc.money)) x.t += ms; }
   for(const p of g.posts || []){
     p.t += ms;
     if(p.img){ if(p.img.t0) p.img.t0 += ms; if(p.img.t1) p.img.t1 += ms; }
@@ -9100,12 +9260,12 @@ function capFloatC(){
   for(const bk of allBooks()){ if(!bk.positions || !bk.positions.length) continue; recalcAccount(bk); f += Math.round((bk._acc.floating + bk._acc.swaps) * 100 / bookRate(bk)); }
   const cr = S.cap && S.cap.crowd;
   if(cr && Number.isFinite(cr.fl)) f += cr.fl;
-  return f;
+  return f + r7Fl();                                               // (and R7 Masta's: a client too)
 }
 // what the owner may take out: the capital less the clients' open winnings
 const capAvailC = () => Math.max(0, capC() - Math.max(0, capFloatC()));
 // clients: the owner's accounts and the crowd's (P1)
-function capClients(){ const cr = S.cap && S.cap.crowd; return allBooks().length + (cr && cr.n > 0 ? cr.n : 0); }
+function capClients(){ const cr = S.cap && S.cap.crowd; return allBooks().length + (cr && cr.n > 0 ? cr.n : 0) + r7Client(); }
 // on every market tick that brings the accounts up to date: the hour's point of the curve, an episode due to end
 function capTick(){
   const C = S && S.cap; if(!C || S.genTo) return;
@@ -9772,6 +9932,7 @@ function checkRollover(forced){
   const dailyBoom = !forced && ownerPreview();
   for(const bk of allBooks()) rolloverSwaps(bk, day, daysCrossed, wd, mult, nights, dailyBoom ? "settle" : null);
   if(typeof crowdNight === "function") crowdNight(dailyBoom ? 0 : daysCrossed, wd, mult, nights);   // (the clients' swaps, the same tariff)
+  r7Night(mult);
   save();
 }
 // one account's swaps for the night(s) checkRollover counted: booked in the account's money
@@ -11525,6 +11686,7 @@ function crowdCC(seed, tid){
 }
 // a client's name and look: «Mehmet Y.», its country, the hue of its initials' disc
 function crowdIdent(seed, tid){
+  if(tid === R7_TID) return { cc: "", name: R7_NAME, ini: "R7", h: 210, r7: true };   // (the channel's owner, a client of his own)
   const cc = crowdCC(seed, tid), pool = CROWD_POOL_OF[cc] || "en", names = CROWD_NAMES[pool].split(" ");
   const first = names[Math.floor(crowdU(seed, tid, 141) * names.length)], last = "ABCDEFGHIKLMNOPRSTVYZ"[Math.floor(crowdU(seed, tid, 142) * 21)];
   return { cc, name: first + " " + last + ".", ini: first[0] + last, h: Math.floor(crowdU(seed, tid, 143) * 360) };
@@ -11644,7 +11806,7 @@ function crowdCal(){
 // R7 Masta's signal for the crowd's followers: from the moment its numbers are out until it ends (none while it is off)
 function crowdChArgs(){
   const c = typeof r7On === "function" && r7On() && S.sig.cur;
-  if(!c || S.simClock < c.t0) return [0, 0, 0, 0, 0, 0];
+  if(!c || S.simClock < c.t0 || (c.kind !== "zone" && c.now != null)) return [0, 0, 0, 0, 0, 0];   // (a market entry: once it has its price)
   return [c.id, c.side, c.kind === "zone" ? c.near : c.lv[0], c.kind === "zone" ? c.far : c.lv[0], c.sl0, c.t0];
 }
 function crowdEdge(s){
@@ -11804,10 +11966,13 @@ function crowdBoardsNow(rt){
 }
 // the ranking's list: { n, rows: [[tid, return, archetype, instrument]] } best first or worst first
 function crowdRankList(per, f, worst, lim){
-  const rt = crowdCur();
-  if(rt && !rt.remote) return rt.K.rank(per, f, worst, 0, lim);
-  const b = S.crowd && S.crowd.boards ? S.crowd.boards[per * 4 + f] : null;
-  return b ? { n: b.n, rows: (worst ? b.bot || [] : b.top).slice(0, lim) } : { n: 0, rows: [] };
+  const rt = crowdCur(), b = S.crowd && S.crowd.boards ? S.crowd.boards[per * 4 + f] : null;
+  const L = rt && !rt.remote ? rt.K.rank(per, f, worst, 0, lim) : b ? { n: b.n, rows: (worst ? b.bot || [] : b.top).slice(0, lim) } : { n: 0, rows: [] };
+  // R7 Masta in his place among them (all instruments and gold: he trades nothing else)
+  const r = f < 2 ? r7Ret(per) : null; if(r == null) return L;
+  const rows = L.rows.slice(), k = rows.findIndex(x => worst ? x[1] > r : x[1] < r);
+  if(k >= 0) rows.splice(k, 0, [R7_TID, r, -1, 0]); else if(rows.length < lim) rows.push([R7_TID, r, -1, 0]);
+  return { n: L.n + 1, rows: rows.slice(0, lim) };
 }
 // a profile in the state (compact): what a mirror shows
 function crowdVis(p){
@@ -11817,6 +11982,7 @@ function crowdVis(p){
 }
 // a trader's profile: the live kernel's own (any client), else the state's copy (a mirror: the visible ones)
 function crowdProfile(tid){
+  if(tid === R7_TID) return r7Profile();
   const rt = crowdCur();
   if(rt){ const K = rt.K, i = K.slotOf(tid); if(i >= 0) return crowdVis(K.profile(i)); }
   return S.crowd && S.crowd.vis ? S.crowd.vis[tid] || null : null;
@@ -11825,8 +11991,10 @@ function crowdProfile(tid){
 function crowdSent(sym){
   const s = CR_SYMS.indexOf(sym); if(s < 0) return null;
   const rt = crowdCur();
-  if(rt){ const x = rt.K.sentiment(s); return { traders: x.traders, lots: x.lots, n: x.nL + x.nS }; }
-  const L = S.crowd && S.crowd.live && S.crowd.live.sent; return L && L[s] ? { traders: L[s][0], lots: L[s][1], n: L[s][2] } : null;
+  const k = rt && rt.K.sentiment(s), L = !rt && S.crowd && S.crowd.live && S.crowd.live.sent;
+  const x = k ? { traders: k.traders, lots: k.lots, n: k.nL + k.nS } : L && L[s] ? { traders: L[s][0], lots: L[s][1], n: L[s][2] } : null, m = s === 0 && r7Open1();
+  if(!x || !m) return x;                                           // (R7 Masta in gold is one trader more on his side)
+  return { traders: (x.traders / 100 * x.n + (m.side > 0 ? 1 : 0)) / (x.n + 1) * 100, lots: x.lots, n: x.n + 1 };
 }
 // the live frame's part (≈ 0.3 KB): the sentiment, the count, the kernel's clock
 function crowdFrame(){
@@ -16289,6 +16457,7 @@ function capView(){
     cli += now; tally += o ? o.u : now; if(r1 !== 1) nonUsd = true;
   }
   const cr = C && C.crowd; if(cr && Number.isFinite(cr.bal)){ cli += cr.bal; tally += cr.bal; }
+  if(r7Client()){ cli += S.sig.acc.bal; tally += S.sig.acc.bal; }   // (R7 Masta's account)
   return { c, d0: Lv ? Lv.d0 : C ? C.day.c0 : CAP0_C, day, tot, cli, tally, fxu: cli - tally, nonUsd,
     fl: Lv ? Lv.fl : C ? capFloatC() : 0, av: Lv ? Lv.av : C ? capAvailC() : 0, n: Lv ? Lv.n : C ? capClients() : 1, ins: Lv ? Lv.ins : C ? C.ins : null };
 }
@@ -16303,6 +16472,7 @@ function capOpenLots(){
   for(const bk of allBooks()) for(const p of (bk.positions || [])){ const s = symOf(p), o = out[s] || (out[s] = [0, 0]); o[p.side === "buy" ? 0 : 1] += p.volume; }
   const cr = S.cap && (XC.follower && S.cap.live && S.cap.live.oi ? { oi: S.cap.live.oi } : S.cap.crowd);
   if(cr && cr.oi) for(const s in cr.oi) if(out[s] && Array.isArray(cr.oi[s])){ out[s][0] += cr.oi[s][0] || 0; out[s][1] += cr.oi[s][1] || 0; }
+  const m = r7Open1(); if(m && out[GOLD]) out[GOLD][m.side > 0 ? 0 : 1] += R7_LOT * m.nF;
   return out;
 }
 function capOpenRows(){
@@ -16714,18 +16884,19 @@ function crCountry(cc){
   try{ return new Intl.DisplayNames([typeof LANG === "string" ? LANG : "en"], { type: "region" }).of(cc) || cc; }catch(e){ return cc; }
 }
 function crAva(tid, big){
-  const id = crowdIdent(S.crowd.seed, tid);
-  return `<span class="cr-ava${big ? " big" : ""}" style="--h:${id.h}" aria-hidden="true">${escHtml(id.ini)}</span>`;
+  const id = crowdIdent(S.crowd ? S.crowd.seed : 0, tid);
+  return `<span class="cr-ava${big ? " big" : ""}${id.r7 ? " r7" : ""}" style="--h:${id.h}" aria-hidden="true">${escHtml(id.ini)}</span>`;
 }
-const crCount = () => (S.crowd && S.crowd.live && S.crowd.live.n) || (S.cap && S.cap.crowd && S.cap.crowd.n) || (S.crowd && S.crowd.n) || 0;
-// the shown account's place in a list: { place, n, r } or null (no closed deal in the period)
-function crMe(b){
-  const id = typeof acctView === "function" ? acctView() : PRIMARY_ACCT, m = b && b.me && b.me.find(x => x && x.id === id);
-  return m ? { place: m.place, n: b.n + 1, r: m.r } : null;
+const crCount = () => { const n = r7Traders(); return n ? n + r7Client() : 0; };
+// the shown account's place in a list: { place, n, r } or null (no closed deal in the period); R7 Masta is in those of all
+// instruments and of gold (f 0 and 1)
+function crMe(b, per, f){
+  const id = typeof acctView === "function" ? acctView() : PRIMARY_ACCT, m = b && b.me && b.me.find(x => x && x.id === id), r7 = f < 2 ? r7Ret(per) : null;
+  return m ? { place: m.place + (r7 != null && r7 > m.r ? 1 : 0), n: b.n + 1 + (r7 != null ? 1 : 0), r: m.r } : null;
 }
 // the «Мой cTrader» row's small line
 function crowdRankLine(){
-  const b = S.crowd && S.crowd.boards && S.crowd.boards[2 * 4], m = crMe(b);
+  const b = S.crowd && S.crowd.boards && S.crowd.boards[2 * 4], m = crMe(b, 2, 0);
   if(!b) return L("Трейдеры приходят…");
   if(!m) return L("Трейдеры: {0}", fmt(crCount(), 0));
   return L("№{0} из {1}", fmt(m.place, 0), fmt(m.n, 0)) + " · " + L("Топ {0}%", Math.max(1, Math.ceil(m.place / m.n * 100)));
@@ -16745,19 +16916,23 @@ function r7Text(p){
     case "news":   return L("Через 10 минут новости") + "\n" + (buy ? L("Золото: покупка") : L("Золото: продажа")) + rk(a[1]);
     case "zone":
     case "zone0":  return a[1] + "-" + a[2] + " " + sideW(a[0]) + (a[3] ? "\n" + L("Стоп-лосс {0}", a[3]) : "")
-                     + (Array.isArray(a[4]) ? "\n" + a[4].map((v, i) => "Tp" + (i + 1) + " " + v).join("\n") : "");
+                     + (Array.isArray(a[4]) ? "\n" + a[4].map((v, i) => "Tp" + (i + 1) + " " + v).join("\n") : "")
+                     + (a[5] ? "\n" + L("Первый вход сейчас по {0}", r7Px(a[5])) : "");
+    case "fill":   return a[1] ? L("Цена в зоне, мы в сделке. Входы {0}-{1}", r7Px(a[0]), r7Px(a[1])) : L("Цена в зоне, мы в сделке. Вход {0}", r7Px(a[0]));
     case "sl":     return L("Стоп-лосс {0}", a[0]);
-    case "mkt":    return (buy ? L("Покупаем сейчас") : L("Продаём сейчас")) + "\n" + L("Стоп-лосс {0}", a[1]);
-    case "pips":   return r7Pt(a) + r7Fists(a) + x2;
-    case "bepips": return r7Pt(a) + " " + L("БУ") + x2;
-    case "safepips": return r7Pt(a) + r7Fists(a) + " " + L("сейф") + x2;
+    // (the entry always: «точки входа обязательно пишутся»; a post from before 2026-12-22 may have none)
+    case "mkt":    return (a[2] ? (buy ? L("Покупаем сейчас по {0}", r7Px(a[2])) : L("Продаём сейчас по {0}", r7Px(a[2]))) : buy ? L("Покупаем сейчас") : L("Продаём сейчас")) + "\n" + L("Стоп-лосс {0}", a[1]);
+    case "pips":   return r7Pt(a) + r7Fists(a) + x2 + r7Top(a);
+    case "bepips": return L("Закрылись в безубыток, до этого было {0} пип", a[0]);
+    case "safepips": return r7Pt(a) + r7Fists(a) + " " + L("сейф") + x2 + r7Top(a);
     case "shot":   return p.img ? "" : r7Pt(a) + r7Fists(a) + x2;
     case "tp":     return L("TP{0} ✅ +{1} пип", a[0], a[1]);
     case "head2":  return (buy ? L("Покупка золота, заходим") : L("Продажа золота, заходим")) + rk(a[1]);
     case "newsintro": return L("Вы знаете, на {0} цена ходит очень быстро, поэтому заходим заранее", a[0]);
     case "trail":  return L("Стоп переносим на {0}", a[0]);
     case "be":     return a[0] ? L("Стоп в безубыток, {0}", a[0]) : L("Стоп в безубыток");
-    case "ex":     return a[0] === 1 ? L("Выходим по рынку на {0}", a[1]) : a[0] === 2 ? L("Закрываем. Будет ситуация, зайдём снова") : L("Фиксируем");
+    case "ex":     return (a[0] === 1 ? L("Выходим по рынку на {0}", a[1]) : a[0] === 2 ? L("Закрываем на {0}. Будет ситуация, зайдём снова", a[1]) : L("Фиксируем на {0}", a[1]))
+                     + (a[2] ? "\n" + L("+{0} пип", a[2]) : "");
     case "stop":   return a[0] ? L("Стоп на мин. риске. Ждём, будет ситуация, зайдём с риском больше") : L("Стоп. Бывает, ждём следующий вход");
     case "cut":    return a[0] ? L("Выходим по рынку на {0}", a[0]) : L("Закрываем раньше стопа");
     case "again2": return L("Будет ситуация, зайдём снова");
@@ -16773,19 +16948,22 @@ function r7Text(p){
                      : a[0] === 3 ? L("После стопов новость пропускаем") : a[0] === 4 ? L("На сегодня сигналов хватит, новость пропускаем")
                      : a[0] === 5 ? L("Сегодня без сигналов, новость пропускаем") : L("Новость пропускаем, стороны не вижу");
     case "nres": {                                                   // the news trades summed up («NEWS Results», «Winrate ~93%»)
-      const list = a[0] || [], won = list.filter(x => x[1] > 0).length;
-      return "📊 " + L("Итоги по новостям") + "\n" + list.map((x, i) => (i + 1) + ". " + (x[1] > 0 ? L("{0} пип ✅", x[1]) : "✖") + " (" + x[0] + ")").join("\n")
-        + "\n" + L("Винрейт: ~{0}%", list.length ? Math.round(won / list.length * 100) : 0);
+      const list = a[0] || [], won = list.filter(x => x[1] > 0).length, dec = list.filter(x => !x[2]).length;   // (a breakeven is neither won nor lost)
+      return "📊 " + L("Итоги по новостям") + "\n" + list.map((x, i) => (i + 1) + ". " + (x[1] > 0 ? L("{0} пип ✅", x[1]) : x[2] ? L("БУ") : "✖") + " (" + x[0] + ")").join("\n")
+        + "\n" + L("Винрейт: ~{0}%", dec ? Math.round(won / dec * 100) : 0);
     }
-    case "cancel": return L("Цена не дошла до зоны, отмена");
+    case "cancel": return a[0] ? L("Отмена, не входим") : L("Цена не дошла до зоны, отмена");
     case "quiet":  return L("Сегодня без сигналов, рынок не нравится");
   }
   return "";
 }
 // (the release an answer is about: its poll's)
 function r7PollName(p){ const q = S.sig && p.r ? S.sig.posts.find(x => x.id === p.r) : null; return q && q.a ? String(q.a[0]) : ""; }
-// «230 пип ✅» or «300 пунктов ✅», and more fists the bigger it is (the owner's screenshots: 👊👊 … 👊👊👊👊👊)
-const r7Pt = a => a[2] ? L("{0} пунктов ✅", a[0]) : L("{0} пип ✅", a[0]);
+// «230 пип ✅», of a zone «от 5268.50», the entry it is counted from; more fists the bigger it is (the owner's screenshots:
+// 👊👊 … 👊👊👊👊👊). One word for them, «пип» («205 пунктов» and «205 пип» side by side read as two different things)
+const r7Px = v => (+v).toFixed(2).replace(/\.00$/, "");
+const r7Pt = a => L("{0} пип ✅", a[0]) + (a[5] ? " " + L("от {0}", r7Px(a[5])) : "");
+const r7Top = a => a[4] ? "\n" + L("Максимум был {0} пип", a[4]) : "";
 function r7Fists(a){ const n = a[0] < 100 ? (a[1] ? 2 : 0) : a[0] < 200 ? 2 : a[0] < 300 ? 3 : a[0] < 400 ? 4 : 5; return n ? " " + "👊".repeat(n) : ""; }
 // his screenshot, drawn: a trading terminal's white chart - the minutes, the entries with their lot and profit, the stop, the price
 function r7ShotSVG(m){
@@ -16801,14 +16979,15 @@ function r7ShotSVG(m){
     g += `<line x1="${xc}" x2="${xc}" y1="${y(h)}" y2="${y(l)}" stroke="${up ? "#2f8de4" : "#222"}" stroke-width=".8"/>`
       + `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${y(Math.max(o, c))}" width="${bw.toFixed(1)}" height="${Math.max(.8, y(Math.min(o, c)) - y(Math.max(o, c))).toFixed(1)}" fill="${up ? "#2f8de4" : "#222"}"/>`;
   }
-  const word = side > 0 ? L("Покупка") : L("Продажа");
+  const word = side > 0 ? L("Покупка") : L("Продажа"), halo = `paint-order="stroke" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"`;
+  const out = side > 0 ? m.bid : m.ask;                              // (the price he would get: his profit is counted from it)
   let lastY = -99;                                                   // (a label only where it has room: close entries share one)
   m.lv.forEach((v, i) => {
-    const usd = ((px - v) / 100 * side * R7_LOT * 100).toFixed(2);
+    const usd = (((out != null ? out : px) - v) / 100 * side * R7_LOT * 100).toFixed(2);
     g += `<line x1="0" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${col}" stroke-width=".7" stroke-dasharray="3 2"/>`;
-    if(Math.abs(+y(v) - lastY) >= 9 && (lastY = +y(v))) g += `<text x="3" y="${(+y(v) - 1.5).toFixed(1)}" fill="${col}" font-size="7.5">${word} ${R7_LOT.toFixed(2)}, ${usd >= 0 ? "+" : ""}${usd} USD</text>`;
+    if(Math.abs(+y(v) - lastY) >= 9 && (lastY = +y(v))) g += `<text x="3" y="${(+y(v) - 1.5).toFixed(1)}" fill="${col}" font-size="7.5" ${halo}>${word} ${R7_LOT.toFixed(2)} ${L("по {0}", P(v))}, ${usd >= 0 ? "+" : ""}${usd} USD</text>`;
   });
-  g += `<line x1="0" x2="${W - R}" y1="${y(m.sl)}" y2="${y(m.sl)}" stroke="#e08a1e" stroke-width=".8" stroke-dasharray="4 2"/><text x="3" y="${(+y(m.sl) - 1.5).toFixed(1)}" fill="#e08a1e" font-size="7.5">SL</text>`;
+  g += `<line x1="0" x2="${W - R}" y1="${y(m.sl)}" y2="${y(m.sl)}" stroke="#e08a1e" stroke-width=".8" stroke-dasharray="4 2"/><text x="3" y="${(+y(m.sl) - 1.5).toFixed(1)}" fill="#e08a1e" font-size="7.5" ${halo}>SL ${P(m.sl)}</text>`;
   g += `<line x1="0" x2="${W - R}" y1="${y(px)}" y2="${y(px)}" stroke="#9aa0a6" stroke-width=".6"/><rect x="${W - R + 1}" y="${(+y(px) - 6).toFixed(1)}" width="${R - 2}" height="12" fill="#2bb673"/><text x="${W - R + 4}" y="${(+y(px) + 3).toFixed(1)}" fill="#fff" font-size="8">${P(px)}</text>`;
   for(let k = 0; k < 7; k++){ const v = hi - (hi - lo) * (k + .5) / 7; if(Math.abs(+y(v) - +y(px)) < 11) continue; g += `<text x="${W - R + 4}" y="${(+y(v) + 3).toFixed(1)}" fill="#444" font-size="7.5">${P(v)}</text>`; }
   for(const f of [.05, .5, .92]){ const t = m.t0 + (m.t1 - m.t0) * f; g += `<text x="${(3 + (W - R - 6) * f - 10).toFixed(1)}" y="${H - 3}" fill="#555" font-size="7.5">${fmtHM(t)}</text>`; }
@@ -16866,7 +17045,7 @@ function r7Votes(p){
 const R7_RX = { head: [.009, .004, .003], head2: [.009, .004, .003], again: [.009, .004, .003], news: [.01, .005, .003],
   zone: [.008, .004, .003], zone0: [.008, .004, .003], mkt: [.008, .004, .003], sl: [.004, .002, .002], tp: [.01, .005, .003],
   pips: [.009, .004, .003], bepips: [.007, .003, .003], safepips: [.009, .004, .003], shot: [.009, .004, .003],
-  be: [.004, .002, .002], trail: [.004, .002, .002], ex: [.006, .003, .002], stop: [.003, .002, .001], cut: [.003, .002, .001],
+  fill: [.006, .003, .002], be: [.004, .002, .002], trail: [.004, .002, .002], ex: [.006, .003, .002], stop: [.003, .002, .001], cut: [.003, .002, .001],
   again2: [.006, .002, .002], cancel: [.002, .001, .001], quiet: [.004, .002, .002], hello: [.01, .004, .004], newsintro: [.006, .003, .002],
   signalq: [.028, .012, .009], react: [.02, .009, .007], morning: [.02, .01, .007], cal: [.006, .003, .002], poll: [.009, .004, .003],
   answer: [.014, .006, .004], pass: [.004, .002, .003],
@@ -16904,11 +17083,24 @@ function r7Foot(p, v){
       <span class="r7-meta">${R7_EYE}${r7K(v)}<span>${ed ? L("изменено") + " " : ""}${fmtHM(p.t)}</span></span>`;
 }
 // the open page: the views, the reactions and the votes go up on it by themselves (every 2 s, only the lines that changed)
+/* his trades (the owner 2026-12-22: «не видно сколько сделок владелец канала открыл»): how many he has made on XAUCORE, what is
+   open now with its entries, his result; the card opens his page among the traders */
+function r7Trades(){
+  const a = S.sig && S.sig.acc; if(!a) return "";
+  const c = r7Open1(), fl = r7Fl(), net = r7Eq() - (a.dep - a.wd), sg = v => (v > 0 ? "pos" : v < 0 ? "neg" : "");
+  const row = (k, v, cls) => `<span class="r7-ar"><span>${k}</span><b class="mono ${cls || ""}">${v}</b></span>`;
+  const got = c ? c.lv.filter((v, i) => c.f[i]).sort((x, y) => (x - y) * c.side) : [];
+  return row(L("Всего сделок"), fmt(a.n + got.length, 0)) + row(L("В плюс"), a.n ? fmt(a.w, 0) + " · " + Math.round(a.w / a.n * 100) + "%" : "0")
+    + row(L("Открыто сейчас"), c ? fmt(got.length, 0) + " · " + (c.side > 0 ? L("покупка") : L("продажа")) + " " + lotsTxt(roundTo(R7_LOT * got.length, 2)) : "0")
+    + (c ? row(L(got.length > 1 ? "Входы" : "Вход~entry"), got.length > 3 ? r7Px(got[0]) + " … " + r7Px(got[got.length - 1]) : got.map(r7Px).join(", ")) + row(L("Сейчас по ним"), signMoney(fl / 100), sg(fl)) : "")
+    + row(L("Результат за всё время"), signMoney(net / 100), sg(net));
+}
 const _r7Seen = new Map(); let _r7LiveT = 0;
 function r7Live(){
   const now = performance.now(), g = S.sig;
   if(!g || S.ui.tab !== "channel" || now - _r7LiveT < 2000) return;
   _r7LiveT = now;
+  { const e = document.getElementById("r7Acc"), t = e && r7Trades(); if(e && e._t !== t){ e._t = t; e.innerHTML = t; } }
   const posts = g.posts.filter(p => p.t <= S.simClock).sort((a, b) => a.t - b.t || a.id - b.id), views = r7FeedViews(posts);
   posts.forEach((p, i) => {
     const ft = r7Foot(p, views[i]);
@@ -16937,6 +17129,7 @@ function screenR7(){
       <span class="r7-name"><b>${R7_NAME}</b><small>${g ? L("{0} подписчиков", fmt(g.subs || r7Subs(), 0)) : L("Сигналы по золоту")}</small></span>
       ${own ? `<button type="button" class="switch${on ? " on" : ""}" data-act="r7toggle" role="switch" aria-checked="${on}" aria-label="${L("Канал работает")}"><span class="knob"></span></button>` : ""}
     </section>
+    ${g && g.acc ? `<button type="button" class="card r7-acc" data-trader="${R7_TID}"><span class="r7-at">${L("Сделки R7 Masta на XAUCORE")}<i aria-hidden="true">›</i></span><span id="r7Acc">${r7Trades()}</span></button>` : ""}
     ${own && st && st.n ? `<div class="r7-stat">${L("Сигналы: {0} · в плюс {1} · в безубыток {2} · стопы {3} · закрыто раньше {4}", st.n, st.w, st.be, st.l, st.cut)}<br>
       ${L("Пипсы канала: {0} · по факту: {1}", fmt(st.pips, 0), fmt(st.real, 0))}</div>` : ""}`;
   return appbar(R7_NAME, { back: true }) + `<div class="wrap r7-page">${head}
@@ -16953,7 +17146,7 @@ function r7Set(on){
     // signal's own posts (a zone, a late stop) so the feed never closes it before it opened (the final review, 2026-12-21)
     const c = g.cur, px = quoteOf(GOLD).mid, up = (px - c.avg) * c.side;
     const at = Math.max(S.simClock, ...g.posts.filter(p => p.id >= (c.hid || Infinity)).map(p => p.t));
-    r7End(c, !c.nF ? "cancel" : up > 0 ? "ex" : c.be ? "be" : "cut", at, px);
+    r7End(c, !r7In(c) ? "cancel" : up > 0 ? "ex" : c.be ? "be" : "cut", at, px);
   }
   g.on = !!on;
   if(on) g.lastBar = 0;                                            // (the time it was off is not read back)
@@ -16962,7 +17155,7 @@ function r7Set(on){
 // the channel opens at its newest post, as a messenger does
 function r7Open0(){ nav("channel"); requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight)); }
 function screenCrowd(){
-  const C = S.crowd || {}, per = S.ui.crPer != null ? S.ui.crPer : 0, f = S.ui.crSym || 0, b = C.boards ? C.boards[per * 4 + f] : null, m = crMe(b);
+  const C = S.crowd || {}, per = S.ui.crPer != null ? S.ui.crPer : 0, f = S.ui.crSym || 0, b = C.boards ? C.boards[per * 4 + f] : null, m = crMe(b, per, f);
   const seg = (list, cur, key) => `<div class="seg cr-seg">${list.map((t, k) => `<button data-${key}="${k}" class="${k === cur ? "on" : ""}">${L(t)}</button>`).join("")}</div>`;
   const me = !b ? "" : m ? `<section class="card cr-me">
       <div class="cr-me-h"><span>${L("Вы · {0}", escHtml(acctLabel(acctMeta(acctView()) || acctPrimaryMeta())))}</span><span class="cr-top">${L("Топ {0}%", Math.max(1, Math.ceil(m.place / m.n * 100)))}</span></div>
@@ -16972,7 +17165,7 @@ function screenCrowd(){
   const worst = !!S.ui.crWorst, show = S.ui.crShow || 50, list = b ? crowdRankList(per, f, worst, show) : null;
   const rows = list ? list.rows.map((r, k) => { const id = crowdIdent(C.seed, r[0]);
     return `<div class="ptbl-row cr-row" data-trader="${r[0]}"><span class="cr-n">${fmt(worst ? list.n - k : k + 1, 0)}</span>
-      <span class="cr-who">${crAva(r[0])}<span class="cr-nm">${escHtml(id.name)}<small>${id.cc} · ${L(CROWD_ARCH[r[2]] || "")}</small></span></span>
+      <span class="cr-who">${crAva(r[0])}<span class="cr-nm">${escHtml(id.name)}<small>${id.r7 ? L("Канал с сигналами") : id.cc + " · " + L(CROWD_ARCH[r[2]] || "")}</small></span></span>
       <span class="r mono ${r[1] >= 0 ? "pos" : "neg"}">${crPct(r[1])}</span><span class="cr-chev" aria-hidden="true">›</span></div>`; }).join("") : "";
   return appbar(L("Трейдеры XAUCORE"), { back: true }) + `<div class="wrap cr-page">
     <div class="cr-meta">${L("Трейдеры: {0}", fmt(crCount(), 0))}</div>
@@ -16997,8 +17190,8 @@ function crCurveSVG(ring){
 }
 function screenTrader(){
   const C = S.crowd, tid = S.ui.trader, p = C ? crowdProfile(tid) : null;
-  if(!C || !p) return appbar(L("Трейдеры XAUCORE"), { back: true }) + `<div class="wrap"><div class="card muted">${L("Нет данных")}</div></div>`;
-  const id = crowdIdent(C.seed, tid), per = S.ui.crPer != null ? S.ui.crPer : 0, r = p.r[per], days = Math.max(1, Math.round((p.age || 0) / DAY_MS));
+  if((!C && tid !== R7_TID) || !p) return appbar(L("Трейдеры XAUCORE"), { back: true }) + `<div class="wrap"><div class="card muted">${L("Нет данных")}</div></div>`;
+  const id = crowdIdent(C ? C.seed : 0, tid), per = S.ui.crPer != null ? S.ui.crPer : 0, r = p.r[per], days = Math.max(1, Math.round((p.age || 0) / DAY_MS));
   const tile = (k, v, cls, idx) => `<div class="dl-st"><div class="dl-v mono${cls ? " " + cls : ""}"${idx ? ` id="${idx}"` : ""}>${v}</div><div class="dl-l">${k}</div></div>`;
   // the deepest fall from a high over its last 30 day-ends and now
   let dd = 0, hi = 0; for(const e of (p.ring || []).concat([p.eq])){ if(e > hi) hi = e; else if(hi > 0) dd = Math.max(dd, 1 - e / hi); }
@@ -17007,8 +17200,8 @@ function screenTrader(){
   const moneyRows = (p.money || []).length ? `<h3 class="cr-h3">${L("Пополнения и выводы")}</h3><section class="card pl-tbl cr-money">${p.money.map(x => `<div class="row"><span class="k">${L(CR_MONEY[x.k] || "")}<small>${crWhen(x.t)}</small></span><span class="v mono ${x.k === 3 ? "neg" : "pos"}">${(x.k === 3 ? "−" : "+") + money(x.a)}</span></div>`).join("")}</section>` : "";
   return appbar(escHtml(id.name), { back: true }) + `<div class="wrap cr-trader">
     <section class="card tr-hd">${crAva(tid, true)}<div><b class="tr-nm">${escHtml(id.name)}</b>
-      <div class="tr-chips"><span class="tag">${L(CROWD_ARCH[p.a] || "")}</span></div>
-      <small>${escHtml(crCountry(id.cc))} · ${L("Плечо 1:{0}", p.lev)} · ${L("С нами {0} дн.", days)}</small></div></section>
+      <div class="tr-chips"><span class="tag">${L(id.r7 ? "Канал с сигналами" : CROWD_ARCH[p.a] || "")}</span></div>
+      <small>${id.r7 ? "" : escHtml(crCountry(id.cc)) + " · "}${L("Плечо 1:{0}", p.lev)} · ${L("С нами {0} дн.", days)}</small></div></section>
     <section class="card tr-curve">
       <div class="seg cr-seg">${CR_PER.map((t, k) => `<button data-crper="${k}" class="${k === per ? "on" : ""}">${L(t)}</button>`).join("")}</div>
       <div class="tr-big"><b id="trRet" class="mono ${r == null ? "" : r >= 0 ? "pos" : "neg"}">${crPct(r)}</b><span>${L(CR_RET[per])}</span></div>
@@ -25882,7 +26075,7 @@ function xcResetSessionWork(){
   clearTimeout(XC._pushT); clearTimeout(XC._pushMax);
   clearInterval(XC._pollT); clearInterval(XC._liveT);
   XC._pushT = null; XC._pushMax = 0; XC._pollT = null; XC._liveT = null;
-  XC._dirty = false; XC._inflight = false; XC._liveBusy = false;
+  XC._dirty = false; XC._inflight = false; XC._liveBusy = false; XC._again = 0; XC._watch = undefined; XC._liveAt = 0;
   XC._syncAt = 0; XC._beaconAt = 0; XC.rev = 0; XC.remoteAt = 0;
   XC._pushP = null; XC._pollBusy = null; XC._takingOver = null; XC._base = null; XC._renderDue = false;
   XC._lostPrev = undefined;                       // (review 2026-12-15: another session's market never drops this one's chunks)
@@ -26186,7 +26379,8 @@ async function xcPollLive(){
   const shape = () => S ? (S.books ? [S].concat(Object.values(S.books)) : [S]).map(b => [b.positions, b.pendings, b.history].map(a => a ? a.length : 0).join("/")).join("|")
     + ":" + Object.keys(S.books || {}).join(",") : "";
   try{
-    const m = await xcApi("GET", "/api/state?live=1&sid=" + encodeURIComponent(XC.sid));
+    const hid = typeof document !== "undefined" && document.hidden ? "&hid=1" : "";   // (a screen off is nobody watching: the driving device keeps its calm pace)
+    const m = await xcApi("GET", "/api/state?live=1&sid=" + encodeURIComponent(XC.sid) + hid);
     if(!xcSessionCurrent(session) || !XC.follower) return;
     XC.online = true;
     // driver left -> take the wheel. A hidden tab keeps mirroring: it is taken over when the tab is back (2026-12-14,
@@ -26220,18 +26414,23 @@ async function xcPollLive(){
   }catch(e){ if(xcSessionCurrent(session)) XC.online = false; }
   finally{ if(XC._pollBusy === busy) XC._pollBusy = null; }
 }
-/* Driver side: publish the frame ~1/s so mirrors stay in step. */
+/* Driver side: publish the frame ~1/s so mirrors stay in step - every six seconds while there is none (it renews the lease,
+   20 s, and brings the orders waiting). The server says whether one has asked for the frame lately; the first beat that
+   hears of one sends it the whole state at once (2026-12-22; a server that says nothing: as before). */
 function xcStartLivePublish(){
   if(XC._liveT) return;
   XC._liveT = setInterval(()=>{
     if(!XC.token || XC.follower || !S || !_loopRunning || XC._leaving) return;   // (2026-12-15, interaction-1: its op:live took the lease back for 20 s during a logout)
     if(XC._liveBusy || XC._base != null) return;   // (a copy from this device's cache: published once the server took it)
-    XC._liveBusy = true;
+    if(XC._watch === false && Date.now() - (XC._liveAt || 0) < 5500) return;
+    XC._liveBusy = true; XC._liveAt = Date.now();
     const session = xcSession();
     // (cv 2: a client of two trading accounts - the server hands it the orders for the second one, review 2026-12-15)
     xcApi("POST", "/api/state", { op:"live", sid: XC.sid, delivery:"ack", cv: 3, live: xcLiveFrame() })
       .then(r=>{ if(!xcSessionCurrent(session)) return;
                  XC._liveBusy = false; XC.online = true;
+                 { const was = XC._watch; XC._watch = !(r && r.watch === false && !(r.ops && r.ops.length));
+                   if(XC._watch && was === false) xcPushState(true); }
                  if(r && r.ops && r.ops.length && !XC.follower && _loopRunning) execRemoteOps(r.ops); })
       .catch(e=>{ if(!xcSessionCurrent(session)) return;
         XC._liveBusy = false;
@@ -26277,7 +26476,12 @@ async function xcTakeOver(force){
   }finally{ if(XC._takingOver === mine) XC._takingOver = null; }
 }
 
-function xcPushState(force){
+// force: now. calm: only the market moved - within a minute while no other device watches this one (XC._watch, told by the
+// server with every live beat), within eight seconds while one does; else (something was done) 3.5 s after it. A copy
+// asked for while the last one is still on its way goes after it: at once when forced, else in its own turn - never one
+// upload straight after another for ever (2026-12-22)
+const XC_CALM_MS = 60000;
+function xcPushState(force, calm){
   if(!XC.token || XC.follower || !S) return;    // a follower must never write the account's market (nor a page with none)
   if(S && S.sync && S.sync.uid !== (XC.uid || null)) return;   // nor another account's state (a late save after a sign-in)
   XC._dirty = true;
@@ -26285,8 +26489,9 @@ function xcPushState(force){
   const go = ()=>{
     if(!xcSessionCurrent(session) || !XC.token || XC.follower) return;
     clearTimeout(XC._pushT); clearTimeout(XC._pushMax); XC._pushT = null; XC._pushMax = 0;
-    if(!XC._dirty || XC._inflight) return;
-    XC._inflight = true; XC._dirty = false;
+    if(XC._inflight){ XC._again = Math.max(XC._again || 0, force ? 2 : 1); return; }
+    if(!XC._dirty) return;
+    XC._inflight = true; XC._dirty = false; XC._again = 0;
     const S0 = S, hk0 = S.hist && S.hist.k ? Object.assign({}, S.hist.k) : null;
     if(S.sync) S.sync.pk = hk0;                     // (review 2026-12-15: the chart cursor of the copy on its way, see xcLostChunks)
     // 2026-12-14: a PUT that carries a base also carries a mark, so a retry refused as stale can tell the server copy is
@@ -26308,7 +26513,7 @@ function xcPushState(force){
                    // it stayed a rev behind, so the next offline session was refused as stale and lost. saveNow - save() pushes
                    if(S === S0){ xcSynced(res.rev, hk0); if(!_loopRunning && typeof saveNow === "function") saveNow(); }
                    syncBadge();
-                    if(XC._dirty && !XC.follower) xcPushState(true); })
+                    if(XC._dirty && !XC.follower) xcPushState(XC._again === 2, !XC._again); })
       .catch(e=>{
         if(XC._pushP === p) XC._pushP = null;
         if(!xcSessionCurrent(session)) return;
@@ -26322,11 +26527,11 @@ function xcPushState(force){
       });
   };
   if(force){ go(); return; }
-  clearTimeout(XC._pushT);
-  XC._pushT = setTimeout(go, 3500);
-  // the 3.5 s debounce gets starved during continuous play; a flush every 8 s also
-  // renews the lease well inside its 20 s TTL
-  if(!XC._pushMax) XC._pushMax = setTimeout(go, 8000);
+  if(calm !== true){ clearTimeout(XC._pushT); XC._pushT = setTimeout(go, 3500); }
+  // the 3.5 s debounce gets starved during continuous trading: a flush at the latest then (the lease itself is renewed by
+  // the live beats, xcStartLivePublish)
+  const wait = calm === true && XC._watch === false ? XC_CALM_MS : 8000, due = Date.now() + wait;
+  if(!XC._pushMax || due < XC._pushDue){ clearTimeout(XC._pushMax); XC._pushDue = due; XC._pushMax = setTimeout(go, wait); }
 }
 /* Reliable save on the way out. visibilitychange->hidden already fired an async
    force-push; this is the belt-and-suspenders path for real page teardown.
@@ -26365,7 +26570,9 @@ function xcPushBeacon(){
 function syncBadge(){
   const el = document.getElementById("xcSync");
   if(!el) return;
-  el.textContent = XC.follower ? L("◐ другое устройство") : (XC.online ? L("● облако") : L("○ нет связи"));
+  const t = XC.follower ? L("◐ другое устройство") : (XC.online ? L("● облако") : L("○ нет связи"));
+  if(el._t === t) return;                          // (the same words written eight times a second drew the glass over them again, 2026-12-22)
+  el._t = el.textContent = t;
   el.style.color = XC.follower ? "var(--orange-ink)" : (XC.online ? "var(--green-ink)" : "var(--ink3)");
 }
 

@@ -25,6 +25,7 @@ import { userFromReq } from "./_lib/auth.js";
 import { json, allow, readJson } from "./_lib/http.js";
 
 const LEASE_MS = 20000;          // a lease outlives a couple of missed pushes
+const WATCH_MS = 15000;          // a mirror asked for the live frame this lately: somebody watches (it asks every 1.2 s)
 const MAX_STATE_BYTES = 4 * 1024 * 1024;
 // 2026-12-14 (backend-9): an order is a few hundred bytes; only the queue's length was capped (50 × 4.5 MB an account)
 const MAX_ORDER_BYTES = 4 * 1024;
@@ -77,7 +78,7 @@ export default async function handler(req, res) {
     if (req.query && (req.query.meta || req.query.live)) {
       const wantLive = !!req.query.live;
       const r = await db.execute({
-        sql: `SELECT updated_at, lease_sid, lease_exp, rev, live_at${wantLive ? ", live" : ""}
+        sql: `SELECT updated_at, lease_sid, lease_exp, rev, live_at${wantLive ? ", live, watch_at" : ""}
               FROM states WHERE user_id = ?`,
         args: [user.id],
       });
@@ -89,6 +90,10 @@ export default async function handler(req, res) {
         lease: leaseOf(row, sid, now),
       };
       if (wantLive && row && row.live) { try { out.live = JSON.parse(row.live); } catch { /* ignore */ } }
+      // 2026-12-22: the driving device is told that it is watched (op:live's answer) - one short write in five seconds
+      if (wantLive && !req.query.hid && row && out.lease.holder && !out.lease.mine && now - Number(row.watch_at || 0) > 5000) {
+        try { await db.execute({ sql: "UPDATE states SET watch_at = ? WHERE user_id = ?", args: [now, user.id] }); } catch { /* the frame matters more */ }
+      }
       return json(res, 200, out);
     }
     const row = await readRow(user.id);
@@ -161,7 +166,7 @@ export default async function handler(req, res) {
               WHERE ${MAY_WRITE}`,
         args: [user.id, frame, now, sid || null, now + LEASE_MS, now, now, sid],
       }, {
-        sql: "SELECT ops FROM states WHERE user_id = ? AND lease_sid IS ?",
+        sql: "SELECT ops, watch_at FROM states WHERE user_id = ? AND lease_sid IS ?",
         args: [user.id, sid || null],
       }, {
         // (a drain-on-read client older than accounts keeps the orders it is not handed)
@@ -177,7 +182,9 @@ export default async function handler(req, res) {
       let ops = [];
       try { const q = JSON.parse((queued.rows[0] && queued.rows[0].ops) || "[]"); if (Array.isArray(q)) ops = q; } catch { /* corrupt queue */ }
       if (!knowsAccts) ops = ops.filter(o => !forOtherAcct(o));
-      return json(res, 200, { ok: true, liveAt: now, ops,
+      // watch: another device follows this one now, so its frames and its state are wanted at once (2026-12-22)
+      const watch = now - Number((queued.rows[0] && queued.rows[0].watch_at) || 0) < WATCH_MS;
+      return json(res, 200, { ok: true, liveAt: now, ops, watch,
                               lease: { holder: sid, exp: now + LEASE_MS, mine: true, free: false } });
     }
 

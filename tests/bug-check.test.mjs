@@ -143,11 +143,12 @@ test('R7 counts only minutes begun after the post, and takes what he took at onc
   E.r7Bar(bar(0, 4180, 4180, 4170, 4176));
   assert.equal(S.sig.cur.peak, 4180, 'the fall before the post is no profit');
   E.r7Bar(bar(1, 4176, 4176.5, 4174, 4175));
-  assert.equal(S.sig.cur.best, 4176, 'taken at the price after the post'); assert.equal(S.sig.cur.peak, 4174);
-  assert.equal(Math.round(S.sig.cur.mfe), 20, 'twenty pips, not sixty');
+  assert.ok(S.sig.cur.best < 4176 && S.sig.cur.best > 4175.7, 'taken at the price after the post, a sale at the bid: ' + S.sig.cur.best); assert.equal(S.sig.cur.peak, 4174);
+  assert.equal(Math.round(S.sig.cur.mfe / 5) * 5, 20, 'twenty pips, not sixty');
   S.sig.cur = sig({ kind: 'mkt', lv: [4180], f: [1], nF: 1, best: 4180, avg: 4180, peak: 4180, now: 0 });
   E.r7Bar(bar(1, 4199, 4200, 4198, 4199));
-  assert.equal(S.sig.cur, null, 'past the stop already: it is a stop'); assert.ok(S.sig.st.real < 0, 'and a loss: ' + S.sig.st.real);
+  // (2026-12-22: the post comes out with the entry he got, so its stop is named from there, as far as he meant it)
+  const c = S.sig.cur; assert.ok(c && c.lv[0] > 4198.5 && c.lv[0] < 4199, 'past the stop he had in mind: in at the price there'); assert.ok(c.sl - c.lv[0] >= 4 && c.sl === c.sl0, 'with a stop of its own: ' + c.sl);
 });
 
 test('R7\'s summary of news trades goes on past thirty results, in a channel already stuck there too', () => {

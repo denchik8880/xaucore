@@ -19,6 +19,7 @@ const CORE = section('const LANGS =', '/* ======================================
   + section('function accountFunds(action, amount){', 'function acctFundsModal(kind){')
   + section('function walletLog(type, amount, note){', 'function walletAmountModal(kind){')
   + section('function xcApplyLive(L){', '\n}\n') + '\n}\n'
+  + section('function capOpenLots(){', 'function capOpenRows(){') + section('function crMe(b, per, f){', '// the «Мой cTrader» row')
   + section('/* ---------- «R7 Masta», the channel\'s page', 'function screenCrowd(){');
 const NOW = Date.UTC(2026, 11, 2, 14, 37, 0), DAY = 86400000, HOUR = 3600000;
 
@@ -68,7 +69,7 @@ function engine({ seed = 11, n0 = 300, crowd = false, worker = false } = {}) {
         if(S.sig && S.sig.on) sigTick(); if(each) each(); } };
     globalThis.E = { get S(){ return S; }, set S(v){ S = v; }, DEFAULTS, seedMarket, simOpen, simClose, simAdvance, simEnter, simLeave, quoteOf,
       crowdCur, crowdNew, crowdSimBegin, crowdSimFlush, crowdSimEnd, capC, r7Defaults, sigTick, r7Text, r7Views, r7FeedViews, r7Votes, r7Reacts, setLang: l => { LANG = l; }, lite: _lite,
-      shiftSimTime, dayDurationMs, r7Set,
+      shiftSimTime, dayDurationMs, r7Set, r7Open, r7Ret, r7Fl, r7Eq, r7Profile, crowdRankList, crMe, capClients, capFloatC, capOpenLots, crowdSent, checkRollover,
       get _crowd(){ return _crowd; } };`, ctx);
   const E = ctx.E;
   Object.assign(E, { toasts, clock, ctx, XC: ctx.XC, draws: () => draws });
@@ -395,3 +396,86 @@ test('switched off with a signal in play, he closes it (or calls it off): the fe
   }
 });
 
+// THE OWNER 2026-12-22 (screenshots: «Покупаем сейчас / Стоп-лосс 5257» with no entry; «205 пунктов» and «205 пип» over
+// pictures worth 152 and 95): «Точки входа обязательно пишутся … какой-то баг по пунктам, не видно сколько сделок владелец
+// канала открыл (он ведь тоже открывает на этом брокере, его тоже нужно считать) нужно логично всё сделать»
+let _live = null;
+const live = () => _live || (_live = (() => {
+  const E = launch(engine({ seed: 7 })), real = E.dayDurationMs() / DAY, cap0 = E.capC(), off = [], S = E.S;
+  E.cli0 = E.capClients(); channel(E, 4249);
+  play(E, 3 * DAY, () => {
+    E.clock.now += 14000 * real;                                     // (real time goes on as the app's does)
+    const g = S.sig, a = g.acc, c = g.cur;
+    if (Math.abs(E.capC() - cap0 + a.pl + a.swap - a.comm) > .5) off.push('capital');
+    if (a.bal !== a.dep - a.wd + a.pl + a.swap - a.comm) off.push('balance');
+    if (c && c.be && c.nF && c.now == null && c.side * (E.gold() - c.sl) < -2) off.push('a stop over the market');
+  });
+  return { E, off };
+})());
+
+test('every entry is written: a market call names its price, a zone the price he went in at', () => {
+  const { E } = live(), g = E.S.sig, byId = new Map(g.posts.map(p => [p.id, p])), out = p => p.t <= E.S.simClock;
+  const mkt = g.posts.filter(p => p.k === 'mkt' && out(p)), fill = g.posts.filter(p => p.k === 'fill' && out(p));
+  assert.ok(mkt.length + fill.length >= 5, 'he went in: ' + mkt.length + ' + ' + fill.length);
+  for (const p of mkt) { assert.ok(p.a[2] > 0 && p.a[0] * (p.a[2] - p.a[1]) >= 3, 'the entry, on the right side of the stop: ' + p.a); assert.match(E.r7Text(p), /^(Покупаем|Продаём) сейчас по \d+(\.\d\d)?\nСтоп-лосс \d+$/); }
+  for (const p of fill) { const z = byId.get(p.r); if (z) assert.ok(/^zone0?$/.test(z.k) && p.t > z.t && p.a[0] <= Math.max(z.a[1], z.a[2]) && p.a[0] >= Math.min(z.a[1], z.a[2]), 'inside the zone he named'); assert.match(E.r7Text(p), /Вход(ы)? \d/); }
+  // a result of a zone says from which entry
+  for (const p of g.posts.filter(p => p.k === 'pips' || p.k === 'safepips')) { const z = byId.get(p.r); if (z) assert.equal(/ от \d/.test(E.r7Text(p)), z.k !== 'mkt', E.r7Text(p)); assert.ok(!/пункт/.test(E.r7Text(p)), 'one word for pips'); }
+});
+
+test('the pips are the picture\'s: from his best entry to the price he would get as he writes, the most named apart', () => {
+  const { E, off } = live(), pics = E.S.sig.posts.filter(p => p.img && p.k !== 'bepips');
+  assert.ok(pics.length >= 2, 'pictures: ' + pics.length);
+  for (const p of pics) {
+    const m = p.img, best = (m.s > 0 ? Math.min : Math.max)(...m.lv), x = m.s > 0 ? m.bid : m.ask, last = m.d[m.d.length - 1];
+    assert.equal(p.a[0], Math.max(0, Math.round((x - best) / 100 * m.s * 10 / 5) * 5), 'the text and the picture are one figure');
+    assert.ok(last[3] >= m.bid - 1 && last[3] <= m.ask + 1 && last[1] >= last[3] && last[2] <= last[3], 'the last bar ends at the quote on its buttons');
+    if (p.a[4]) { assert.ok(p.a[4] >= p.a[0] + 20); assert.match(E.r7Text(p) + '\nМаксимум был', /Максимум был/); }
+  }
+  assert.ok(!off.includes('a stop over the market'), 'breakeven only with the price still past it');
+});
+
+test('he trades on XAUCORE himself: his trades are counted, his money and lots are the broker\'s, his result the capital\'s', () => {
+  const { E, off } = live(), S = E.S, a = S.sig.acc;
+  assert.deepEqual([...new Set(off)], [], 'the capital and his balance add up on every step');
+  assert.ok(a.n >= 5 && a.w <= a.n && a.deals.length >= 3 && a.ring.length >= 3, `${a.n} trades`);
+  assert.equal(E.capClients(), E.cli0 + 1, 'one client more');
+  // a trade of his now: seen in every count, gone from them as it closes
+  const g = S.sig; if (g.cur) { E.r7Set(false); g.on = true; g.lastBar = Math.floor(S.simClock / 60000) * 60000; }
+  const n0 = a.n, fl0 = E.capFloatC(), cap1 = E.capC(), bal1 = a.bal, q = E.quoteOf('XAUUSD'), lots = () => E.capOpenLots().XAUUSD[0], l0 = lots();
+  const c = E.r7Open(S.simClock, { kind: 'mkt', side: 1, sl: q.mid - 12 }); assert.ok(c);
+  assert.equal(E.r7Fl(), 0, 'not in before the post is out'); assert.equal(lots(), l0);
+  while (S.simClock < c.t0) { S.simClock += 5000; E.sigTick(); }
+  assert.equal(c.now, null); assert.ok(Math.abs(c.lv[0] - E.quoteOf('XAUUSD').ask) < .011, 'bought at the ask'); assert.equal(g.posts.find(p => p.id === c.zid).a[2], c.lv[0]);
+  assert.ok(Math.abs(lots() - l0 - .22) < 1e-9); assert.ok(E.r7Fl() < 0, 'the spread to begin with'); assert.ok(Math.abs(E.capFloatC() - fl0 - E.r7Fl()) < 1);
+  const p = E.r7Profile(); assert.equal(p.pos.d, 1); assert.equal(p.pos.l, .22); assert.equal(p.n, n0);
+  assert.equal(E.r7Ret(2), (E.r7Eq() - a.dep) / a.dep);
+  E.r7Set(false);
+  assert.equal(a.n, n0 + 1); assert.equal(E.r7Fl(), 0); assert.equal(lots(), l0); assert.equal(E.capC() - cap1, bal1 - a.bal, 'what he lost the broker has, to the cent');
+  assert.equal(a.deals[0].lv, 1); g.on = true;
+});
+
+test('his place among the traders, best first and worst first; none for an instrument he does not trade', () => {
+  const { E } = live(), S = E.S, r = E.r7Ret(2), was = S.crowd;
+  S.crowd = { seed: 1, on: false, boards: Array.from({ length: 12 }, () => ({ n: 40, top: [[1, r + .5, 0, 0], [2, r + .1, 0, 0], [3, r - .1, 0, 0]], bot: [[9, r - .9, 0, 0], [8, r - .5, 0, 0]], me: [{ id: '1', r: r - .2, place: 7 }] })) };
+  const ids = l => [...l.rows].map(x => x[0]);
+  assert.deepEqual(ids(E.crowdRankList(2, 0, false, 30)), [1, 2, -7, 3]); assert.equal(E.crowdRankList(2, 1, false, 30).n, 41);
+  assert.deepEqual(ids(E.crowdRankList(2, 0, true, 30)), [9, 8, -7]); assert.deepEqual(ids(E.crowdRankList(2, 0, false, 2)), [1, 2]);
+  assert.deepEqual(ids(E.crowdRankList(2, 2, false, 30)), [1, 2, 3], 'EURUSD is not his');
+  const me = E.crMe(S.crowd.boards[8], 2, 0); assert.deepEqual([me.place, me.n], [8, 42], 'he is above the owner here, so the owner is one place lower');
+  assert.deepEqual([E.crMe(S.crowd.boards[10], 2, 2).place, E.crMe(S.crowd.boards[10], 2, 2).n], [7, 41]);
+  S.crowd = was;
+});
+
+test('a channel from before his account: its signals are counted, the pictures give the entries and the pips back', () => {
+  const E = launch(engine({ seed: 3 })); channel(E); const S = E.S, g = S.sig, t = S.simClock - HOUR, cap0 = E.capC();
+  Object.assign(g.st, { n: 3, w: 2, l: 1, pips: 410, real: 100 }); g.lastBar = Math.floor(S.simClock / 60000) * 60000; g.seq = 10;
+  // (the owner's own: bought at 5290.32, the picture at 5305.52 and then at 5299.78, «205» under both)
+  const img = px => ({ tf: 'M5', s: 1, b: 5250, d: [[4000, 4100, 3900, 4032], [4032, 6100, 4000, Math.round((px - 5250) * 100)]], lv: [4032], sl: 4730, t0: t, t1: t + 600000, bid: null, ask: null });
+  g.posts = [{ id: 1, t, k: 'mkt', a: [1, 5257], s: 1, n: 60 }, { id: 2, t: t + 1000, k: 'pips', a: [205, 0, 1, 0], s: 2, n: 60, r: 1, img: img(5305.52) }, { id: 3, t: t + 2000, k: 'pips', a: [205, 1, 0, 0], s: 3, n: 60, r: 1, img: img(5299.78) }];
+  E.sigTick();
+  assert.equal(E.r7Text(g.posts[0]), 'Покупаем сейчас по 5290.32\nСтоп-лосс 5257');
+  assert.match(E.r7Text(g.posts[1]), /^150 пип ✅/); assert.match(E.r7Text(g.posts[2]), /^95 пип ✅[\s\S]*\nМаксимум был 205 пип$/);
+  assert.equal(g.acc.n, 3); assert.equal(g.acc.w, 2); assert.equal(g.acc.pl, 22000, '10 $ of gold by 0.22 lots');
+  assert.equal(E.capC() - cap0, -22000); assert.equal(g.acc.bal, g.acc.dep + 22000);
+});

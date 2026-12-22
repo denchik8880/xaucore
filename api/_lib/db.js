@@ -116,6 +116,8 @@ const MIGRATIONS = [
   // devices can follow live without re-downloading the ~250 KB state blob
   `ALTER TABLE states ADD COLUMN live      TEXT`,
   `ALTER TABLE states ADD COLUMN live_at   INTEGER NOT NULL DEFAULT 0`,
+  // when another device last asked for that frame: the driving one publishes it every second only while one does (2026-12-22)
+  `ALTER TABLE states ADD COLUMN watch_at  INTEGER NOT NULL DEFAULT 0`,
   // orders placed on a device that is not currently driving the market; the
   // driver drains this queue and executes them through the real engine
   `ALTER TABLE states ADD COLUMN ops       TEXT`,
