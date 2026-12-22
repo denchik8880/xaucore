@@ -401,6 +401,8 @@ test('our other rows take the tab bar\'s drop and every slider becomes theirs (t
   assert.match(sl, /_lgx\.glass\(el, \{ type: "slider" \}\)/);
   assert.match(sl, /if\(!x\.isConnected\)\{ try\{ if\(_lgx\) _lgx\.glass\.remove\(x\); \}catch\(e\)\{\} _lgxSl\.delete\(x\); \}/, 'a closed sheet\'s sliders leave');
   for (const css of [':root[data-glass="on"] .subtabs.lgx-row > .sub-glass{z-index:-1}', ':root[data-glass="on"] .subtabs.lgx-row > button{margin-block:4px;height:38px;min-height:0}',
+    // the line is as tall as the box, nothing else in it: the count's frame cannot push «Позиции» under «Ордера»
+    '\n:root[data-glass="on"] .subtabs.lgx-row > button{padding-block:0;border-bottom-width:0;line-height:38px}\n',
     '.lgs.lgx-sl > :is(.lgs-track,.lgs-knob){display:none}']) assert.ok(html.includes(css), css);
   assert.match(html, /^var _lgxRows = new Map\(\), _lgxSl = new Set\(\);/m, '(var: read before its line may run)');
 });
