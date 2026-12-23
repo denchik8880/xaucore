@@ -196,7 +196,7 @@ test('the sentiment, the ranking and a profile come from the crowd; a mirror nev
   assert.ok(p && p.tid === tid && p.n > 0 && Array.isArray(p.ring));
   assert.ok(E.S.crowd.vis[tid], 'the best are kept for the mirrors');
   const id = E.crowdIdent(E.S.crowd.seed, tid);
-  assert.match(id.name, /^[A-Za-z]+ [A-Z]\.$/);
+  assert.ok(id.name.length > 1 && id.ini.length === 2, id.name);     // (what names there are: crowd-names.test.mjs)
   assert.match(id.cc, /^[A-Z]{2}$/);
   // the owner's place once its account has closed a deal
   const pos = E.openPosition('buy', .1, { quiet: true }); E.manualNudge(+2); E.closePosition(pos.id, 'manual');
@@ -213,7 +213,7 @@ test('the sentiment, the ranking and a profile come from the crowd; a mirror nev
   E.XC.follower = false;
 });
 
-test('every country can appear; names are a first name and an initial; no word «виртуальный» anywhere', () => {
+test('every country can appear; no word «виртуальный» anywhere', () => {
   const E = engine({ n0: 200 });
   const seen = new Set();
   for (let t = 1; t <= 20000; t++) seen.add(E.crowdIdent(9, t).cc);
@@ -513,12 +513,15 @@ test('the ranking holds everyone, the losers too, best first or worst first', ()
   const E = shared();
   E.crowdBoardsNow(E.crowdCur());
   const best = E.crowdRankList(2, 0, false, 100000), worst = E.crowdRankList(2, 0, true, 100000), b = E.S.crowd.boards[2 * 4];
-  assert.equal(best.n, b.n, 'the same clients as the stored board');
-  assert.equal(best.rows.length, best.n, 'everyone');
-  for (let k = 1; k < best.rows.length; k++) assert.ok(best.rows[k - 1][1] >= best.rows[k][1]);
-  assert.ok(best.rows.some(r => r[1] < 0), 'losers are in it');
-  assert.equal(worst.rows[0][1], best.rows[best.rows.length - 1][1], 'worst first starts where best first ends');
-  for (let k = 1; k < worst.rows.length; k++) assert.ok(worst.rows[k - 1][1] <= worst.rows[k][1]);
+  assert.equal(best.n, b.n, 'the same clients as the stored board'); assert.equal(best.m, b.m);
+  assert.equal(best.rows.length, best.m, 'everyone');
+  // (since 2026-12-23 a place takes closed deals: the ranked ones first, n of them, then the ones without a place)
+  const ranked = L => L.rows.filter(r => r[4]), rest = L => L.rows.filter(r => !r[4]);
+  assert.equal(ranked(best).length, best.n); assert.deepEqual(best.rows.slice(0, best.n), ranked(best)); assert.ok(best.n > 100);
+  for (const g of [ranked(best), rest(best)]) for (let k = 1; k < g.length; k++) assert.ok(g[k - 1][1] >= g[k][1]);
+  assert.ok(ranked(best).some(r => r[1] < 0), 'losers are in it');
+  assert.equal(worst.rows[0][1], best.rows[best.n - 1][1], 'worst first starts where best first ends');
+  for (const g of [ranked(worst), rest(worst)]) for (let k = 1; k < g.length; k++) assert.ok(g[k - 1][1] <= g[k][1]);
   assert.deepEqual(b.top[0], best.rows[0]);
   assert.ok(b.bot && b.bot.length && b.bot[0][1] <= b.top[b.top.length - 1][1], 'a mirror gets the 30 worst too');
 });
@@ -606,7 +609,8 @@ test('a young broker\'s ranking shows the clients trading now, before their firs
   assert.ok(openNoDeal > 0, 'clients with an open position and no closed deal yet: ' + openNoDeal);
   for (const per of [0, 1, 2]) {
     const L = E.crowdRankList(per, 0, false, 100000);
-    assert.ok(L.n >= open, 'period ' + per + ': everyone trading is ranked (' + L.n + ' of ' + open + ' with positions)');
+    assert.ok(L.m >= open && L.rows.length === L.m, 'period ' + per + ': everyone trading is listed (' + L.m + ' of ' + open + ' with positions)');
+    assert.ok(L.need >= 1 && L.need <= 2, 'on the first day one closed deal gives a place, past its midnight two: ' + L.need); assert.ok(L.rows.filter(r => !r[4]).length >= openNoDeal, 'the others stand after them, without one yet');
   }
   E.crowdBoardsNow(E.crowdCur());
   assert.ok(E.S.crowd.boards[0].top.length > 0, 'the stored board has them too');

@@ -1,5 +1,5 @@
 /*! liquid-glass 1.4.1 | MIT | github.com/millkivey/liquid-glass | The loupe is after AndroidLiquidGlass, Copyright 2025 Kyant, Apache-2.0 */
-/* Changed for XAUCORE (2026-12-19): one line in Tabs (addStyle), marked «XAUCORE» there. */
+/* Changed for XAUCORE, each line marked «XAUCORE»: one in Tabs (addStyle, 2026-12-19), two in the maps of live glass (cutOf, boxBend, 2026-12-23). */
 
 // src/optics.js
 var profiles = {
@@ -249,6 +249,7 @@ var MIDDLE = { x: MID, y: MID };
 var spanOf = (part3, size, c, m) => part3 === START ? [-m, c + m] : part3 === MID ? [c - 1, Math.max(0, size - 2 * c + 2)] : part3 === END ? [size - c, c + m] : [-m, size + m * 2];
 var SMALL = 16e3;
 function cutOf(w, h, r, edge, k) {
+  return null;  // XAUCORE: never cut - a strip one pixel wide drawn out along the glass and the merge of the parts cost Chromium's graphics process 19 ms a frame for the tab bar's drop on a 1440 px phone, the same picture whole 1.3 (a frame at 120 Hz has 8)
   const c = Math.ceil(Math.max(r, edge)) + 1, long = [w, h].map((v) => v > 2 * c + 8);
   return w * h * k * k > SMALL && (long[0] || long[1]) ? { c, long } : null;
 }
@@ -273,6 +274,7 @@ function drawMap(cut2, w, h, r, edge, k, m, max, at, cover = () => 1, near = () 
 var fine = (w, h, dpr2) => w * h * dpr2 * dpr2 < 4e5 ? dpr2 : 1;
 var ZOOMED = 0.5;
 function boxBend(w, h, r, o, dpr2 = 1, m = 0, light = false, aside = 0) {
+  if (light) dpr2 = 1;  // XAUCORE: one map pixel a CSS pixel - every frame hands the map to the graphics card again, for each step that reads it
   const pull = 1 - 1 / (o.zoom || 1), k = light && pull ? ZOOMED : fine(w, h, dpr2), cut2 = light && !pull ? cutOf(w, h, r, o.bezel, k) : null;
   return once(["bend", ...sizeOf(w, h, cut2), r, k, m, light, aside, o.bezel, o.depth, o.gap, o.ior, o.profile, o.most, o.near, pull], () => {
     const bend = bendTable(o), max = Math.hypot(bend.max, 2 * aside) + Math.abs(pull) * (Math.max(w, h) / 2 + m) || 1, band = bandOf(w, h, o);

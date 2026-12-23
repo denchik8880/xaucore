@@ -17,7 +17,7 @@ function slice(start, end) {
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const GESTURES = slice('function chartZoom(k){', '\n') + '\n'
   + slice('function chartEnterManual(){', '/* Scale the price axis about its current centre.')
-  + slice('function chartDragFrame(now){', 'function chartGoLatest(){')
+  + slice('const FUT_PULL = ', '/* the Charts tab: the chart fills the screen')
   + slice('function setupChartCanvas(){', 'function fitCanvas(c){');
 const FIT = slice('function chartFitRange(', '\nfunction drawChart(){');
 
@@ -30,8 +30,8 @@ function chartEnv({ owner = true, dpr = 3, chartInit = {} } = {}) {
   const ctx = {
     chart, document: { getElementById: k => k === 'chartCanvas' ? c : null }, window: { devicePixelRatio: dpr }, Date, Math, performance,
     S: { ui: { chartTF: 'M1' } }, VQ: () => ({ mid: 4500 }), lgNewOn: () => owner,
-    pmSetup() {}, chartTabHeight() {}, fitCanvas(cv) { cv._w = 400; }, chartZones() {}, drawChart() {}, chartStopFling() {}, chartDraw() {}, _chartRaf: 0,
-    chartFling() {}, chartClampOffset: o => clamp(o, -40, 5000), clamp, V_MIN: 0.18, V_MAX: 14, setTimeout: () => 0, clearTimeout() {},
+    pmSetup() {}, chartTabHeight() {}, fitCanvas(cv) { cv._w = 400; }, chartZones() {}, drawChart() {}, chartDraw() {}, _chartRaf: 0, EASE_DT: 34,
+    candlesOf: () => ({ length: 5000 }), curSym: () => 'XAUUSD', clamp, V_MIN: 0.18, V_MAX: 14, setTimeout: () => 0, clearTimeout() {},
     requestAnimationFrame: f => { frames.set(++id, f); return id; }, cancelAnimationFrame: n => frames.delete(n),
   };
   vm.createContext(ctx);
@@ -47,80 +47,96 @@ function chartEnv({ owner = true, dpr = 3, chartInit = {} } = {}) {
   return { ctx, c, chart, frame, ev, drag };
 }
 
-test('the owner\'s chart area never takes the price scale: a mostly vertical drag still pans time and the scale keeps fitting', () => {
+test('a finger carries the chart both ways, 1:1: time sideways, price up and down, the scale still under it', () => {
   const { chart, drag } = chartEnv();
   drag([[100, 100], [104, 130], [108, 200]]);
-  assert.equal(chart.vCenter, null, 'still the auto-fit');
-  assert.equal(chart.vZoom, 1);
   assert.ok(Math.abs(chart.offset - 8 / 7) < 1e-9, 'the sideways part of it moved the chart in time');
+  assert.ok(Math.abs(chart.vCenter - (4500 + 100 * 20 / 600)) < 1e-9, '100 px down of a 600 px plot showing $20: the prices above come into view');
+  assert.equal(chart.vZoom, 1); assert.equal(chart.vBase, 10, 'the same $20 on the plot');
+  const side = chartEnv();
+  side.drag([[100, 100], [140, 100], [240, 100]]);
+  assert.equal(side.chart.vCenter, 4500, 'a level drag keeps the prices where they are - and still: no re-fit under the finger');
+  assert.ok(Math.abs(side.chart.offset - 20) < 1e-9);
 });
 
-test('the owner\'s sideways drag hands a manual scale back to the auto-fit, gliding from the range on screen', () => {
-  const { chart, drag, ctx } = chartEnv({ chartInit: { vCenter: 4500, vZoom: 2, vBase: 10, _lastRange: { hi: 4505, lo: 4495 } } });
-  const t0 = ctx.performance.now();
-  drag([[100, 100], [140, 104], [200, 110]]);
-  assert.equal(chart.vCenter, null); assert.equal(chart.vZoom, 1); assert.equal(chart.vBase, 0);
-  const R = chart._easeRange;
-  assert.ok(R, 'the auto range starts from the manual one');
-  assert.equal(R.hi, 4505); assert.equal(R.lo, 4495);
-  assert.equal(R.key, 'M1|640', 'drawChart\'s own key: the timeframe and the canvas height');
-  assert.ok(R.t >= t0);
-  assert.ok(chart.offset > 0);
-});
-
-test('a scale made manual on the owner\'s axis still pans up and down with a clearly vertical drag', () => {
-  const { chart, drag } = chartEnv({ chartInit: { vCenter: 4500, vZoom: 1, vBase: 10 } });
-  drag([[100, 100], [101, 130], [102, 160]]);
-  assert.ok(chart.vCenter > 4500, 'dragged down, the prices above came into view');
-  assert.ok(Math.abs(chart.vCenter - (4500 + 60 * 20 / 600)) < 1e-9, '60 px of a 600 px plot showing $20');
-});
-
-test('the owner\'s pinch on the chart area zooms time only, by the fingers\' distance, and the gap thins with the bars', () => {
-  const { chart, c, ev } = chartEnv({ chartInit: { vCenter: 4500, vZoom: 2, vBase: 10 } });
+test('thrown along the time axis the chart rolls on and the scale goes back to the candles, gliding from what is on screen', () => {
+  const { chart, c, ev, frame, ctx } = chartEnv();
   c.ontouchstart(ev([[100, 100]]));
-  c.ontouchstart(ev([[100, 100], [110, 300]]));                     // fingers one above the other, as in the user's video
-  assert.equal(chart.vCenter, null, 'a pinch on the chart area hands the scale back to the auto-fit');
-  c.ontouchmove(ev([[100, 150], [110, 250]], 16));
-  const k = Math.hypot(10, 100) / Math.hypot(10, 200);
-  assert.ok(Math.abs(chart.barW - 5 * k) < 1e-9, 'thinner bars');
-  assert.ok(Math.abs(chart.gap - 0.4 * chart.barW) < 1e-9, 'a gap 2/5 of the body below the default width');
-  assert.equal(chart.vZoom, 1); assert.equal(chart.vCenter, null, 'the price axis untouched');
-  c.ontouchend(ev([]));
+  for (let k = 1; k <= 6; k++) { c.ontouchmove(ev([[100 + k * 20, 100 + k * 3]], 16 * k)); frame(16 * k); }
+  assert.ok(chart.vCenter != null, 'manual under the finger');
+  const off = chart.offset; chart._lastRange = { hi: 4512, lo: 4492 };
+  c.ontouchend(ev([], 100));
+  assert.equal(chart.vCenter, null, 'the auto-fit again'); assert.equal(chart.vZoom, 1);
+  assert.deepEqual([chart._easeRange.hi, chart._easeRange.lo, chart._easeRange.key], [4512, 4492, 'M1|640'], 'from the range on screen');
+  assert.ok(chart.fling, 'it rolls');
+  frame(ctx.performance.now() + 300); frame(ctx.performance.now() + 2000);
+  assert.ok(chart.offset > off + 40, 'about a second at the finger\'s speed: ' + chart.offset);
+  assert.equal(chart.fling, 0, 'and stops');
+  // a throw straight up is no throw in time: the price stays where it was put
+  const up = chartEnv();
+  up.c.ontouchstart(up.ev([[200, 400]]));
+  for (let k = 1; k <= 6; k++) { up.c.ontouchmove(up.ev([[200 + k, 400 - k * 25]], 16 * k)); up.frame(16 * k); }
+  up.c.ontouchend(up.ev([], 100));
+  assert.ok(up.chart.vCenter < 4500, 'still the user\'s own place'); assert.ok(!up.chart.fling);
 });
 
-test('swiped back, the owner\'s pinch keeps the bars under the fingers; at the live edge the newest bar stays put', () => {
-  const { chart, c, ev } = chartEnv({ chartInit: { offset: 100 } });
-  const barAt = x => (1000 - chart.offset) - (chart._barsW - x) / (chart.barW + chart.gap);
-  const before = barAt(105);
-  c.ontouchstart(ev([[100, 100], [110, 300]]));
-  c.ontouchmove(ev([[100, 160], [110, 240]], 16));
-  assert.ok(chart.barW < 5);
-  assert.ok(Math.abs(barAt(105) - before) < 1e-9, 'the bar between the fingers stays between them');
-  c.ontouchend(ev([]));
-  const live = chartEnv();
-  live.c.ontouchstart(live.ev([[100, 100], [110, 300]]));
-  live.c.ontouchmove(live.ev([[100, 160], [110, 240]], 16));
-  assert.ok(live.chart.barW < 5);
-  assert.equal(live.chart.offset, 0, 'the newest bar stays at the right');
+test('let go at rest the chart stays where it was put - unless hardly a candle is left on it', () => {
+  const stay = chartEnv({ chartInit: { _bars: [4508, 4492] } });
+  stay.drag([[100, 100], [100, 200], [100, 300]]);
+  assert.ok(stay.chart.vCenter > 4506, 'moved and left');
+  const gone = chartEnv({ chartInit: { _bars: [4508, 4492], _lastRange: { hi: 4530, lo: 4507.9 } } });
+  gone.drag([[100, 100], [100, 200], [100, 300]]);
+  assert.equal(gone.chart.vCenter, null, 'an empty plot is never left: the scale fits the candles again');
 });
 
-test('pulled past the newest bar, the owner\'s pinch keeps the offset inside the limits of the new bar width', () => {
-  const { chart, c, ev, ctx } = chartEnv({ chartInit: { offset: -40 } });
-  ctx.chartClampOffset = o => clamp(o, -280 / (chart.barW + chart.gap), 5000);   // the slack is in px: wider bars, fewer of them
-  c.ontouchstart(ev([[100, 200], [110, 300]]));
-  c.ontouchmove(ev([[100, 150], [110, 350]], 16));                  // fingers spread twice as far apart
-  assert.ok(chart.barW > 9.9, 'wider bars');
-  assert.ok(Math.abs(chart.offset - -280 / (chart.barW + chart.gap)) < 1e-9, 'the newest bars are not left squeezed at the left edge');
-  c.ontouchend(ev([]));
+test('the newest bar can be pulled in to 19 % of the plot; past it a rubber band that springs back; a throw stops earlier', () => {
+  const { chart, c, ev, frame, ctx } = chartEnv(), w = 335 / 7, low = -.81 * w;
+  c.ontouchstart(ev([[390 - 60, 300]]));
+  c.ontouchmove(ev([[200, 300]], 16)); frame(16);
+  c.ontouchmove(ev([[20, 300]], 32)); frame(32);
+  assert.ok(chart.offset < low - .5 && chart.offset > low - 40 / 7, 'a little past the limit, ever harder: ' + chart.offset);
+  c.ontouchend(ev([], 200));
+  const t = ctx.performance.now(); frame(t + 60); frame(t + 400); frame(t + 600);
+  assert.ok(Math.abs(chart.offset - low) < 1e-9, 'back at the limit: ' + chart.offset);
+  assert.ok(Math.abs(ctx.chartFlingMin() - -.3 * w) < 1e-9, 'a throw into the space ahead stops at 30 %, as measured before');
+  // the button that brings it back: it says which way the chart was left
+  assert.equal(ctx.chartAway(false), -1, 'moved by hand'); chart.vCenter = null;
+  assert.equal(ctx.chartAway(false), -1, 'far ahead'); chart.offset = 0;
+  assert.equal(ctx.chartAway(false), 0, 'where it stands by itself'); chart.offset = 30;
+  assert.equal(ctx.chartAway(false), 1, 'the newest bar off the screen');
+  chart.offset = 0; chart.vCenter = 4500; assert.equal(ctx.chartAway(true), -1);
+  ctx.chartGoLatest(); assert.equal(chart.vCenter, null, 'its tap: the scale fits again');
 });
 
-test('a sideways swipe begun on the owner\'s price labels pans time and keeps the fit; up / down there still takes the scale', () => {
+test('a pinch scales each axis by its own share of the fingers\' distance, about the point between them', () => {
+  // fingers one above the other: the price alone
+  const v = chartEnv();
+  v.c.ontouchstart(v.ev([[100, 100], [110, 300]])); v.c.ontouchmove(v.ev([[100, 150], [110, 250]], 16));
+  assert.equal(v.chart.barW, 5, 'time untouched'); assert.equal(v.chart.vZoom, .5, 'half the distance: twice the prices');
+  assert.ok(Math.abs(v.chart.vCenter + 40 * (.5 - 200 / 600) - (4500 + 20 * (.5 - 200 / 600))) < 1e-9, 'the price between the fingers stays between them');
+  // side by side: time alone, the scale goes on fitting the candles
+  const h = chartEnv({ chartInit: { offset: 100 } }), at = x => -h.chart.offset - (335 - x) / (h.chart.barW + h.chart.gap), was = at(150);
+  h.c.ontouchstart(h.ev([[100, 200], [200, 210]])); h.c.ontouchmove(h.ev([[50, 200], [250, 210]], 16));
+  assert.ok(Math.abs(h.chart.barW - 10) < 1e-9); assert.equal(h.chart.vCenter, null, 'still the auto-fit');
+  assert.ok(Math.abs(at(150) - was) < 1e-9, 'the bar between the fingers stays between them');
+  // aslant: both; at the live edge the newest bar stays at the right
+  const d = chartEnv();
+  d.c.ontouchstart(d.ev([[100, 100], [200, 220]])); d.c.ontouchmove(d.ev([[125, 130], [175, 190]], 16));
+  assert.ok(Math.abs(d.chart.barW - 2.5) < 1e-9); assert.ok(Math.abs(d.chart.gap - 1) < 1e-9, 'the gap thins with the bars');
+  assert.equal(d.chart.vZoom, .5); assert.equal(d.chart.offset, 0);
+  // one finger leaves first: the other carries the chart on
+  d.c.ontouchend(d.ev([[125, 130]], 40)); assert.ok(d.chart.drag && !d.chart.drag.active);
+  d.c.ontouchmove(d.ev([[160, 130]], 56)); d.frame(56); assert.ok(d.chart.offset > 5);
+  d.c.ontouchend(d.ev([], 300));
+});
+
+test('a sideways swipe begun on the price labels pans the chart; up / down there still takes the scale', () => {
   const { chart, c, ev, frame } = chartEnv({ chartInit: { offset: 50 } });
   c.ontouchstart(ev([[370, 300]]));                                 // on the labels (the axis strip starts at x 342)
   c.ontouchmove(ev([[362, 301]], 16)); frame(16);
   c.ontouchmove(ev([[330, 302]], 32)); frame(32);
   c.ontouchmove(ev([[290, 303]], 48)); frame(48);
-  assert.equal(chart.vCenter, null, 'still the auto-fit');
+  assert.equal(chart.vZoom, 1, 'the scale is not stretched');
   assert.ok(Math.abs(chart.offset - (50 - 80 / 7)) < 1e-9, 'the chart moved in time with the finger (80 px left: newer bars): ' + chart.offset);
   c.ontouchend(ev([], 300));
   const v = chartEnv();

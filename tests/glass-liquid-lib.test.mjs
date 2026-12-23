@@ -12,17 +12,19 @@ const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), '
 const sec = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return html.slice(i, j); };
 const V = new URL('../public/vendor/liquid-glass/', import.meta.url);
 
-test('the library is vendored with its licences, changed in one marked line, and nothing in it calls out or runs strings', () => {
+test('the library is vendored with its licences, changed in three marked lines, and nothing in it calls out or runs strings', () => {
   const lib = fs.readFileSync(new URL('liquid-glass.js', V), 'utf8').replaceAll('\r\n', '\n');   // (a checkout may write CRLF)
   assert.match(fs.readFileSync(new URL('LICENSE', V), 'utf8'), /MIT License/);
   assert.match(fs.readFileSync(new URL('NOTICE', V), 'utf8'), /Apache/);
-  assert.match(lib, /^\/\*! liquid-glass 1\.4\.1 \| MIT \| github\.com\/millkivey\/liquid-glass[^\n]*\*\/\n\/\* Changed for XAUCORE \(2026-12-19\): one line in Tabs \(addStyle\), marked «XAUCORE» there\. \*\/\n/);
-  assert.equal(lib.split('\n').filter(l => l.includes('XAUCORE')).length, 2, 'the note and the one changed line');
+  assert.match(lib, /^\/\*! liquid-glass 1\.4\.1 \| MIT \| github\.com\/millkivey\/liquid-glass[^\n]*\*\/\n\/\* Changed for XAUCORE, each line marked «XAUCORE»: one in Tabs \(addStyle, 2026-12-19\), two in the maps of live glass \(cutOf, boxBend, 2026-12-23\)\. \*\/\n/);
+  assert.equal(lib.split('\n').filter(l => l.includes('XAUCORE')).length, 4, 'the note and the three lines');
   // the rest is upstream 1.4.1 to the byte (sha-256 of the file as vendored on 2026-12-17)
   assert.equal(crypto.createHash('sha256').update(lib.split('\n').filter(l => !l.includes('XAUCORE')).join('\n'), 'utf8').digest('hex'),
     '7153aba25a318c0cc55aa9712774d530e1cea9b8a9cbf059f755307971ce5aca', 'nothing else in it changed');
   // tabs with no bar of their own (ours) had no stylesheet: only a pane, a control or a scrubber added it
   assert.match(lib, /var Tabs = class \{\n  constructor\(el, options = \{\}\) \{\n    var _a;\n    addStyle\(\);  \/\/ XAUCORE: /);
+  // the maps of live glass: whole, at one map pixel a CSS pixel (tests/glass-optics.test.mjs weighs why)
+  assert.match(lib, /function cutOf\(w, h, r, edge, k\) \{\n  return null;  \/\/ XAUCORE: /); assert.match(lib, /light = false, aside = 0\) \{\n  if \(light\) dpr2 = 1;  \/\/ XAUCORE: /);
   assert.match(lib, /export \{\n  auto,\n  config,\n  defaults,\n  glass2 as glass,\n  play\n\};\s*$/, 'the ES module build: nothing starts by itself');
   assert.ok(!/\b(eval|new Function|XMLHttpRequest|WebSocket|sendBeacon|document\.cookie|localStorage|sessionStorage|indexedDB)\b/.test(lib));
   assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(lib), 'no address of its own to call');

@@ -41,15 +41,15 @@ test('the bend is theirs: Snell\'s law over a soft rim (pane, button) and the tu
 });
 
 test('their map and filter: 128 is «stay», the shift scattered, no last blur, the rainbow along the rim, our rim light kept', () => {
-  const map = sec('function lgoMap(kind, w, h, r, o, k, edge, whole){', '\n}\n');
+  const map = sec('function lgoMap(kind, w, h, r, o, k, edge){', '\n}\n');
   assert.match(map, /p\[ix\] = Math\.max\(0, Math\.min\(255, Math\.floor\(127\.5 \+ 127\.5 \* vx \/ max \+ lgoGrain\(i, j\)\)\)\);/);
   assert.match(map, /if\(kind === "turn"\)\{ if\(d < band\)\{ const f = lgoFade\(Math\.max\(0, d\), band\) \* \(edge \? lgoEdge\(y, h, edge\) : 1\); vx = q\.y \* f; vy = -q\.x \* f; \} \}/, 'the turn map runs along the rim');
   assert.match(map, /p\[ix \+ 2\] = kind === "turn" \? 0 : lgGlowAt\(d\);/, 'blue: our rim light\'s mask, exact');
-  assert.match(map, /const m = \{ parts, c, flat: cut && long\[0\] && long\[1\], scale: 2 \* max \};/, 'feDisplacementMap\'s scale undoes the encoding');
+  assert.match(map, /const m = \{ parts: \[\{ x: 0, y: 0, w, h, url: cv\.toDataURL\(\) \}\], scale: 2 \* max \};/, 'one picture; feDisplacementMap\'s scale undoes the encoding');
   const fl = sec('function lgoFilterId(w, h, r, o, opt){', '\n}\n');
   for (const k of ['pass("SourceGraphic", "m", map.scale * str, false, rb ? "bent" : "o");', 'pass("bent", "turn", -2 * rb, true, "t0");',
     'pass("bent", "turn", 2 * rb, true, "t2");', 'result: "o" });\n  }', 'if(gl) lgGlowStage(fl, el, gl);', '_lgoDms.push(d);',
-    'el("feFlood", { "flood-color": "rgb(128,128,0)", x: x + pad, y: y + pad, width: X, height: Y, result: res + "f" });', 'const mg = el("feMerge", { result: res });'])
+    'if(pad) el("feFlood", { "flood-color": "rgb(128,128,0)", result: res + "p" });', 'if(pad){ const mg = el("feMerge", { result: res });'])
     assert.ok(fl.includes(k), k);
   assert.ok(!fl.includes('feGaussianBlur'), 'crystal inside: no last blur over what is seen through the glass');
   assert.ok(!/LG_UI\.refract/.test(fl), '«Преломление» is no part of a filter\'s name: lgScaleAll sets it in place');
@@ -67,45 +67,45 @@ test('their map and filter: 128 is «stay», the shift scattered, no last blur, 
   assert.match(html, /MIT License, Copyright \(c\) 2026 millkivey; the licence is in\n   \/vendor\/liquid-glass\/LICENSE/);
 });
 
-// lgoMap run for real on a canvas stand-in: their density, and their cut gives the picture the whole map gives
-function mapRig(dpr) {
-  const ctx = { Math, Object, window: { devicePixelRatio: dpr }, Map, Float32Array, Uint8ClampedArray };
+// lgoMap run for real on a canvas stand-in
+function mapRig() {
+  const ctx = { Math, Object, window: { devicePixelRatio: 3.5 }, Map, Float32Array, Uint8Array, Uint32Array, Uint8ClampedArray };
   ctx.document = { createElement: () => { const cv = { width: 0, height: 0 }; cv.getContext = () => ({ createImageData: (W, H) => ({ data: new Uint8ClampedArray(W * H * 4) }), putImageData: img => { cv.img = img; } });
     cv.toDataURL = () => { const u = 'map:' + (ctx.n = (ctx.n || 0) + 1); ctx.store[u] = { W: cv.width, H: cv.height, d: cv.img.data }; return u; }; return cv; } };
   ctx.store = {};
   vm.createContext(ctx);
-  vm.runInContext(optics + '\n' + sec('const lgoGrain =', '\n') + '\n' + sec('const lgoFade =', '\n') + '\n' + sec('const _lgoMaps = ', '\n') + '\n' + sec('const lgoEdge = ', '\n') + '\n'
-    + sec('const LGO_SMALL = ', '\n') + '\n' + sec('const lgoSpan = ', '\n') + '\n' + sec('function lgoDensity(kind, w, h, frosted){', '\n}\n') + '\n}\n'
-    + sec('const lgGlowAt = ', '\n') + '\n' + sec('function lgoMap(kind, w, h, r, o, k, edge, whole){', '\n}\n') + '\n}\nthis.map = lgoMap; this.density = lgoDensity; this.P = LGO_PANE; this.B = LGO_BUTTON;', ctx);
+  vm.runInContext(optics + '\n' + sec('const lgoGrain =', '\n') + '\n' + sec('const lgoFade =', '\n') + '\n' + sec('const _lgoMaps = ', '\n') + '\n' + sec('const lgoEdge = ', '\n') + '\n' + sec('const lgoDensity = ', '\n') + '\n'
+    + sec('const lgGlowAt = ', '\n') + '\n' + sec('function lgoMap(kind, w, h, r, o, k, edge){', '\n}\n') + '\n}\nthis.map = lgoMap; this.density = lgoDensity; this.P = LGO_PANE; this.B = LGO_BUTTON; this.glow = lgGlowAt; this.grain = lgoGrain; this.lgoField = lgoField; this.lgoTable = lgoTable;', ctx);
   return ctx;
 }
-test('their density and their cut: at most 2 map pixels a CSS pixel for clear glass, 1 frosted and for the rainbow; a big map in parts, the same picture', () => {
-  const c = mapRig(3.5);
-  assert.equal(c.density('bend', 174, 56, false), 2, 'clear glass: 2 on a 3.5x phone (it was 3)');
-  assert.equal(c.density('bend', 174, 56, true), 1, 'frosted: 1');
-  assert.equal(c.density('turn', 174, 56, false), 1, 'the rainbow\'s turn map: 1');
-  assert.equal(c.density('bend', 400, 300, false), 1, 'huge: 1 (their fine())');
-  assert.equal(mapRig(1).density('bend', 44, 44, false), 1);
-  // the same picture: every CSS point of a 174×56 capsule and a 300×120 pane read from the parts and from the whole map
-  for (const [w, h, r, o] of [[174, 56, 28, c.B], [300, 120, 28, c.P], [120, 36, 18, c.B]]) {
-    const cut = c.map('bend', w, h, r, o, 2, '', false), whole = c.map('bend', w, h, r, o, 2, '', true);
-    assert.ok(cut.parts.length > 1 && whole.parts.length === 1, w + 'x' + h + ': cut into parts');
-    assert.equal(cut.scale, whole.scale);
-    const px = (part, x, y) => { const s = c.store[part.url], i = Math.min(s.W - 1, Math.floor((x - part.x) / part.w * s.W)), j = Math.min(s.H - 1, Math.floor((y - part.y) / part.h * s.H)), k = (j * s.W + i) * 4; return [s.d[k], s.d[k + 1], s.d[k + 2]]; };
-    const at = (m, x, y) => { let v = [128, 128, 0];   // (the flood: «stay»)
-      for (const q of m.parts) if (x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h) v = px(q, x, y);
-      return v; };
-    let worst = 0, total = 0;
-    for (let y = .25; y < h; y += .5) for (let x = .25; x < w; x += .5) {
-      const a = at(cut, x, y), b = at(whole, x, y); total++;
-      worst = Math.max(worst, Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+test('a map is one light picture (2026-12-23, «жидкое стекло фризит на телефоне»): one map pixel a CSS pixel, never cut and merged again - ours and the library\'s', () => {
+  const c = mapRig();
+  assert.equal(c.density('bend', 174, 56), 1, 'whatever the screen: each frame hands every map to the graphics card again');
+  // every pixel of it is the bend itself, the flat middle too (a row's middle is skipped, not left empty)
+  for (const [w, h, r, o] of [[174, 56, 28, c.B], [300, 120, 28, c.P], [44, 44, 22, c.B], [328, 56, 28, c.B]]) {
+    const m = c.map('bend', w, h, r, o, 1, ''), q = m.parts[0], s = c.store[q.url]; assert.equal(m.parts.length, 1); assert.deepEqual([q.x, q.y, q.w, q.h, s.W, s.H], [0, 0, w, h, w, h]);
+    const T = c.lgoTable(o), bz = Math.min(o.bezel, h / 2), r2 = Math.min(Math.max(r, bz), w / 2, h / 2), e = { x: 0, y: 0 }, n = { x: 0, y: 0 }; let worst = 0;
+    assert.ok(Math.abs(m.scale - 2 * T.max) < 1e-6);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const d2 = c.lgoField(i + .5, j + .5, w, h, r2, e), d = c.lgoField(i + .5, j + .5, w, h, r, n), b = d < bz ? T.at(Math.max(0, d)) : 0, ix = (j * w + i) * 4;
+      worst = Math.max(worst, Math.abs(s.d[ix] - Math.floor(127.5 + 127.5 * e.x * b / T.max + c.grain(i, j))), Math.abs(s.d[ix + 1] - Math.floor(127.5 + 127.5 * e.y * b / T.max + c.grain(i + 47, j + 17))));
+      if (d < 20) worst = Math.max(worst, Math.abs(s.d[ix + 2] - Math.round(c.glow(d))));
+      assert.equal(s.d[ix + 3], 255); void d2;
     }
-    assert.ok(worst <= 2, `${w}x${h}: the parts read as the whole map to the rounding (worst ${worst} of 255)`);
-    const pixels = m => m.parts.reduce((s, q) => s + c.store[q.url].W * c.store[q.url].H, 0);
-    assert.ok(pixels(cut) < pixels(whole) / 2, `${w}x${h}: a fraction of the pixels (${pixels(cut)} of ${pixels(whole)})`);
+    assert.ok(worst <= 1, `${w}x${h}: worst ${worst} of 255`);
   }
-  // a map that also magnifies (a drop's) and one a moving drop stretches stay whole
-  assert.equal(c.map('bend', 174, 56, 28, Object.assign({}, c.B, { zoom: 1.13 }), 2, '', false).parts.length, 1);
+  // in the filter: one feImage where the glass is, and a merge only round a plate that is smaller than its box
+  const fl = sec('function lgoFilterId(w, h, r, o, opt){', '\n}\n'); assert.equal((fl.match(/el\("feImage"/g) || []).length, 1); assert.ok(!/lgoSpan|LGO_MID/.test(html));
+  // the library's drop and panes: the same two lines in its own file, marked
+  const lib = fs.readFileSync(new URL('../public/vendor/liquid-glass/liquid-glass.js', import.meta.url), 'utf8');
+  assert.match(lib, /function cutOf\(w, h, r, edge, k\) \{\n {2}return null; {2}\/\/ XAUCORE: /); assert.match(lib, / {2}if \(light\) dpr2 = 1; {2}\/\/ XAUCORE: /);
+});
+
+test('glass that lies on the page itself keeps its colour and light and no bend: there is only the page\'s even ground under it', () => {
+  const b = lensRig(true), tile = { ...piece(), matches: q => q === '.still' }; tile.rainTail = 'x';
+  b.lgGlass(tile, 158, 180, 18, 0, false, false, 19); assert.equal(tile.style.backdropFilter, 'saturate(1.35) brightness(1.03)'); assert.equal(tile.rainTail, null, 'nothing to part while the page moves either');
+  b.lgGlass(tile, 320, 52, undefined, 16); assert.equal(tile.style.backdropFilter, 'saturate(1.8) brightness(1.03)');
+  assert.match(html, /\nconst LGO_STILL = "#app :is\(\.mc-act-ic,\.mc-pill,\.mc-acsel,\.mc-tile\)";\n/);
 });
 
 // lgGlass run for real, the owner's way and everyone's: the same piece must get the same material - only the filter
@@ -115,7 +115,7 @@ function lensRig(newOn) {
     Math, JSON, LG_LENS: true, LGQ: { b: .31 }, LG_UI: { refract: 1 }, DISP: { on: true, drops: true, str: 50, top: false },
     document: { documentElement: { dataset: {} } }, _lgEls: new Set(),
     glassOn: () => true, lgFeat: () => 'headers', clamp: (v, a, b) => Math.max(a, Math.min(b, v)), dispWants: () => true,
-    lgNewOn: () => newOn, LGO_PANE_SEL: '.pane', LGO_PANE: { bezel: 21 }, LGO_BUTTON: { bezel: 12 }, LGO_DROP: { bezel: 14 },
+    lgNewOn: () => newOn, LGO_PANE_SEL: '.pane', LGO_STILL: '.still', LGO_PANE: { bezel: 21 }, LGO_BUTTON: { bezel: 12 }, LGO_DROP: { bezel: 14 },
     lgoFilterId: (w, h, r, o, opt) => 'lgo' + o.bezel + JSON.stringify(opt), lgFilterId: (...a) => 'lg' + a.join('-'),
     lgoRainBind: (el, p, tail) => { el.rainTail = tail; }, lgRainBind: (el, w, h, sc, rad, rm, tail) => { el.rainTail = tail; }, lgRainUnbind: el => { el.rainTail = null; },
   };
@@ -379,7 +379,7 @@ test('the new glass is everyone\'s (2026-12-21, before the APK): on from the fir
 test('the bar\'s plate bends at its rim, their pane, in their order, measured only when something changed', () => {
   const plate = sec('function lgxNavPlate(bar){', '\n}\n');
   assert.ok(plate.indexOf('if(sl._plate === key) return;') < plate.indexOf('bar.offsetWidth'), 'no read of the layout on a render that changes nothing');
-  assert.match(plate, /lgoFilterId\(W, H, H \/ 2, LGO_PANE, \{ pad: 10, frost: \/blur\\\(\(\?!0\)\/\.test\(css\) \}\)/, 'their pane, 10 px in (the slab reaches past the bar), frosted: their density 1');
+  assert.match(plate, /lgoFilterId\(W, H, H \/ 2, LGO_PANE, \{ pad: 10 \}\)/, 'their pane, 10 px in (the slab reaches past the bar)');
   assert.match(plate, /const f = m \? m\[1\] \+ " " \+ url \+ " " \+ m\[2\]/, 'their order: the frost, the bend, the colour');
   assert.match(sec('function lgxNavApply(){', '\n}\n'), /lgxNavPlate\(bar\);/);
   // variant «Б» (the owner's choice): a plate as clear as their bar, the dials still on it
@@ -388,8 +388,8 @@ test('the bar\'s plate bends at its rim, their pane, in their order, measured on
   assert.match(html, /:root\.lgnew\[data-theme="dark"\]:not\(\[data-tone="aurora"\]\)\[data-glass="on"\]\{--lg-ring:[^}]*0 0 0 \.6px rgba\(255,255,255,calc\(\.17 \* var\(--lgln,1\)\)\)\}/, 'dark glass: an outline all the way round');
   const fl = sec('function lgoFilterId(w, h, r, o, opt){', '\n}\n');
   assert.match(fl, /const pad = st \? 0 : Math\.max\(0, Math\.round\(opt\.pad \|\| 0\)\);/);
-  assert.match(fl, /if\(pad\)\{ el\("feFlood", \{ "flood-color": "rgb\(128,128,0\)", result: res \+ "p" \}\);/, 'around the glass: «stay»');
-  assert.match(fl, /x: st \? 0 : q\.x \+ pad, y: st \? 0 : q\.y \+ pad/);
+  assert.match(fl, /if\(pad\) el\("feFlood", \{ "flood-color": "rgb\(128,128,0\)", result: res \+ "p" \}\);/, 'around the glass: «stay»');
+  assert.match(fl, /x: st \? 0 : pad, y: st \? 0 : pad/);
 });
 
 test('our other rows take the tab bar\'s drop and every slider becomes theirs (the owner\'s)', () => {
@@ -398,12 +398,12 @@ test('our other rows take the tab bar\'s drop and every slider becomes theirs (t
   assert.match(sec('function quickLens(root){', '\n}\n'), /if\(typeof lgxRowsOn === \"function\" && lgxRowsOn\(\)\)\{ box\.classList\.add\("mq-track"\); if\(feature === "lots"\) mqMarkLots\(\); lgxRow\(box, "mq:" \+ key\); return; \}/, 'every row of quick picks');
   assert.match(sec('function lgsBind(el, v0, onInput, onDone){', '\n}\n'), /if\(typeof lgxRowsOn === \"function\" && lgxRowsOn\(\)\)\{ lgxSlider\(el, v0, onInput, onDone\); return; \}/, 'every slider');
   const row = sec('function lgxRow(row, kind){', '\n}\n');
-  assert.match(row, /g\(row, Object\.assign\(\{ type: "tabs" \}, lgxRowOpts\(\)\)\)/);
+  assert.match(row, /g\(row, Object\.assign\(\{ type: "tabs" \}, lgxRowOpts\(row\)\)\)/);
   assert.match(row, /const prev = old && old\.host !== row \? old\.inst : null, from = prev && !prev\.dead \? lgxNavWhere\(prev\) : null;/, 'read before it goes');
-  assert.match(row, /  lgxNavCalm\(it\);\n  _lgxRows\.set\(kind, \{ host: row, inst: it \}\);\n  if\(from\) lgxNavFrom\(it, from\);/, 'the drop flies on from the screen before, and no refresh of the new row cuts its flight');
+  assert.match(row, /  lgxNavSure\(lgxNavCalm\(it\), true\);\n  _lgxRows\.set\(kind, \{ host: row, inst: it \}\);\n  if\(from\) lgxNavFrom\(it, from\);/, 'the drop flies on from the screen before, and no refresh of the new row cuts its flight');
   assert.match(row, /if\(old && old\.host !== row\)\{ try\{ g\.remove\(old\.host\); \}catch\(e\)\{\}/, 'the old row\'s tabs leave with it');
   assert.match(sec('function lgxMark(row){', '\n}\n'), /b\.setAttribute\("aria-selected", String\(on\)\)/, 'our «on» read as their mark');
-  assert.match(sec('function lgxRowOpts(){', '\n}\n'), /const o = lgxNavOpts\(\);\n  if\(o\.bar === false\) return \{ bar: false, drop: o\.drop \};/, 'our dials, as on the bar');
+  assert.match(sec('function lgxRowOpts(row){', '\n}\n'), /const o = lgxNavOpts\(\);\n  if\(o\.bar === false \|\| \(row && row\.dataset && row\.dataset\.lgxBare\)\) return \{ bar: false, drop: o\.drop \};/, 'our dials, as on the bar');
   const sl = sec('function lgxSlider(el, v0, onInput, onDone){', '\n}\n');
   assert.match(sl, /inp\.type = "range"; inp\.min = "0"; inp\.max = "100"; inp\.step = "1";/);
   assert.match(sl, /inp\.oninput = \(\) => \{ el\._v = \+inp\.value; onInput\(el\._v\); \};/, 'live as it moves');
@@ -427,7 +427,7 @@ test('owner dock uses the demo optics in all three palettes and respects reduced
   };
   vm.createContext(c);
   vm.runInContext(sec('function lgxSupported(){', 'function lgxNavOpts(){') +
-    ['lgxNavOpts', 'lgxLitAngle', 'lgxRowOpts'].map(n => sec('function ' + n + '(){', '\n}\n') + '\n}\n').join(''), c);
+    ['lgxNavOpts()', 'lgxLitAngle()', 'lgxRowOpts(row)'].map(n => sec('function ' + n + '{', '\n}\n') + '\n}\n').join(''), c);
   assert.equal(c.lgxNavOn(), false, 'ordinary non-Chromium session retains the app fallback');
   c.ownerPreview = () => profile;
   assert.equal(c.lgxNavOn(), true, 'copy engine');

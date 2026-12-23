@@ -57,7 +57,7 @@ function engine({ actualFilters = false } = {}) {
     dispDropSp: () => 0,
     lgFilterId: (...args) => "plain-" + args.join("-"),
     // their optics (2026-12-18): the owner's glass is laid by lgoFilterId / lgoRainBind, the same binding rules
-    LGO_PANE_SEL: ".pane", LGO_PANE: { bezel: 21, depth: 24, gap: 10, ior: 1.5, profile: "soft" }, LGO_BUTTON: { bezel: 12, depth: 14, gap: 6, ior: 1.5, profile: "soft" }, LGO_DROP: { bezel: 14, depth: 9, gap: 22, ior: 1.5, profile: "lip", zoom: 1.13 },
+    LGO_PANE_SEL: ".pane", LGO_STILL: ".still", LGO_PANE: { bezel: 21, depth: 24, gap: 10, ior: 1.5, profile: "soft" }, LGO_BUTTON: { bezel: 12, depth: 14, gap: 6, ior: 1.5, profile: "soft" }, LGO_DROP: { bezel: 14, depth: 9, gap: 22, ior: 1.5, profile: "lip", zoom: 1.13 },
     lgoFilterId: (w, h, r, o, opt) => "lgo-" + [w, h, r, o.bezel, JSON.stringify(opt || {})].join("-"),
     lgoRainPx: () => 2.64,
     lgNewOn: () => false,                       // (everyone but the owner: the deployed glass, whose binding rules these are)
@@ -195,7 +195,7 @@ test("strength changes reuse six spectral graphs and preserve every original pas
 
 test("more than 120 visible chart levels finish fading without restarting the draw loop", () => {
   const start = html.indexOf("  const FADE = 14;", html.indexOf("function drawChart("));
-  const code = html.slice(start, html.indexOf("  const pillX =", start));
+  const code = html.slice(start, html.indexOf("  tradeMarksPaint(ctx, marks,", start));
   assert.ok(code.includes("pAnim"));
   const pAnim = new Map(Array.from({ length: 20 }, (_, i) => ["old" + i, { g: 0, t: 0, al: .5 }]));
   let draws = 0, marks, last;

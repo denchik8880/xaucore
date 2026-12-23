@@ -278,10 +278,10 @@ test('the overview\'s 1Г preset reads the kept history chunk by chunk until the
     document: { getElementById: k => k === 'miniCanvas' ? canvas : null }, requestAnimationFrame: f => { frames.push(f); return frames.length; },
     themeColors: () => ({}), VQ: () => ({ ask: 4700.2, bid: 4700 }), vcx: v => String(v), niceStep: (r, n) => r / n, clamp,
     DAYS_L: { en: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] }, MON_L: { en: ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'] }, LANG: 'en',
-    pad2: n => String(n).padStart(2, '0'), axisTag() {}, fitCanvas() {}, bidCandles: v => v,
+    pad2: n => String(n).padStart(2, '0'), axisTag() {}, fitCanvas() {}, bidCandles: v => v, tradeMarks: () => [], insPip: () => .01, L: s => s,
   };
   const { ctx } = historyCtx({ idb: null, extra });
-  vm.runInContext(slice('function candlesOf(sym, tf){', '\n') + '\n' + slice('function drawMini(){', '\n/* ====='), ctx);
+  vm.runInContext(slice('function candlesOf(sym, tf){', '// the instruments\' bars past INS_CAP') + '\n' + slice('function drawMini(){', '\n/* ====='), ctx);
   // 420 days: 200 kept in chunks 0-3, the state's 220 after them
   const t0 = Date.UTC(2025, 0, 1) / 1000, bars = Array.from({ length: 420 }, (_, i) => ({ t: t0 + i * 86400, o: 4000 + i, h: 4003 + i, l: 3998 + i, c: 4001 + i, v: 10 }));
   for (let i = 1; i < bars.length; i++) bars[i].o = bars[i - 1].c;
