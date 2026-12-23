@@ -151,7 +151,7 @@ test('weekends: with the forced opening off gold and EURUSD wait for the open (w
   E.run(fri);                                                         // Friday evening
   const days = S.daySeq;
   E.run(sun);
-  const shutFrom = Date.UTC(2026, 11, 4, 21, 1, 0) / 1000, shutTo = Date.UTC(2026, 11, 6, 21, 0, 0) / 1000;
+  const shutFrom = Date.UTC(2026, 11, 4, 22, 1, 0) / 1000, shutTo = Date.UTC(2026, 11, 6, 22, 0, 0) / 1000;
   const inShut = (sym, tf) => series(E, sym, tf).filter(x => x.t >= shutFrom && x.t < shutTo).length;
   assert.equal(inShut('XAUUSD', 'M1'), 0, 'no gold bars over the weekend');
   assert.equal(inShut('EURUSD', 'M1'), 0, 'no EURUSD bars over the weekend');
@@ -265,10 +265,10 @@ test('Friday close pauses gold and EURUSD and keeps live BOOM1000 moving', () =>
   const E = engine(7, s => s + '\nrestartNormalTicks = () => {};'), S = E.fresh(NOW);
   delete S.genTo;
   S.market.forceOpen = false;
-  S.simClock = Date.UTC(2026, 11, 11, 20, 59, 59);
+  S.simClock = Date.UTC(2026, 11, 11, 21, 59, 59);
   // a live market's wall clock is with its game clock at the Friday close (2026-12-14: a clock days behind the real
   // one, in its weekend while the real market is open, now goes straight to the reopen - an idle account's case)
-  S.clockAhead = S.simClock + 2000 - Date.now();                  // (the wall a second past 21:00)
+  S.clockAhead = S.simClock + 2000 - Date.now();                  // (the wall a second past 22:00)
   for (const market of Object.values(S.ins)) market.t = S.simClock;
   E.normalTickFire();
   assert.equal(E.instrumentClosed('EURUSD'), true);

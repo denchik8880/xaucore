@@ -38,7 +38,7 @@ function engine({ owner = false, seed = 5 } = {}) {
   const code = CORE.replace('function crowdNew(t){', 'function crowdNew(t){ return null;');
   vm.runInContext(code + `
     var _loopRunning = true; save = () => {}; saveNow = () => {}; histStoreMany = () => {}; histStore = () => {}; histFetch = async () => null;
-    globalThis.E = { get S(){ return S; }, set S(v){ S = v; }, DEFAULTS, seedMarket, anchorClockToReal, marketClosed, normalTickFire, calRestart,
+    globalThis.E = { get S(){ return S; }, set S(v){ S = v; }, DEFAULTS, seedMarket, anchorClockToReal, marketClosedAt, marketClosed, normalTickFire, calRestart,
       calDue, openPosition, capC, allBooks, histStart, quoteOf, r7Defaults, CAL_START, setOpen: v => { S.market.forceOpen = v; } };`, ctx);
   const E = ctx.E;
   Object.assign(E, { toasts, clock, own, ctx });
@@ -64,15 +64,28 @@ test('a new market is on the game\'s calendar, on any device: its month ends on 
   assert.equal(E.anchorClockToReal(true), 0); assert.equal(S.simClock, t, 'whatever the real date');
 });
 
-test('the game\'s weekend goes by at once: Friday 21:00 UTC on to Sunday 21:00, open again', () => {
+// (the owner 2026-12-23: «почему новый день начинается в 23 а не в 00» - the week opened at 21:00 UTC all year, 23:00 in Kyiv)
+test('the week\'s edge is New York\'s 17:00: midnight in Kyiv in winter and in summer', () => {
+  const E = engine({ owner: true }); E.seedMarket(); const S = E.S; S.market.forceOpen = false;
+  const shut = (...v) => E.marketClosedAt(Date.UTC(...v));
+  for (const [y, m, fri, h] of [[2027, 0, 8, 22], [2027, 6, 9, 21], [2027, 1, 26, 22], [2027, 2, 19, 21], [2027, 9, 29, 21], [2027, 10, 12, 22]]) {
+    assert.equal(shut(y, m, fri, h - 1, 59), false, `open till ${h}:00 on ${fri}.${m + 1}`); assert.equal(shut(y, m, fri, h), true);
+    assert.equal(shut(y, m, fri + 1, 12), true); assert.equal(shut(y, m, fri + 2, h - 1, 59), true); assert.equal(shut(y, m, fri + 2, h), false, 'and from Sunday\'s same hour');
+  }
+  // the weekends the clocks change in: closed by the old hour, opened by the new one
+  assert.equal(shut(2027, 2, 12, 21, 30), false); assert.equal(shut(2027, 2, 14, 21), false); assert.equal(shut(2027, 10, 5, 21, 30), true); assert.equal(shut(2027, 10, 7, 21, 30), true);
+  if (new Date(Date.UTC(2027, 0, 1)).getTimezoneOffset() === -120) for (const t of [Date.UTC(2027, 0, 10, 22), Date.UTC(2027, 6, 11, 21)]) assert.equal(new Date(t).getHours(), 0, 'midnight on the owner\'s clock');
+});
+
+test('the game\'s weekend goes by at once: Friday\'s close on to Sunday\'s open', () => {
   const E = engine({ owner: true });
   E.seedMarket(); delete E.S.genTo;
-  const S = E.S, fri = Date.UTC(2027, 0, 8, 21, 0, 30), sun = Date.UTC(2027, 0, 10, 21, 0, 0);
+  const S = E.S, fri = Date.UTC(2027, 0, 8, 22, 0, 30), sun = Date.UTC(2027, 0, 10, 22, 0, 0);
   E.clock.now = NOW;                                                // (a real Monday: the game's weekend is its own)
-  S.simClock = Date.UTC(2027, 0, 8, 20, 59, 0);
-  assert.equal(E.marketClosed(), false, 'Friday before 21:00 UTC: open');
+  S.simClock = Date.UTC(2027, 0, 8, 21, 59, 0);
+  assert.equal(E.marketClosed(), false, 'Friday before 22:00 UTC: open');
   S.simClock = fri;
-  assert.equal(E.marketClosed(), true, 'Friday 21:00 UTC: shut');
+  assert.equal(E.marketClosed(), true, 'Friday 22:00 UTC: shut');
   E.normalTickFire();
   assert.equal(S.simClock, sun, 'straight to Sunday\'s open');
   assert.equal(E.marketClosed(), false);

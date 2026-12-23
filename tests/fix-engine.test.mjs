@@ -168,10 +168,10 @@ test('the first live day after a new account\'s month carries on its history: no
   E.S.simClock = now + 20 * 3600000; assert.equal(E.anchorClockToReal(true), -1); assert.equal(E.S.simClock, now);
 });
 
-test('the live weekend with the forced opening off is the real one: shut at the real Friday 21:00, open at the real Sunday 21:00', () => {
-  // Friday: the day opened at 17:30, so the game clock is in its own weekend from 18:55 - and trades on to the real close
+test('the live weekend with the forced opening off is the real one: shut at the real Friday close (22:00 UTC in winter), open at the real Sunday 22:00', () => {
+  // Friday: the day opened at 18:30, so the game clock is in its own weekend from 19:05 - and trades on to the real close
   {
-    const E = engine({ seed: 5, now: Date.UTC(2026, 11, 11, 17, 30) }), S = E.freshLive();
+    const E = engine({ seed: 5, now: Date.UTC(2026, 11, 11, 18, 30) }), S = E.freshLive();
     S.market.forceOpen = false; S.day.elapsedMs = 0;
     E.startLive();
     const flips = []; let closed = E.marketClosed(), aheadOpen = false, at21 = null;
@@ -183,30 +183,30 @@ test('the live weekend with the forced opening off is the real one: shut at the 
     });
     assert.ok(aheadOpen, 'the game clock ran into its Saturday while the real market was still open');
     assert.equal(flips.length, 1, 'shut once');
-    assert.ok(flips[0][1] && Math.abs(flips[0][0] - Date.UTC(2026, 11, 11, 21, 0)) < 2000, 'at the real Friday 21:00');
+    assert.ok(flips[0][1] && Math.abs(flips[0][0] - Date.UTC(2026, 11, 11, 22, 0)) < 2000, 'at the real Friday 22:00');
     const pace = (E.S.simClock - at21) / (E.clock.now - flips[0][0]);
     assert.ok(Math.abs(pace - 1) < 0.01, `shut, the clock keeps the wall clock's pace (${pace.toFixed(3)}×)`);
   }
-  // the old loop: a game clock past its Sunday 21:00 on a real Saturday stays shut
+  // the old loop: a game clock past its Sunday 22:00 on a real Saturday stays shut
   {
     const E = engine({ seed: 5, now: Date.UTC(2026, 11, 12, 12, 0) }), S = E.freshLive();
     S.market.forceOpen = false;
-    S.simClock = Date.UTC(2026, 11, 13, 21, 30);
+    S.simClock = Date.UTC(2026, 11, 13, 22, 30);
     assert.equal(E.marketClosed(), true, 'real Saturday: shut');
-    E.clock.now = Date.UTC(2026, 11, 13, 21, 1);
+    E.clock.now = Date.UTC(2026, 11, 13, 22, 1);
     S.simClock = Date.UTC(2026, 11, 14, 3, 0);
-    assert.equal(E.marketClosed(), false, 'real Sunday 21:01: open');
+    assert.equal(E.marketClosed(), false, 'real Sunday 22:01: open');
   }
-  // Sunday evening: shut until the real 21:00, then open once
+  // Sunday evening: shut until the real 22:00, then open once
   {
-    const E = engine({ seed: 5, now: Date.UTC(2026, 11, 13, 20, 0) }), S = E.freshLive();
+    const E = engine({ seed: 5, now: Date.UTC(2026, 11, 13, 21, 0) }), S = E.freshLive();
     S.market.forceOpen = false;
     E.startLive();
     const flips = []; let closed = E.marketClosed();
     assert.equal(closed, true);
     E.advance(1.5 * 3600000, () => { const c = E.marketClosed(); if (c !== closed) { closed = c; flips.push([E.clock.now, c]); } });
     assert.equal(flips.length, 1, 'opened once');
-    assert.ok(!flips[0][1] && Math.abs(flips[0][0] - Date.UTC(2026, 11, 13, 21, 0)) < 2000, 'at the real Sunday 21:00');
+    assert.ok(!flips[0][1] && Math.abs(flips[0][0] - Date.UTC(2026, 11, 13, 22, 0)) < 2000, 'at the real Sunday 22:00');
   }
 });
 

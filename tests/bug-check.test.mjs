@@ -46,7 +46,8 @@ function engine({ owner = false, seed = 5 } = {}) {
 }
 
 
-const FRI = Date.UTC(2027, 0, 8, 20, 58, 0), SHUT = Date.UTC(2027, 0, 8, 21), SUN = Date.UTC(2027, 0, 10, 21);
+// (New York's 17:00: 22:00 UTC in January, 2026-12-23)
+const FRI = Date.UTC(2027, 0, 8, 21, 58, 0), SHUT = Date.UTC(2027, 0, 8, 22), SUN = Date.UTC(2027, 0, 10, 22);
 // a market on its calendar, brought to `at` (its instruments too), no news on the way
 function market(seed, at) {
   const E = engine({ seed }); E.seedMarket(); const S = E.S;
@@ -94,14 +95,14 @@ test('the candles EURUSD drew before are taken out once: the state\'s own and th
     delete S.cal.fx;                                               // (a market played before 2026-12-22)
     S.market.forceOpen = open;
     const bar = t => ({ t: t / 1000, o: 1.1, h: 1.1, l: 1.1, c: 1.1, v: 1 });
-    S.ins.EURUSD.candles.H1 = [Date.UTC(2027, 0, 8, 20), SHUT, Date.UTC(2027, 0, 9, 12), Date.UTC(2027, 0, 10, 20), SUN].map(bar);
+    S.ins.EURUSD.candles.H1 = [Date.UTC(2027, 0, 8, 21), SHUT, Date.UTC(2027, 0, 9, 12), Date.UTC(2027, 0, 10, 21), SUN].map(bar);
     S.ins.EURUSD.candles.D1 = [8, 9, 10].map(d => bar(Date.UTC(2027, 0, d)));
     S.ins.BOOM1000.candles.H1 = [SHUT, SUN].map(bar);
     E.calFxClean();
     return E;
   };
   const E = mk(false), S = E.S, at = b => new Date(b.t * 1000).toISOString().slice(8, 13);
-  assert.equal(S.ins.EURUSD.candles.H1.map(at).join(), '08T20,10T21', 'only the hours the market was open');
+  assert.equal(S.ins.EURUSD.candles.H1.map(at).join(), '08T21,10T22', 'only the hours the market was open');
   assert.equal(S.ins.EURUSD.candles.D1.map(at).join(), '08T00,10T00', 'Saturday goes, Sunday has its evening');
   assert.equal(S.ins.BOOM1000.candles.H1.length, 2, 'Boom\'s stay');
   assert.equal(E.calFxBar('EURUSD', 'H1', SHUT / 1000), true, 'a chunk of the older history is read without them');

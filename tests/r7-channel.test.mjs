@@ -69,7 +69,7 @@ function engine({ seed = 11, n0 = 300, crowd = false, worker = false } = {}) {
         if(S.sig && S.sig.on) sigTick(); if(each) each(); } };
     globalThis.E = { get S(){ return S; }, set S(v){ S = v; }, DEFAULTS, seedMarket, simOpen, simClose, simAdvance, simEnter, simLeave, quoteOf,
       crowdCur, crowdNew, crowdSimBegin, crowdSimFlush, crowdSimEnd, capC, r7Defaults, sigTick, r7Text, r7Views, r7FeedViews, r7Votes, r7Reacts, setLang: l => { LANG = l; }, lite: _lite,
-      shiftSimTime, dayDurationMs, r7Set, r7Open, r7Ret, r7Fl, r7Eq, r7Profile, crowdRankList, crMe, capClients, capFloatC, capOpenLots, crowdSent, checkRollover,
+      shiftSimTime, dayDurationMs, HOUR_VOL, r7Set, r7Open, r7Ret, r7Fl, r7Eq, r7Profile, crowdRankList, crMe, capClients, capFloatC, capOpenLots, crowdSent, checkRollover,
       get _crowd(){ return _crowd; } };`, ctx);
   const E = ctx.E;
   Object.assign(E, { toasts, clock, ctx, XC: ctx.XC, draws: () => draws });
@@ -120,6 +120,8 @@ test('a trained trader: at most four signals a day, in London and New York hours
     assert.ok(c.sl0 > 0 && c.side * (c.lv[0] - c.sl0) > 2, 'the stop is past the entries');
     assert.ok(c.beAt >= 100 && c.beAt <= 200, 'breakeven from 100 pips: ' + c.beAt);
     if (c.kind === 'zone') assert.equal(c.near, Math.round(c.near), 'the zone in whole dollars');
+    // (the owner 2026-12-23, sold at 4939.59 with the stop at 4973: «почему такой большой стоп лосс, ведь в оригинале таких нету»)
+    const far = Math.abs((c.kind === 'zone' ? c.near : c.lv[0]) - c.sl0); assert.ok(far <= (c.kind === 'zone' ? 14 : 11), `a channel's stop: ${far.toFixed(1)} $ on a ${c.kind}`);
   }
   // the results are counted as such a channel counts them: whole fives of pips, never negative
   for (const p of posts) if (p.k === 'pips' || p.k === 'safepips' || p.k === 'bepips') assert.ok(p.a[0] >= 40 && p.a[0] % 5 === 0, 'never less than 40: ' + p.a[0]);
@@ -216,6 +218,7 @@ test('before a release: the poll half an hour ahead, his own answer to it, then 
       went++;
       assert.ok(call && T - call.t > 9 * MIN && T - call.t < 11 * MIN, 'in ten minutes before'); assert.equal(call.a[0], said[0].a[0], 'the side he named');
       const m = posts.find(p => p.k === 'mkt' && p.r === call.id); assert.ok(m && m.t >= call.t && m.a[1] > 0, 'its stop is given');
+      if (m.a[2]) assert.ok(Math.abs(m.a[2] - m.a[1]) >= 3.5 && Math.abs(m.a[2] - m.a[1]) <= 11, 'five to ten dollars from his entry: ' + m.a);
       const w = E.r7Text(said[0]); assert.match(w, said[0].a[0] > 0 ? /^Я за покупку\n(Тренд вверх|Цена идёт вверх|Прогноз ниже прошлого)$/ : /^Я за продажу\n(Тренд вниз|Цена идёт вниз|Прогноз выше прошлого)$/, w);
     } else { passed++; assert.ok(!call); assert.ok([1, 3, 4, 5, 6].includes(said[0].a[0])); if (said[0].a[0] === 1) assert.ok(g.cur == null || g.cur.side === said[0].a[1] || g.cur.kind === 'news'); }
     for (const lang of ['en', 'ru', 'uk', 'fr', 'tr']) { E.setLang(lang); for (const p of posts) assert.ok(!/undefined|NaN|\{\d\}/.test(E.r7Text(p))); } E.setLang('ru');
@@ -496,4 +499,18 @@ test('a signal brings the accelerator back to normal, once and without a word; a
   const c = E.r7Open(S.simClock, { kind: 'mkt', side: 1, sl: E.gold() - 12 }); g.posts.find(p => p.id === c.hid).t = S.simClock - 3 * HOUR;
   E.sigTick(); assert.equal(set.length, 0, 'a call of hours ago');
   assert.match(source, /if\(quiet !== true\) toast\("o", L\("Ускоритель:/);
+});
+
+// (the owner 2026-12-23: «почему график херачит сильно когда время 19-01? В оригинале золото практически без волатильности»;
+// 19-01 in Kyiv is 17-23 UTC)
+test('gold hardly moves in the evening: 17-23 UTC against the day, by the curve and on the chart itself', () => {
+  const E = engine({ seed: 17 }), S = E.S; S.events = [];
+  const day = E.HOUR_VOL.slice(7, 17), eve = E.HOUR_VOL.slice(17); assert.equal(eve.length, 7);
+  assert.ok(Math.max(...eve) <= .55 && eve.reduce((a, x) => a + x, 0) / 7 < day.reduce((a, x) => a + x, 0) / 10 / 3, 'under a third of the day');
+  const R = Array.from({ length: 24 }, () => []); let at = 0, hi = 0, lo = 0;
+  play(E, 9 * DAY, () => { const k = Math.floor(S.simClock / 300000), p = S.price.mid;
+    if (k !== at) { if (at) R[new Date(at * 300000).getUTCHours()].push(hi - lo); at = k; hi = lo = p; } hi = Math.max(hi, p); lo = Math.min(lo, p); });
+  const avg = (a, b) => { const v = R.slice(a, b).flat(); return v.reduce((x, y) => x + y, 0) / v.length; }, big = (a, b) => R.slice(a, b).flat().sort((x, y) => y - x);
+  assert.ok(avg(17, 24) < avg(7, 17) * .42, `five minutes: ${avg(17, 24).toFixed(2)} $ in the evening, ${avg(7, 17).toFixed(2)} $ by day`);
+  const e = big(17, 24), d = big(7, 17); assert.ok(e[Math.floor(e.length * .02)] < d[Math.floor(d.length * .2)], 'and its wildest five minutes are an ordinary one by day');
 });

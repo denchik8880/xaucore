@@ -5502,8 +5502,13 @@ function fmtDur(ms){
 /* gold's activity hour by hour (UTC; 1 = an ordinary hour), after the real market's day: Tokyo / Shanghai 00-02, a quiet
    Asian noon, London 07-10, US data 12:30 and the COMEX / New York open with the London PM fix 13-15 as the day's peak,
    COMEX close 17:30, fading into the dead hour of the daily break 21-22. Every quiet hour sits BELOW the old flat
-   0.85 (Asia) / 0.70 (late) - calm ticks only got smaller - and the peak carries the day's range. */
-const HOUR_VOL = [0.66,0.66,0.66,0.64,0.60,0.64,0.66,0.93,0.98,0.98,0.95,0.95,1.50,1.85,1.85,1.60,1.35,1.10,0.95,0.85,0.75,0.46,0.50,0.56];
+   0.85 (Asia) / 0.70 (late) - calm ticks only got smaller - and the peak carries the day's range.
+   THE EVENING IS QUIET (the owner 2026-12-23: «почему график херачит сильно когда время 19-01? В оригинале золото
+   практически без волатильности только чуть-чуть»; 19-01 on their clock is 17-23 UTC): once London is gone and COMEX winds
+   down gold hardly moves until Asia. Those hours are under half of what they were, their mood swings less (sessVol), and
+   the sudden sweeps, which came as often and as big at night as at noon, come seldom and small there (microShock). */
+const HOUR_VOL = [0.60,0.66,0.66,0.64,0.60,0.64,0.66,0.93,0.98,0.98,0.95,0.95,1.50,1.85,1.85,1.60,1.20,0.55,0.46,0.40,0.34,0.24,0.26,0.32];
+const EVE_FROM = 17;                      // the first UTC hour of the quiet evening (to the end of the UTC day)
 let _sessJitterHour = -1, _sessJitter = 1;
 // the hour's activity alone (what priceStep needs every tick): sessionInfo's .vol without its names
 function sessVol(){
@@ -5516,8 +5521,10 @@ function sessVol(){
     _sessJitterHour = hourKey;
   }
   // gold's own hour-by-hour activity (see HOUR_VOL) with its random variation — sessions aren't absolute
-  return clamp(HOUR_VOL[utcHour(S.simClock)] * _sessJitter, 0.4, 2.6);
+  return hourAct(utcHour(S.simClock));
 }
+// an hour's activity in its present mood; a quiet evening stays one whatever the mood
+function hourAct(h){ return h >= EVE_FROM ? clamp(HOUR_VOL[h] * clamp(_sessJitter, 0.7, 1.15), 0.15, 1) : clamp(HOUR_VOL[h] * _sessJitter, 0.4, 2.6); }
 function sessionInfo(){
   const vol = sessVol();
   const h = utcHour(S.simClock);                 // (every session edge is a whole hour)
@@ -5532,15 +5539,6 @@ function sessionInfo(){
   if(ny)     names.push("New York");
   if(late)   names.push("Late");
   return { names, vol };
-}
-function isWeekend(){
-  const d = simDate().getUTCDay();
-  const h = simDate().getUTCHours();
-  // Fri 21:00 -> Sun 21:00 closed (approx FX weekend)
-  if(d===6) return true;
-  if(d===0 && h<21) return true;
-  if(d===5 && h>=21) return true;
-  return false;
 }
 /* A LIVE MARKET'S WEEKEND IS THE REAL ONE (2026-12-14): the wall clock it keeps to (anchorClockToReal's), not its game clock,
    which runs up to a day ahead of it - that raced through its weekend in eight real hours, reopened on a real Saturday
@@ -5710,10 +5708,26 @@ function nextFomcDay(from, prev){
   return null;
 }
 const FOMC_PRE_MS = 4 * 60000;                                    // the market starts to move 4 game-minutes before
+/* THE WEEK'S EDGE IS NEW YORK'S 17:00 (the owner 2026-12-23: «почему новый день начинается в 23 а не в 00»): Friday's close and
+   Sunday's open stood at 21:00 UTC all the year round, which is New York's summer hour - in winter the week opened an hour
+   early, at 23:00 on the owner's clock. It is 22:00 UTC in winter and 21:00 in the American summer time (second Sunday of March
+   to the first of November): midnight in Kyiv in either. */
+const _weekEdge = new Map();
+function weekEdge(t){
+  const y = new Date(t).getUTCFullYear(); let e = _weekEdge.get(y);
+  if(!e){ const sun = (m, n) => 1 + (7 - new Date(Date.UTC(y, m, 1)).getUTCDay()) % 7 + 7 * (n - 1);
+    e = [Date.UTC(y, 2, sun(2, 2), 7), Date.UTC(y, 10, sun(10, 1), 6)]; _weekEdge.set(y, e); }
+  return t >= e[0] && t < e[1] ? 21 : 22;
+}
 function marketClosedAt(t){
   if(S.market.forceOpen) return false;
   const d = new Date(t), wd = d.getUTCDay(), h = d.getUTCHours();
-  return wd === 6 || (wd === 0 && h < 21) || (wd === 5 && h >= 21);
+  return wd === 6 || (wd === 0 && h < weekEdge(t)) || (wd === 5 && h >= weekEdge(t));
+}
+// the Sunday opening of the weekend t is in
+function weekOpenAt(t){
+  const d = new Date(t), wd = d.getUTCDay(), at = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (wd === 5 ? 2 : wd === 6 ? 1 : 0), 12);
+  return at + (weekEdge(at) - 12) * 3600000;
 }
 const atOn = (t, at) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), at[0], at[1], 0, 0).getTime(); };
 const dayStart = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
@@ -5990,8 +6004,8 @@ function shiftSimTime(ms){
 /* THE GAME'S OWN CALENDAR (the owner 2026-12-21: «календарь не должен с нашим быть, всегда начинается с 1 января 2027 в
    любого человека который начал играть»). A market with S.cal opens on 1 January 2027 (the device's midnight) after its
    month of history, and from there keeps its own clock: a day every four real hours (daySpeedNow), never pulled to the
-   real date (anchorClockToReal), shut only on its own weekends (marketClosed), and those go by at once - Friday 21:00 UTC
-   on to Sunday 21:00, the chart keeping their gap («Пропускать сразу», normalTickFire). The owner's build first: a new
+   real date (anchorClockToReal), shut only on its own weekends (marketClosed), and those go by at once - Friday's close
+   on to Sunday's open (weekEdge), the chart keeping their gap («Пропускать сразу», normalTickFire). The owner's build first: a new
    market there starts on it, and the owner's market of the real calendar starts over on it once (calRestart), the
    balances kept («Начать с 1 января 2027»). */
 const CAL_START = new Date(2027, 0, 1).getTime();
@@ -6234,7 +6248,7 @@ const TICK_ACT_REF = 0.7, TICK_RATE_MIN = .5, TICK_RATE_MAX = 3;
 function normalTickRate(){
   const set = normalTps() * simSpeed();
   if(S.manual.enabled) return set;                 // manual control: exactly five ticks to an M1 candle, as it always was
-  const act = clamp(HOUR_VOL[utcHour(S.simClock)] * _sessJitter, 0.4, 2.6) * newsAfterVol() / TICK_ACT_REF;
+  const act = hourAct(utcHour(S.simClock)) * newsAfterVol() / TICK_ACT_REF;
   return clamp(set * act * act, set * TICK_RATE_MIN, set * TICK_RATE_MAX);
 }
 let normalTickTimer = null, _normalTickMs = 500;
@@ -6270,8 +6284,7 @@ function normalTickFire(){
     if(marketClosed()){
       S._shut = 1;
       if(S.cal && !_sim){                                          // the game's calendar: its weekend goes by at once
-        const d = new Date(S.simClock), wd = d.getUTCDay();
-        const open = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (wd === 5 ? 2 : wd === 6 ? 1 : 0), 21, 0, 0);
+        const open = weekOpenAt(S.simClock);
         shutRun(Math.max(S.simClock + _normalTickMs, open));
         acctTick(true, true); saveTick();
         return;
@@ -6283,8 +6296,7 @@ function normalTickFire(){
       // the real market is open and only this clock is still in its weekend (an account idle for days, reopened on a
       // Monday): the weekend has no bars, so it goes straight to the reopen instead of hours of a shut weekday (2026-12-14)
       if(!_sim && S.simClock < wall && !marketClosedAt(wall)){
-        const d = new Date(S.simClock), wd = d.getUTCDay();
-        const open = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (wd === 5 ? 2 : wd === 6 ? 1 : 0), 21, 0, 0);
+        const open = weekOpenAt(S.simClock);
         if(open > S.simClock) shutRun(Math.min(open, wall));
       }
       insTick(); acctTick(true, true); saveTick();
@@ -6658,9 +6670,11 @@ function microShock(dt){
   const simMin = Math.floor(S.simClock/60000);
   if(simMin === _lastShockMin) return;
   _lastShockMin = simMin;
-  if(Math.random() > 0.008) return;                // ~ a dozen per game-day
+  // (in the quiet evening a third as many, and small: a sweep of $5-15 there was the very thing real gold does not do)
+  const eve = utcHour(S.simClock) >= EVE_FROM;
+  if(Math.random() > (eve ? 0.0027 : 0.008)) return;   // ~ nine per game-day
   const r = Math.random();
-  const mag = (r < 0.70 ? rnd(2,5) : r < 0.93 ? rnd(5,10) : rnd(10,20)) * pxVolScale(S.price.mid) * 0.75;
+  const mag = (eve ? rnd(1,2.5) : r < 0.70 ? rnd(2,5) : r < 0.93 ? rnd(5,10) : rnd(10,20)) * pxVolScale(S.price.mid) * 0.75;
   const dir = Math.random() < 0.5 ? 1 : -1;
   // the bigger the sweep the more ticks it prints on - counted in the 16-game-second ticks it was made for, so a sweep
   // takes the same game time at any tick rate and a faster feed prints it in more, smaller steps (normalTickRate)
@@ -6669,7 +6683,7 @@ function microShock(dt){
   // (the complex market: given back or carried on about as often - a negative retrace carries it on)
   const retrace = cxOn() ? (Math.random() < 0.5 ? -rnd(0.1, 0.7) : rnd(0.1, 0.7)) : rnd(0.2, 0.6);
   S.price.burst = { push: n, step: dir * mag / n, moved: 0, retrace, pull: Math.max(1, Math.round(rnd(5, 14) * k)), back: 0 };
-  S.price.volCluster = Math.min(5, (S.price.volCluster || 1) + 0.7);
+  S.price.volCluster = Math.min(5, (S.price.volCluster || 1) + (eve ? 0.15 : 0.7));
   S.price.lastVol = Math.round(mag*9);
 }
 function trackDayExtremes(){
@@ -8641,6 +8655,11 @@ const R7_K = { tr: .25, h4: 1, range: 1, rest: 3, restH: 30, lock: .38, trailAt:
 const R7_MILES = Array.from({ length: 40 }, (_, i) => 40 + 30 * i);
 const R7_SHOTS = 10;                      // the feed keeps the pictures of its last ten such posts (the state stays small)
 const R7_LOT = .22;                       // his lot on each entry, as his screenshots show it
+// HIS STOPS ARE A CHANNEL'S (the owner 2026-12-23, «Продаём сейчас по 4939.59, стоп-лосс 4973»: «почему такой большой стоп лосс,
+// ведь в оригинале таких нету»): the owner's own examples stand 5 $ past the zone and 12 $ from its near edge («3785-3792
+// sell, stop 3797»). In dollars: a market or a news entry to its stop, a zone's width, the stop past the zone
+const R7_STOP = { mkt: [5, 10], news: [7, 10], wide: [2, 7], past: [3, 6] };
+const r7Lim = (k, v) => Math.max(R7_STOP[k][0], Math.min(R7_STOP[k][1], v));
 const R7_DEP = 3000000;                   // what he opened his account with, cents: 30,000 USD
 const R7_TID = -7;                        // his number among the broker's traders (the crowd's are 1, 2, 3 …)
 function r7Defaults(){
@@ -8758,9 +8777,11 @@ const r7Opened = k => { if(S.sig.acc) r7Book(Math.round(commissionFor(R7_LOT, qu
 function r7Take(c, mid){
   const i = c.now, s = c.side, p = +(mid + s * r7Half()).toFixed(2), post = S.sig.posts.find(x => x.id === c.zid);
   c.now = null;
-  if(s * (p - c.sl) < 3){                                            // (the price ran to the stop before the post)
-    if(c.kind === "zone"){ c.lv.splice(i, 1); c.f.splice(i, 1); c.nF = 0; c.best = c.avg = c.peak = 0; if(post) post.a[5] = 0; return; }
-    c.sl = c.sl0 = Math.round(p - s * Math.max(4, c.d0 || 8)); if(post) post.a[1] = c.sl;
+  const d = s * (p - c.sl);
+  if(c.kind === "zone"){                                             // (the price ran to the stop before the post: no entry ahead of the zone)
+    if(d < 3){ c.lv.splice(i, 1); c.f.splice(i, 1); c.nF = 0; c.best = c.avg = c.peak = 0; if(post) post.a[5] = 0; return; }
+  }else if(d < 4 || d > R7_STOP.mkt[1] + .5){                         // (the stop he had in mind, from the entry he got: up to minutes went by)
+    c.sl = c.sl0 = Math.round(p - s * r7Lim("mkt", c.d0 || 8)); if(post) post.a[1] = c.sl;
   }
   c.lv[i] = c.best = c.avg = c.peak = p;
   if(post) post.a[c.kind === "zone" ? 5 : 2] = p;
@@ -8926,7 +8947,7 @@ function r7News(t){
   if(no){ if(poll) r7Post("pass", at, [no, hold ? c.side : 0], null, poll); return; }
   if(poll) r7Post("answer", at, [v.side, v.why], null, poll);
   r7Open(Math.max(t + 150000, ev.time - r7Rnd(595, 625) * 1000), { kind: "news", side: v.side, ev: ev.id, evName: ev.name, strict: rest || !v.sure,
-    sl: m.px - v.side * Math.max(8, Math.round(m.aH * r7Rnd(1, 1.4))) });
+    sl: m.px - v.side * r7Rnd(...R7_STOP.news) });
 }
 // the day: how many signals it may bring, and the subscribers it gained or lost for the last one's results
 function r7Day(t){
@@ -8977,16 +8998,15 @@ function r7Think(t){
   if(dir){
     // the quarter closed hard the trend's way through its swing: in now, the stop past the bar
     if(dir * body > .7 * aQ && (dir > 0 ? last.c >= sHi - .1 * aQ : last.c <= sLo + .1 * aQ) && r7Rand() < .45){
-      const sl = dir > 0 ? Math.min(last.l, px - 4) - .3 * aQ : Math.max(last.h, px + 4) + .3 * aQ;
+      const bar = dir > 0 ? Math.min(last.l, px - 4) - .3 * aQ : Math.max(last.h, px + 4) + .3 * aQ, sl = px - dir * r7Lim("mkt", dir * (px - bar));
       return r7Open(t, { kind: "mkt", side: dir, sl, again, strict, strong: Math.abs(tr) >= .9 });
     }
     // the pullback: a zone a little against the trend, the stop past the swing
     if(Math.abs(px - e20) < 1.6 * aH){
-      const off = r7Rnd(.25, .8) * aQ, w = Math.max(2, Math.min(10, r7Rnd(.5, 1.4) * aQ));
+      const off = r7Rnd(.25, .8) * aQ, w = r7Lim("wide", r7Rnd(.5, 1.4) * aQ);
       const near = px - dir * off, far = near - dir * w;
       const swingStop = dir > 0 ? sLo - r7Rnd(.2, .6) * aQ : sHi + r7Rnd(.2, .6) * aQ;
-      const plain = far - dir * Math.max(3, Math.min(12, r7Rnd(.6, 1.2) * aQ));
-      const sl = dir * (far - swingStop) >= 3 && dir * (far - swingStop) <= 15 ? swingStop : plain;
+      const sl = far - dir * r7Lim("past", dir * (far - swingStop) >= 3 ? dir * (far - swingStop) : r7Rnd(.6, 1.2) * aQ);
       return r7Open(t, { kind: "zone", side: dir, near, far, sl, again, strict, strong: Math.abs(tr) >= .9 });
     }
     return;
@@ -8997,8 +9017,8 @@ function r7Think(t){
   if(dHi - dLo < 2.5 * aQ) return;
   const side = px >= dHi - .35 * aQ ? -1 : px <= dLo + .35 * aQ ? 1 : 0;
   if(!side) return;
-  const w = Math.max(2, Math.min(8, r7Rnd(.5, 1.1) * aQ)), near = px + side * -r7Rnd(0, .3) * aQ, far = near - side * w;
-  return r7Open(t, { kind: "zone", side, near, far, sl: far - side * Math.max(3, Math.min(10, r7Rnd(.5, 1) * aQ)), again: false, strict, range: true });
+  const w = r7Lim("wide", r7Rnd(.5, 1.1) * aQ), near = px + side * -r7Rnd(0, .3) * aQ, far = near - side * w;
+  return r7Open(t, { kind: "zone", side, near, far, sl: far - side * r7Lim("past", r7Rnd(.5, 1) * aQ), again: false, strict, range: true });
 }
 // a signal goes out: the call, then its numbers a minute or two later (a market one at once)
 function r7Open(t, o){
