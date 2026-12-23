@@ -923,6 +923,7 @@ body.route-chart .cht-lot{background:var(--chart-bg)}
 :root[data-theme="dark"][data-glass="on"]:not([data-lgoff~="sheets"]) .per-sheet.per-glass::before{background-image:linear-gradient(180deg,rgba(255,255,255,calc(.1 * var(--lgs,1))),rgba(255,255,255,calc(.062 * var(--lgs,1))) 34%,rgba(255,255,255,calc(.05 * var(--lgs,1))))}
 .per-glass :is(.per-kinds,.per-grid){isolation:isolate;--glass-accent:var(--blue)}
 .per-glass :is(.per-kinds,.per-grid)>button,.per-glass :is(.per-kinds,.per-grid)>button.on{background:none;color:var(--ink)}
+.per-glass :is(.per-kinds,.per-grid)>button:active{transform:none;background:none;filter:none}   /* the drop is the answer to the finger, the tile stays where it is */
 .per-bodies{position:absolute;inset:0;z-index:-2;pointer-events:none}
 .per-bodies>i{position:absolute;border-radius:21px;background:var(--cap-glass);box-shadow:var(--lg-ring),var(--lg-lift1),var(--lg-cap)}
 .per-kinds>.per-bodies>i{border-radius:999px}
@@ -18778,9 +18779,12 @@ function openPeriods(cur, pick){
 function holdPress(root, sel, held){
   let press = null, mute = 0;                                      // mute: the clicks until this moment belong to the long press
   const drop = () => { if(press){ clearTimeout(press.t); press = null; } };
+  // (a busy phone hands the finger's moves over late: while any wait to be heard it is not known to have stayed)
+  const late = () => { try{ return navigator.scheduling.isInputPending({ includeContinuous: true }); }catch(e){ return false; } };
+  const time = (b, n) => { if(n < 8 && late()){ press.t = setTimeout(time, 24, b, n + 1); return; } press = null; mute = Infinity; tapTick(); held(b); };
   root.addEventListener("pointerdown", e => {
     const b = e.target.closest(sel); drop(); mute = 0; if(!b || e.button > 0) return;
-    press = { x: e.clientX, y: e.clientY, t: setTimeout(() => { press = null; mute = Infinity; tapTick(); held(b); }, 480) };
+    press = { x: e.clientX, y: e.clientY, t: setTimeout(time, 480, b, 0) };
   }, { passive: true });
   root.addEventListener("pointermove", e => { if(press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 9) drop(); }, { passive: true });
   for(const t of ["pointerup", "pointercancel"]) root.addEventListener(t, () => { drop(); if(mute === Infinity) mute = performance.now() + 400; }, { passive: true });
@@ -25081,7 +25085,10 @@ const LG_CALM = ".seg button, .wl-row, .menu-item, .lrow, .ptbl-row, .otbl-row, 
 const GLASS_SEL = "button, [role=button], [data-act], .mc-bal, .mc-tile, .ot-st, .ot-go, .ls-step, " + RIPPLE_SEL;
 // (.thsw since 2026-12-15: the press drew a clear circle of its own round the touched icon, the glass that came too early -
 // its knob is the press now, thDown)
-const LG_OWN_GESTURE = ".bottomnav, .subtabs, .switch, .am-it, .lg-pop, .chpills.goo, .seg-lens, .lw-lens, .mq-track, .ot-ck, .lg-dial, .thsw";
+// ([data-lgx-row]: any row with a drop of its own (lgxRow), 2026-12-23, the user's two screenshots of «Период»: «что за баги со
+// слоями» - its tiles were not in this list, so the finger that carried the drop pulled the tile after it too, a second
+// plate of glass over the first)
+const LG_OWN_GESTURE = ".bottomnav, .subtabs, .switch, .am-it, .lg-pop, .chpills.goo, .seg-lens, .lw-lens, .mq-track, .ot-ck, .lg-dial, [data-lgx-row], .thsw";
 const LG_TOUCH_VARS = ["--psx", "--psy", "--pdx", "--pdy", "--pk", "--pcx", "--pcy", "--pcscale", "--pclabel", "--lx", "--ly", "--la"];
 const LG_TOUCH_CLASSES = ["pressing", "lg-relative", "lg-free", "lg-parallax", "lg-quiet"];
 const LG_PRESS = { k: 36 ** 2, z: .88 }, LG_RELEASE = { k: 23 ** 2, z: .66 };

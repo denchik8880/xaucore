@@ -76,3 +76,15 @@ test('a row in a page: a scroll begun on it lifts nothing, a finger that stays o
   // where they are wrapped: the bar at once, the rows as rows
   assert.ok(html.includes('  lgxNavSure(lgxNavCalm(it));\n  if(bar._lgxKey !== key)') && html.includes('  lgxNavSure(lgxNavCalm(it), true);\n  _lgxRows.set(kind, { host: row, inst: it });'));
 });
+
+test('one answer to a finger: in a row with a drop the button under it is never pulled along as a second plate (user: «что за баги со слоями»)', () => {
+  const line = html.split('\n').find(l => l.startsWith('const LG_OWN_GESTURE = ')), c = vm.createContext({ glassOn: () => true, lgFeat: () => 'x', GLASS_SEL: 'button' });
+  vm.runInContext(line + sec('function glassTarget(node){', 'function glassKind(') + '\nthis.target = glassTarget;', c);
+  // (a page in miniature: a button, the row it stands in)
+  const button = attr => { const b = { matches: () => false, closest: sel => sel.split(',').some(q => q.trim() === attr) ? {} : sel === 'button' ? b : null }; return b; };
+  const plain = button(''); assert.equal(c.target(plain), plain, 'a button on its own answers');
+  for (const row of ['[data-lgx-row]', '.bottomnav', '.subtabs', '.mq-track']) assert.equal(c.target(button(row)), null, row);
+  // every row that gets their drop carries the mark, before the library is even there
+  assert.match(html, /\nfunction lgxRow\(row, kind\)\{\n  row\.dataset\.lgxRow = kind;\n  if\(!_lgx\)/);
+  assert.match(html, /\.per-glass :is\(\.per-kinds,\.per-grid\)>button:active\{transform:none;background:none;filter:none\}/);
+});

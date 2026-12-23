@@ -105,7 +105,9 @@ test('a chart scrolled to a brick chart\'s oldest bar builds more of it, then as
 
 test('a long press puts a period into ★ and chooses nothing, however long the finger stays; a tap and a scroll are no long press', () => {
   const timers = []; let now = 1000;
-  const c = { setTimeout: (f, ms) => { timers.push({ f, at: now + ms }); return timers.length; }, clearTimeout: n => { if (n) timers[n - 1].f = null; }, performance: { now: () => now }, tapTick() {}, Math, Infinity };
+  let late = false;
+  const c = { setTimeout: (f, ms, ...a) => { timers.push({ f: () => f(...a), at: now + ms }); return timers.length; }, clearTimeout: n => { if (n) timers[n - 1].f = null; }, performance: { now: () => now }, tapTick() {}, Math, Infinity,
+    navigator: { scheduling: { isInputPending: () => late } } };
   vm.createContext(c); vm.runInContext(sec('function holdPress(root, sel, held){', 'const PER_STAR = ') + '\nthis.holdPress = holdPress;', c);
   const L = {}, held = [], tile = { id: 'M7' }, root = { addEventListener: (t, f) => (L[t] ||= []).push(f) };
   c.holdPress(root, '[data-per]', b => held.push(b.id));
@@ -117,5 +119,7 @@ test('a long press puts a period into ★ and chooses nothing, however long the 
   }
   held.length = 0; fire('pointerdown'); at(now + 120); fire('pointerup'); assert.equal(fire('click'), true, 'a tap chooses'); at(now + 1000); assert.deepEqual(held, []);
   fire('pointerdown'); at(now + 100); fire('pointermove', { clientY: 14 }); at(now + 900); fire('pointercancel'); assert.deepEqual(held, [], 'a scroll');
+  // a busy phone: the time is up, but the finger's moves are still waiting to be heard - they say it went
+  fire('pointerdown'); late = true; at(now + 500); assert.deepEqual(held, [], 'not decided yet'); late = false; fire('pointermove', { clientX: 30 }); at(now + 500); assert.deepEqual(held, []); fire('pointerup');
   fire('pointerdown'); at(now + 600); fire('pointerup'); assert.deepEqual(held, ['M7']); fire('pointerdown'); at(now + 50); fire('pointerup'); assert.equal(fire('click'), true, 'the very next tap chooses again');
 });
