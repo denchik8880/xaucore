@@ -47,10 +47,13 @@ const FOR_OTHER_ACCT = `(json_extract(q.value,'$.kind') IN ('acctNew','acctDel')
                          OR (json_extract(q.value,'$._acct') IS NOT NULL AND CAST(json_extract(q.value,'$._acct') AS TEXT) <> '1'
                              AND COALESCE(json_extract(q.value,'$.kind'),'') NOT IN ('alertAdd','alertDel')))`;
 
-async function readRow(userId) {
+// have: the rev of the copy the device holds - the same one here is not read nor sent again (~600 KB), only said to be the
+// same (2026-12-23, the app's opening)
+async function readRow(userId, have) {
   const r = await db.execute({
-    sql: "SELECT data, updated_at, lease_sid, lease_exp, rev FROM states WHERE user_id = ?",
-    args: [userId],
+    sql: `SELECT CASE WHEN rev = ? AND data <> 'null' THEN NULL ELSE data END AS data, updated_at, lease_sid, lease_exp, rev,
+          (rev = ? AND data <> 'null') AS same FROM states WHERE user_id = ?`,
+    args: [have || -1, have || -1, userId],
   });
   return r.rows[0] || null;
 }
@@ -96,11 +99,12 @@ export default async function handler(req, res) {
       }
       return json(res, 200, out);
     }
-    const row = await readRow(user.id);
+    const have = Math.max(0, Math.floor(Number((req.query && req.query.have) || 0)) || 0);
+    const row = await readRow(user.id, have);
     let state = null;
-    if (row) { try { state = JSON.parse(row.data); } catch { /* corrupt row -> null */ } }
+    if (row && !row.same) { try { state = JSON.parse(row.data); } catch { /* corrupt row -> null */ } }
     return json(res, 200, {
-      state,
+      state, ...(row && row.same ? { same: true } : {}),
       updatedAt: row ? Number(row.updated_at) : 0,
       rev: row ? Number(row.rev || 0) : 0,
       lease: leaseOf(row, sid, now),

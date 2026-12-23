@@ -4760,6 +4760,7 @@ const I18N = {
 "Открыто позиций":["Positions open","Відкрито позицій","Positions ouvertes","Açık pozisyonlar"],
 "Новостей не было":["No news came out","Новин не було","Aucune annonce","Haber çıkmadı"],
 "Рынок ведёт другое устройство":["Another device is driving the market","Ринок веде інший пристрій","Un autre appareil pilote le marché","Piyasayı başka bir cihaz yönetiyor"],
+"Подключаемся к серверу…":["Connecting to the server…","Підключаємося до сервера…","Connexion au serveur…","Sunucuya bağlanılıyor…"],
 "Подождите — рынок ещё строится":["Please wait — the market is still being built","Зачекайте — ринок ще будується","Patientez — le marché est encore en construction","Bekleyin — piyasa hâlâ oluşturuluyor"],
 // two trading accounts per login and their currencies (2026-12-15)
 "Переключено на счёт №{0}":["Switched to account #{0}","Перемкнено на рахунок №{0}","Compte n° {0} activé","{0} numaralı hesaba geçildi"],
@@ -5305,6 +5306,7 @@ const _idle = window.requestIdleCallback
    setting - is written within the second and sent within seconds, as before (xcPushState). */
 function saveTick(){ if(!saveTimer && Date.now() - _saveAt >= 4000) save(true); }
 function save(calm){
+  if(typeof XC !== "undefined" && XC && XC._early) return;         // (the opening's picture: nothing is written yet, xcEarly)
   if(calm !== true) _saveSoon = true;
   if(saveTimer) return;
   // Coalesce the ~2.5 writes/sec the engine asks for into ~1/sec, and run the
@@ -5321,6 +5323,7 @@ function save(calm){
   }, 1000);
 }
 function saveNow(){
+  if(typeof XC !== "undefined" && XC && XC._early) return;
   try{ localStorage.setItem(LS_KEY, stateJSON()); }catch(e){}
 }
 /* S as JSON for localStorage and the server. The candle history is ~95 % of it (~220 KB, ~3000 bars)
@@ -5994,7 +5997,8 @@ const CAL_START = new Date(2027, 0, 1).getTime();
 // older one starting over once (its deals closed into the balance, as the owner's did)
 function calWanted(){ return true; }
 // No local preference, URL or saved account selects the rollout. Only /api/owner supplies its profile.
-function ownerPreview(){ return typeof _xcOwner !== "undefined" && _xcOwner === true && typeof _xcPreview !== "undefined" && _xcPreview?.revision === 1 ? _xcPreview : null; }
+// (the opening shows the look this device had last - _xcLook, xcEarly - until the server's answer, which the market waits for)
+function ownerPreview(){ return typeof _xcOwner !== "undefined" && (_xcOwner === true || (_xcOwner === null && typeof _xcLook !== "undefined" && _xcLook === true)) && typeof _xcPreview !== "undefined" && _xcPreview?.revision === 1 ? _xcPreview : null; }
 // a market goes onto the game's calendar: its weekends exist again, gone by at once (forceOpen, «Принудительно открытый
 // рынок», is on by default: a real weekend shut the market for two real days; the setting can still be turned on)
 function calBegin(){ S.cal = { v: 1, at: Date.now(), fx: 0 }; S.market.forceOpen = false; }
@@ -7263,6 +7267,7 @@ function tradingLocked(){
 }
 function lockSecondsLeft(){ return Math.max(0, (S.lock.until - Date.now())/1000); }
 function guardLock(){
+  if(typeof XC !== "undefined" && XC && XC._early){ toast("o", L("Подключаемся к серверу…")); return true; }   // (xcEarly: a second or two)
   // 2026-12-14: while a time jump (or a new market's month) plays the market under the screen, its quotes are not the
   // ones on screen - no trade, order or change goes in until it has finished
   if(typeof _simBusy !== "undefined" && _simBusy){ toast("o", L("Подождите — рынок ещё строится")); return true; }
@@ -18004,7 +18009,7 @@ function lgNewSet(on){
   try{ localStorage.setItem("xc_lgnew", "1"); }catch(e){}
   if(!lgNewOn()){ document.documentElement.classList.add("lgnew"); if(typeof lgRefresh === "function") lgRefresh(); if(typeof S !== "undefined" && S) S._needRender = true; }
 }
-var _xcOwner = null, _xcOwnerAt = 0, _xcPreview = null, _ownerEpoch = 0;
+var _xcOwner = null, _xcOwnerAt = 0, _xcPreview = null, _ownerEpoch = 0, _xcLook = false;
 function isOwnerHere(){ return _xcOwner === true; }
 function ownerSet(on, profile){
   const prev = _xcPreview;
@@ -18013,7 +18018,11 @@ function ownerSet(on, profile){
   else if(profile !== undefined) _xcPreview = profile?.revision === 1 ? profile : null;
   // (the row appears or goes; the first answer «not the owner» changes nothing on screen - it drew the whole page again 2.5 s
   // after every start, 2026-12-22)
-  if(_xcOwner !== on){ const same = !on && _xcOwner === null; _xcOwner = on; if(!same && typeof S !== "undefined" && S) S._needRender = true; }
+  // (and the owner's own look already on it, xcEarly: only the pages with the owner's rows are drawn again)
+  if(_xcOwner !== on){ const same = (!on && _xcOwner === null && !_xcLook) || (on && _xcLook && _xcPreview && typeof S !== "undefined" && S && S.ui && !/^(prefs|more)$/.test(S.ui.tab));
+    _xcOwner = on; if(!same && typeof S !== "undefined" && S) S._needRender = true; }
+  _xcLook = false;
+  try{ if(on && _xcPreview) localStorage.setItem("xc_ownlook", JSON.stringify(_xcPreview)); else if(!on) localStorage.removeItem("xc_ownlook"); }catch(e){}
   lgNewSet(on);
   if(!!prev !== !!_xcPreview && typeof lgxChangeProfile === "function") lgxChangeProfile();
 }
@@ -26092,6 +26101,7 @@ function xcResetSessionWork(){
   XC._dirty = false; XC._inflight = false; XC._liveBusy = false; XC._again = 0; XC._watch = undefined; XC._liveAt = 0;
   XC._syncAt = 0; XC._beaconAt = 0; XC.rev = 0; XC.remoteAt = 0;
   XC._pushP = null; XC._pollBusy = null; XC._takingOver = null; XC._base = null; XC._renderDue = false;
+  XC._early = false; XC._kept = false;
   XC._lostPrev = undefined;                       // (review 2026-12-15: another session's market never drops this one's chunks)
 }
 /* WHICH SERVER REV A STATE COMES FROM (2026-12-14). S.sync = { uid, rev }: the account it belongs to and the rev the
@@ -26496,7 +26506,7 @@ async function xcTakeOver(force){
 // upload straight after another for ever (2026-12-22)
 const XC_CALM_MS = 60000;
 function xcPushState(force, calm){
-  if(!XC.token || XC.follower || !S) return;    // a follower must never write the account's market (nor a page with none)
+  if(!XC.token || XC.follower || !S || XC._early) return;    // a follower must never write the account's market (nor a page with none, nor one not confirmed yet: xcEarly)
   if(S && S.sync && S.sync.uid !== (XC.uid || null)) return;   // nor another account's state (a late save after a sign-in)
   XC._dirty = true;
   const session = xcSession();
@@ -26556,6 +26566,7 @@ function xcPushState(force, calm){
    refuses a synchronous XHR while a page is dismissed) stays in this device's cache with the rev it came from, and the
    next boot pushes it while the server is still on that rev (bootAfterAuth). */
 function xcPushBeacon(){
+  if(XC._early) return;                                            // (closed again before the server answered: nothing was done)
   // 2026-12-15 (sync-1): this PUT carries the mark too, saved with the cache just below - a page gone before the answer
   // leaves the cache a rev behind its own write, and the next based boot knows that write for its own (xcAdoptServer)
   if(XC.token && !XC.follower && S && S.sync && S.sync.uid === (XC.uid || null) && !S.sync.push)
@@ -26801,7 +26812,7 @@ function finishBoot(){
   normalizeState();
   if(typeof calDue === "function" && calDue()){ calRestart(); saveNow(); }                         // (the game's calendar: the owner's market starts over once)
   if(typeof profBoot === "function") profBoot();                   // (the names typed at sign-up)
-  if(anchorClockToReal(false)) saveNow();   // an old or idle account's calendar comes to today
+  if(anchorClockToReal(false)){ XC._kept = false; saveNow(); }   // an old or idle account's calendar comes to today
   // start advancing only if the page is actually visible; ?boot=paused -> restore only (debug).
   // if it loads into a background tab, the loop starts on the first resume signal.
   _bootPaused = /[?&]boot=paused/.test(location.search);
@@ -26819,7 +26830,8 @@ function bootMarket(go){
   if(_simBusy && _simBusy.kind === "gen") return;                  // (already playing: it opens the market itself)
   // 2026-12-15 (sync-4): a month that ends after the session did (or during a logout) neither draws the terminal over the
   // sign-in nor starts the market
-  const done = () => { if(!S || !XC.token || !XC.booted || XC._leaving) return; render(); go(); setTimeout(histBackfill, 6000); };
+  // (the copy already on screen goes on as it is, xcEarly: drawn again it took a tap away and a moment of the phone's time)
+  const done = () => { if(!S || !XC.token || !XC.booted || XC._leaving) return; if(XC._kept) XC._kept = false; else if(XC._drawn) xcSafeRender(); else render(); XC._drawn = false; go(); setTimeout(histBackfill, 6000); };
   if(!S.genTo){ done(); return; }
   const S0 = S;
   genScreen(0);
@@ -26976,9 +26988,29 @@ function xcBootFail(e){
   if(!xcLoadOwnCache()) return xcOffline();
   XC._base = xcCacheBase(); XC.rev = Math.max(0, XC._base);
   XC._basePush = S.sync && S.sync.push || null;   // (2026-12-15, sync-1: the mark of its last unanswered PUT, see xcPushState)
+  XC._early = false; XC._kept = false;
   finishBoot(); xcStartLivePublish(); xcPushState(true);
 }
 
+/* THE APP OPENS AT ONCE, ON THIS DEVICE'S OWN COPY (the owner 2026-12-23, a video of the start: 8.3 s from the tap on the icon, 4.7
+   of them the opening's bar over a page that only waited for the server). The last screen is drawn from the copy in the
+   phone's storage before anything is asked: one looks around in it - tabs, the chart, the lists - while the server
+   answers. The market stands still, nothing is written, sent or traded until then (XC._early: save, saveNow, xcPushState,
+   guardLock). The answer is nearly always «the same copy» (GET ?have=): the market simply starts on it. Another device
+   played meanwhile: the account's copy takes its place, on the screen one has gone to. */
+function xcEarly(){
+  if(S || XC.booted || XC._early || !XC.token || document.hidden) return;
+  try{
+    if(!xcLoadOwnCache()) return;
+    const sy = S.sync;
+    if(S.genTo || !(sy && sy.uid === XC.uid && sy.rev > 0) || (!S.cal && calWanted())){ S = null; return; }
+    let look = null; try{ look = JSON.parse(localStorage.getItem("xc_ownlook") || "null"); }catch(e){}
+    if(look && look.revision === 1 && _xcOwner === null){ _xcPreview = look; _xcLook = true; }
+    XC._early = true;
+    normalizeState();
+    render(); XC._drawn = true;                                    // (a render of the account's own copy then waits for a finger down)
+  }catch(e){ console.warn("early", e); S = null; XC._early = false; _xcLook = false; app().innerHTML = ""; }
+}
 /* After a successful auth: identify the account, take the driving lease, then
    pull ITS state. The server copy always wins — that is what makes two devices
    on one account show the same market instead of two drifting ones (except this
@@ -26989,6 +27021,8 @@ async function bootAfterAuth(){
   XC._session = (XC._session || 0) + 1;
   const session = xcSession();
   clearTimeout(_xcRetryT); XC._base = null; XC._basePush = null;
+  if(typeof xcEarly === "function") xcEarly();
+  const early = XC._early ? S : null, have = early ? early.sync.rev : 0;
   const ownerReady = typeof ownerProbe === "function" ? ownerProbe() : null;
   const leaseP = xcClaimLease(false);                  // asked alongside /api/me: one round trip less before the app opens
   leaseP.catch(() => {});                               // (its failure is read below, after /api/me)
@@ -27019,6 +27053,8 @@ async function bootAfterAuth(){
       // no copy of this account at hand: wait for one - never another account's state, never a made-up market
       if(!got && !xcLoadOwnCache()) return xcOffline(reached ? L("Рынок ведёт другое устройство") : "");
       if(!got) XC.rev = Math.max(0, xcCacheBase());
+      if(early && early !== S) S.ui = early.ui;
+      XC._early = false;
       normalizeState();
       XC.booted = true;
       wireLifecycle();
@@ -27030,11 +27066,15 @@ async function bootAfterAuth(){
   }
 
   try{
-    const r = await xcApi("GET", "/api/state?sid=" + encodeURIComponent(XC.sid));
+    // (have: the copy already on screen - the same one there is not sent again, 600 KB)
+    const r = await xcApi("GET", "/api/state?sid=" + encodeURIComponent(XC.sid) + (have > 0 ? "&have=" + have : ""));
     if(!xcSessionCurrent(session)) return;
     if(!r || typeof r !== "object") throw new Error("Нет связи с сервером");   // a cut-off answer is no answer (it read as «nothing there»)
     XC.online = true; XC.remoteAt = r.updatedAt; XC.rev = r.rev || 0;
-    if(r.state){
+    if(have > 0 && XC.rev === have && (r.same || r.state)){          // the copy on screen is the account's (its last seconds the newer ones): it goes on
+      XC._base = XC.rev; XC._basePush = S.sync.push || null;
+      xcSynced(XC.rev, S.sync.hk); XC._kept = true;
+    }else if(r.state){
       // this device's copy saved after the server's last answer to it, the server still on that rev, is the newer one:
       // its last seconds (a tab closed or reloaded before the push landed) are kept and pushed, not replaced (backend-5)
       let hkAt;                           // the chart cursor the server holds of this copy (xcSynced)
@@ -27072,11 +27112,14 @@ async function bootAfterAuth(){
     XC._base = xcCacheBase(); XC.rev = Math.max(0, XC._base);
     XC._basePush = S.sync && S.sync.push || null;   // (2026-12-15, sync-1: the mark of its last unanswered PUT, see xcPushState)
   }
+  if(early && early !== S && S) S.ui = early.ui;     // (this device keeps the screen one has gone to meanwhile)
   // In particular, never run calendar migration ahead of the role answer for a legacy market.
-  if(ownerReady && S && !S.cal && !S.genTo){
+  if(ownerReady && S && ((!S.cal && !S.genTo) || _xcLook)){
     await ownerReady;
     if(!xcSessionCurrent(session)) return;
+    if(_xcLook && _xcOwner === null){ _xcLook = false; _xcPreview = null; if(typeof lgxChangeProfile === "function") lgxChangeProfile(); S._needRender = true; }   // (no answer: not the owner's look either)
   }
+  XC._early = false;
   finishBoot();
   xcStartLivePublish();                 // mirrors on other devices follow these frames
   xcPushState(true);                    // make sure the server has the current state

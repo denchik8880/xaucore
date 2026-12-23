@@ -6,6 +6,7 @@
    can run without a Turso account. Same libSQL client either way.
    ========================================================================= */
 import { createClient } from "@libsql/client";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -123,16 +124,29 @@ const MIGRATIONS = [
   `ALTER TABLE states ADD COLUMN ops       TEXT`,
 ];
 
+/* The tables' version: a mark of the two lists above, kept in `settings` once they have run. A function that wakes up asks
+   for it - one short question - instead of running every statement again: some thirty round trips, ~3 s of every cold start,
+   the wait the owner filmed at the app's opening (2026-12-23). A changed list has another mark and runs once. */
+const SCHEMA_MARK = crypto.createHash("sha256").update(SCHEMA.concat(MIGRATIONS).join(";")).digest("hex").slice(0, 16);
+async function schemaCurrent() {
+  try {
+    const r = await db.execute("SELECT value FROM settings WHERE key = 'schema_mark'");
+    return !!r.rows[0] && r.rows[0].value === SCHEMA_MARK;
+  } catch { return false; }                       // no such table yet: a new database
+}
+
 let schemaReady = null;
 /** Create tables on first use. Cached for the life of the (warm) instance. */
 export function ensureSchema() {
   if (!schemaReady) {
     schemaReady = (async () => {
+      if (await schemaCurrent()) return;
       for (const sql of SCHEMA) await db.execute(sql);
       for (const sql of MIGRATIONS) {
         try { await db.execute(sql); }
         catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
       }
+      await db.execute({ sql: "INSERT INTO settings(key, value) VALUES('schema_mark', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", args: [SCHEMA_MARK] });
     })().catch((e) => { schemaReady = null; throw e; });
   }
   return schemaReady;

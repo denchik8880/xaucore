@@ -142,7 +142,13 @@ test('the switch is everyone\'s (2026-12-21, «это должны все име
   assert.match(probe, /r = await xcApi\("GET", "\/api\/owner"\)/);
   assert.ok(probe.includes('if(typeof r?.isOwner === "boolean") ownerSet(r.isOwner, r.preview || null);'));
   assert.ok(probe.includes('if(epoch !== _ownerEpoch) return isOwnerHere()'));
-  assert.ok(!/localStorage/.test(sec('var _xcOwner = null', 'async function refreshLockCard')), 'never remembered on the device');
+  // never remembered on the device: the flag and what it allows. Since 2026-12-23 only the glass's figures are (xc_ownlook), so the
+  // opening is drawn in the owner's look at once (xcEarly); they stand until the server's answer and no longer
+  const own = sec('var _xcOwner = null', 'async function refreshLockCard');
+  assert.deepEqual([...own.matchAll(/localStorage\.(\w+)\("(\w+)"(?:, ([^;]+?))?\);/g)].map(m => m.slice(1, 4).filter(Boolean).join(' ')), ['setItem xc_ownlook JSON.stringify(_xcPreview)', 'removeItem xc_ownlook'], 'the look alone');
+  assert.equal((own.match(/localStorage/g) || []).length, 2); assert.match(html, /function isOwnerHere\(\)\{ return _xcOwner === true; \}/);
+  assert.ok(!/_xcOwner = (?:true|look|JSON)/.test(html), 'the flag comes from ownerSet alone');
+  assert.match(sec('async function bootAfterAuth(){', 'async function xcAdoptServer'), /\|\| _xcLook\)\)\{\n    await ownerReady;[\s\S]{0,200}if\(_xcLook && _xcOwner === null\)\{ _xcLook = false; _xcPreview = null;/, 'and the market opens only after the answer');
   const card = sec('async function refreshLockCard(){', '\n}\n');
   for (const k of ['ownerSet(info.isOwner);', 'ownerSet(false);', 'ownerSet(!!auth?.isOwner, auth?.preview || null);']) assert.ok(card.includes(k), k);
   assert.match(html, /act\("cxset", \(\)=> cxSettingsSheet\(\)\);/);
