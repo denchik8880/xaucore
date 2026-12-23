@@ -5498,10 +5498,58 @@ function migrateState(){
   capMigrate();                                                    // XAUCORE's capital (the broker wallet, 2026-12-16)
   if(!S.pipV){ for(const bk of allBooks()) for(const o of bk.pendings || []) if(o && o.symbol === "EURUSD" && o.lim > 0) o.lim /= 10; S.pipV = 1; }
 }
-let saveTimer = null, _saveAt = 0, _saveSoon = false;
+let saveTimer = null, _saveAt = 0, _saveSoon = false, _saveCalm = false;
 const _idle = window.requestIdleCallback
-  ? (fn)=> window.requestIdleCallback(fn, { timeout: 800 })
+  ? (fn, ms)=> window.requestIdleCallback(fn, { timeout: ms || 800 })
   : (fn)=> setTimeout(fn, 0);
+/* THE COPY THAT OUTLIVES THE APP (the user 2026-12-23: «я закрыл позицию, перезахожу в приложение, она всё равно открыта, и так
+   постоянно»). This device's copy was kept in localStorage, and that reaches the disk late: Chromium lets some 10 MB an
+   hour of it through, and a state of 700 KB uses that up with its first writes (measured: 45 writes in 45 s, the browser
+   killed, the fifth one was there). An app swiped away came back with a copy minutes old, or with the one the server had
+   got before the trade. An IndexedDB transaction is on the disk when it ends (45 of 45), so the copy lives there: within
+   a quarter of a second of anything done - a trade, an order, a setting -, with every copy that goes up, as the app is
+   hidden, and every half a minute while only the market moves. localStorage keeps a copy of the way out (saveNow), and
+   all of it where there is no IndexedDB. The record: { b: the state's JSON, at: when, sid: the session that wrote it }. */
+const XD = { db: null, h: null, fails: 0, bad: false, at: 0, key: null, rec: null }, XD_CALM_MS = 30000;
+function xcDiskOk(){ try{ return !XD.bad && typeof indexedDB !== "undefined" && !!indexedDB; }catch(e){ return false; } }
+function xcDisk(){
+  if(XD.db) return XD.db;
+  const p = XD.db = new Promise((res, rej) => {
+    const q = indexedDB.open("xc_save", 1), gone = () => { if(XD.db === p){ XD.db = null; XD.h = null; } };
+    q.onupgradeneeded = () => { q.result.createObjectStore("s"); };
+    q.onsuccess = () => { const db = XD.h = q.result; db.onclose = gone; db.onversionchange = () => { db.close(); gone(); }; res(db); };
+    q.onerror = () => rej(q.error); q.onblocked = () => rej(new Error("blocked"));
+  });
+  p.catch(() => { if(XD.db === p) XD.db = null; });
+  return p;
+}
+function xcDiskPut(js, at){
+  const key = LS_KEY, rec = { b: new TextEncoder().encode(js), at, sid: (typeof XC !== "undefined" && XC && XC.sid) || null };
+  const bad = e => { console.warn("disk", e); if(++XD.fails > 1) XD.bad = true; try{ localStorage.setItem(key, js); localStorage.setItem(key + "_at", at); }catch(e2){} };
+  // (commit: it is written even if the page does not live to hear of it)
+  const put = db => { const t = db.transaction("s", "readwrite"); t.oncomplete = () => { XD.fails = 0; }; t.onabort = () => bad(t.error); t.objectStore("s").put(rec, key); if(t.commit) t.commit(); };
+  XD.at = at;
+  try{ if(XD.h) put(XD.h); else xcDisk().then(put).catch(bad); }catch(e){ XD.db = null; XD.h = null; bad(e); }
+}
+// this account's copy off the disk, in hand while the app opens (xcLoadOwnCache takes the newer of the two)
+async function xcDiskLoad(){
+  const key = XD.key = LS_KEY; XD.rec = null;
+  try{
+    const r = await Promise.race([xcDisk().then(db => new Promise((res, rej) => { const q = db.transaction("s").objectStore("s").get(key); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); })),
+      new Promise(r => setTimeout(r, 4000))]);
+    if(r && r.b && key === LS_KEY) XD.rec = { key, js: new TextDecoder().decode(r.b), at: +r.at || 0, sid: r.sid || null };
+  }catch(e){ console.warn("disk", e); }
+}
+// the state's JSON with its own moment in it, and the same put on the disk (a push sends the very same)
+function xcStamped(at){ if(S && S.sync) S.sync.at = at; return stateJSON(); }
+function xcDiskKeep(){ const at = Date.now(), js = xcStamped(at); xcDiskPut(js, at); return js; }
+function xcKeep(still){
+  try{
+    // (a mirror's copy is nobody's: it never takes the place of the one this device drove)
+    if(xcDiskOk() && !(typeof XC !== "undefined" && XC && XC.follower)){ if(!(still && Date.now() - XD.at < XD_CALM_MS)) xcDiskKeep(); return; }
+    localStorage.setItem(LS_KEY, xcStamped(Date.now()));
+  }catch(e){ console.warn("save failed", e); }
+}
 /* THE PHONE STAYS COOL (the owner 2026-12-22: «почему телефон греется во время игры, такого быть не должно»). The market's own
    movement asked for a save on every frame: the whole state (~600 KB) was written to the phone's storage every second and
    sent to the server again as soon as the last copy had gone - on a phone's link that is an upload that never ends, ~380 KB
@@ -5512,23 +5560,27 @@ function saveTick(){ if(!saveTimer && Date.now() - _saveAt >= 4000) save(true); 
 function save(calm){
   if(typeof XC !== "undefined" && XC && XC._early) return;         // (the opening's picture: nothing is written yet, xcEarly)
   if(calm !== true) _saveSoon = true;
-  if(saveTimer) return;
+  if(saveTimer){ if(calm === true || !_saveCalm) return; clearTimeout(saveTimer); }   // (a calm one still waiting gives way to something done)
+  _saveCalm = calm === true;
   // Coalesce the ~2.5 writes/sec the engine asks for into ~1/sec, and run the
   // 200 KB JSON.stringify + localStorage write off the animation path so a busy
   // frame never stalls on it. saveNow()/unload handlers still flush immediately.
   saveTimer = setTimeout(()=>{
     saveTimer = null; _saveAt = Date.now();
     const still = !_saveSoon; _saveSoon = false;
-    _idle(()=>{
-      try{ localStorage.setItem(LS_KEY, stateJSON()); }
-      catch(e){ console.warn("save failed", e); }
-    });
+    if(!still && typeof xcBeatBooks === "function") xcBeatBooks();       // (a trade: the server hears of it at once, in a few KB)
+    _idle(()=> xcKeep(still), still ? 800 : 120);
     if(typeof xcPushState === "function") xcPushState(false, still);     // mirror to the server (debounced)
-  }, 1000);
+  }, calm === true ? 1000 : Math.max(250, 1000 - (Date.now() - _saveAt)));
 }
-function saveNow(){
+function saveNow(){                                                 // …gives the JSON it wrote
   if(typeof XC !== "undefined" && XC && XC._early) return;
-  try{ localStorage.setItem(LS_KEY, stateJSON()); }catch(e){}
+  try{
+    const at = Date.now(), js = xcStamped(at);
+    if(xcDiskOk() && !(typeof XC !== "undefined" && XC && XC.follower)) xcDiskPut(js, at);
+    localStorage.setItem(LS_KEY, js); localStorage.setItem(LS_KEY + "_at", at);
+    return js;
+  }catch(e){}
 }
 /* S as JSON for localStorage and the server. The candle history is ~95 % of it (~220 KB, ~3000 bars)
    and only the newest bar of each timeframe changes, yet JSON.stringify(S) redid every bar on every
@@ -5601,8 +5653,8 @@ function booksJSON(box){
   return "{" + parts.join(",") + "}";
 }
 /* the body of PUT /api/state — the same JSON as { state: S, sid: XC.sid } */
-function statePutBody(){
-  return '{"state":' + stateJSON() + (XC.sid === undefined ? "" : ',"sid":' + JSON.stringify(XC.sid)) + "}";
+function statePutBody(js){                                          // js: the state's JSON, made already
+  return '{"state":' + (js || stateJSON()) + (XC.sid === undefined ? "" : ',"sid":' + JSON.stringify(XC.sid)) + "}";
 }
 function resetAll(){
   // 2026-12-14: a mirror does not own the market - its reset PUT got 409 and the page reloaded unchanged, without a word
@@ -7485,7 +7537,8 @@ function tradingLocked(){
 }
 function lockSecondsLeft(){ return Math.max(0, (S.lock.until - Date.now())/1000); }
 function guardLock(){
-  if(typeof XC !== "undefined" && XC && XC._early){ toast("o", L("Подключаемся к серверу…")); return true; }   // (xcEarly: a second or two)
+  // (…nor while the account's copy is on its way to take this one's place, 2026-12-23: a trade closed in those seconds came back)
+  if(typeof XC !== "undefined" && XC && (XC._early || XC._takingOver || XC._adopting)){ toast("o", L("Подключаемся к серверу…")); return true; }   // (xcEarly: a second or two)
   // 2026-12-14: while a time jump (or a new market's month) plays the market under the screen, its quotes are not the
   // ones on screen - no trade, order or change goes in until it has finished
   if(typeof _simBusy !== "undefined" && _simBusy){ toast("o", L("Подождите — рынок ещё строится")); return true; }
@@ -27015,9 +27068,11 @@ function xcNewTabSid(){
   return c && typeof c.randomUUID === "function" ? c.randomUUID() :
     Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
+let _xcSidKept = false;                                            // (this tab's own id, from before a reload)
 function xcReadTabSid(){
   let sid = null;
   try{ sid = sessionStorage.getItem("xc_tab_sid"); }catch(e){}
+  if(sid) _xcSidKept = true;
   return sid || xcNewTabSid();
 }
 function xcStoreTabSid(sid){
@@ -27047,7 +27102,11 @@ function xcEnsureTabSid(){
         })).catch(fallback);
       }catch(e){ fallback(); }
     };
-    reserve(XC.sid);
+    /* THE APP OPENED AGAIN IS THE SAME DEVICE (2026-12-23): a killed app gives nothing back, its lease ran on for 20 s, and the app
+       opened again was a mirror of its own ghost - the ghost's last frame laid over an older copy (a hole in the chart), then
+       that older copy itself. The id of this device's last session lies with its copy on the disk; no living tab holding
+       it (the lock), it is this one's again, and the market goes on at once. */
+    reserve(!_xcSidKept && typeof XD !== "undefined" && XD.rec && XD.rec.sid || XC.sid);
   });
   return _xcTabSidReady;
 }
@@ -27077,7 +27136,7 @@ function xcResetSessionWork(){
   XC._dirty = false; XC._inflight = false; XC._liveBusy = false; XC._again = 0; XC._watch = undefined; XC._liveAt = 0;
   XC._syncAt = 0; XC._beaconAt = 0; XC.rev = 0; XC.remoteAt = 0;
   XC._pushP = null; XC._pollBusy = null; XC._takingOver = null; XC._base = null; XC._renderDue = false;
-  XC._early = false; XC._kept = false;
+  XC._early = false; XC._kept = false; XC._adopting = false;
   XC._lostPrev = undefined;                       // (review 2026-12-15: another session's market never drops this one's chunks)
 }
 /* WHICH SERVER REV A STATE COMES FROM (2026-12-14). S.sync = { uid, rev }: the account it belongs to and the rev the
@@ -27086,11 +27145,19 @@ function xcResetSessionWork(){
    the boot keeps it and pushes it. A mirror's copy (live frames folded in) is never trusted: rev -1. */
 // hk: the chart-history cursor (S.hist.k) of the copy the server took at rev - where this device's market and the account's
 // are the same; a market that later loses has its chunks from there on dropped (xcLostChunks, 2026-12-15)
-function xcSynced(rev, hk){
+// edge: where the bars of that copy end (xcBarEdge) - none given and no hk: this very state is the server's
+function xcSynced(rev, hk, edge){
   if(!S) return;
   const h = hk !== undefined ? hk : (S.hist && S.hist.k ? Object.assign({}, S.hist.k) : null);
+  XC._edge = edge !== undefined ? edge : hk === undefined ? xcBarEdge() : null;
   S.sync = { uid: XC.uid || null, rev: rev || 0 };
   if(h) S.sync.hk = h;
+}
+function xcBarEdge(){
+  const e = {}, end = (a, k) => { if(Array.isArray(a) && a.length && a[a.length - 1]) e[k] = a[a.length - 1].t; };
+  for(const tf in (S && S.candles || {})) end(S.candles[tf], tf);
+  for(const sym of Object.keys(S && S.ins || {})) for(const tf in (S.ins[sym] && S.ins[sym].candles || {})) end(S.ins[sym].candles[tf], sym + "|" + tf);
+  return e;
 }
 /* A MARKET THIS DEVICE ADVANCED WAS REPLACED BY THE ACCOUNT'S COPY (refused as stale, overtaken, its first full pull as
    a mirror - review 2026-12-15): its chart chunks the account does not count go, the rest stay and are sent. The first
@@ -27108,8 +27175,8 @@ function xcLostChunks(prev, next){
 }
 // the PUT's body: a state taken from this device's cache (not read from the server this session) says which rev it came
 // from, and the server refuses it if another device has written since (api/state.js)
-function xcPutBody(){
-  const b = statePutBody();
+function xcPutBody(js){
+  const b = statePutBody(js);
   return XC._base == null ? b : b.slice(0, -1) + ',"base":' + JSON.stringify(XC._base) + "}";
 }
 // resolves once no state push is on its way (or after ms): what must follow the last snapshot waits for it
@@ -27121,11 +27188,12 @@ async function xcPushSettled(ms){
     clearTimeout(t);
   }
 }
-async function xcApi(method, path, body){
+async function xcApi(method, path, body, keep){                      // keep: it is sent on even if the page goes (64 KB at most)
   const h = { "Content-Type": "application/json" }, tok = XC.token;
   if(tok) h["Authorization"] = "Bearer " + tok;
   if(tok && path === "/api/auth/logout") await xcFinalPush();   // signing out: the last snapshot and the lease first (backend-4)
   const opt = { method, headers: h, body: body == null ? undefined : typeof body === "string" ? body : JSON.stringify(body) };   // a string is already JSON (statePutBody)
+  if(keep && opt.body && opt.body.length < 50000) opt.keepalive = true;
   // 2026-12-15 (interaction-4): the way in waits 10 s at most for the server to answer /api/me and /api/state - a request
   // that hung (a stalled link, a cold function) left a blank page; now it falls into the boot's own paths (this device's
   // copy, or «Повторить»). Only until the answer starts: a big state still downloads on a slow link
@@ -27210,18 +27278,23 @@ async function xcClaimLease(force){
    The heavy blob (full candle history, settings, logs) still goes through the
    normal state push every few seconds. */
 function xcLiveFrame(){
-  const tail = {};
-  for(const tf in S.candles){ const a = S.candles[tf]; if(a && a.length) tail[tf] = a.slice(-3); }
+  // (its bars start where those of the server's copy end, 2026-12-23: with three of them only a mirror's chart had a hole -
+  // a copy goes up once a minute, and a minute of the game's is ten seconds and less)
+  const tail = {}, E = (typeof XC !== "undefined" && XC && XC._edge) || {};
+  const cut = (a, from) => { let i = Math.max(0, a.length - 3); if(from > 0) while(i > 0 && a[i].t > from && a.length - i < 240) i--; return a.slice(i); };
+  for(const tf in S.candles){ const a = S.candles[tf]; if(a && a.length) tail[tf] = cut(a, E[tf]); }
   // the other instruments' quotes and candle tips ride along, so a mirror shows them as live as gold
   const ins = {};
   for(const sym of Object.keys(S.ins || {})){
     const st = S.ins[sym]; if(!st || !st.price) continue;
-    const t = {}; for(const tf in (st.candles || {})){ const a = st.candles[tf]; if(a && a.length) t[tf] = a.slice(-3); }
+    const t = {}; for(const tf in (st.candles || {})){ const a = st.candles[tf]; if(a && a.length) t[tf] = cut(a, E[sym + "|" + tf]); }
     ins[sym] = { price: st.price, t: st.t, candles: t };
   }
   return {
     ins,
     simClock: S.simClock,
+    gen: S.hist && S.hist.gen || null,            // (which market it is of)
+    ap: (S.appliedOps || []).slice(-40),          // (the other devices' orders already run: whoever folds this frame in never runs them again)
     price: S.price,
     day: S.day, regime: S.regime,
     // the first account's book where it always was (a mirror that has not reloaded stays right)…
@@ -27255,11 +27328,14 @@ function xcLiveBooks(){
    chart history, settings and UI state stay as they are. */
 function xcApplyLive(L){
   if(!L || !S) return;
+  const booksOnly = arguments[1] === true;       // (xcFold: the accounts alone, the market as it is)
   if(S.sync) S.sync.rev = -1;                    // a mirror's copy is never newer than the account's (see xcSynced)
-  if(L.price) S.price = L.price;
-  if(L.simClock) S.simClock = L.simClock;
-  if(L.day) S.day = L.day;
-  if(L.regime) S.regime = L.regime;
+  if(!booksOnly){
+    if(L.price) S.price = L.price;
+    if(L.simClock) S.simClock = L.simClock;
+    if(L.day) S.day = L.day;
+    if(L.regime) S.regime = L.regime;
+  }
   if(L.account) S.account = L.account;
   if(L.positions) S.positions = L.positions;
   if(L.pendings) S.pendings = L.pendings;
@@ -27268,7 +27344,7 @@ function xcApplyLive(L){
   if(L.cap && S.cap){ S.cap.live = L.cap;         // (the capital's figures as the driving device has them, 2026-12-16)
     if(L.cap.st && typeof L.cap.st === "object"){ Object.assign(S.cap, L.cap.st); if(L.walletBalance != null) S.cap.cv = L.walletBalance; } }
   if(L.cr && S.crowd) S.crowd.live = L.cr;
-  if(L.news){ S.news.active = L.news.active; S.news.type = L.news.type; S.news.progress = L.news.progress; }
+  if(L.news && !booksOnly){ S.news.active = L.news.active; S.news.type = L.news.type; S.news.progress = L.news.progress; }
   // closed trades that happened on the driver
   if(Array.isArray(L.histTop)) xcLiveHist(S, L.histTop, L.histLen);
   // the other account (2026-12-15): every book the driver has, merged the same way; one it has no more is gone here too.
@@ -27290,7 +27366,7 @@ function xcApplyLive(L){
     if(Array.isArray(L.accts) && L.accts.length) S.accts = L.accts;
   }
   // the other instruments: their quotes and candle tips (a mirror that has no history of one yet waits for the state)
-  for(const sym of Object.keys(L.ins || {})){
+  for(const sym of booksOnly ? [] : Object.keys(L.ins || {})){
     const st = S.ins && S.ins[sym], f = L.ins[sym];
     if(!st || !f) continue;
     st.price = f.price; st.t = f.t;
@@ -27304,7 +27380,7 @@ function xcApplyLive(L){
     }
   }
   // merge the candle tips: update the forming bar, append new ones
-  for(const tf in (L.candles || {})){
+  for(const tf in (!booksOnly && L.candles || {})){
     const cur = S.candles[tf] || (S.candles[tf] = []);
     for(const b of L.candles[tf]){
       const last = cur[cur.length - 1];
@@ -27423,19 +27499,38 @@ function xcStartLivePublish(){
     if(!XC.token || XC.follower || !S || !_loopRunning || XC._leaving) return;   // (2026-12-15, interaction-1: its op:live took the lease back for 20 s during a logout)
     if(XC._liveBusy || XC._base != null) return;   // (a copy from this device's cache: published once the server took it)
     if(XC._watch === false && Date.now() - (XC._liveAt || 0) < 5500) return;
-    XC._liveBusy = true; XC._liveAt = Date.now();
-    const session = xcSession();
-    // (cv 2: a client of two trading accounts - the server hands it the orders for the second one, review 2026-12-15)
-    xcApi("POST", "/api/state", { op:"live", sid: XC.sid, delivery:"ack", cv: 3, live: xcLiveFrame() })
-      .then(r=>{ if(!xcSessionCurrent(session)) return;
-                 XC._liveBusy = false; XC.online = true;
-                 { const was = XC._watch; XC._watch = !(r && r.watch === false && !(r.ops && r.ops.length));
-                   if(XC._watch && was === false) xcPushState(true); }
-                 if(r && r.ops && r.ops.length && !XC.follower && _loopRunning) execRemoteOps(r.ops); })
-      .catch(e=>{ if(!xcSessionCurrent(session)) return;
-        XC._liveBusy = false;
-        if(e.status === 409) xcBecomeFollower(e.data && e.data.lease); });
+    xcBeat();
   }, 1200);
+}
+function xcBeat(keep){
+  XC._liveBusy = true; XC._liveAt = Date.now();
+  const session = xcSession();
+  // (cv 2: a client of two trading accounts - the server hands it the orders for the second one, review 2026-12-15)
+  xcApi("POST", "/api/state", { op:"live", sid: XC.sid, delivery:"ack", cv: 3, live: xcLiveFrame() }, keep)
+    .then(r=>{ if(!xcSessionCurrent(session)) return;
+               XC._liveBusy = false; XC.online = true;
+               { const was = XC._watch; XC._watch = !(r && r.watch === false && !(r.ops && r.ops.length));
+                 if(XC._watch && was === false) xcPushState(true); }
+               if(r && r.ops && r.ops.length && !XC.follower && _loopRunning) execRemoteOps(r.ops);
+               if(XC._beatAgain){ XC._beatAgain = false; if(!XC.follower) xcBeat(); } })
+    .catch(e=>{ if(!xcSessionCurrent(session)) return;
+      XC._liveBusy = false; XC._beatAgain = false;
+      if(e.status === 409) xcBecomeFollower(e.data && e.data.lease);
+      else if(keep && !e.status) setTimeout(() => { if(xcSessionCurrent(session) && !XC.follower && S) xcBeat(); }, 400); });   // (a browser that took no more of the kept ones: once more, plainly)
+}
+/* A TRADE IS TOLD AT ONCE (2026-12-23): the whole state follows it 3.5 s later and takes seconds on a phone's link - closed in
+   that time, the app left the trade nowhere but in itself. The frame is a few KB and is sent on even if the page goes: as
+   soon as the books are other ones (a trade, an order, a level, a balance), and as the app is hidden. */
+let _beatBooks = "";
+function xcBeatBooks(leaving){
+  if(!XC.token || XC.follower || !S || XC._early || XC._base != null || !XC.booted || XC._leaving || S.genTo) return;
+  const now = (S.books ? [S].concat(Object.values(S.books)) : [S]).map(b => [(b.positions || []).map(p => [p.id, p.volume, p.sl, p.tp].join("/")).join(),
+    (b.pendings || []).map(o => [o.id, o.price, o.volume, o.sl, o.tp].join("/")).join(), (b.history || []).length, b.history && b.history[0] ? b.history[0].closeTime : 0,
+    b.account ? b.account.balance : 0].join("|")).join("#");
+  if(now === _beatBooks && !leaving) return;
+  _beatBooks = now;
+  if(XC._liveBusy) XC._beatAgain = true;                            // (one from before it is still on its way and may land after it: said again then)
+  xcBeat(true);
 }
 /* Become the driver: claim (optionally stealing), pull the authoritative state,
    then run. This is the ONLY way a session starts advancing the market. */
@@ -27448,7 +27543,7 @@ async function xcTakeOver(force){
     const r = await xcApi("GET", "/api/state?sid=" + encodeURIComponent(XC.sid));
     if(!xcSessionCurrent(session)) return;
     if(!r || typeof r !== "object") throw new Error("Нет связи с сервером");   // (a cut-off answer: not «nothing there»)
-    if(r && r.state){ const ui = S && S.ui; S = r.state; migrateState(); if(ui) S.ui = ui; normalizeState(); XC.rev = r.rev || 0; XC.remoteAt = r.updatedAt; xcSynced(XC.rev); saveNow();
+    if(r && r.state){ const ui = S && S.ui; S = r.state; migrateState(); if(ui) S.ui = ui; normalizeState(); if(typeof xcFold === "function") xcFold(r); XC.rev = r.rev || 0; XC.remoteAt = r.updatedAt; xcSynced(XC.rev); saveNow();
       if(XC._lostPrev !== undefined){ xcLostChunks(XC._lostPrev, S); XC._lostPrev = undefined; } }   // (review 2026-12-15: before the flush below)   // this device keeps its own screen (see xcAdopt)
     else if(!S && !xcLoadOwnCache()){ S = typeof freshState === "function" ? freshState() : DEFAULTS(); seedMarket(); }   // nothing on the server yet -> this account's cache / fresh
     XC._base = null;
@@ -27476,6 +27571,21 @@ async function xcTakeOver(force){
   }finally{ if(XC._takingOver === mine) XC._takingOver = null; }
 }
 
+/* THE LAST SECONDS THE ACCOUNT'S COPY DOES NOT HAVE (2026-12-23). The copy is a minute old at most, the driving device's
+   frame a few seconds; when that device is gone without a word - killed, its battery flat - the server gives the frame
+   along with the copy if it is the newer one (r.live). The accounts are taken from it as they are, so a trade closed there
+   is closed here, and the market goes on from its moment - unless a release stands between the two or its bars do not
+   join on: then the accounts alone. true: something was taken. */
+function xcFold(r){
+  const L = r && r.live;
+  if(!L || typeof L !== "object" || !S || !(L.simClock > S.simClock) || !Array.isArray(L.positions) || !L.account) return false;
+  if(L.gen && S.hist && S.hist.gen && L.gen !== S.hist.gen) return false;      // (the account started over: another market's)
+  const m = S.candles && S.candles.M1, a = L.candles && L.candles.M1, last = m && m.length ? m[m.length - 1].t : 0;
+  const whole = !!(last && a && a.length && a[0].t <= last + 60) && !(S._evNext > 0 && S._evNext <= L.simClock) && !(S.news && S.news.active) && !(L.news && L.news.active);
+  if(Array.isArray(L.ap) && L.ap.length) S.appliedOps = [...new Set((S.appliedOps || []).concat(L.ap))].slice(-100);
+  xcApplyLive(L, !whole);
+  return true;
+}
 // force: now. calm: only the market moved - within a minute while no other device watches this one (XC._watch, told by the
 // server with every live beat), within eight seconds while one does; else (something was done) 3.5 s after it. A copy
 // asked for while the last one is still on its way goes after it: at once when forced, else in its own turn - never one
@@ -27492,6 +27602,7 @@ function xcPushState(force, calm){
     if(XC._inflight){ XC._again = Math.max(XC._again || 0, force ? 2 : 1); return; }
     if(!XC._dirty) return;
     XC._inflight = true; XC._dirty = false; XC._again = 0;
+    let js;
     const S0 = S, hk0 = S.hist && S.hist.k ? Object.assign({}, S.hist.k) : null;
     if(S.sync) S.sync.pk = hk0;                     // (review 2026-12-15: the chart cursor of the copy on its way, see xcLostChunks)
     // 2026-12-14: a PUT that carries a base also carries a mark, so a retry refused as stale can tell the server copy is
@@ -27501,17 +27612,20 @@ function xcPushState(force, calm){
     // based boot reads the mark back (XC._basePush) - that write is known for its own, the play since is kept
     if(S.sync && !S.sync.push){
       S.sync.push = XC._basePush || Math.random().toString(36).slice(2) + Date.now().toString(36);
-      if(!_loopRunning && typeof saveNow === "function") saveNow();   // (a running loop saves it within a second)
+      if(!_loopRunning && typeof saveNow === "function") js = saveNow();
     }
+    // (every copy that goes up is on this device's disk first, its mark with it - 2026-12-23)
+    if(!js && typeof xcDiskOk === "function" && xcDiskOk()) js = xcDiskKeep();
     if(XC._base != null && S.sync) XC._basePush = S.sync.push;
-    const p = XC._pushP = xcApi("PUT", "/api/state", xcPutBody())
+    const edge = typeof xcBarEdge === "function" ? xcBarEdge() : null;
+    const p = XC._pushP = xcApi("PUT", "/api/state", xcPutBody(js))
       .then(res=>{ if(XC._pushP === p) XC._pushP = null;
                    if(!xcSessionCurrent(session)) return;
                    XC._inflight = false; XC.online = true; XC.remoteAt = res.updatedAt;
                    XC.rev = res.rev; XC.lease = res.lease; XC._base = null; XC._basePush = null;
                    // 2026-12-15 (sync-1): the answered rev reaches the cache too when nothing else saves (hidden, signing out):
                    // it stayed a rev behind, so the next offline session was refused as stale and lost. saveNow - save() pushes
-                   if(S === S0){ xcSynced(res.rev, hk0); if(!_loopRunning && typeof saveNow === "function") saveNow(); }
+                   if(S === S0){ xcSynced(res.rev, hk0, edge); if(!_loopRunning && typeof saveNow === "function") saveNow(); else if(typeof XD !== "undefined") XD.at = 0; }   // (XD.at: the next calm save, in seconds, takes the new rev to the disk)
                    syncBadge();
                     if(XC._dirty && !XC.follower) xcPushState(XC._again === 2, !XC._again); })
       .catch(e=>{
@@ -27851,7 +27965,9 @@ function wireLifecycle(){
         saveNow(); if(XC.token && !XC.follower) xcPushState(true);
       }
       if(_loopRunning){
-        stopLoop(); xcPushState(true);
+        stopLoop();                                                // (…and its copy to the disk)
+        if(typeof xcBeatBooks === "function") xcBeatBooks(true);   // the last seconds in a few KB, then the whole
+        xcPushState(true);
         // let another device pick the market up in ~1s instead of after the TTL - once the last snapshot is in
         if(XC.token && !XC.follower) xcReleaseAfterPush();
       }
@@ -27920,8 +28036,12 @@ let _xcCacheSync = null;
 function xcLoadOwnCache(rev){
   _xcCacheSync = null;
   if(!XC.uid || LS_KEY !== "xc_state_" + XC.uid) return false;
-  let p = null;
-  try{ p = JSON.parse(localStorage.getItem(LS_KEY) || "null"); }catch(e){}
+  let p = null, raw = null, at = 0;
+  try{ raw = localStorage.getItem(LS_KEY); at = +localStorage.getItem(LS_KEY + "_at") || 0; }catch(e){}
+  // (the copy on the disk, xcDiskLoad: the newer of the two)
+  const d = typeof XD !== "undefined" && XD.rec && XD.rec.key === LS_KEY ? XD.rec : null;
+  if(d && (!raw || d.at >= at)) try{ p = JSON.parse(d.js); }catch(e){}
+  if(!p) try{ p = JSON.parse(raw || "null"); }catch(e){}
   if(!p || typeof p !== "object" || !(p.version >= 2)) return false;
   const sy = p.sync;
   if(sy && sy.uid != null && sy.uid !== XC.uid) return false;
@@ -28032,6 +28152,8 @@ async function bootAfterAuth(){
   XC._session = (XC._session || 0) + 1;
   const session = xcSession();
   clearTimeout(_xcRetryT); XC._base = null; XC._basePush = null;
+  const disk = typeof xcDiskOk === "function" && xcDiskOk();
+  if(disk){ await xcDiskLoad(); if(!xcSessionCurrent(session)) return; }     // (a few hundredths of a second)
   if(typeof xcEarly === "function") xcEarly();
   const early = XC._early ? S : null, have = early ? early.sync.rev : 0;
   const ownerReady = typeof ownerProbe === "function" ? ownerProbe() : null;
@@ -28042,6 +28164,7 @@ async function bootAfterAuth(){
     if(!xcSessionCurrent(session)) return;
     XC.email = me.email || null;
     if(me.id) xcSetUid(me.id);                // per-user local cache -> no cross-account bleed (kept for the next boot)
+    if(disk && XD.key !== LS_KEY){ await xcDiskLoad(); if(!xcSessionCurrent(session)) return; }
     if(XC.email) try{ localStorage.setItem("xc_email", XC.email); }catch(e){}
   }catch(e){
     if(!xcSessionCurrent(session)) return;     // (a 401 has ended the session: xcSessionLost)
@@ -28067,6 +28190,7 @@ async function bootAfterAuth(){
       if(XC._warmP){ await XC._warmP; XC._warmP = null; if(!xcSessionCurrent(session)) return; }
       if(early && early !== S) S.ui = early.ui;
       XC._early = false;
+      if(disk) XD.rec = null;
       normalizeState();
       XC.booted = true;
       wireLifecycle();
@@ -28085,7 +28209,8 @@ async function bootAfterAuth(){
     XC.online = true; XC.remoteAt = r.updatedAt; XC.rev = r.rev || 0;
     if(have > 0 && XC.rev === have && (r.same || r.state)){          // the copy on screen is the account's (its last seconds the newer ones): it goes on
       XC._base = XC.rev; XC._basePush = S.sync.push || null;
-      xcSynced(XC.rev, S.sync.hk); XC._kept = true;
+      const more = r.live && typeof xcFold === "function" && xcFold(r);   // (killed before its own copy was written: its last frame is the newer)
+      xcSynced(XC.rev, S.sync.hk, null); XC._kept = !more;
     }else if(r.state){
       // this device's copy saved after the server's last answer to it, the server still on that rev, is the newer one:
       // its last seconds (a tab closed or reloaded before the push landed) are kept and pushed, not replaced (backend-5)
@@ -28104,6 +28229,7 @@ async function bootAfterAuth(){
         if(S.version >= 2) migrateState();
         xcLostChunks({ sync: c }, S);
       }
+      if(r.live && typeof xcFold === "function"){ normalizeState(); xcFold(r); }
       xcSynced(XC.rev, hkAt);
       saveNow();
     } else {
@@ -28133,6 +28259,7 @@ async function bootAfterAuth(){
   }
   if(XC._warmP){ await XC._warmP; XC._warmP = null; if(!xcSessionCurrent(session)) return; }
   XC._early = false;
+  if(disk) XD.rec = null;               // (its 700 KB are not kept in hand)
   finishBoot();
   xcStartLivePublish();                 // mirrors on other devices follow these frames
   xcPushState(true);                    // make sure the server has the current state
@@ -28142,7 +28269,8 @@ async function bootAfterAuth(){
    copy wins, this device keeps its own screen (2026-12-14, backend-1/5). */
 async function xcAdoptServer(session){
   try{
-    const r = await xcApi("GET", "/api/state?sid=" + encodeURIComponent(XC.sid));
+    let r; XC._adopting = true;
+    try{ r = await xcApi("GET", "/api/state?sid=" + encodeURIComponent(XC.sid)); }finally{ XC._adopting = false; }
     if(!xcSessionCurrent(session)) return;
     // 2026-12-14: a cut-off answer (xcApi gives null) is no answer - pushing without the base here overwrote the newer market
     if(!r || typeof r !== "object") throw new Error("Нет связи с сервером");
@@ -28154,7 +28282,7 @@ async function xcAdoptServer(session){
     XC._base = null; XC._basePush = null;
     if(r && r.state){
       const prev = S ? { sync: S.sync } : null;
-      const ui = S && S.ui; S = r.state; migrateState(); if(ui) S.ui = ui; normalizeState();
+      const ui = S && S.ui; S = r.state; migrateState(); if(ui) S.ui = ui; normalizeState(); if(typeof xcFold === "function") xcFold(r);
       XC.rev = r.rev || 0; XC.remoteAt = r.updatedAt; XC.online = true; xcSynced(XC.rev); saveNow();
       // 2026-12-15 (sync-2): the market this device played lost - its chart chunks not sent yet are that market's, not the
       // account's; sent later, they replaced the account's archived ones (only those: xcLostChunks)
@@ -28182,15 +28310,23 @@ async function xcResync(){
     if(m.lease && !m.lease.free && !m.lease.mine){ xcBecomeFollower(m.lease); return; }
     // 2026-12-15 (sync-1): a copy from this device's cache not taken yet (played offline) is not replaced here - the based
     // push decides: taken, or refused as stale and then adopted unless the newer copy is this device's own write (its mark)
+    // 2026-12-23: the copy that went up as the app was put away, its answer lost while the phone slept, is this device's own
+    // (m.push, its mark): taken for another's it came down over a trade closed a second after the app was back
+    const own = push => !!(push && S && S.sync && S.sync.push === push);
+    const mine = hk => { XC.rev = m.rev || 0; xcSynced(XC.rev, hk || null, null); xcPushState(true); };
     if((m.rev || 0) > XC.rev && XC._base != null) xcPushState(true);
+    else if((m.rev || 0) > XC.rev && own(m.push)) mine(S.sync.pk);
     else if((m.rev || 0) > XC.rev){     // someone else advanced it -> adopt their state
-      const r = await xcApi("GET", "/api/state?sid=" + encodeURIComponent(XC.sid));
+      let r; XC._adopting = true;
+      try{ r = await xcApi("GET", "/api/state?sid=" + encodeURIComponent(XC.sid)); }finally{ XC._adopting = false; }
       if(!xcSessionCurrent(session)) return;
+      if(r && r.state && own(r.state.sync && r.state.sync.push)){ m.rev = r.rev || m.rev; mine(r.state.hist && r.state.hist.k ? Object.assign({}, r.state.hist.k) : null); }   // (a server that does not say whose)
+      else
       // ADOPTING ANOTHER DEVICE'S STATE KEEPS THIS ONE'S SCREEN (user 2026-11-21, phone video: on «Графики», dragging the gold
       // chart, it «само переключается на EURUSD»): the whole state used to be taken over, S.ui included - the other device's
       // instrument, tab and timeframe - so the phone jumped to what the computer had open. The market is shared; what this
       // device shows is its own (the follower's resync has always kept it).
-      if(r && r.state){ const ui = S && S.ui; S = r.state; migrateState(); if(ui) S.ui = ui; normalizeState(); XC.rev = r.rev || 0; XC._base = null; xcSynced(XC.rev); saveNow(); render(); }
+      if(r && r.state){ const ui = S && S.ui; S = r.state; migrateState(); if(ui) S.ui = ui; normalizeState(); if(typeof xcFold === "function") xcFold(r); XC.rev = r.rev || 0; XC._base = null; xcSynced(XC.rev); saveNow(); render(); }
     }
     await xcClaimLease(false).catch(()=>{});
   }catch(e){ if(xcSessionCurrent(session)) XC.online = false; }

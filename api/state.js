@@ -50,9 +50,12 @@ const FOR_OTHER_ACCT = `(json_extract(q.value,'$.kind') IN ('acctNew','acctDel')
 // have: the rev of the copy the device holds - the same one here is not read nor sent again (~600 KB), only said to be the
 // same (2026-12-23, the app's opening)
 async function readRow(userId, have) {
+  // live: the driving device's last frame when it is newer than the copy - its last seconds, a trade among them, that never
+  // came up as a whole state (2026-12-23, xcFold)
   const r = await db.execute({
     sql: `SELECT CASE WHEN rev = ? AND data <> 'null' THEN NULL ELSE data END AS data, updated_at, lease_sid, lease_exp, rev,
-          (rev = ? AND data <> 'null') AS same FROM states WHERE user_id = ?`,
+          (rev = ? AND data <> 'null') AS same, CASE WHEN live_at > updated_at AND data <> 'null' THEN live ELSE NULL END AS live
+          FROM states WHERE user_id = ?`,
     args: [have || -1, have || -1, userId],
   });
   return r.rows[0] || null;
@@ -81,7 +84,8 @@ export default async function handler(req, res) {
     if (req.query && (req.query.meta || req.query.live)) {
       const wantLive = !!req.query.live;
       const r = await db.execute({
-        sql: `SELECT updated_at, lease_sid, lease_exp, rev, live_at${wantLive ? ", live, watch_at" : ""}
+        // (push: the mark of the copy's own writer - a device back from the background knows its last write for its own, 2026-12-23)
+        sql: `SELECT updated_at, lease_sid, lease_exp, rev, live_at${wantLive ? ", live, watch_at" : ", CASE WHEN json_valid(data) THEN json_extract(data, '$.sync.push') END AS push"}
               FROM states WHERE user_id = ?`,
         args: [user.id],
       });
@@ -93,6 +97,7 @@ export default async function handler(req, res) {
         lease: leaseOf(row, sid, now),
       };
       if (wantLive && row && row.live) { try { out.live = JSON.parse(row.live); } catch { /* ignore */ } }
+      if (row && row.push) out.push = String(row.push);
       // 2026-12-22: the driving device is told that it is watched (op:live's answer) - one short write in five seconds
       if (wantLive && !req.query.hid && row && out.lease.holder && !out.lease.mine && now - Number(row.watch_at || 0) > 5000) {
         try { await db.execute({ sql: "UPDATE states SET watch_at = ? WHERE user_id = ?", args: [now, user.id] }); } catch { /* the frame matters more */ }
@@ -103,8 +108,10 @@ export default async function handler(req, res) {
     const row = await readRow(user.id, have);
     let state = null;
     if (row && !row.same) { try { state = JSON.parse(row.data); } catch { /* corrupt row -> null */ } }
+    let live = null;
+    if (row && row.live) { try { live = JSON.parse(row.live); } catch { /* the copy alone then */ } }
     return json(res, 200, {
-      state, ...(row && row.same ? { same: true } : {}),
+      state, ...(row && row.same ? { same: true } : {}), ...(live ? { live } : {}),
       updatedAt: row ? Number(row.updated_at) : 0,
       rev: row ? Number(row.rev || 0) : 0,
       lease: leaseOf(row, sid, now),
