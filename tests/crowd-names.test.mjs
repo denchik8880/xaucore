@@ -37,9 +37,9 @@ test('everyone else is who they were: the country, the colour, the first name an
     else assert.ok(E.CROWD_RU[q.cc] < 1, q.cc + ' has no Russian names');
   }
   assert.ok(n > T * .84, 'unchanged ' + n);
-  for (const k of ['ru', 'ru2', 'ruX', 'uk']) assert.equal(E.CROWD_CYR[k].split(' ').length, 20, k);
+  for (const k of ['ru', 'ru2', 'ruX', 'uk', 'ruN', 'ruXN', 'ukN', 'ruXE']) assert.equal(E.CROWD_CYR[k].split(' ').length, 20, k);
   for (const k of ['ruL', 'ukL']) assert.equal(E.CROWD_CYR[k].length, 21, k);
-  assert.doesNotMatch(E.CROWD_CYR.ru + E.CROWD_CYR.ru2 + E.CROWD_CYR.ruX + E.CROWD_CYR.ruL + E.CROWD_NICKS.ru.join(''), UA); assert.doesNotMatch(E.CROWD_CYR.uk + E.CROWD_NICKS.uk.join(''), /[ЫыЭэЪъЁё]/);
+  assert.doesNotMatch(['ru', 'ru2', 'ruX', 'ruL', 'ruN', 'ruXN'].map(k => E.CROWD_CYR[k]).join('') + E.CROWD_NICKS.ru.join(''), UA); assert.doesNotMatch(E.CROWD_CYR.uk + E.CROWD_CYR.ukN + E.CROWD_NICKS.uk.join(''), /[ЫыЭэЪъЁё]/);
   assert.equal(E.crowdIdent(9, -7).name, 'R7 Masta');
 });
 
@@ -55,5 +55,12 @@ test('a nick is one of a kind, the same in whatever order the pages ask, and fit
   // another market, then this one again: the count begins anew and comes out the same
   B.crowdIdent(6, 50); for (const t of ids.slice(0, 40)) assert.equal(B.crowdIdent(5, t).name, at[t]);
   for (const t of [0, -3, NaN, 4e5]) assert.equal(typeof B.crowdIdent(5, t).name, 'string');
-  assert.doesNotMatch(Object.values(E.CROWD_NICKS).flat().join(' '), /виртуал|virtual/i);
+});
+
+test('a nick is what one\'s friends call one: no trader\'s words, no jokes (the user: «ники по типу Стоп Лосев и других трейдерских не нужны»)', () => {
+  const E = env(), WORDS = /fx|xau|gold|pip|trad|scalp|bull|bear|profit|stop|long|short|margin|candle|trend|capital|usd|broker|market|профит|стоп|лос[ьеяс]|лонг|шорт|пипс|марж|скальп|трейд|торг|бык|медвед|золот|свеч|проб|откат|волн|лот|бирж|рын|виртуал/i;
+  for (const seed of [5, 9, 77001]) for (let t = 1; t <= T; t++) {
+    const n = E.crowdIdent(seed, t).name; if (plain(n)) continue;
+    assert.doesNotMatch(n, WORDS); assert.match(n, /^[\p{L}]+([._]\p{L})?_?\d*$/u, 'one word, perhaps a letter or a number after it: ' + n);
+  }
 });

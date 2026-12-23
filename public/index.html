@@ -12179,8 +12179,8 @@ function crowdCC(seed, tid){
    used to be a first name and an initial in Latin letters. Now the clients of Russia and Belarus write themselves in Russian -
    «Дмитрий Н.», «Катя М.» - and two in five of them go by a nick; so does a part of the clients in the countries where many
    Russian speakers live (CROWD_RU). A third of Ukraine's write in Ukrainian. One in twenty of all the others has a nick made
-   of its own name. Together about one in sixteen of the list in Russian, one in ninety in Ukrainian; the countries, the
-   hours and everyone else's name are what they were. */
+   of its own name. Together about one in eighteen of the list in Russian letters, one in a hundred in Ukrainian; the
+   countries, the hours and everyone else's name are what they were. */
 const CROWD_RU = { RU: 1, BY: 1, KZ: .35, GE: .3, MD: .3, IL: .3, CY: .25, UZ: .2, AE: .15, DE: .12, TH: .05, TR: .04 };
 const CROWD_CYR = {
   // the Latin list's own names, one for one (Dmitry N. stays Dmitry), then how friends call them
@@ -12189,22 +12189,24 @@ const CROWD_CYR = {
   // the ones who live elsewhere
   ruX: "Роман Егор Кирилл Денис Илья Глеб Константин Виктор Олег Игорь Антон Степан Вера Светлана Людмила Дарья Полина Ксения Алина Вика",
   uk: "Олександр Андрій Дмитро Тарас Богдан Ярослав Микола Сергій Іван Володимир Олена Оксана Ірина Наталія Катерина Юлія Софія Анастасія Віктор Роман",
+  // the same people's nicks, and how the ones who live elsewhere spell their names in Latin
+  ruN: "Лёха Димон Серёга Ванёк Миха Андрюха Никитос Пашка Тёмыч Макс Олечка Анюта Ленок Наташка Иришка Катюха Маруся Танюша Юлька Вован",
+  ruXN: "Рома Егорка Кирюха Дэн Илюха Глеб Костян Витёк Олежка Игорёк Тоха Стёпа Верочка Светик Люся Дашка Поля Ксюша Алинка Викуля",
+  ukN: "Сашко Андрійко Дмитрик Тарасик Бодя Славко Миколка Сергійко Іванко Вовчик Оленка Оксанка Іринка Наталка Катруся Юлька Софійка Настуся Вітько Ромко",
+  ruXE: "Roman Egor Kirill Denis Ilya Gleb Kostya Viktor Oleg Igor Anton Stepan Vera Sveta Luda Dasha Polina Ksenia Alina Vika",
   // the same 21 initials
   ruL: "АБЧДЕФГХИКЛМНОПРСТВЯЗ", ukL: "АБЧДЄФГХІКЛМНОПРСТВЯЗ"
 };
-// (#: mostly with a number after it)
+/* NO TRADER'S WORDS IN A NICK, no jokes (the user, the same evening: «ники по типу Стоп Лосев и других трейдерских не нужны»): it is
+   what one's friends or one's mailbox call one. {r} - the nick of the name in its own letters, {n} - the name in Latin, {l} -
+   the surname's letter, # - mostly a number after it */
 const CROWD_NICKS = {
-  ru: ("Сибиряк#|Золотой бык|Стоп Лосев|Маржин Колян|Профит Иваныч|Михалыч#|Петрович#|Саныч#|Палыч#|Кузьмич#|Лонгуст|Шорт и точка|На всю котлету|Выйду в ноль|" +
-    "Тихий омут|Тёмная лошадка|Кот в шорте|Бык с Урала|Таёжный медведь|Ночная смена|Третья волна|Золотая лихорадка|Просто Саня|Серёга#|Димон#|Вован#|Лёха#|" +
-    "Толян#|Колян#|Настёна#|Маринка#|Катюха#|Ленивый скальпер|Дед торгует|Бабушка в лонге|Рыжий#|Студент#|Инженер#|Дальнобой#|Моряк#|Волжанин#|Приморец#|" +
-    "Без стопа|Последний лот|Слил и вернулся|Пипсоед#|Жду отката|Ложный пробой|Ювелир#|Старатель#|sanya_fx#|dimon_trade#|vovan_xau#|lexa_gold#|sibir_fx#|" +
-    "ural_bull#|piter_trader#|pipsoed#|kot_v_shorte|dedpips#").split("|"),
-  uk: "Козак#|Пан Профіт|Стоп Лосенко|Карпатський бик|Золота свічка|Вуйко#|Тихий хутір|Мавка#|Чекаю відкат|kozak_xau#".split("|"),
-  // the rest of the world: {n} - its own first name, {n0} - its surname's letter
-  xx: ("{n}_fx|{n}fx#|{n}_gold|{n}.trades|{n}#|{n}_xau|fx_{n}|{n}_pips|{N}FX|trader_{n}|{n}_trader|{n}.fx|{n}_#|{N}#|gold_{n}|{n}trades#|the_{n}|{n}_capital|{n}{n0}#|{n}_scalps|" +
-    "GoldRush#|NightTrader#|XAU_Hunter#|SlowHands#|PipsLover#|TrendSurfer#|OneMoreTrade#|WickHunter#|LondonOpen#|QuietMoney#|SmallLots#|CandleReader#|LateEntry#|CoffeeAndPips#").split("|")
+  ru: "{r}#|{r}#|{r}#|{r}#|{n}#|{n}#|{n}_{l}|{n}.{l}|{n}{l}#|Михалыч#|Петрович#|Саныч#".split("|"),
+  uk: "{r}#|{r}#|{n}#|{n}_{l}|{n}{l}#".split("|"),
+  xx: "{n}#|{n}#|{n}_{l}|{n}.{l}|{n}{l}#|{N}#|{n}_#".split("|")
 };
-const CROWD_NUM = "07 13 21 24 33 34 47 52 54 59 63 66 72 74 77 78 86 90 92 95 96 99 116 161 777 2000".split(" ");
+const CROWD_NUM = ("01 07 11 17 21 23 24 27 33 34 47 52 54 59 63 66 72 74 77 78 81 83 85 86 87 89 90 91 92 93 94 95 96 97 98 99 161 777 1985 1990 " +
+  "1993 1996 2000").split(" ");
 // whose letters a client writes in: "ru", "uk" or "" (Latin)
 function crowdScript(seed, tid, cc){
   const r = CROWD_RU[cc] || 0;
@@ -12220,10 +12222,12 @@ function crowdNick(seed, tid){
   while(N.n < tid){
     const t = ++N.n, u = crowdU(seed, t, 146); if(u >= .4) continue;   // (nobody's share is larger)
     const cc = crowdCC(seed, t), sc = crowdScript(seed, t, cc); if(u >= (sc === "ru" ? .4 : sc === "uk" ? .3 : .05)) continue;
-    const L = CROWD_NICKS[sc || "xx"], raw = L[Math.floor(crowdU(seed, t, 147) * L.length)], a = CROWD_NAMES[CROWD_POOL_OF[cc] || "en"].split(" "), n = a[Math.floor(crowdU(seed, t, 141) * a.length)];
-    const base = raw.replace("#", "").replace("{n}", n.toLowerCase()).replace("{N}", n).replace("{n0}", "abcdefghiklmnoprstvyz"[Math.floor(crowdU(seed, t, 142) * 21)]).replace(/_$/, ""), gap = base.includes(" ") ? " " : "";
-    let k = Math.floor(crowdU(seed, t, 148) * CROWD_NUM.length), s = raw.endsWith("#") && crowdU(seed, t, 149) < .7 ? base + CROWD_NUM[k] : base;
-    for(let i = 0; N.used.has(s.toLowerCase()); i++) s = base + gap + (i < CROWD_NUM.length ? CROWD_NUM[(k + i) % CROWD_NUM.length] : 100 + (k + i * 7) % 900 + (i > 900 ? "-" + i : ""));
+    const i = Math.floor(crowdU(seed, t, 141) * 20), far = sc === "ru" && CROWD_RU[cc] < 1, own = w => CROWD_CYR[w].split(" ")[i];
+    const n = far ? own("ruXE") : CROWD_NAMES[CROWD_POOL_OF[cc] || "en"].split(" ")[i]; if(n === "Long") continue;   // (a Vietnamese name, but here it reads as a trade)
+    const L = CROWD_NICKS[sc || "xx"], raw = L[Math.floor(crowdU(seed, t, 147) * L.length)], l = "abcdefghiklmnoprstvyz"[Math.floor(crowdU(seed, t, 142) * 21)];
+    const base = raw.replace("#", "").replace("{r}", () => own(far ? "ruXN" : sc + "N")).replace("{n}", n.toLowerCase()).replace("{N}", n).replace("{l}", l);
+    const k = Math.floor(crowdU(seed, t, 148) * CROWD_NUM.length); let s = raw.endsWith("#") && crowdU(seed, t, 149) < .7 ? base + CROWD_NUM[k] : base.replace(/_$/, "");
+    for(let q = 0; N.used.has(s.toLowerCase()); q++) s = base + (q < CROWD_NUM.length ? CROWD_NUM[(k + q) % CROWD_NUM.length] : 100 + (k + q * 7) % 900 + (q > 900 ? "-" + q : ""));
     N.used.add(s.toLowerCase()); N.of.set(t, s);
   }
   return N.of.get(tid) || "";
