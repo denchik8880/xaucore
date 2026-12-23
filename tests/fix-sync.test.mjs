@@ -279,7 +279,7 @@ test('a takeover that lands in a hidden tab hands the lease back after its snaps
   const api = p => p === '/api/me' ? Promise.resolve({ id: 'U1' }) : p === 'claim' ? Promise.resolve({})
     : Promise.resolve({ state: { version: 5, who: 'server' }, rev: 2, updatedAt: 1 });
   let bg = 0;
-  const boot = bootCtx({ storage, api, extra: { LS_KEY: 'xc_state_U1', document: { hidden: true, getElementById: () => ({}) }, xcReleaseAfterPush() { bg++; } } });
+  const boot = bootCtx({ storage, api, extra: { LS_KEY: 'xc_state_U1', window: {}, document: { hidden: true, getElementById: () => ({}) }, xcReleaseAfterPush() { bg++; } } });
   await boot.ctx.bootAfterAuth();
   assert.equal(boot.ctx.S.who, 'server');
   assert.equal(bg, 1);
@@ -466,7 +466,7 @@ test('signed out, the opening hands the status bar back to the theme\'s colour',
     let observer = null;
     const host = { firstElementChild: null };
     run(OPEN, {
-      _themeTC: null, requestAnimationFrame: f => f(),
+      XC: {}, _themeTC: null, requestAnimationFrame: f => f(),
       MutationObserver: class { constructor(f) { observer = f; } observe() {} disconnect() {} },
       document: { getElementById: id => (id === 'boot' ? { classList: { add() {} }, remove() {} } : host),
         documentElement: { dataset, classList: { remove() {} } }, querySelector: () => meta },

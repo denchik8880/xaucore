@@ -82,10 +82,36 @@ test('no early picture without a copy that is surely this account\'s; an idle ac
   const d = device({ cache: copy('mine', 7), server: { rev: 7, state: copy('mine', 7) } }); d.log.moved = 3; await d.answer(); assert.equal(d.log.renders.length, 2);
 });
 
+// («так же виснет при заходе»: the first visit to a tab took three times as long as the next ones)
+test('every tab is opened once behind the opening, the one that was open last; the opening waits for it, and only for it', async () => {
+  const code = sec('const WARM_MS = ', '/* After a successful auth: identify the account');
+  const run = async (tab, over = {}) => {
+    let now = 0; const seen = [], html = new Set(['booting']);
+    const ctx = vm.createContext({ console: { warn() {} }, Promise, Set, Map, performance: { now: () => now }, setTimeout: (f, ms) => setImmediate(f), requestAnimationFrame: f => setImmediate(f), modalEl: null,
+      document: { documentElement: { classList: { contains: k => html.has(k) } } }, app: () => ({ offsetHeight: 1 }), glassOn: () => true, lgxSupported: () => true, lgxLoad: async () => ({}),
+      CALMQ: { jobs: new Map([['sheets', { fn() { seen.push('SHEETS'); } }], ['drop1', { n: 0, fn() { seen.push('lens'); return ++this.n < 9; } }]]) },
+      render() { now += over.cost || 40; seen.push(ctx.S.ui.tab + (ctx.S.ui.tab === 'markets' && ctx.S.ui.marketOpen ? '+' : '')); if (over.fail === ctx.S.ui.tab) throw new Error('x'); }, S: { ui: { tab, marketOpen: !!over.open, moreView: null } } });
+    vm.runInContext(code, ctx); if (over.gone) html.clear(); await ctx.bootWarm(); return { seen: seen.join(' '), ui: { ...ctx.S.ui } };
+  };
+  let r = await run('markets', { open: true }); assert.equal(r.seen, 'positions more prefs markets chart markets+ lens lens lens'); assert.deepEqual(r.ui, { tab: 'markets', marketOpen: true, moreView: null });
+  r = await run('more'); assert.equal(r.seen, 'positions prefs markets chart more lens lens lens'); assert.equal(r.ui.tab, 'more');
+  r = await run('history'); assert.ok(!r.seen.includes('positions')); assert.equal(r.ui.tab, 'history');
+  r = await run('markets', { cost: 300 }); assert.equal(r.seen.split(' ').filter(x => x !== 'lens').join(' '), 'positions more markets', 'a slow phone does what fits');
+  r = await run('markets', { fail: 'more' }); assert.equal(r.ui.tab, 'markets', 'a page that fails is left alone'); assert.ok(r.seen.includes('prefs'));
+  assert.equal((await run('markets', { gone: true })).seen, '', 'nothing once the opening is gone');
+  assert.match(sec('(function bootOpen(){', '})();'), /if\(XC\._warmP\) XC\._warmP\.then\(show, show\); else show\(\);/);
+  assert.equal((sec('async function bootAfterAuth(){', 'async function xcAdoptServer').match(/if\(XC\._warmP\)\{ await XC\._warmP;/g) || []).length, 2, 'the market starts on the tab that is open, not on one being warmed');
+  assert.match(sec('function calmNow(){', '\n}\n'), /now - CALMQ\.hand > 2200/, 'quiet work keeps out of the pauses between taps');
+});
+
 test('the owner\'s look is there from the first picture, and the market waits for the server to say so', async () => {
   const look = { revision: 1, blur: .4 }, d = device({ cache: copy('mine', 7), server: { rev: 7, state: copy('mine', 7) }, look });
   assert.equal(d.ctx._xcLook, true); assert.deepEqual({ ...d.ctx._xcPreview }, look); assert.equal(d.ctx._xcOwner, null, 'a look, never a right');
   await d.answer(); assert.equal(d.ctx._xcOwner, true); assert.equal(d.log.loops, 1);
+  // an owner's market on the real calendar (no S.cal) goes on as it is: it opens at once too
+  const real = { ...copy('mine', 7), cal: undefined }, o = device({ cache: real, server: { rev: 7, state: real }, look });
+  assert.deepEqual(o.log.renders, ['["mine","markets",true]']); const S0 = o.ctx.S; await o.answer(); assert.equal(o.ctx.S, S0); assert.equal(o.log.loops, 1); assert.equal(o.ctx._xcOwner, true);
+  assert.equal(device({ cache: real, server: { rev: 7, state: real } }).log.renders.length, 0, 'anyone else\'s is about to start over: not shown');
   assert.match(sec('function ownerPreview(){', '\n'), /_xcOwner === true \|\| \(_xcOwner === null &&/);
   assert.match(sec('function ownerSet(on, profile){', '\n}\n'), /_xcLook = false;/);
 });

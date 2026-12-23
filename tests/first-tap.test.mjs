@@ -39,14 +39,15 @@ test('work ahead waits for the opening to end, runs piece by piece, and stops', 
   assert.equal(c.timers.length, 0, 'the queue sleeps once it is empty');
 });
 
-test('a finger down holds all of it, and 600 ms after it lifts; so do a scroll and a window opening', () => {
+// (2200 ms since 2026-12-23: tabs tapped one after another, 0.6-0.75 s apart, met a piece of it in each pause)
+test('a finger down holds all of it, and two seconds after it lifts; so do a scroll and a window opening', () => {
   const c = page(), at = [];
   c.opened(); c.run(1); c.calmDo('a', () => { at.push(c.t); return true; });
   c.run(1500);
   const n = at.length; assert.ok(n > 3);
   c.down(); const t0 = c.t; c.run(2000); assert.equal(at.length, n, 'never under a finger');
-  c.up(); c.run(550); assert.equal(at.length, n, 'nor right after it');
-  c.run(500); assert.ok(at.length > n && at[n] >= t0 + 2600);
+  c.up(); c.run(2150); assert.equal(at.length, n, 'nor right after it, nor before the next tap');
+  c.run(500); assert.ok(at.length > n && at[n] >= t0 + 4200);
   let k = at.length; c._rainRaf = 7; c.run(1000); assert.equal(at.length, k, 'a scroll'); c._rainRaf = 0;
   c.run(400); k = at.length; c._lgOpenUntil = c.t + 900; c.run(850); assert.equal(at.length, k, 'a window opening');
   c.run(500); assert.ok(at.length > k);

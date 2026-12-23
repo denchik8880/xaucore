@@ -26,6 +26,8 @@ try{if(localStorage.getItem("xc_glass_v")!==LG_PRESET_VERSION){["xc_glass_clear_
 <script>document.documentElement.classList.add("booting");try{localStorage.removeItem("xc_lgmk");document.documentElement.classList.add("lgnew")}catch(e){}(function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b0d12");})();</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- (the tab bar's drop: asked for beside the page, not after its script has run - the opening grinds it, bootWarm) -->
+<link rel="modulepreload" href="/vendor/liquid-glass/liquid-glass.js">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -23170,7 +23172,7 @@ function dispApply(hard){
    пару секунд это проходит»). In the first seconds the page was busy with work nobody had asked for yet - every lens the tab
    bar's drop may need, the big windows laid out ahead - in pieces of 100-400 ms on a phone, one after another, and a tap
    waited for them. That work now waits its turn: one piece at a time, in an idle moment, once the opening is over, and
-   never while a finger is down, for the 600 ms after it lifts, in a scroll or as a window opens. */
+   never while a finger is down, for two seconds after it lifts, in a scroll or as a window opens. */
 const CALMQ = { jobs: new Map(), t: 0, hand: -1e9, open: 0 };
 { const touch = () => { CALMQ.hand = performance.now(); };
   for(const n of ["pointerdown", "pointerup", "pointercancel"]) document.addEventListener(n, touch, { capture: true, passive: true }); }
@@ -23178,7 +23180,9 @@ function calmNow(){
   const now = performance.now();
   if(document.documentElement.classList.contains("booting")){ CALMQ.open = 0; return false; }
   if(!CALMQ.open) CALMQ.open = now;
-  return now - CALMQ.open > 500 && now - CALMQ.hand > 600 && ![..._xcPtrs.values()].some(at => Date.now() - at < 15000) && !_rainRaf && now > _lgOpenUntil;
+  // (a rest of two seconds and more, not the pause between two taps: 0.6 s let a piece of 50-130 ms in under the next one,
+  // 2026-12-23)
+  return now - CALMQ.open > 500 && now - CALMQ.hand > 2200 && ![..._xcPtrs.values()].some(at => Date.now() - at < 15000) && !_rainRaf && now > _lgOpenUntil;
 }
 // fn() does one piece and says whether there is more; wait: not before this long from now; the same key again takes its place
 function calmDo(key, fn, wait){
@@ -26999,17 +27003,52 @@ function xcBootFail(e){
    guardLock). The answer is nearly always «the same copy» (GET ?have=): the market simply starts on it. Another device
    played meanwhile: the account's copy takes its place, on the screen one has gone to. */
 function xcEarly(){
-  if(S || XC.booted || XC._early || !XC.token || document.hidden) return;
+  if(S || XC.booted || XC._early || !XC.token || (document.hidden && !window.XCApp)) return;   // (a background tab waits; the Android app's page may still count as hidden under its splash)
   try{
     if(!xcLoadOwnCache()) return;
     const sy = S.sync;
-    if(S.genTo || !(sy && sy.uid === XC.uid && sy.rev > 0) || (!S.cal && calWanted())){ S = null; return; }
     let look = null; try{ look = JSON.parse(localStorage.getItem("xc_ownlook") || "null"); }catch(e){}
-    if(look && look.revision === 1 && _xcOwner === null){ _xcPreview = look; _xcLook = true; }
+    if(!(look && look.revision === 1)) look = null;
+    // (a market of the real calendar is about to start over on the game's - except the owner's, which goes on as it is)
+    if(S.genTo || !(sy && sy.uid === XC.uid && sy.rev > 0) || (!S.cal && calWanted() && !look)){ S = null; return; }
+    if(look && _xcOwner === null){ _xcPreview = look; _xcLook = true; }
     XC._early = true;
     normalizeState();
     render(); XC._drawn = true;                                    // (a render of the account's own copy then waits for a finger down)
+    XC._warmP = bootWarm().catch(e => console.warn("warm", e));    // (never in the way of the opening)
   }catch(e){ console.warn("early", e); S = null; XC._early = false; _xcLook = false; app().innerHTML = ""; }
+}
+/* EVERY TAB IS OPENED ONCE UNDER THE OPENING (the owner 2026-12-23, a video: the tabs tapped one after another right after the
+   start, each hanging for a moment - «так же виснет при заходе»). The first visit to a page takes three times as long as the
+   next ones: its code runs for the first time, its words are shaped, the glass of its own buttons is ground. That is done
+   here, behind the opening's bar, while the server is being asked anyway: the pages one after another, the likeliest
+   first, half a second or so at most, then the one that was open. */
+const WARM_MS = 500;
+async function bootWarm(){
+  const root = document.documentElement, S0 = S, ui = S && S.ui;
+  if(!ui || !root.classList.contains("booting")) return;
+  const wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => Promise.race([new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))), wait(80)]);
+  await frame();                                                   // (the bar's own first frame)
+  // (the drop of the tab bar and of the rows is ground with the pages, so its library comes first - for a moment only)
+  if(glassOn() && typeof lgxSupported === "function" && lgxSupported()) await Promise.race([lgxLoad(), wait(200)]);
+  if(S !== S0 || modalEl || !root.classList.contains("booting")) return;
+  const was = { tab: ui.tab, marketOpen: ui.marketOpen, moreView: ui.moreView }, t0 = performance.now();
+  const back = () => { ui.tab = was.tab; ui.marketOpen = was.marketOpen; ui.moreView = was.moreView; };
+  // in one go, no picture between them: nobody sees them, and the bar over them runs on by itself
+  for(const t of ["positions", "more", "prefs", "markets", "chart"]){
+    if((t === was.tab && !(t === "markets" && was.marketOpen)) || (t === "positions" && /^(orders|history)$/.test(was.tab))) continue;
+    if(performance.now() - t0 > WARM_MS) break;                    // (a slow phone: the rest as it is opened)
+    ui.tab = t; if(t === "markets") ui.marketOpen = false; if(t === "more") ui.moreView = null;
+    try{ render(); void app().offsetHeight; }catch(e){ console.warn("warm", e); }finally{ back(); }
+    await null;                                                    // (what a render leaves for right after it)
+  }
+  render();
+  // the drop's first lenses, one a piece (lgxEase): with one there the finger never waits for the first
+  for(let k = 0; k < 3 && performance.now() - t0 < WARM_MS + 200; k++){
+    const j = [...CALMQ.jobs].find(([key]) => /^drop/.test(key)); if(!j) break;
+    try{ if(!j[1].fn()) CALMQ.jobs.delete(j[0]); }catch(e){ break; }
+  }
+  await frame();
 }
 /* After a successful auth: identify the account, take the driving lease, then
    pull ITS state. The server copy always wins — that is what makes two devices
@@ -27053,6 +27092,7 @@ async function bootAfterAuth(){
       // no copy of this account at hand: wait for one - never another account's state, never a made-up market
       if(!got && !xcLoadOwnCache()) return xcOffline(reached ? L("Рынок ведёт другое устройство") : "");
       if(!got) XC.rev = Math.max(0, xcCacheBase());
+      if(XC._warmP){ await XC._warmP; XC._warmP = null; if(!xcSessionCurrent(session)) return; }
       if(early && early !== S) S.ui = early.ui;
       XC._early = false;
       normalizeState();
@@ -27119,6 +27159,7 @@ async function bootAfterAuth(){
     if(!xcSessionCurrent(session)) return;
     if(_xcLook && _xcOwner === null){ _xcLook = false; _xcPreview = null; if(typeof lgxChangeProfile === "function") lgxChangeProfile(); S._needRender = true; }   // (no answer: not the owner's look either)
   }
+  if(XC._warmP){ await XC._warmP; XC._warmP = null; if(!xcSessionCurrent(session)) return; }
   XC._early = false;
   finishBoot();
   xcStartLivePublish();                 // mirrors on other devices follow these frames
@@ -27303,6 +27344,9 @@ backInit();
   const go = () => {
     if(gone) return; gone = true;
     if(mo) mo.disconnect(); clearTimeout(t);
+    if(XC._warmP) XC._warmP.then(show, show); else show();          // (the tabs warmed behind it first: bootWarm)
+  };
+  const show = () => {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       document.documentElement.classList.remove("booting");
       const mc = document.querySelector('meta[name="theme-color"]');
