@@ -4875,6 +4875,7 @@ const I18N = {
 "Стоп-аут":["Stop out","Стоп-аут","Stop out","Stop out"],
 "Открыто позиций":["Positions open","Відкрито позицій","Positions ouvertes","Açık pozisyonlar"],
 "Новостей не было":["No news came out","Новин не було","Aucune annonce","Haber çıkmadı"],
+"Трейдеры в эти дни не торговали: расчёт прервался":["The traders did not trade on these days: the calculation was cut short","Трейдери в ці дні не торгували: розрахунок перервався","Les traders n'ont pas négocié ces jours-là : le calcul a été interrompu","Yatırımcılar bu günlerde işlem yapmadı: hesaplama yarıda kesildi"],
 "Рынок ведёт другое устройство":["Another device is driving the market","Ринок веде інший пристрій","Un autre appareil pilote le marché","Piyasayı başka bir cihaz yönetiyor"],
 "Подключаемся к серверу…":["Connecting to the server…","Підключаємося до сервера…","Connexion au serveur…","Sunucuya bağlanılıyor…"],
 "Подождите — рынок ещё строится":["Please wait — the market is still being built","Зачекайте — ринок ще будується","Patientez — le marché est encore en construction","Bekleyin — piyasa hâlâ oluşturuluyor"],
@@ -8874,6 +8875,7 @@ function acctMigrate(){
   list.sort((a, b) => a.id === PRIMARY_ACCT ? -1 : b.id === PRIMARY_ACCT ? 1 : (a.createdAt - b.createdAt) || (a.id < b.id ? -1 : 1));
   if(Object.keys(keep).length) S.books = keep; else delete S.books;
   S.accts = list;
+  idsKeep();                                                       // (no number twice, 2026-12-24)
 }
 
 /* ---- which account this device shows: its own (a phone on one, a laptop on the other), per user in localStorage
@@ -9068,6 +9070,30 @@ function acctTick(fill, risk){
   }
   if(fill && typeof crowdStep === "function") crowdStep();         // XAUCORE's other clients on the same tick (2026-12-16)
   if(risk && S.cap && typeof capTick === "function") capTick();
+}
+/* A NUMBER IS GIVEN OUT ONCE (2026-12-24). The counter lies in the state, the newest trades may come from the frame alone: a phone
+   killed within seconds of a trade left position #60 in its last frame and «the next is 60» in the copy, and the device
+   that went on gave 60 to its own trade - two positions #60, and closing the one closed the other (the first with the id
+   is taken). Whatever brings trades in from outside raises the counter past every number in the books, and past the
+   frame's own (q: its positions closed since and its orders gone are in no book). A state read (no q): two that were saved
+   under one number before this are told apart as well, the later one gets a new one - the same on every device. */
+function idsKeep(q){
+  if(!S) return;
+  const Q = S.seq && typeof S.seq === "object" ? S.seq : (S.seq = {}), at = v => v >= 1 ? Math.floor(v) : 1, books = allBooks();
+  let pos = Math.max(at(Q.pos), at(q && q.pos)), ord = Math.max(at(Q.ord), at(q && q.ord)), evt = at(Q.evt);
+  for(const bk of books){
+    for(const a of [bk.positions, bk.history]) for(const p of a || []) if(p && p.id >= pos) pos = Math.floor(p.id) + 1;
+    for(const o of bk.pendings || []) if(o && o.id >= ord) ord = Math.floor(o.id) + 1;
+  }
+  for(const e of S.events || []) if(e && e.id >= evt) evt = Math.floor(e.id) + 1;
+  if(!q){
+    const P = new Set(), O = new Set();
+    for(const bk of books){
+      for(const p of bk.positions || []) if(p){ if(P.has(p.id)) p.id = pos++; P.add(p.id); }
+      for(const o of bk.pendings || []) if(o){ if(O.has(o.id)) o.id = ord++; O.add(o.id); }
+    }
+  }
+  Q.pos = pos; Q.ord = ord; Q.evt = evt;
 }
 // positions opened per account (a jump's summary counts each account's fills)
 let _posMade = new Map();
@@ -10723,7 +10749,8 @@ function simRun(until, job, onProgress){
     const finish = () => {
       if(ch){ ch.port1.close(); ch.port2.close(); }
       delete job.snapshot;
-      if(crW) crowdSimEnd(crW, S === S0 && !job.lost && !job.error).then(resolve, resolve); else resolve();
+      const end = () => { if(crW && crW.err) job.crowdErr = crW.err; resolve(); };      // (the traders did not live through it: the summary says so)
+      if(crW) crowdSimEnd(crW, S === S0 && !job.lost && !job.error).then(end, end); else resolve();
     };
     let nextSave = Date.now() + 4500;
     const slice = () => {
@@ -10732,11 +10759,14 @@ function simRun(until, job, onProgress){
         if(S === S0){ S.manual.enabled = sm.keep.en; S.manual.frozen = sm.keep.fr; }
         finish(); return;
       }
-      let done = false;
-      simEnter(sm);
-      try{ done = !!job.cancel || simAdvance(until, SIM_SLICE_MS); }
-      catch(e){ job.error = e; done = true; }
-      finally{ simLeave(); }
+      let done = !!job.cancel;
+      const held = !done && !!crW && crowdSimBehind(crW);           // (the traders are behind: the market waits for them, 2026-12-24)
+      if(!done && !held){
+        simEnter(sm);
+        try{ done = simAdvance(until, SIM_SLICE_MS); }
+        catch(e){ job.error = e; done = true; }
+        finally{ simLeave(); }
+      }
       if(crW) crowdSimFlush(crW);
       try{
         const checkpoint = Date.now() >= nextSave;
@@ -10749,7 +10779,7 @@ function simRun(until, job, onProgress){
         }
         if(onProgress) onProgress(clamp((S.simClock - from) / Math.max(1, until - from), 0, 1));
       }catch(e){ job.error = e; done = true; }
-      if(!done){ if(ch) ch.port2.postMessage(0); else setTimeout(slice, 0); return; }
+      if(!done){ if(held) crowdSimWait(crW, slice); else if(ch) ch.port2.postMessage(0); else setTimeout(slice, 0); return; }
       try{ simClose(sm); }catch(e){ job.error = e; }
       finish();
     };
@@ -10817,7 +10847,7 @@ async function simJump(target, onProgress, job){
     _rowVer++;
     saveNow();
   }finally{ _simBusy = null; }
-  return { ...simSummary(before), alerts: job.hits, failed: !!job.error };
+  return { ...simSummary(before), alerts: job.hits, failed: !!job.error, crowdErr: job.crowdErr || null };
 }
 // the account and the market before a jump: what the summary is counted against
 // (each account's: bal, top, swaps, made; the one shown also at the top level, as before - two accounts since 2026-12-15)
@@ -12890,9 +12920,16 @@ async function crowdBirth(){
 /* ---- the fast market's crowd in a Worker (2026-12-16): the engine plays the market on this thread, the kernel plays the
         crowd beside it on 20-s records of the same quotes, so a jump or a new market's month takes about the engine's time.
         The kernel is a pure function of its input: the Worker is a transport, not a second model; without one (an old
-        browser, a failed start) the same kernel runs here on the same records ---- */
+        browser, a failed start) the same kernel runs here on the same records.
+        THE MARKET WAITS FOR ITS TRADERS (2026-12-24): on a hot phone the Worker is the slower of the two. The engine ran weeks
+        ahead of it, the bar stood at 100 %, «Остановить» did nothing, another device took the market meanwhile (nobody
+        renewed the lease), and after 60 s all the traders had done in the jump was dropped without a word. Now the engine
+        is never more than half a game day ahead (crowdSimBehind, crowdSimWait): the bar goes at the pace of the slower one, a
+        stop is at hand, the saves on the way go on. However long it needs, it is waited for; only a Worker that says
+        nothing for twenty seconds is given up, and the jump's summary says so (crowdSimGone, R.err) ---- */
 let _crW = null;                                                   // the Worker, kept for the next run
 const CRW_REC = 40;                                                // doubles in an observation record (see crowdSimRec)
+const CRW_AHEAD = 2160 * CRW_REC, CRW_SILENT = 20;                 // half a game day of 20-s records; seconds without a word
 function crowdWorkerSrc(){
   const data = { CROWD_CC, CROWD_CW, CROWD_POOL_OF, CROWD_TZ, CROWD_TZP };
   return "\"use strict\";\n" + Object.keys(data).map(k => "const " + k + " = " + JSON.stringify(data[k]) + ";").join("\n") + "\n" +
@@ -12931,6 +12968,7 @@ function crowdWorkerLoop(){
           }else if(type === 4){ K.setFees(m.fees); k += 1; }
           else throw new Error("record " + type);
         }
+        self.postMessage({ ok: n, run: m.run });                     // (how far it is: crowdSimBehind)
         return;
       }
       if(m.end){ const dn = K.takeDone(), s = K.snapshot(); self.postMessage({ end: 1, run: m.run, meta: s.meta, buf: s.buf, led: led(), agg: agg(), dn }, [s.buf]); K = null; }
@@ -12953,11 +12991,11 @@ function crowdSimBegin(){
   if(!rt || S._crowdRT || rt.remote) return null;
   const w = crowdWorker(); if(!w) return null;
   let snap; try{ snap = rt.K.snapshot(); }catch(e){ return null; }
-  const R = { rt, w, S: S, buf: new Float64Array(CRW_REC * 512), n: 0, cr0: S.cap && S.cap.cr ? Object.assign({}, S.cap.cr) : null, eff0: null, prev: null, err: null, end: null };
+  const R = { rt, w, S: S, buf: new Float64Array(CRW_REC * 512), n: 0, sent: 0, ack: 0, still: 0, wake: null, wakeT: 0, cr0: S.cap && S.cap.cr ? Object.assign({}, S.cap.cr) : null, eff0: null, prev: null, err: null, end: null };
   R.eff0 = crowdEffect(R.cr0); R.prev = R.cr0; R.so = rt.K.LED.stopouts; R.days = []; R.run = ++_crRun; R.t0 = S.simClock;
   rt.remote = R;
   w.onmessage = e => crowdRemoteMsg(R, e.data);
-  w.onerror = e => { R.err = String(e && e.message || e); crowdWorkerDrop(w); if(R.done) R.done(); };
+  w.onerror = e => crowdSimGone(R, String(e && e.message || e));
   w.postMessage({ init: 1, run: R.run, opt: Object.assign({}, CROWD_OPT, { seed: S.crowd.seed, N0: CROWD_N0, cap: CROWD_CAP }), fees: crowdFees(), meta: snap.meta, buf: snap.buf }, [snap.buf]);
   return R;
 }
@@ -12984,14 +13022,32 @@ function crowdSimRec(R, t, cell){
 // the end of an engine slice: what was recorded goes to the Worker
 function crowdSimFlush(R){
   if(!R || !R.n || R.end) return;
-  const recs = R.buf.slice(0, R.n); R.n = 0;
+  if(R.err){ R.n = 0; return; }                                    // (nobody plays them any more)
+  const recs = R.buf.slice(0, R.n); R.n = 0; R.sent += recs.length;
   R.w.postMessage({ recs, n: recs.length, fees: crowdFees(), run: R.run }, [recs.buffer]);
+}
+// the Worker is half a game day behind the engine: the market waits for its next piece
+const crowdSimBehind = R => !R.err && R.sent - R.ack > CRW_AHEAD;
+// …f goes on with it; every second all the same (the run's saves on the way, which keep the lease too). The seconds are
+// counted by a timer that sleeps with the page: a phone put away and taken out again has not lost its Worker
+function crowdSimWait(R, f){
+  clearTimeout(R.wakeT); R.wake = f;
+  R.wakeT = setTimeout(() => { if(++R.still >= CRW_SILENT) crowdSimGone(R, "silent"); else crowdSimWake(R); }, 1000);
+}
+function crowdSimWake(R){ const f = R.wake; clearTimeout(R.wakeT); R.wake = null; if(f) f(); }
+// the Worker is no more (an error, silence): the run goes on without the traders
+function crowdSimGone(R, why){
+  if(R.err || R.end) return;
+  R.err = why; console.warn("[crowd] worker", why); crowdWorkerDrop(R.w);
+  if(R.done) R.done(); else crowdSimWake(R);
 }
 // a trading day from the Worker: the crowd's money booked, and the closed day's row of the capital made whole
 function crowdRemoteMsg(R, m){
   if(m.run !== R.run) return;                                      // (an answer from another run)
-  if(m.err){ R.err = m.err; console.warn("[crowd] worker", m.err); crowdWorkerDrop(R.w); if(R.done) R.done(); return; }
+  R.still = 0;
+  if(m.err){ crowdSimGone(R, m.err); return; }
   if(m.end){ R.end = m; if(R.done) R.done(); return; }
+  if(m.ok){ R.ack += m.ok; if(R.wake && !crowdSimBehind(R)) crowdSimWake(R); return; }
   if(m.day) R.days.push(m);                                        // (written into the capital's days only if the run is kept)
 }
 function crowdRemoteHrs(R, t1, e){
@@ -13047,9 +13103,11 @@ function crowdSimEnd(R, keep){
     };
     if(R.end || R.err){ done(); return; }
     crowdSimFlush(R);
-    R.done = done;
+    R.done = done; R.still = 0;
     R.w.postMessage({ end: 1, run: R.run });
-    tm = setTimeout(() => { if(fin || R.end) return; R.err = R.err || "timeout"; crowdWorkerDrop(R.w); done(); }, 60000);
+    // (what is left is half a day; as long as it works it is waited for - 60 s in all cut a slow phone's off, 2026-12-24)
+    const wait = () => { if(!fin) tm = setTimeout(() => { if(++R.still >= CRW_SILENT) crowdSimGone(R, "silent"); wait(); }, 1000); };
+    wait();
   });
 }
 /* ======== END THE CROWD ======== */
@@ -20785,15 +20843,13 @@ function pickDrop(host, rowSel, ready){
   if(!host || !glassOn()) return;
   if(host._pk){ host._pk.ready = ready; return; }
   const s = host._pk = { host, rowSel, ready, lens: null, t: 0, f: 0, tf: 0, top: 0, bot: 0, x: 0, w: 0, vt: 0, vb: 0, vx: 0, vw: 0,
-                         tt: 0, tb: 0, tx: 0, tw: 0, th: 1, rad: 14, cur: null, drag: null, hold: false, pickT: 0, self: false };
+                         tt: 0, tb: 0, tx: 0, tw: 0, th: 1, rad: 14, cur: null, drag: null, hold: false };
   host.classList.add("pk");
   host.classList.toggle("pk-scroll", host.scrollHeight > host.clientHeight + 2);   // a list that scrolls keeps its pan
   host.addEventListener("pointerdown", e => pkDown(s, e));
   host.addEventListener("pointermove", e => pkMove(s, e));
   host.addEventListener("pointerup", e => pkUp(s, e, true));
   host.addEventListener("pointercancel", e => pkUp(s, e, false));
-  // the browser's own click after the release would pick the row a second time (ours is the one that picked it)
-  host.addEventListener("click", e => { if(!s.self && performance.now() - s.pickT < 450){ e.stopPropagation(); e.preventDefault(); } }, true);
 }
 function pkKick(){ if(!_pkRaf){ _pkRaf = 1; moAdd(pkFrame); } }
 // where the menu's own coordinates (its content box, scrolled) are on the screen, this frame
@@ -20898,8 +20954,12 @@ function pkUp(s, e, go){
   if(row){
     pkAim(s, row);                                                 // onto the row, centred - it was under the finger
     s.hold = true;                                                 // it lands on the row, then melts
-    s.pickT = performance.now(); s.self = true;
-    try{ row.click(); } finally { s.self = false; }
+    /* THE TAP IS SPENT (2026-12-24). The browser's own click of it comes a moment later and lands on whatever lies under the
+       finger by then. It was stopped on the menu alone - but a pick that opens a window («Пополнить», «Снять», «Новый ордер»,
+       «О приложении» in the drawer, «Новый ордер» under «XAUUSD ▾») takes the menu away at once, so the click fell on the new
+       window's shade and closed it. This finger's click goes nowhere now (glassSkip; the next touch is free again), counted
+       from after the pick: on a slow phone the window takes its time to open. */
+    try{ row.click(); } finally { glassSkip({ id: e.pointerId }); }
   } else { s.tf = 0; pkOn(s, null); }
   pkKick();
 }
@@ -22228,7 +22288,9 @@ function otMenuClose(now, outside){
 }
 const otMenuSym = a => otMenu(a, SYMS.map(v => [v,v]),curSym(),v=>{
   if(v===curSym()) return;
-  setSym(v);
+  // (the page under the ticket is that instrument's now too, 2026-12-24: closed without an order, the ticket left «XAUUSD» over
+  // EURUSD's prices and buttons, and a tap on «Купить» there bought EURUSD. Drawn once the ticket is gone: uiFrame)
+  setSym(v); S._needRender = true; save();
   if(!OT?.G){ closeModal(true); openTicket(); return; }
   // Reset the draft for the new instrument as before. Keep the same glass
   // sheet, its scroll container and handlers, instead of flying it in again.
@@ -22937,6 +22999,7 @@ function tjSummary(r, stopped){
     ${r.cap ? `<div class="card pl-tbl"><h3>XAUCORE</h3>
       ${brow(L("Капитал XAUCORE"), walletFmt(r.cap.c / 100) + " (" + (r.cap.d > 0 ? "+" : "") + walletFmt(r.cap.d / 100) + ")", pn(r.cap.d))}
       ${row(L("Клиентов"), fmt(r.cap.n, 0))}
+      ${r.crowdErr ? `<div class="hint" style="margin-top:8px">${L("Трейдеры в эти дни не торговали: расчёт прервался")}</div>` : ""}
     </div>` : ""}
     <div class="card pl-tbl">${px}</div>
     ${hits ? '<div class="card pl-tbl"><h3>' + L("Сработавшие оповещения") + '</h3>' + hits + '</div>' : ''}
@@ -27301,6 +27364,8 @@ function xcLiveFrame(){
     ins,
     simClock: S.simClock,
     gen: S.hist && S.hist.gen || null,            // (which market it is of)
+    at: Date.now(),                               // (which of two of one moment is the newer - the clock stands in PAUSE: xcFold)
+    seq: S.seq ? { pos: S.seq.pos, ord: S.seq.ord } : undefined,   // (the numbers given out: whoever goes on from this frame gives none of them again, idsKeep)
     ap: (S.appliedOps || []).slice(-40),          // (the other devices' orders already run: whoever folds this frame in never runs them again)
     price: S.price,
     day: S.day, regime: S.regime,
@@ -27372,6 +27437,7 @@ function xcApplyLive(L){
     if(Object.keys(next).length) S.books = next; else delete S.books;
     if(Array.isArray(L.accts) && L.accts.length) S.accts = L.accts;
   }
+  if(typeof idsKeep === "function") idsKeep(L.seq || {});          // (its trades' numbers are taken, 2026-12-24)
   // the other instruments: their quotes and candle tips (a mirror that has no history of one yet waits for the state)
   for(const sym of booksOnly ? [] : Object.keys(L.ins || {})){
     const st = S.ins && S.ins[sym], f = L.ins[sym];
@@ -27585,7 +27651,8 @@ async function xcTakeOver(force){
    join on: then the accounts alone. true: something was taken. */
 function xcFold(r){
   const L = r && r.live;
-  if(!L || typeof L !== "object" || !S || !(L.simClock > S.simClock) || !Array.isArray(L.positions) || !L.account) return false;
+  // (while the market is paused its clock stands: of two of one moment the one made later is the newer, 2026-12-24)
+  if(!L || typeof L !== "object" || !S || !(L.simClock > S.simClock || (L.simClock === S.simClock && L.at > (S.sync && S.sync.at || Infinity))) || !Array.isArray(L.positions) || !L.account) return false;
   if(L.gen && S.hist && S.hist.gen && L.gen !== S.hist.gen) return false;      // (the account started over: another market's)
   const m = S.candles && S.candles.M1, a = L.candles && L.candles.M1, last = m && m.length ? m[m.length - 1].t : 0;
   const whole = !!(last && a && a.length && a[0].t <= last + 60) && !(S._evNext > 0 && S._evNext <= L.simClock) && !(S.news && S.news.active) && !(L.news && L.news.active);
