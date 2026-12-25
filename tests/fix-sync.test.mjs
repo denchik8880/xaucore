@@ -637,7 +637,7 @@ test('the final push before a logout waits for a slow upload, and never releases
   ctx.stopLoop = () => {};
   vm.runInContext(PUSH + section('async function xcFinalPush(){', '\n/* start without a server'), ctx);
   const src = section('async function xcFinalPush(){', '\n/* start without a server');
-  assert.match(src, /if\(XC\._inflight\) await xcPushSettled\(25000\)/);
+  assert.match(src, /if\(!over\(\) && XC\._inflight\) await xcPushSettled\(25000\)/);
   assert.match(src, /if\(XC\._dirty \|\| XC\._inflight \|\| XC\.follower \|\| !XC\.token\) return;/);
   assert.match(section('async function xcReleaseAfterPush(){', 'async function xcFinalPush(){'), /XC\._inflight \|\| !document\.hidden\) return;/);
   ctx.xcPushState(true);

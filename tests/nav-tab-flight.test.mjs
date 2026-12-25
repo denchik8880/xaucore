@@ -217,5 +217,5 @@ test('the owner\'s bar always marks one tab - R7\'s channel is «Мой cTrader�
   assert.match(r, /const on = lgxOn >= 0 \? i === lgxOn : NAV_ICONS\[i\]\[3\]\.includes\(t\);/, 'our own bar: its lists, as before');
   const rest = sec('function bottomNav(){', '\n}\n').split('  const ti = navIndexOf(t);')[1];
   assert.match(rest, /class="\$\{x\[3\]\.includes\(t\) \? "on" : ""\}"/, 'our own bar\'s row: as before');
-  assert.ok(!/"channel"/.test(sec('const NAV_ICONS = [', '\n];\n')), 'the tab lists themselves are not changed');
+  assert.match(sec('const NAV_ICONS = [', '\n];\n'), /\["more","stats","wallet","crowd","trader","channel"\]/, 'with the glass off the channel marks its tab as well (202, 2026-12-24)');
 });

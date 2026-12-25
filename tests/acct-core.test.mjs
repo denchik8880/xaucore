@@ -554,7 +554,7 @@ test('review M2/F1: nothing for the other account is queued to a driving device 
   // a new driver's frame always carries books - {} with one account - so a mirror can tell an old one (no books)
   assert.deepEqual(plain(harness().E.xcLiveFrame().books), {});
   assert.ok(source.includes('XC._drvOld = !(m.live.books && typeof m.live.books === "object" && !Array.isArray(m.live.books));'), 'xcPollLive reads it from each frame');
-  assert.ok(source.includes('{ op:"live", sid: XC.sid, delivery:"ack", cv: 3, live: xcLiveFrame() }'), 'and a driver of two accounts says so to the server (it hands it their orders)');
+  assert.ok(source.includes('{ op:"live", sid: XC.sid, delivery:"ack", cv: 3, live: xcLiveFrame(), '), 'and a driver of two accounts says so to the server (it hands it their orders)');
   const m = harness({ follower: true });
   m.E.set(JSON.parse(d.E.stateJSON())); m.E.acctMigrate();
   m.ctx.XC._drvOld = true;
@@ -652,8 +652,8 @@ test('review M5/ui-F7: the initial balance is checked as it is stored (cents) - 
   assert.match(E.acctNewError({ cur: 'USD', balance: 1e12 + 0.01 }), /^Начальный баланс/);
 });
 
-test('review M6: another money than USD is booked in its cents - the rows add up to the balance; USD stays exactly as it was', () => {
-  for (const cur of ['UAH', 'EUR', 'JPY', 'IDR']) {
+test('review M6: every account is booked in its cents - the rows add up to the balance (dollars too since 2026-12-24)', () => {
+  for (const cur of ['UAH', 'EUR', 'JPY', 'IDR', 'USD']) {
     const { E } = harness(), S = E.S();
     const meta = E.acctCreate({ cur, balance: 1e9 }), b2 = S.books[meta.id];
     S.trading.commissionType = 'usd_per_million'; S.trading.commission = 31.7;        // (a commission of odd fractions)
@@ -671,17 +671,17 @@ test('review M6: another money than USD is booked in its cents - the rows add up
     near(b2.account.balance, bal0 + b2.history.reduce((t, r) => t + r.net, 0), 1e-12);
     assert.equal(b2.history.length, 4);
   }
-  // USD: the very formula of before - the balance takes (gross + swap - closing commission), unrounded
+  // the first account, always dollars: the same
   const { E } = harness(), S = E.S();
   S.trading.commissionType = 'usd_per_million'; S.trading.commission = 31.7;
   const p = E.openPosition('buy', 1.37, {});
   const oc = E.commissionFor(1.37, p.entry, 'XAUUSD');
-  assert.equal(p.openCommission, oc); assert.equal(S.account.balance, 10000 - oc);
+  const c2 = x => Math.round(x * 100) / 100; near(p.openCommission, c2(oc), 1e-12); near(S.account.balance, 10000 - c2(oc), 1e-12);
   E.gold(4703.27, 4703.49);
   const g = E.grossPL(p), cc = E.commissionFor(1.37, 4703.27, 'XAUUSD'), b = S.account.balance;
   E.closePosition(p.id, 'manual');
-  assert.equal(S.account.balance, b + (g + 0 - cc));
-  assert.deepEqual([S.history[0].gross, S.history[0].commission, S.history[0].net], [g, oc + cc, g + 0 - (oc + cc)]);
+  near(S.account.balance, c2(b + c2(g) - c2(cc)), 1e-9);
+  const w = [c2(g), c2(c2(oc) + c2(cc)), c2(c2(g) - c2(oc) - c2(cc))]; [S.history[0].gross, S.history[0].commission, S.history[0].net].forEach((x, i) => near(x, w[i], 1e-9));
 });
 
 test('review F6: a mirror\'s request refused on the driving device is said on the mirror (and its new account is not waited for)', () => {

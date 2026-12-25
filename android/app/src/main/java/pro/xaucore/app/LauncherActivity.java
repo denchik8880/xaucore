@@ -18,6 +18,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -35,6 +36,7 @@ import android.view.animation.DecelerateInterpolator;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -226,6 +228,16 @@ public final class LauncherActivity extends Activity {
         @Override
         public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
             if (!r.isForMainFrame()) return;
+            failed = true;
+            showOffline();
+        }
+
+        // a certificate that cannot be trusted (the phone's clock days off, a hotel's sign-in page): never let through, and
+        // told as no connection with its «Retry» - it left a blank screen (2026-12-24)
+        @Override
+        public void onReceivedSslError(WebView v, SslErrorHandler h, SslError e) {
+            h.cancel();
+            if (e != null && lastUrl != null && !lastUrl.equals(e.getUrl()) && !isOurs(Uri.parse(e.getUrl()))) return;
             failed = true;
             showOffline();
         }

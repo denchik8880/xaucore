@@ -26,8 +26,8 @@ function bar({ on = 0, inPage = false, strip = false } = {}) {
     point: e => ({ x: e.x, y: e.y }) };
   c.sure(it, inPage);
   const at = t => { now = t; for (const x of timers) if (x.f && x.at <= now) { const f = x.f; x.f = null; f(); } };
-  const down = (i, x = 0, y = 0) => { (L.pointerdown || []).forEach(f => f({})); it.p = { id: 1, i, from: { x, y }, at: { x, y } }; it.grab(); };
-  const move = (x, y) => (L.pointermove || []).forEach(f => f({ pointerId: 1, x, y }));
+  const down = (i, x = 0, y = 0) => { (L.pointerdown || []).forEach(f => f({ clientX: x, clientY: y })); it.p = { id: 1, i, from: { x, y }, at: { x, y } }; it.grab(); };
+  const move = (x, y) => (L.pointermove || []).forEach(f => f({ pointerId: 1, x, y, clientX: x, clientY: y }));
   const up = (moved = false) => { const p = it.p; it.p = null; if (p.on) it.release(p.i, { ...p, moved }); };
   const cancel = () => { const p = it.p; it.p = null; if (p.on) it.go(it.on); };   // (theirs: back to its tab)
   // the browser's own click lands on the row (it holds the finger): theirs hands it on to the tab, unless we stop it first
@@ -48,6 +48,13 @@ test('a tab held and let go opens though the browser sends no click; a click tha
   const c = bar(); c.down(1); c.up(); c.it.items[1].el.click(); c.at(500); assert.deepEqual(c.clicks, [1], 'one tap, one opening');
   const same = bar({ on: 1 }); same.down(1); same.up(); same.at(500); assert.deepEqual(same.clicks, [], 'the tab one is on: nothing to open');
   const gone = bar(); gone.down(2); gone.up(); gone.it.items[2].el.isConnected = false; gone.at(500); assert.deepEqual(gone.clicks, [], 'a bar rebuilt meanwhile answers for itself');
+});
+
+test('a thumb that slides a little on the tab that is open still presses it; a drop carried away and back does not (2026-12-24)', () => {
+  const b = bar({ on: 1 }); b.down(1, 100, 700); b.move(108, 703); b.at(40); b.move(112, 704); b.up(true); b.at(41);
+  assert.deepEqual(b.clicks, [1], 'the open tab answers: the library made no click of a slid press on it'); b.browser(1); assert.deepEqual(b.clicks, [1], 'the browser\'s own, if it comes, is the same tap');
+  const far = bar({ on: 1 }); far.down(1, 100, 700); far.move(190, 700); far.move(101, 700); far.up(true); far.at(200); assert.deepEqual(far.clicks, [], 'carried off and brought back: no press');
+  const sum = bar({ on: 1, inPage: true }); sum.down(1, 60, 300); sum.at(61); sum.move(67, 301); sum.up(true); sum.at(70); assert.deepEqual(sum.clicks, [1], '«+10 000» a second time, the finger not quite still');
 });
 
 test('a busy phone\'s click that comes after ours is the same tap: nothing is pressed twice («+10 000» once)', () => {

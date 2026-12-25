@@ -33,6 +33,15 @@ const MAX_ORDER_BYTES = 4 * 1024;
 // stale request overwrite a lease another device acquired between the two.
 const MAY_WRITE = `(states.lease_sid IS NULL OR states.lease_sid = '' OR
                     COALESCE(states.lease_exp, 0) <= ? OR states.lease_sid = ?)`;
+// NOBODY WRITES OVER WHAT IT HAS NOT SEEN (2026-12-24). A phone whose upload had failed tried it again when its network was back -
+// and laid a copy hours old over everything another device had done meanwhile: the lease was free, and that was all that
+// was asked. Every state and every live frame says now which copy it goes on from (base: its rev), and is refused once a
+// newer one lies here - unless that newer one is the same device's own, its answer lost on the way (push: the mark in it).
+// (args: base, base, push. Without a base, a client that has not reloaded: as before)
+const NOT_OLDER = `(? IS NULL OR states.rev <= ? OR states.data = 'null'
+                    OR CASE WHEN json_valid(states.data) THEN json_extract(states.data, '$.sync.push') END = ?)`;
+const baseOf = v => (Number.isInteger(v) ? v : null);
+const markOf = v => (typeof v === "string" && v && v.length <= 64 ? v : null);
 const ORDER_QUEUE = `CASE WHEN json_valid(states.ops) THEN
                       CASE WHEN json_type(states.ops) = 'array' THEN states.ops ELSE '[]' END
                     ELSE '[]' END`;
@@ -51,14 +60,24 @@ const FOR_OTHER_ACCT = `(json_extract(q.value,'$.kind') IN ('acctNew','acctDel')
 // same (2026-12-23, the app's opening)
 async function readRow(userId, have) {
   // live: the driving device's last frame when it is newer than the copy - its last seconds, a trade among them, that never
-  // came up as a whole state (2026-12-23, xcFold)
+  // came up as a whole state (2026-12-23, xcFold). Newer: come later, or MADE later (2026-12-24: a copy is seconds on its way
+  // up; one from before a trade landed after the frame that told of it, and the trade was lost with a phone put away)
   const r = await db.execute({
     sql: `SELECT CASE WHEN rev = ? AND data <> 'null' THEN NULL ELSE data END AS data, updated_at, lease_sid, lease_exp, rev,
-          (rev = ? AND data <> 'null') AS same, CASE WHEN live_at > updated_at AND data <> 'null' THEN live ELSE NULL END AS live
+          (rev = ? AND data <> 'null') AS same, CASE WHEN data <> 'null' AND json_valid(live) AND (live_at > updated_at
+            OR json_extract(live, '$.at') > CASE WHEN json_valid(data) THEN json_extract(data, '$.sync.at') END) THEN live ELSE NULL END AS live
           FROM states WHERE user_id = ?`,
     args: [have || -1, have || -1, userId],
   });
   return r.rows[0] || null;
+}
+// why a write was refused: the lease, and whether only the copy was older than the account's
+async function refusal(userId, sid, base, seen) {
+  const r = await db.execute({
+    sql: "SELECT lease_sid, lease_exp, rev, live_at, data <> 'null' AS some FROM states WHERE user_id = ?", args: [userId] });
+  const row = r.rows[0] || null, lease = leaseOf(row, sid, Date.now()), rev = row ? Number(row.rev || 0) : 0;
+  const older = base != null && !!row && !!row.some && (rev > base || (seen != null && Number(row.live_at || 0) > seen));
+  return { lease, rev, stale: older && (lease.free || lease.mine) };
 }
 const leaseOf = (row, sid, now) => {
   const holder = row && row.lease_sid ? String(row.lease_sid) : null;
@@ -130,16 +149,26 @@ export default async function handler(req, res) {
       // the trading account it is for (two per login since 2026-12-15) comes beside the order and is kept on it as _acct;
       // none from an older client (the driver takes the first account then)
       const acct = typeof body.acct === "string" && /^[A-Za-z0-9_-]{1,24}$/.test(body.acct) ? body.acct : undefined;
-      const entry = JSON.stringify({ ...order, _acct: acct, _id: `${now}-${Math.random().toString(36).slice(2, 8)}`, _at: now, _from: String(body.sid || "") });
-      if (entry.length > MAX_ORDER_BYTES) return json(res, 413, { error: "order too large" });
+      // cid: the request's own name (2026-12-24) - sent again after a lost answer it is the same one, and is queued once (the driving
+      // device keeps the names it has run: S.appliedOps)
+      const cid = typeof body.cid === "string" && /^[A-Za-z0-9_-]{8,48}$/.test(body.cid) ? body.cid : null;
+      const id = cid || `${now}-${Math.random().toString(36).slice(2, 8)}`;
+      const entry = JSON.stringify({ ...order, _acct: acct, _id: id, _at: now, _from: String(body.sid || "") });
+      if (entry.length > MAX_ORDER_BYTES) return json(res, 413, { error: "Слишком большой запрос" });
       const r = await db.execute({
         sql: `INSERT INTO states(user_id, data, updated_at, ops, rev) VALUES(?,'null',0,json_array(json(?)),0)
               ON CONFLICT(user_id) DO UPDATE SET ops = json_insert(${ORDER_QUEUE}, '$[#]', json(?))
               WHERE json_array_length(${ORDER_QUEUE}) < 50
+                AND NOT EXISTS (SELECT 1 FROM json_each(${ORDER_QUEUE}) AS w WHERE json_extract(w.value,'$._id') = ?)
               RETURNING json_array_length(ops) AS pending`,
-        args: [user.id, entry, entry],
+        args: [user.id, entry, entry, id],
       });
-      if (!r.rows.length) return json(res, 429, { error: "Слишком много ордеров в очереди" });
+      if (!r.rows.length) {
+        const w = cid && (await db.execute({ sql: `SELECT json_array_length(${ORDER_QUEUE}) AS n FROM states
+          WHERE user_id = ? AND EXISTS (SELECT 1 FROM json_each(${ORDER_QUEUE}) AS w WHERE json_extract(w.value,'$._id') = ?)`, args: [user.id, cid] })).rows[0];
+        if (w) return json(res, 200, { queued: true, again: true, pending: Number(w.n) });
+        return json(res, 429, { error: "Слишком много ордеров в очереди" });
+      }
       return json(res, 200, { queued: true, pending: Number(r.rows[0].pending) });
     }
 
@@ -165,6 +194,7 @@ export default async function handler(req, res) {
       // Acknowledging clients can retry a lost heartbeat: only a successful PUT
       // of the corresponding account snapshot removes delivered orders.
       // Keep drain-on-read for pre-upgrade clients until they refresh.
+      const base = baseOf(body.base), mark = markOf(body.push);
       const durable = body.delivery === "ack";
       const knowsAccts = Number(body.cv) >= 2;           // (a client of two accounts; see FOR_OTHER_ACCT)
       const [written, queued] = await db.batch([{
@@ -174,8 +204,8 @@ export default async function handler(req, res) {
                                                  live_at   = excluded.live_at,
                                                  lease_sid = excluded.lease_sid,
                                                  lease_exp = excluded.lease_exp
-              WHERE ${MAY_WRITE}`,
-        args: [user.id, frame, now, sid || null, now + LEASE_MS, now, now, sid],
+              WHERE ${MAY_WRITE} AND ${NOT_OLDER}`,
+        args: [user.id, frame, now, sid || null, now + LEASE_MS, now, now, sid, base, base, mark],
       }, {
         sql: "SELECT ops, watch_at FROM states WHERE user_id = ? AND lease_sid IS ?",
         args: [user.id, sid || null],
@@ -186,10 +216,7 @@ export default async function handler(req, res) {
               WHERE user_id = ? AND lease_sid IS ? AND ? = 0`,
         args: [knowsAccts ? 1 : 0, user.id, sid || null, durable ? 1 : 0],
       }], "write");
-      if (!written.rowsAffected) {
-        const cur = leaseOf(await readRow(user.id), sid, Date.now());
-        return json(res, 409, { error: "Симуляция запущена в другой сессии", lease: cur });
-      }
+      if (!written.rowsAffected) return json(res, 409, { error: "Симуляция запущена в другой сессии", ...(await refusal(user.id, sid, base)) });
       let ops = [];
       try { const q = JSON.parse((queued.rows[0] && queued.rows[0].ops) || "[]"); if (Array.isArray(q)) ops = q; } catch { /* corrupt queue */ }
       if (!knowsAccts) ops = ops.filter(o => !forOtherAcct(o));
@@ -234,7 +261,9 @@ export default async function handler(req, res) {
     // 2026-12-14 (backend-1/5): a state the client took from its own cache (not read from the server this session) says
     // which rev it came from ("base"). It is refused once another device has written after that rev - unless the account
     // holds no market yet - so an old or offline copy never replaces a newer market. Without base: as before.
-    const base = body && Number.isInteger(body.base) ? body.base : null;
+    // 2026-12-24: every copy says it (NOT_OLDER); its own mark is in it (state.sync.push)
+    // seen: a mirror's copy says the last frame it saw as well - one that came after it holds trades it does not have
+    const base = baseOf(body && body.base), mark = markOf(state.sync && state.sync.push), seen = baseOf(body && body.seen);
     // The lease check, snapshot and removal of exactly these operations are
     // one SQLite write. Orders added after the heartbeat remain queued.
     const written = await db.execute({
@@ -254,17 +283,12 @@ export default async function handler(req, res) {
                                                    )
                                                  ) END,
                                                rev        = states.rev + 1
-            WHERE ${MAY_WRITE} AND (? IS NULL OR states.rev <= ? OR states.data = 'null')
+            WHERE ${MAY_WRITE} AND ${NOT_OLDER} AND (? IS NULL OR states.live_at <= ?)
             RETURNING rev`,
-      args: [user.id, data, now, sid || null, exp, now, applied.length, JSON.stringify(applied), now, sid, base, base],
+      args: [user.id, data, now, sid || null, exp, now, applied.length, JSON.stringify(applied), now, sid, base, base, mark, seen, seen],
     });
-    if (!written.rows.length) {
-      const row = await readRow(user.id);
-      const lease = leaseOf(row, sid, Date.now()), rev = row ? Number(row.rev || 0) : 0;
-      // stale: the lease was free or this session's, only the copy was older than the account's
-      const stale = base != null && !!row && rev > base && String(row.data) !== "null" && (lease.free || lease.mine);
-      return json(res, 409, { error: "Симуляция запущена в другой сессии", lease, rev, stale });
-    }
+    // (stale: the lease was free or this session's, only the copy was older than the account's)
+    if (!written.rows.length) return json(res, 409, { error: "Симуляция запущена в другой сессии", ...(await refusal(user.id, sid, base, seen)) });
     return json(res, 200, { updatedAt: now, rev: Number(written.rows[0].rev), lease: { holder: sid, exp, mine: true, free: false } });
   }
 

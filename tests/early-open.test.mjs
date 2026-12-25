@@ -13,7 +13,7 @@ import vm from 'node:vm';
 const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const sec = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return html.slice(i, j); };
 const CODE = sec('function xcSession(){', 'async function xcApi(') + sec('function startOffline(){', '/* Coming back to a tab')
-  + sec('function xcPushState(force, calm){', '/* Reliable save') + sec('let saveTimer = null', '/* S as JSON') + sec('function guardLock(){', '\n}\n') + '\n}\n'
+  + sec('function xcPushState(force, calm){', '/* Reliable save') + sec('let saveTimer = null', '/* S as JSON') + sec('function guardLock(sym){', '\n}\n') + '\n}\n'
   + sec('function finishBoot(){', '/* THE MARKET OPENS') + sec('function bootMarket(go){', 'function genScreen(p){');
 
 // a device: its storage, a server that answers when told to

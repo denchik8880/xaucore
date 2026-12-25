@@ -6,7 +6,7 @@ import { ensureSchema, db } from "../_lib/db.js";
 import { EMAIL_RE, getUserByEmail, hashPw, newSalt } from "../_lib/auth.js";
 import { json, allow, readJson } from "../_lib/http.js";
 import { mailConfigured, sendMail, resetCodeMail } from "../_lib/mail.js";
-import { RULES, limitKey, clientIp, take, takeAll } from "../_lib/limit.js";
+import { RULES, limitKey, clientIp, take, takeAll, giveBack } from "../_lib/limit.js";
 import crypto from "node:crypto";
 
 const CODE_TTL_MS = 15 * 60 * 1000;
@@ -25,7 +25,8 @@ export default async function handler(req, res) {
   // every address, so «подождите минуту» comes the same way whether or not it has an account
   const minute = await take(limitKey("mail-min", e), RULES.mailMin);
   if (!minute.ok) return json(res, 429, { error: "Код уже отправлен — подождите минуту", wait: minute.wait });
-  const day = await takeAll([[limitKey("mail", e), RULES.mailEmail], [limitKey("mail-ip", clientIp(req)), RULES.mailIp]]);
+  const keys = [limitKey("mail", e), limitKey("mail-ip", clientIp(req))];
+  const day = await takeAll([[keys[0], RULES.mailEmail], [keys[1], RULES.mailIp]]);
   if (!day.ok) return json(res, 429, { error: "Слишком много писем с кодом", wait: day.wait });
 
   const u = await getUserByEmail(e);
@@ -57,6 +58,8 @@ export default async function handler(req, res) {
     } catch (err) {
       // A slow failure must not erase a newer successfully issued code.
       await db.execute({ sql: "DELETE FROM pw_resets WHERE email = ? AND salt = ?", args: [e, salt] }).catch(() => {});
+      // (2026-12-24: five letters that never went out used up the day, and the player was told there had been too many)
+      for (const k of keys) await giveBack(k).catch(() => {});
       return json(res, 502, { error: "Письмо не отправилось — попробуйте позже" });
     }
   }

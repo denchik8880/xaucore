@@ -49,7 +49,7 @@ function harness({ follower = false, L = (m, ...v) => fill(m, v) } = {}) {
         return [...html.matchAll(new RegExp(`data-${m[1]}="([^"]*)"`, 'g'))].map(x => { const b = { dataset: { [m[1]]: x[1] } }; buttons.push(b); return b; });
       } };
     },
-    confirmSheet: (o, yes) => { confirm = { o, yes }; },
+    confirmSheet: (o, yes) => { confirm = { o, yes }; }, sheetArmed: () => true, setTxt: (id, v) => { el(id).textContent = String(v); },
     xcSession: () => ({}), xcSessionCurrent: () => true,
     xcApi: (method, url, body) => { posted.push(plain(body)); return Promise.resolve({ queued: true }); },
     fetch() { throw new Error('no network in these tests'); },
@@ -278,8 +278,9 @@ test('the close toast names its reason in the UI\'s language, never «(manual)»
   assert.match(toasts.at(-1)[1], /\(‹вручную›\)$/);
   E.closePosition(b.id, 'Stop Out');
   assert.match(toasts.at(-1)[1], /\(‹Стоп-аут›\)$/);
-  E.closePosition(c.id, 'Закрыто всё');
-  assert.match(toasts.at(-1)[1], /\(‹Закрыто всё›\)$/);
+  // «Закрыть все» says one line for all of them (2026-12-24: fifty positions, fifty toasts over each other)
+  const said = toasts.length; E.closePosition(c.id, 'Закрыто всё');
+  assert.equal(toasts.length, said, 'nothing of its own');
   assert.ok(!toasts.some(([, m]) => /manual|Stop Out/.test(m)));
   assert.equal(S.history[0].reason, 'Закрыто всё'); assert.equal(S.history[2].reason, 'manual');   // the stored reason is unchanged
   for (const k of ['вручную', 'Стоп-аут', 'Закрыто всё']) assert.ok(source.includes(`\n"${k}":[`), `I18N has «${k}»`);
@@ -334,7 +335,7 @@ test('«Закрыть все» at the weekend closes what trades and says once 
   h.toasts.length = 0;
   h.E.closeAllTap();
   assert.equal(h.confirm().o.title, 'Закрыть 1 позицию?', 'the sheet counts only Boom');
-  assert.match(h.confirm().o.text, /Суммарный объём 0\.40 /);
+  assert.match(h.confirm().o.text.replace(/<[^>]*>/g, ''), /Суммарный объём 0\.40 /);
   h.confirm().yes();
   assert.deepEqual(plain(S.positions.map(p => p.id)), [g1.id, g2.id]);
   assert.equal(S.history.length, 1); assert.equal(S.history[0].id, b.id);
@@ -378,7 +379,8 @@ test('«Снять средства» → «Всё» fills the cent at or under 
     fields['af-go'].onclick();
     assert.equal(fields['af-err'].textContent, '', `${typed} accepted`);
     assert.equal(h.closed(), 1);
-    near(S.account.balance, Math.round((before - v) * 100) / 100, 1e-9);
+    // «Всё» with nothing in the market leaves nothing: what is under a cent goes with it (2026-12-24)
+    near(S.account.balance, lot ? Math.round((before - v) * 100) / 100 : 0, 1e-9);
   }
   // and a decimal comma in the amount
   const h = harness(), S = h.E.S(), before = S.account.balance;

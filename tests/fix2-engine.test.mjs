@@ -16,7 +16,7 @@ const h = source.indexOf('const LANGS ='), a = source.indexOf('const LS_LEGACY =
 const f0 = source.indexOf('function forceRollover(){'), f1 = source.indexOf('\n}\n', f0) + 3;
 const d0 = source.indexOf('function dayStats(days){'), d1 = source.indexOf('/* ---------- CHART ---------- */', d0);
 assert.ok(h >= 0 && a > h && b > a && f0 > b && f1 > f0 && d0 > b && d1 > d0, 'the languages, the engine core, forceRollover and the debug console are there');
-const CODE = source.slice(h, b) + '\n' + source.slice(f0, f1) + '\n' + source.slice(d0, d1);
+const CODE = source.slice(h, b) + '\n' + source.slice(f0, f1) + '\n' + source.slice(d0, d1) + '\nconst _dbgRes = {}; const dbgBox = id => `<div id="${id}"></div>`;';   // (the self-tests\' cards: empty here)
 const DAY = 86400000, MIN = 60000, HOUR = 3600000;
 
 function engine({ seed = 7, now, patch = s => s } = {}) {

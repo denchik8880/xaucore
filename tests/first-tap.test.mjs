@@ -145,7 +145,7 @@ test('nothing is drawn again for nothing: the first «not the owner», the first
   c.set(false); assert.equal(c.S._needRender, true, 'and goes');
   const r = sec('function render(){', '\n}\n');
   assert.ok(r.indexOf('_lastCounts = countsKey();') > r.indexOf('bindScreen();'), 'a render has drawn the tables as they are');
-  assert.match(sec('function uiFrame(){', '\n}\n'), /const key = countsKey\(\);\n    if\(key !== _lastCounts && !modalEl\)\{/);
+  assert.match(sec('function uiFrame(){', '\n}\n'), /const key = countsKey\(\);\n    if\(key !== _lastCounts && !modalEl && !held\)\{/);
   // the big windows are laid out ahead in the same queue, after the drop's lenses
   assert.match(sec('function sheetWarm(){', '\n}\n'), /calmDo\("sheets", \(\) => \{\n    if\(modalEl \|\| document\.querySelector\("body > \.modal"\)\)\{ _sheetWarm = ""; return false; \}[\s\S]*\}, 2500\);/);
 });

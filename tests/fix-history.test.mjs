@@ -147,7 +147,7 @@ test('a cancelled touch ends the chart drag: no frame loop puts the chart back u
   const chart = { barW: 6, gap: 2, offset: 0, cross: null, drag: null, pinch: null, holdT: 0, vZoom: 1, vCenter: null, vBase: 0 };
   const ctx = {
     chart, document: { getElementById: k => k === 'chartCanvas' ? c : null }, Date, Math,
-    pmSetup() {}, chartTabHeight() {}, fitCanvas(cv) { cv._w = 400; }, chartZones() {}, drawChart() {}, chartStopFling() {}, chartDraw() {}, _chartRaf: 0,
+    pmSetup() {}, chartTabHeight() {}, fitCanvas(cv) { cv._w = 400; }, chartZones() { return () => {}; }, drawChart() {}, chartStopFling() {}, chartDraw() {}, _chartRaf: 0,
     chartEnterManual() { if (chart.vCenter == null) { chart.vCenter = 4500; chart.vBase = 10; } }, chartFling() { throw new Error('no glide'); },
     chartClampOffset: o => o, clamp, V_MIN: 0.18, V_MAX: 14, setTimeout: () => 0, clearTimeout() {},
     requestAnimationFrame: f => { frames.set(++id, f); return id; }, cancelAnimationFrame: n => frames.delete(n),

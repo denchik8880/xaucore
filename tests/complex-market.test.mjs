@@ -149,7 +149,7 @@ test('the switch is everyone\'s (2026-12-21, «это должны все име
   assert.equal((own.match(/localStorage/g) || []).length, 2); assert.match(html, /function isOwnerHere\(\)\{ return _xcOwner === true; \}/);
   assert.ok(!/_xcOwner = (?:true|look|JSON)/.test(html), 'the flag comes from ownerSet alone');
   assert.match(sec('async function bootAfterAuth(){', 'async function xcAdoptServer'), /\|\| _xcLook\)\)\{\n    await ownerReady;[\s\S]{0,200}if\(_xcLook && _xcOwner === null\)\{ _xcLook = false; _xcPreview = null;/, 'and the market opens only after the answer');
-  const card = sec('async function refreshLockCard(){', '\n}\n');
+  const card = sec('async function refreshLockCard(){', '\n}\n') + sec('function lockCardDraw(card, info){', '\n}\n');
   for (const k of ['ownerSet(info.isOwner);', 'ownerSet(false);', 'ownerSet(!!auth?.isOwner, auth?.preview || null);']) assert.ok(card.includes(k), k);
   assert.match(html, /act\("cxset", \(\)=> cxSettingsSheet\(\)\);/);
   for (const k of ['Сложный рынок', 'Скрыт', 'Только для владельца']) assert.ok(new RegExp(`^"${k}":\\["[^"]+","[^"]+","[^"]+","[^"]+"\\],$`, 'm').test(html), k);
@@ -168,6 +168,6 @@ test('gold reads «XAUUSD Hard» wherever its name is shown while the complex ma
   // the markets list (and its live update), the instrument's screen, the chart's symbol, the positions tables
   for (const k of ['<span class="wl-sym" id="wlSym-${sym}">${symShown(sym)}${wlCountBadge(sym)}</span>',
     'const want = `${symShown(sym)}${wlCountBadge(sym)}`;', 'return appbar(symShown(curSym()), { back: true, caret: true, share: true })',
-    'data-act="chartsym">${symShown(curSym())}<svg', '<span class="nm">${typeof symShown === "function" ? symShown(sym) : sym}</span>']) assert.ok(html.includes(k), k);
+    'data-act="chartsym">${symShown(curSym())}<svg', 'const n = typeof symShown === "function" ? symShown(sym) : sym; return `<span class="ptbl-sym">', '">${n}</span></span>`']) assert.ok(html.includes(k), k);
   assert.match(html, /\.sym-hard\{display:inline-block;/);
 });

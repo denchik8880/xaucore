@@ -400,11 +400,12 @@ test('a reload takes the copy this device kept last, without the server (the cop
   const E = engine({ n0: 300, extra: { indexedDB: idb.indexedDB, DecompressionStream: globalThis.DecompressionStream } });
   launch(E);
   const rt = E.crowdCur(), tick = () => new Promise(r => setTimeout(r, 30));
-  E.run(E.S.simClock + 3600000); E.crowdPersist(rt, false); await tick();
+  E.run(E.S.simClock + 3600000); E.crowdPersist(rt, false);
+  for (let i = 0; i < 200 && !(E.S.crowd.snap && E.S.crowd.snap.kept); i++) await tick();   // (a busy computer takes longer than one beat)
   const kept = E.S.crowd.snap.id;
   assert.equal(E.S.crowd.snap.kept, kept, 'it landed: the state knows it is kept');
   // the page goes away: one more copy, whose put never lands
-  E.run(E.S.simClock + 600000); idb.hold = true; E.crowdPersist(rt, false); await tick();
+  E.run(E.S.simClock + 600000); idb.hold = true; E.crowdPersist(rt, false); for (let i = 0; i < 200 && E.S.crowd.snap.id === kept; i++) await tick();
   assert.notEqual(E.S.crowd.snap.id, kept, 'the state names the new copy (a push carries it to another device)');
   assert.equal(E.S.crowd.snap.kept, kept, 'and knows which one is here');
   const saved = JSON.stringify(E.S);

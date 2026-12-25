@@ -35,7 +35,7 @@ function engine({ seed = 7, now, patch = s => s } = {}) {
     indexedDB: undefined, performance, setTimeout: () => 0, clearTimeout() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {},
     setInterval: (fn, ms) => { const id = tid++; timers.set(id, { fn, ms, next: clock.now + ms }); return id; },
     clearInterval: id => timers.delete(id), fetch() { throw new Error('no network in these tests'); }, ran, hook,
-    lgNewOn: () => false,                                            // (everyone's build: the owner's wording is tested in owner-nosynth)
+    escHtml: v => String(v), lgNewOn: () => false,                                            // (everyone's build: the owner's wording is tested in owner-nosynth)
   };
   // every event a news starts for is noted (ran): one marked out any other way is a bug
   const code = patch(CODE).replace('function calWanted(){ return true; }', 'function calWanted(){ return false; }')   // (the real calendar these were written on; the game's: game-calendar.test.mjs)

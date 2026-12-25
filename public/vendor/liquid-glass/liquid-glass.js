@@ -1,5 +1,5 @@
 /*! liquid-glass 1.4.1 | MIT | github.com/millkivey/liquid-glass | The loupe is after AndroidLiquidGlass, Copyright 2025 Kyant, Apache-2.0 */
-/* Changed for XAUCORE, each line marked «XAUCORE»: one in Tabs (addStyle, 2026-12-19), two in the maps of live glass (cutOf, boxBend, 2026-12-23). */
+/* Changed for XAUCORE, each line marked «XAUCORE»: one in Tabs (addStyle, 2026-12-19), two in the maps of live glass (cutOf, boxBend, 2026-12-23), one in the drop's rehearsal (rehearse, 2026-12-25). */
 
 // src/optics.js
 var profiles = {
@@ -3484,6 +3484,7 @@ function rehearse(drop, ink2, night) {
   if (drop.way !== "live" || calm()) return;
   const { o, host, pane } = drop, w = ink2 ? drop.w.to : 56, h = ink2 ? drop.h.to : 40, W = ink2 ? host.clientWidth : 200, H = ink2 ? host.clientHeight : 60;
   const kind2 = [o.rainbow > 0, o.glint > 0, o.blur > 0, !!ink2, !!night, w * h > 9e3, pane && [pane.o.blur * o.frost > 0, pane.o.rainbow > 0, pane.o.zoom !== 1]].join();
+  if (!(W > 3 && H > 3) || pane && !pane.b) return;  // XAUCORE: a bar without a size yet has no glass to rehearse on (it threw, and this kind was never rehearsed)
   if (flown.has(kind2)) return;
   flown.add(kind2);
   atRest(() => {

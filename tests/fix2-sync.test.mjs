@@ -196,7 +196,7 @@ test('with the loop stopped every PUT\'s mark is in the cache before the PUT goe
     ctx.xcPushState(true);
     const mark = bodies[0].state.sync.push;
     assert.equal(typeof mark, 'string', 'an unbased PUT carries a mark too');
-    assert.equal(bodies[0].base, undefined);
+    assert.equal(bodies[0].base, 0, 'and says which rev it goes on from (2026-12-24)');
     if (running) assert.equal(storage.getItem('xc_state_U1'), null, 'a running loop: no extra save on the push path');
     else assert.equal(JSON.parse(storage.getItem('xc_state_U1')).sync.push, mark, 'in the cache before the answer');
     put.resolve({ rev: 5, updatedAt: 1, lease: { mine: true } });
@@ -424,8 +424,8 @@ test('the way in waits 10 s at most for /api/me and /api/state, then falls into 
     t.fn();
     await assert.rejects(req, e => e.status === 0 && e.message === 'Нет связи с сервером', p);
   }
-  // signed in and running: no limit (a mirror's poll, the pushes); nor for the sign-in itself
-  for (const [xc, p] of [[{ booted: true }, '/api/state?live=1'], [{}, '/api/auth/login']]) {
+  // signed in and running: no limit (a mirror's poll, the pushes); the sign-in's own requests have 20 s (2026-12-24, slow-link-12-24)
+  for (const [xc, p] of [[{ booted: true }, '/api/state?live=1'], [{ booted: true }, '/api/hist']]) {
     const { ctx, timers } = env(xc, async (q, opt) => { seen.push({ p: q, signal: opt.signal }); return reply(200, {}); });
     await ctx.xcApi('GET', p);
     assert.equal(seen.at(-1).signal, undefined, p);

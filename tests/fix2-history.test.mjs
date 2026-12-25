@@ -284,7 +284,7 @@ function tjCtx({ hidden = false, signOut = false } = {}) {
     S: { simClock: Date.UTC(2026, 11, 2, 14, 37) }, XC: { token: 'A', booted: true, follower: false }, _simBusy: null, _loopRunning: true,
     JUMP_MAX_DAYS: 31, DAY_MS: DAY, Date, Math, String,
     dayStart: t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }, pad2: n => String(n).padStart(2, '0'),
-    document: { hidden, getElementById: () => null }, fmtYMD: () => '', fmtHM: () => '', L: m => m,
+    document: { hidden, getElementById: () => null }, fmtYMD: () => '', fmtHM: () => '', fmtDur: () => '', L: m => m,
     stopLoop: () => { log.push('stop'); ctx._loopRunning = false; }, startLoop: () => log.push('start'), loopShouldRun: () => !hidden,
     simJump: async (target, onProgress, job) => {
       if (signOut) { ctx.XC.token = null; ctx.XC.booted = false; }      // xcSessionLost while it played

@@ -17,7 +17,9 @@ const screens = [
   section('function accountFunds(action, amount){', 'function screenMarketsList(){'),
   section('function closeAllNet(){', '/* ---------- ORDERS'),
   section('const EXEC_MS =', 'function execMark('),
+  section('function execSent(lot, sym){', '\n') + '\n',
   section('function confirmMarket(side){', '/* ---------- «Разместить ордер»'),
+  section('function levelTyped(s, sym){', '\n}\n') + '\n}\n',
   section('function otPlace(){', '/* ---------- position detail'),
 ].join('\n');
 const binds = [
@@ -43,11 +45,11 @@ function harness({ follower = false } = {}) {
   // the God panel's buttons, one per action (its quick deltas carry data-v, the direction data-d)
   const god = Object.fromEntries(GOD.map(a => [a, { dataset: { god: a, v: '10', d: '-1' } }]));
   const ctx = {
-    Math: math, console, window: {}, location: { hostname: 'localhost' }, setTimeout: fn => timers.push(fn), clearTimeout() {}, setInterval: () => 1, clearInterval() {},
+    Math: math, console, performance, window: {}, location: { hostname: 'localhost' }, setTimeout: fn => timers.push(fn), clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     requestAnimationFrame: () => 1, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, XC: { token: null, follower, sid: 'phone' }, modalEl: null,
     document: { body: { classList: { toggle() {} } }, getElementById: el }, L: (m, ...v) => fill(m, v), LP: (n, f) => String(f).split('|')[0],
     LANG: 'ru', DUR_U: { ru: ['д', 'ч', 'м', 'с'] }, OT: null, OT_PEND: { limit: 'limit', stop: 'stop', stoplimit: 'stop_limit' },
-    toast: (c, m) => toasts.push([c, m]), ordTypeName: v => v, render() { renders++; }, xcPushState() {},
+    toast: (c, m) => toasts.push([c, m]), ordTypeName: v => v, render() { renders++; }, xcPushState() {}, sheetArmed: () => true, setTxt() {},
     forceRollover() { rolls++; }, execMark() {}, execPill: s => pills.push(s),
     closeModal: () => { closed++; ctx.modalEl = null; },
     openSheet: html => {
@@ -278,6 +280,7 @@ test('a mirror hears «Рынок закрыт» and a wrong volume before anyth
   S.simClock = T0;
   pills.length = 0;
   E.quickTrade('buy'); m.runTimers();
+  await turn(); await turn();                                          // («отправлен» once the server has it, 2026-12-24)
   assert.deepEqual(pills, ['run', 'sent']);
   m.fields['ck-go'].onclick();
   assert.equal(m.closed(), 1);

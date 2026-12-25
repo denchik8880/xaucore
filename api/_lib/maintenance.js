@@ -71,6 +71,7 @@ export const MAINTENANCE_HTML = `<!doctype html><html lang="en"><head>
   }
   ob.onclick=submit;
   ok.addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
+  try{if(window.XCApp&&XCApp.ready)XCApp.ready();}catch(e){}   /* the Android app's opening makes way (it waited 12 s for a page that never said it was here) */
 })();
 </script>
 </body></html>`;

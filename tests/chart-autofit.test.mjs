@@ -18,7 +18,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const GESTURES = slice('function chartZoom(k){', '\n') + '\n'
   + slice('function chartEnterManual(){', '/* Scale the price axis about its current centre.')
   + slice('const FUT_PULL = ', '/* the Charts tab: the chart fills the screen')
-  + slice('function setupChartCanvas(){', 'function fitCanvas(c){');
+  + slice('function setupChartCanvas(){', 'function fitCanvas(c, pw){');
 const FIT = slice('function chartFitRange(', '\nfunction drawChart(){');
 
 /* the chart canvas (400 x 640 CSS px, its axis strip from x 342), the frame loop under the test's hand */
@@ -30,7 +30,7 @@ function chartEnv({ owner = true, dpr = 3, chartInit = {} } = {}) {
   const ctx = {
     chart, document: { getElementById: k => k === 'chartCanvas' ? c : null }, window: { devicePixelRatio: dpr }, Date, Math, performance,
     S: { ui: { chartTF: 'M1' } }, VQ: () => ({ mid: 4500 }), lgNewOn: () => owner,
-    pmSetup() {}, chartTabHeight() {}, fitCanvas(cv) { cv._w = 400; }, chartZones() {}, drawChart() {}, chartDraw() {}, _chartRaf: 0, EASE_DT: 34,
+    pmSetup() {}, chartTabHeight() {}, fitCanvas(cv) { cv._w = 400; }, chartZones() { return () => {}; }, drawChart() {}, chartDraw() {}, _chartRaf: 0, EASE_DT: 34,
     candlesOf: () => ({ length: 5000 }), curSym: () => 'XAUUSD', clamp, V_MIN: 0.18, V_MAX: 14, setTimeout: () => 0, clearTimeout() {},
     requestAnimationFrame: f => { frames.set(++id, f); return id; }, cancelAnimationFrame: n => frames.delete(n),
   };
@@ -203,7 +203,7 @@ test('the owner\'s thinnest bar is one CSS px, never under 3 bitmap px, and dens
     if (dpr === 4) assert.ok(Math.abs(unit * dpr - 4.05) < 1e-9, 'the user\'s 4x phone: 4 device px a bar - a 3 px body, a 1 px gap - as cTrader\'s');
   }
   // the chart's bitmap: up to 4x in the owner's build, 3x for everyone else (and for every other canvas)
-  const fit = slice('function fitCanvas(c){', '\n}\n');
+  const fit = slice('function fitCanvas(c, pw){', '\n}\n');
   assert.match(fit, /Math\.min\(window\.devicePixelRatio \|\| 1, c\.id === "chartCanvas" && typeof lgNewOn === "function" && lgNewOn\(\) \? CHART_OWN_BMP : 3\)/);
   assert.match(source, /\nconst CHART_OWN_BMP = 4;\n/);
 });

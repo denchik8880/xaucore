@@ -88,7 +88,7 @@ function harness({ uid = 'user-42', follower = false } = {}) {
     Math: math, console, window: {}, location: { hostname: 'localhost' }, setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1,
     clearInterval() {}, requestAnimationFrame: () => 1, performance, innerWidth: 412, innerHeight: 915,
     localStorage: { getItem: k => storage.has(k) ? storage.get(k) : null, setItem: (k, v) => storage.set(k, String(v)), removeItem: k => storage.delete(k) },
-    XC: { token: 't', follower, uid, sid: 'device-' + uid, email: 'denis@example.test' }, modalEl: null,
+    XC: { token: 't', follower, uid, sid: 'device-' + uid, email: 'denis@example.test' }, modalEl: null, sheetArmed: () => true, setTxt() {},
     L: (m, ...a) => String(m).replace(/\{(\d+)\}/g, (_, n) => a[n]),
     toast: (k, m) => toasts.push([k, m]), ordTypeName: v => v, render() {}, xcPushState() {},
     xcSession: () => ({}), xcSessionCurrent: () => true, alertAdd() {}, alertDel() {},
@@ -604,7 +604,10 @@ test('review F2: the position sheet reads its position from the live state (a fu
   const next = JSON.parse(E.stateJSON()); next.books[E.acctView()].positions[0].swap = -12345; E.set(next); E.migrateState();
   h.ctx.modalEl._live();
   const net = E.posMetrics(E.B().positions[0], E.B()).net;
-  assert.equal(m.ids['pd-net'].innerHTML, '<b>' + E.accSigned(net) + '</b>', 'the live copy, not the one kept from the opening');
+  // (a night's swap changes the rows themselves: the two cards are written again, the fields are not - 2026-12-24)
+  assert.ok(m.ids['pd-cards'].innerHTML.includes('<b>' + E.accSigned(net) + '</b>'), 'the live copy, not the one kept from the opening');
+  h.ctx.modalEl._live();
+  assert.equal(m.ids['pd-net'].innerHTML, '<b>' + E.accSigned(net) + '</b>', 'and its figures go on living');
   // the position gone in the live state: the sheet closes on its next draw
   E.B().positions.length = 0;
   m.ids['pd-mod'].click();

@@ -32,12 +32,12 @@ function engine(seed = 7, patch = s => s) {
     histStore = (gen, tf, k, data) => stored.push([tf, k, data]);
     histFetch = async (gen, tf, k) => { const r = stored.find(x => x[0] === tf && x[1] === k); return r ? r[2] : null; };
     // every roll-over's swap multiple, as checkRollover counts it (three on the triple day, one more for a skipped day)
-    checkRollover = (f => function(){ const d = S.lastSimDay; f(); if(d && S.lastSimDay !== d){
+    checkRollover = (f => function(...a){ const d = S.lastSimDay; f(...a); if(d && S.lastSimDay !== d){
       const n = Math.round((Date.parse(S.lastSimDay + 'T00:00:00Z') - Date.parse(d + 'T00:00:00Z')) / 86400000);
       rollovers.push((new Date(S.simClock).getUTCDay() === S.trading.tripleSwapDay ? 3 : 1) + n - 1); } })(checkRollover);
     return { S: () => S, set: v => { S = v; }, seedMarket, DEFAULTS, simOpen, simClose, simAdvance, simEnter, simLeave, simRun, simJump, simGenerate,
       simBefore, simSummary, histBackfill, histDecode, histEncode, hkey, openPosition, addPending, quoteOf, anchorClockToReal, startNewDay,
-      priceStep, levelWatch, stateJSON, normalTickFire, instrumentClosed, INS_ORDER, TF, TF_ORDER, HIST_DAYS, HIST_CH, TF_CAP, INS_CAP, DAY_MS, SWING_SHARE, insNewState, genBars, histNew, histCut,
+      priceStep, levelWatch, stateJSON, normalTickFire, instrumentClosed, INS_ORDER, TF, TF_ORDER, HIST_DAYS, HIST_CH, TF_CAP, INS_CAP, DAY_MS, SWING_SHARE, insNewState, goldPrelude, histNew, histCut,
       buildDefaultEvents, startRegime, normalizeState: () => {},
       fresh(now){ const real = Date.now; Date.now = () => now; try{ S = DEFAULTS(); S.trading.slippageOn = false; seedMarket(); } finally { Date.now = real; } return S; },
       run(until){ const sm = simOpen(); simEnter(sm); try{ simAdvance(until, Infinity); } finally { simLeave(); } simClose(sm); return S; } };`)(...names.map(k => env[k]));
@@ -167,7 +167,7 @@ test('an older account\'s month is filled in before its first bars and joined on
   // the account as it was before: the old synthetic bars, the instruments' few hundred, no month, a gold chunk 0
   const T = E.DEFAULTS(); E.set(T);
   const counts = { M1: 720, M5: 520, M15: 420, M30: 380, H1: 360, H4: 300, D1: 200 };
-  T.candles = {}; for (const tf of E.TF_ORDER) T.candles[tf] = E.genBars(counts[tf], E.TF[tf], T.price.mid, NOW);
+  T.candles = E.goldPrelude(counts, T.price.mid, NOW);
   T.simClock = NOW; T.hist = E.histNew(); T.ins = {};
   E.INS_ORDER.forEach((sym, i) => { T.ins[sym] = E.insNewState(sym, NOW, 300 + i); T.ins[sym].gold = T.price.mid; });
   E.buildDefaultEvents(); E.startRegime(null); E.startNewDay(T.price.mid);

@@ -24,7 +24,7 @@ function engineHarness() {
   };
   const effects = { writes: 0, requests: 0 };
   const ctx = {
-    Math: math, console, window: {}, location: { hostname: 'localhost' },
+    Math: math, console, performance, window: {}, location: { hostname: 'localhost' },
     setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     requestAnimationFrame: () => 1,
     localStorage: { getItem: () => null, setItem: () => { effects.writes++; }, removeItem() {} },

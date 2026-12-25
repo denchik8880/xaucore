@@ -41,7 +41,7 @@ function engine(seed = 11) {
       bookOf, allBooks, bookRate, bkId, quoteOf, recalcAccount, accountFunds, walletDeposit, walletWithdraw, walletTransfer, walletFmt,
       capC, capFloatC, capAvailC, capInsolvent, capMigrate, capFrame, checkStopOut, saveNow: () => {} };`, ctx);
   const E = ctx.E;
-  E.toasts = toasts; E.clock = clock;
+  E.toasts = toasts; E.clock = clock; E.ctx = ctx;
   E.S = E.DEFAULTS(); E.S.trading.slippageOn = false; E.seedMarket(); delete E.S.genTo; E.S.market.forceOpen = true;
   E.S.trading.commission = 0; E.S.manual.enabled = true;
   E.run = until => { const sm = E.simOpen(); E.simEnter(sm); try { E.simAdvance(until, Infinity); } finally { E.simLeave(); } E.simClose(sm); };
@@ -311,4 +311,28 @@ test('the live frame carries the capital for a mirror; an old wallet sum is adop
   E.capMigrate();
   assert.equal(E.capC() - c1, 1234);
   checkIdentity(E, 'adopted');
+});
+
+// 2026-12-25: C.own counts in the cents of a dollar, so ₴20,000 paid in stood as ₴20,000.15 on the ranking's card and
+// ₫2,500,000,000 as ₫2,499,999,889, and «Сейчас» a few coins off the balance above it
+test('what an account was paid in and out is told in its own money, to the coin; an older account gets the sum its cents stand for', () => {
+  const E = engine(5), run = c => vm.runInContext(c, E.ctx), ui = section('function crOwnSums(m, per){', '// the line under the place'); run(ui + '\nthis.F = { crOwnSums, ownMoney, crowdOwnMark, setAcctView };');
+  const F = E.ctx.F, S = E.S, near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6, (m || '') + ' ' + a + ' ' + b); const CR = { own: {} }; S.crowd = CR;   // (no traders here: the bench lets the crowd go)
+  for (const [cur, open, more, out] of [['UAH', 20000, 5137.5, 777.77], ['VND', 2500000000, 1234567, 500000000], ['EUR', 1000, .01, 33.33], ['JPY', 155000, 99, 1]]) {
+    const m = E.acctCreate({ name: cur, cur, balance: open }); assert.ok(m, cur); F.setAcctView(m.id, true); const bk = E.bookOf(m.id), o = S.cap.own[m.id], sums = per => { S.crowd = CR; E.recalcAccount(bk); return F.crOwnSums({ r: 0 }, per); };
+    let x = sums(2); near(x.a, open, cur + ' paid in'); near(x.now, open); near(x.g, 0); assert.ok(x.io === 0);
+    S.simClock += 60000; CR.mkQ = null; S.crowd = CR; F.crowdOwnMark(105);                              // a week and a month begin here
+    E.accountFunds('deposit', more); E.accountFunds('withdraw', out);
+    x = sums(2); near(x.a, open + more, cur + ' paid in, two sums'); near(x.io, -out); near(x.now, bk.account.balance); near(x.g, 0, cur + ' nothing traded, nothing earned');
+    for (const per of [0, 1]) { x = sums(per); near(x.a, open); near(x.io, more - out); near(x.g, 0, cur + ' ' + per); near(x.a + x.g + x.io, x.now); }
+    E.manualPause(true); E.openPosition('buy', .1, {}); E.manualNudge(7); E.recalcAccount(bk); x = sums(0); near(x.now, bk._acc.equity, 'what the chip says'); near(x.g, bk._acc.equity - open - more + out, 'and the result is the trade\'s'); assert.ok(x.g !== 0);
+    E.closePosition(bk.positions[0].id, 'x'); x = sums(2); near(x.now, bk.account.balance); near(x.a + x.g + x.io, x.now);
+    // the same account as an older version kept it: the cents of a dollar only
+    const was = { ...o }; delete o.da; delete o.wa; const M = F.ownMoney(o, E.bookRate(bk)); assert.ok(Math.abs(M.d - was.da) <= 2 * E.bookRate(bk) + 1, cur + ' ' + M.d + ' ' + was.da);
+    assert.equal(F.ownMoney({ d: Math.round(open * 100 / E.bookRate(bk)), w: 0 }, E.bookRate(bk)).d, open * 100, cur + ': the round sum it was'); E.accountFunds('deposit', 100); assert.equal(o.da, M.d + 10000, 'kept to the coin from here on'); assert.equal(o.wa, M.w);
+    delete CR.own[m.id][0].ea; delete CR.own[m.id][0].fa; x = sums(0); near(x.now, bk._acc.equity, 'a week marked by the older version'); near(x.a + x.g + x.io, x.now); F.setAcctView('1', true); E.acctDelete(m.id); assert.ok(!S.cap.own[m.id]);
+  }
+  // a phone that has not updated yet paid 1,000 more in and took 300 out: it knows nothing of these two
+  assert.deepEqual({ ...F.ownMoney({ d: Math.round(2100000 / 45.24), da: 2000000, w: Math.round(80000 / 45.24), wa: 50000 }, 45.24) }, { d: 2100000, w: 80000 }); assert.deepEqual({ ...F.ownMoney({ d: 44209 + 7, da: 2000000, w: 0, wa: 0 }, 45.24) }, { d: 2000000, w: 0 }, 'a few cents apart from many small sums: kept');
+  const a = E.S.cap.own['1']; assert.deepEqual({ ...F.ownMoney({ d: 1000001, w: 3 }, 1) }, { d: 1000001, w: 3 }, 'dollars as they are'); assert.ok(a);
 });

@@ -38,6 +38,8 @@ the account resumes from the last successful server sync.
 POST /api/auth/register   {email,password}      -> {token,id,email}
 POST /api/auth/login      {email,password}       -> {token,id,email}
 POST /api/auth/logout     (auth)
+POST /api/auth/forgot     {email,lang?}          -> {sent,ttl}      a 6-digit code by mail (needs RESEND_API_KEY)
+POST /api/auth/reset      {email,code,password}  -> {token,id,email}
 GET  /api/me              (auth)                 -> {id,email}
 GET  /api/state           (auth) [?sid&meta=1]   -> {state,updatedAt,rev,lease}   meta=1 omits the blob
 POST /api/state           {op:"claim",sid,force}  (auth) -> {granted,lease}       take the driving lease
@@ -114,6 +116,8 @@ In the Vercel project → **Settings → Environment Variables** add (Production
 |---|---|
 | `TURSO_DATABASE_URL` | `libsql://xaucore-....turso.io` |
 | `TURSO_AUTH_TOKEN`   | the token from `turso db tokens create` |
+| `RESEND_API_KEY`     | the key of resend.com, for the letters of «Забыли пароль?» (without it the form says they are not set up) |
+| `MAIL_FROM`          | the sender of those letters: `XAUCORE <no-reply@your-domain>`, a domain confirmed in Resend |
 | `OWNER_KEY` *(optional)* | any long random secret — enables the "site closed" mode (see §7) |
 
 Then:

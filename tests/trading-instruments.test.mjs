@@ -47,7 +47,7 @@ test('EURUSD: fills at its own quote, FxPro\'s commission and tiers, P/L in doll
   const p = E.openPosition('buy', 2, { sym: 'EURUSD' });
   assert.ok(p, 'opened');
   assert.equal(p.symbol, 'EURUSD'); near(p.entry, 1.10056);
-  near(p.openCommission, 2 * 100000 * 1.10056 / 10000 * .35);          // $0.35 per 10K, one side
+  near(p.openCommission, 7.70);                                         // $0.35 per 10K, one side: 7.70392, booked in cents (2026-12-24)
   near(S.account.balance, bal - p.openCommission);
   E.recalcAccount();
   near(S._acc.margin, 2 * 100000 * 1.10053 / 2000, 1e-6);              // ≤10 lots: the account's 1:2000
@@ -115,7 +115,7 @@ test('swaps at the roll-over: FxPro\'s points for EURUSD, Deriv\'s % a year for 
   S.lastSimDay = '2026-11-16'; S.simClock = Date.UTC(2026, 10, 17, 0, 0, 5);   // into a Tuesday
   E.checkRollover();
   near(e.swap, -8.9, 1e-9);
-  near(bm.swap, -1 * 14000.8 * .36 / 365, 1e-6);
+  near(bm.swap, Math.round(-1 * 14000.8 * .36 / 365 * 100) / 100, 1e-9);   // (in cents)
 });
 
 test('the save carries the instruments, their bars and the positions\' symbols', () => {

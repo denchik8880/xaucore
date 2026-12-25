@@ -23,11 +23,11 @@ function env({ email = 'ivan@example.com', follower = false } = {}) {
     S: { accts: [{ id: '1', name: 'Denis Goldman' }, { id: '2', name: 'Swing' }] },
     XC: { email, token: 't', booted: true, follower },
     localStorage: { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
-    saveNow() {}, xcPushState() {},
+    saveNow() {}, xcPushState() {}, L: s => s,
   });
-  vm.runInContext(section('const PRIMARY_ACCT = "1"', '\n') + '\n' + section('const acctNameOk = s =>', '\n') + '\n' + PROFILE
+  vm.runInContext(section('const PRIMARY_ACCT = "1"', '\n') + '\n' + section('const acctNameOf = ', '\n') + '\n' + section('const acctNameOk = s =>', '\n') + '\n' + PROFILE
     + '\n' + section('const mcInitials = () =>', '\n')
-    + '\nthis.F = { profClean, profOf, mcName, mcInitials, mcBroker, profCanChange, profSet, profBoot, profNeeded, PROF_GAP };', ctx);
+    + '\nthis.F = { profClean, profOf, mcName, mcInitials, mcBroker, profCanChange, profSet, profBoot, profNeeded, profWhy, PROF_GAP };', ctx);
   return { F: ctx.F, ctx, store, clock };
 }
 
@@ -40,6 +40,10 @@ test('a name as typed: any alphabet, its capitals, nothing but letters, spaces, 
   assert.equal(F.profClean('van der berg'), 'Van Der Berg');
   for (const bad of ['', '   ', '1van', 'Iv@n', '<b>x</b>', '-ivan']) assert.equal(F.profClean(bad), '', bad);
   assert.equal(F.profClean('a'.repeat(50)).length, 30, 'thirty letters at most');
+  // what a phone's keyboard writes for ' and - (2026-12-24: «Лук’янов» was refused as if nothing had been typed)
+  assert.equal(F.profClean('Лук’янов'), "Лук'янов"); assert.equal(F.profClean('O’Brien'), "O'Brien"); assert.equal(F.profClean('Жан–Поль'), 'Жан-Поль');
+  assert.equal(F.profClean('გიორგი'), 'გიორგი', 'an alphabet without capitals stays as typed');
+  assert.equal(F.profWhy('Ivan', ''), 'Введите имя и фамилию'); assert.match(F.profWhy('Iv@n', 'Petrov'), /буквы, пробел, дефис/, 'a character no name has is named');
 });
 
 test('the card and the mark are the person\'s: «<first name> FX», the initials; before a name, the e-mail\'s', () => {
@@ -52,6 +56,11 @@ test('the card and the mark are the person\'s: «<first name> FX», the initials
   F.profSet('Denis', 'Goldman');
   assert.equal(F.mcBroker(), 'Denis FX'); assert.equal(F.mcInitials(), 'DG');
   assert.equal(ctx.S.accts[0].name, 'Denis Goldman', 'the account named after the person follows a change');
+  // (2026-12-24: a name longer than the account's 24 letters was cut in the middle and never known for the person's again)
+  F.profSet('Александра', 'Константинопольская');
+  assert.equal(ctx.S.accts[0].name, 'Александра К.', 'a long one: the first name and the initial');
+  F.profSet('Ivan', 'Petrov');
+  assert.equal(ctx.S.accts[0].name, 'Ivan Petrov', 'and it is still the person\'s: the next change takes it along');
 });
 
 test('a change once every 7 real days', () => {
@@ -91,5 +100,5 @@ test('«Как вас зовут?» is asked of an account without a name, on th
   const auth = section('function screenAuth(msg, kind){', '\n}\n');
   assert.match(auth, /id="au-first"/); assert.match(auth, /id="au-last"/);
   assert.match(auth, /localStorage\.setItem\("xc_prof_new", JSON\.stringify\(\{ e: email\.toLowerCase\(\), first, last \}\)\)/);
-  assert.match(auth, /if\(!first \|\| !last\) return screenAuth\(L\("Введите имя и фамилию"\), "err"\);/);
+  assert.match(auth, /if\(!first \|\| !last\) return bad1\(profWhy\(_nmTyped\.first, _nmTyped\.last\)\);/, 'said in place: the passwords typed stay');
 });

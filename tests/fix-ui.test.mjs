@@ -173,7 +173,7 @@ test('escape: the account e-mail in the drawer, «Мой cTrader» and «Нас�
 
 test('escape: a Synthetic News name and unit in the calendar and the overview card', () => {
   const ev = { id: 1, name: evil, unit: '<i>', previous: 3.1, forecast: 3, actual: 3.2, impact: 2, time: 2e12 + 600000, released: false, manual: true };
-  const ctx = context(section('function ovCalEvent(){', '\nfunction fmtClock') + section('function upcomingEventsMarkup(n){', '/* ---------- POSITIONS') + section('function screenCalendar(){', '/* ---------- DOM'), {
+  const ctx = context(section('function ovCalEvent(){', '\nfunction fmtClock') + section('function upcomingEventsMarkup(n){', '/* ---------- POSITIONS') + section('function evLeft(t){', 'function screenCalendar(){') + section('function screenCalendar(){', '/* ---------- DOM'), {
     appbar: () => '', pad2: n => String(n).padStart(2, '0'), fmtHM: () => '12:00', FLAG_US: '', EV_DESC: [], LANGS: ['ru'], LANG: 'ru',
   });
   ctx.S.events = [ev]; ctx.S.simClock = 2e12;

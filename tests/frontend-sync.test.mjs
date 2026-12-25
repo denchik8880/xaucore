@@ -32,7 +32,7 @@ function context(code, overrides = {}) {
   const timeouts = new Map(), intervals = new Map(), canceled = [], storage = new Map();
   let id = 0;
   const ctx = {
-    XC: { token: 'A', email: 'a@example.test', sid: 'test-device', _session: 0, follower: false, rev: 0 },
+    performance, XC: { token: 'A', email: 'a@example.test', sid: 'test-device', _session: 0, follower: false, rev: 0 },
     LS_KEY: 'xc_state_A',
     S: { history: [], candles: {}, account: {}, symbol: { digits: 2 }, pendings: [], ui: {} },
     location: { hostname: 'test.example' },
@@ -422,7 +422,7 @@ test('a pending quick tap keeps its instrument, side and volume across a chart s
     let symbol = 'BOOM1000';
     const calls = [];
     const {ctx, timeouts} = context(source, {
-      guardLock: () => false, curSym: () => symbol, execMark() {}, execPill() {},
+      guardLock: () => false, curSym: () => symbol, execMark() {}, execPill() {}, execSent() {},
       validateLot(v, sym) { assert.equal(sym, symbol); assert.equal(v, .2); },
       openPosition(s, v, opts) { calls.push([s, v, opts.sym]); return !follower; }
     });

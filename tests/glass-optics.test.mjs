@@ -124,7 +124,7 @@ function lensRig(newOn) {
   return ctx;
 }
 const piece = (cls = []) => ({ classList: { contains: c => cls.includes(c) }, matches: () => false, style: { backdropFilter: '', removeProperty() {} } });
-const tailOf = f => f.slice(f.indexOf(')') + 1);
+const tailOf = f => f.replace(/ ?url\([^)]*\)/, '').trim();              // (the material without its lens: a heavy frost stands before it, a light one after, 2026-12-24)
 
 test('everything of our glass but its bend is as it was: the same frost, colour, brightness, tail of its own and rim in motion', () => {
   const cases = [
@@ -140,7 +140,7 @@ test('everything of our glass but its bend is as it was: the same frost, colour,
     a.document.documentElement.dataset.tone = b.document.documentElement.dataset.tone = tone;
     const pa = piece(cls), pb = piece(cls);
     a.lgGlass(pa, ...args); b.lgGlass(pb, ...args);
-    assert.ok(pb.style.backdropFilter.startsWith('url(#lgo'), name + ': the owner\'s bend is theirs');
+    assert.ok(pb.style.backdropFilter.startsWith(cls.includes('toast') ? 'blur(20.00px) url(#lgo' : 'url(#lgo'), name + ': the owner\'s bend is theirs');
     assert.equal(tailOf(pb.style.backdropFilter), tailOf(pa.style.backdropFilter), name + (tone ? ' (Сияние)' : '') + ': the same material');
     assert.equal(pb.rainTail, pa.rainTail, name + ': the same material in motion');
   }
@@ -170,11 +170,11 @@ test('the tab bar is ours with their drop, and every dial reaches the drop', () 
   c.glassOn = () => c.on;
   vm.runInContext(sec('function lgxNavOpts(){', '\n}\n') + '\n}\n' + sec('function lgxLitAngle(){', '\n}\n') + '\n}\nthis.f = lgxNavOpts;', c);
   const opts = () => JSON.parse(JSON.stringify(c.f()));
-  assert.deepEqual(opts(), { bar: false, drop: { depth: 9, rainbow: 1.1, grow: .16, shine: .26, shade: .27, rim: 1, light: 330 } }, 'their numbers at our defaults, no bar of theirs');
+  assert.deepEqual(opts(), { bar: false, drop: { depth: 9, smear: 1, rainbow: 1.1, grow: .16, shine: .26, shade: .27, rim: 1, light: 330 } }, 'their numbers at our defaults, no bar of theirs');
   Object.assign(c.LG_UI, { refract: 1.5, depth: 2, light: 2, line: 0 }); c.DISP.str = 100;
-  assert.deepEqual(opts().drop, { depth: 13.5, rainbow: 2.2, grow: .32, shine: .52, shade: 0, rim: .05, light: 330 }, '«Преломление», «Глубина», «Блик», «Обводка», «Дисперсия»');
+  assert.deepEqual(opts().drop, { depth: 13.5, smear: 1, rainbow: 2.2, grow: .32, shine: .52, shade: 0, rim: .05, light: 330 }, '«Преломление», «Глубина», «Блик», «Обводка», «Дисперсия»');
   c.on = false;
-  assert.deepEqual([opts().drop.depth, opts().drop.rainbow], [.01, 0], '«Преломление по краям» off: a flat drop');
+  assert.deepEqual([opts().drop.depth, opts().drop.rainbow, opts().drop.smear], [.01, 0, 0], '«Преломление по краям» off: a flat drop, its letters too (2026-12-24)');
   c.LIT = { wa: 241 };
   assert.equal(opts().drop.light, 60, '«Свет от наклона»: lit from where our light is (10° steps)');
   const light = sec('function lgxNavLight(){', '\n}\n');
@@ -261,7 +261,7 @@ test('the tab bar is ours with their drop, and every dial reaches the drop', () 
   const flat = ':is(:root:not([data-glass="on"]),:root[data-lgoff~="headers"]) :is(.wl-logo,.am-mark,.am-acl,.mc-logo)';
   assert.ok(html.includes('\n' + flat + '{border-radius:50%;background:var(--line);box-shadow:none}\n')); assert.ok(html.includes('\n' + flat + ' svg circle{display:none}\n'));
   assert.ok(!/\n:root:not\(\[data-theme="dark"\]\) :is\(\.wl-logo/.test(html), 'no white ball of its own in the light theme');
-  assert.match(html, /applyGlass\(want\); render\(\); otReform\(\); if\(!want\) say\(\); \}\);/, 'the message of the switch-off is a flat one');
+  assert.match(html, /applyGlass\(want\); if\(!want\) applyClarity\(saved\); render\(\); otReform\(\); if\(!want\) say\(\); \}\);/, 'the message of the switch-off is a flat one');
   assert.ok(html.includes(':root.lgnew:not([data-theme="dark"])[data-glass="on"] :is(.appbar .iconbtn,.mc-act-ic){--crys-body:var(--lg-orb)}'));
   // the tab bar's white hairline along its top and its foot only - none just inside the outline at the round ends
   const after = html.match(/\.bottomnav\.lgx-drop \.nav-surface::after\{content:"";position:absolute;inset:10px;border-radius:999px;pointer-events:none;\n  box-shadow:[^}]*\}/);

@@ -55,6 +55,7 @@ function settingsCtx({ follower = false } = {}) {
     S, XC: { follower }, els: {}, console,
     document: { getElementById: id => ctx.els[id] || null },
     num(id, def) { const e = ctx.els[id]; const v = parseFloat(((e && e.value) || '').replace(/[\s,]/g, '')); return isFinite(v) ? v : def; },
+    parseNumInput: s => parseFloat(String(s).replace(/[\s,]/g, '')), fieldName: id => id,
     L, toast: (k, m) => toasts.push([k, m]), fmt: (v, d) => Number(v).toFixed(d), simSpeed: () => 1,
     roundTo: (v, d) => Math.round(v * 10 ** d) / 10 ** d, clamp: (v, a, b) => Math.min(b, Math.max(a, v)),
     recalcAccount() {}, lockLotLimits() {}, restartLoop() {}, render() {},

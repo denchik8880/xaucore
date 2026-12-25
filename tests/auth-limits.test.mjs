@@ -118,6 +118,17 @@ test("five reset codes a day an address, then a day's wait", async () => {
   assert.equal(RULES.mailEmail.free * 5, 25);
 });
 
+test("a letter that never went out does not count: five failures leave the day's five letters (2026-12-24)", async () => {
+  await fixture(); const sent = globalThis.fetch; const warn = console.error; console.error = () => {};
+  try {
+    globalThis.fetch = async () => ({ ok: false, status: 500, text: async () => "down", json: async () => ({}) });
+    for (let i = 0; i < 7; i++) { const r = await call(forgot, "POST", { email: "test@example.invalid" }); assert.equal(r.status, 502, "try " + i + ": " + JSON.stringify(r.body)); later(61000); }
+    assert.equal(Number((await db.execute("SELECT count(*) n FROM pw_resets")).rows[0].n), 0, "no code is left of them");
+  } finally { globalThis.fetch = sent; console.error = warn; }
+  for (let i = 0; i < 5; i++) { assert.equal((await call(forgot, "POST", { email: "test@example.invalid" })).status, 200, "letter " + i); later(61000); }
+  assert.equal((await call(forgot, "POST", { email: "test@example.invalid" })).status, 429, "and the sixth waits as before");
+});
+
 test("a network address sends at most 20 letters a day", async () => {
   await fixture();
   for (let i = 0; i < 20; i++) assert.equal((await call(forgot, "POST", { email: `other${i}@example.invalid` })).status, 200);
@@ -173,9 +184,9 @@ test("the screen says how long to wait, in every language", async () => {
     assert.match(html, row);
   }
   assert.match(html, /screenAuth\(authErrText\(e\), "err"\)/);
-  assert.match(html, /e && e\.status === 429 \? authErrText\(e\) : L\("Неверный ключ"\)/);
+  assert.match(html, /e && e\.status === 429 \? authErrText\(e\) : e && !e\.status \? L\(e\.message \|\| "Нет связи с сервером"\) : L\("Неверный ключ"\)/);
   // a hidden mirror asks every 30 s
-  assert.match(html, /if\(typeof document !== "undefined" && document\.hidden\)\{ const t = Date\.now\(\); if\(t - \(XC\._pollHidAt \|\| 0\) < 30000\) return;/);
+  assert.match(html, /if\(typeof document !== "undefined" && document\.hidden\)\{ const t = Date\.now\(\); if\(Math\.abs\(t - \(XC\._pollHidAt \|\| 0\)\) < 30000\) return;/);
   // and every message the routes send has its words in the other languages
   for (const s of ["Слишком много попыток входа", "Слишком много писем с кодом", "Слишком много попыток"]) assert.ok(html.includes('\n"' + s + '":["'), s);
 });

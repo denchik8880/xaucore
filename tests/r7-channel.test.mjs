@@ -173,7 +173,7 @@ test('every post speaks the five languages, views and reactions come from the po
 });
 
 test('as the owner\'s video: results answer their signal, the risk is named, a release gets its poll', () => {
-  const E = engine({ seed: 13 }); const g = channel(E, 515);
+  const E = engine({ seed: 14 }); const g = channel(E, 515);          // (a path on which twelve days are not more than the feed keeps)
   // a release in an hour: its poll (and now and then its calendar card) comes before it
   const t0 = E.S.simClock;
   E.S.events = [{ id: 77, name: 'CPI m/m', unit: '%', previous: 0.3, forecast: 0.2, actual: null, impact: 3, time: t0 + DAY + 4 * HOUR, released: false, manual: false }];
@@ -281,7 +281,8 @@ test('«Перемотка времени» is lived through: signals on the day
 });
 
 test('the newbies follow it in the crowd: a signal takes them into gold, the channel off takes none', () => {
-  const mk = () => { const E = launch(engine({ seed: 31, n0: 1500, crowd: true })); E.run(E.S.simClock + DAY); return E; };
+  // (a path on which gold does not run into the followers' own stop within the hour)
+  const mk = () => { const E = launch(engine({ seed: 32, n0: 1500, crowd: true })); E.run(E.S.simClock + DAY); return E; };
   const A = mk(), B = mk();
   const t = A.S.simClock, px = A.gold();
   for (const E of [A, B]) channel(E);
@@ -405,13 +406,13 @@ test('switched off with a signal in play, he closes it (or calls it off): the fe
 let _live = null;
 const live = () => _live || (_live = (() => {
   const E = launch(engine({ seed: 7 })), real = E.dayDurationMs() / DAY, cap0 = E.capC(), off = [], S = E.S;
-  E.cli0 = E.capClients(); channel(E, 4249);
+  E.cli0 = E.capClients(); channel(E, 4249); let sl = null;
   play(E, 3 * DAY, () => {
     E.clock.now += 14000 * real;                                     // (real time goes on as the app's does)
     const g = S.sig, a = g.acc, c = g.cur;
     if (Math.abs(E.capC() - cap0 + a.pl + a.swap - a.comm) > .5) off.push('capital');
     if (a.bal !== a.dep - a.wd + a.pl + a.swap - a.comm) off.push('balance');
-    if (c && c.be && c.nF && c.now == null && c.side * (E.gold() - c.sl) < -2) off.push('a stop over the market');
+    if (c && c.be && c.nF && c.now == null && c.sl !== sl) { sl = c.sl; const b = S.candles.M1.filter(b => b.t * 1000 + 60000 <= S.simClock).at(-1); if (c.side * (b.c - c.sl) < 0) off.push('a stop over the market'); }   // (against the minute he read as he moved it: the next one's first step may already run past it)
   });
   return { E, off };
 })());

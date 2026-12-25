@@ -113,6 +113,12 @@ export async function takeAll(pairs, now = Date.now()) {
   return { ok: true };
 }
 
+/** Give one attempt back: what it was for did not happen (a letter that never went out). */
+export async function giveBack(key) {
+  await ensureSchema();
+  await db.execute({ sql: "UPDATE auth_tries SET n = max(0, n - 1), until = 0 WHERE key = ?", args: [key] });
+}
+
 /** Forget a key's attempts (a right password, a done reset). */
 export async function clear(key) {
   await ensureSchema();
