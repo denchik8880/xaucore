@@ -22776,7 +22776,7 @@ function otBody(){
       <button type="button" data-otside="buy" class="${buy ? "on" : ""}"><span>${L("Купить")}</span>${pend ? "" : `<b class="mono" id="otAsk">${vcx(VQ().ask)}</b>`}</button>
     </div>
     <div class="ot-day" id="otDay"></div>
-    <div class="otf" id="otVolF"><span class="otf-l">${L("Количество (Лоты)")}</span><input class="otf-i mono" id="otVol" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${OT.volTxt}"><button type="button" class="ot-dd" data-otwheel aria-label="${L("Выбрать объём колесом")}">${caret}</button></div>
+    <div class="otf" id="otVolF"><span class="otf-l">${L("Количество (Лоты)")}</span><input class="otf-i mono" id="otVol" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${escHtml(OT.volTxt)}"><button type="button" class="ot-dd" data-otwheel aria-label="${L("Выбрать объём колесом")}">${caret}</button></div>
     <div class="ot-err" id="otVolE"></div><div class="ot-note" id="otMargin"></div>
     ${pend ? otNum("otEnt", L("Цена входа"), "decimal", "ent") + `<div class="ot-err" id="otEntE"></div><div class="ot-note" id="otDist"></div>` : ""}
     ${t === "stop" || t === "stoplimit" ? `<button type="button" class="otf otf-dd" id="otTrig" data-otmenu="trig"><span class="otf-l">${L("Триггер")}</span><span class="otf-v" id="otTrigV">${L(trig)}</span>${caret}</button>` : ""}
@@ -28874,7 +28874,7 @@ function screenReset(msg, kind){
       <div class="card">
         ${msg?`<div class="hint" style="color:${bad?'var(--red-ink)':'var(--green-ink)'};font-weight:600;margin-bottom:8px">${msg}</div>`:""}
         ${code ? `
-          <div class="hint" style="margin-bottom:10px">${L("Введите код из письма")} — <b>${_rs.email}</b></div>
+          <div class="hint" style="margin-bottom:10px">${L("Введите код из письма")} — <b>${escHtml(_rs.email)}</b></div>
           <div class="field"><label>${L("Код из письма")}</label><input id="rs-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="mono" style="letter-spacing:.3em"></div>
           <div class="field"><label>${L("Новый пароль")} ${L("(минимум 6 символов)")}</label><input id="rs-pass" type="password" autocomplete="new-password"></div>
           <div class="field"><label>${L("Повторите пароль")}</label><input id="rs-pass2" type="password" autocomplete="new-password"></div>
@@ -28882,7 +28882,7 @@ function screenReset(msg, kind){
           <button class="btn ghost" id="rs-again" style="margin-top:8px">${L("Отправить код ещё раз")}</button>
         ` : `
           <div class="hint" style="margin-bottom:10px">${L("Мы пришлём код на вашу почту — он действует 15 минут.")}</div>
-          <div class="field"><label>Email</label><input id="rs-email" type="email" inputmode="email" autocomplete="email" value="${_rs.email||''}"></div>
+          <div class="field"><label>Email</label><input id="rs-email" type="email" inputmode="email" autocomplete="email" value="${escHtml(_rs.email || "")}"></div>
           <button class="btn green" id="rs-send">${L("Прислать код")}</button>
         `}
         <button class="btn ghost" id="rs-back" style="margin-top:8px">${L("Вернуться ко входу")}</button>

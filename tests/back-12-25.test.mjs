@@ -70,3 +70,9 @@ test('the ticket on its way out answers no field: typed into or not, nothing is 
   for (const id of ['otVol', 'otEnt', 'otLim', 'otRange', 'ot_tp1v', 'ot_tp1p', 'ot_tp2x', 'ot_slp']) assert.doesNotThrow(() => els[id].oninput(), id); assert.doesNotThrow(() => { els.otVol.onblur(); });
   c.OT = { tp1: {}, tp2: {}, sl: {} }; els.otVol.value = '0.35'; els.otVol.oninput(); els.ot_slp.value = '40'; els.ot_slp.oninput(); assert.equal(c.OT.volTxt, '0.35'); assert.deepEqual(plain(c.OT.sl), { mode: 'pips', pips: 40 });
 });
+
+test('pasted text and an odd address stay text; the app loads no foreign page inside ours (216, 222, 224)', () => {
+  assert.match(html, /id="otVol"[^\n]*value="\$\{escHtml\(OT\.volTxt\)\}"/); const f = cut('function screenReset(msg, kind){', '\n}\n');
+  assert.ok(!/\$\{_rs\.email/.test(f)); assert.equal((f.match(/\$\{escHtml\(_rs\.email/g) || []).length, 2);
+  assert.match(fs.readFileSync(new URL('../android/app/src/main/java/pro/xaucore/app/LauncherActivity.java', import.meta.url), 'utf8'), /if \(!r\.isForMainFrame\(\)\) return !isOurs\(r\.getUrl\(\)\);/);
+});

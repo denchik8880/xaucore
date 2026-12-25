@@ -210,7 +210,7 @@ public final class LauncherActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
             if (isOurs(u)) return false;
-            if (!r.isForMainFrame()) return false;
+            if (!r.isForMainFrame()) return !isOurs(r.getUrl());   // (a foreign page inside ours is not loaded: the bridge answers every frame)
             openOutside(u);                                   // Telegram and every other site open outside the app
             return true;
         }
