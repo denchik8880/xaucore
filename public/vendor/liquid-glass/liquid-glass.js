@@ -1,5 +1,5 @@
 /*! liquid-glass 1.4.1 | MIT | github.com/millkivey/liquid-glass | The loupe is after AndroidLiquidGlass, Copyright 2025 Kyant, Apache-2.0 */
-/* Changed for XAUCORE, each line marked «XAUCORE»: one in Tabs (addStyle, 2026-12-19), two in the maps of live glass (cutOf, boxBend, 2026-12-23), one in the drop's rehearsal (rehearse, 2026-12-25). */
+/* Changed for XAUCORE, each line marked «XAUCORE»: one in Tabs (addStyle, 2026-12-19), two in the maps of live glass (cutOf, boxBend, 2026-12-23), one in the drop's rehearsal (rehearse, 2026-12-25), two in the bar's edge seen through the drop (Edge, 2026-12-25), one in the bend of the letters (print, 2026-12-25), one in how the drop gives (water, 2026-12-25). */
 
 // src/optics.js
 var profiles = {
@@ -732,6 +732,7 @@ var PART = 0.2;
 var ALONG = 1.4;
 var SOFT = 0.3;
 var READINGS = [[-0.85, 0.6, 0, 0], [-0.3, 0.4, 0.5, 0], [0.3, 0, 0.5, 0.4], [0.85, 0, 0, 0.6]];
+glass = (scale, most) => ({ bezel: Math.min(12.5 * scale, most), depth: 4 * scale, gap: 23.5 * scale, ior: 1.5, profile: "round", most: 13 * scale, near: true }), INSET = 1, ALONG = 1.5, SOFT = 0.45;  // XAUCORE: the letters bend over 12.5 px at the rim, a hair softer, as in the film of the iPhone's bar (10.5 folded them back on themselves)
 var PLENTY = 0.6;
 var ONCE = [[0, 1, 1, 1]];
 var safari = () => typeof GestureEvent !== "undefined";
@@ -3227,6 +3228,7 @@ var Edge = class {
     const a = glow2 ? 0.55 : 0.4;
     this.hues = ["255,84,70", "96,226,255", "84,120,255", "255,208,72"].map((c) => line(this.lines, `fill:rgb(${c});fill-opacity:${a}`));
     this.thin = shine ? line(this.lines, `${light}stroke-opacity:${Math.min(1, shine * 1.6).toFixed(3)};stroke-width:${(1.15 * o.rim * S).toFixed(2)}px`) : null;
+    this.hair.style.strokeOpacity = o.shade * 0.4;  // XAUCORE: and its line is softer there
     this.at = 0.75 * o.rim * S;
   }
   /** The outline of the bar as points, with the way in at each of them. Far from the drop only as many as will do. */
@@ -3299,6 +3301,7 @@ var Edge = class {
     for (const e of this.strokes) e.setAttribute("d", edge);
     this.hair.setAttribute("d", edge);
     (_a = this.thin) == null ? void 0 : _a.setAttribute("d", thin + "z");
+    hue = 0;  // XAUCORE: the bar's outline keeps its colour in the lens, as on the iPhone (red and blue wings stood where it crosses the rim)
     const paths = ["", "", "", ""], a = hue * z;
     if (a > 0.05) for (const [way, o] of [[1, 0], [-1, 2]]) {
       let there = [], back = [], kind2 = -1;
@@ -3353,6 +3356,7 @@ var water = {
   size: 130
   // px; a larger drop gives no more than one of this size
 };
+Object.assign(water, { lag: 0.1, pull: 258, long: 0.12, flat: 0.5, short: 0.27, tall: 0.26, skin: 14.5, calm: 0.95 });  // XAUCORE: how the iPhone's drop gives, from a film of its tab bar: a fast one lies flat for a third of a second, one that is stopped swells
 var ease2 = (dt, time) => 1 - Math.exp(-dt / time);
 var Water = class {
   constructor() {

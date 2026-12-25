@@ -57,6 +57,12 @@ test('a thumb that slides a little on the tab that is open still presses it; a d
   const sum = bar({ on: 1, inPage: true }); sum.down(1, 60, 300); sum.at(61); sum.move(67, 301); sum.up(true); sum.at(70); assert.deepEqual(sum.clicks, [1], '«+10 000» a second time, the finger not quite still');
 });
 
+test('tabs that the click itself has drawn anew are not woken by the library\'s own timer (2026-12-25: an error 0.4 s after a tab was thrown to)', () => {
+  assert.match(lib, /this\.lost = setTimeout\(\(\) => \{\n {8}if \(!this\.p && !this\.landing && this\.drop\.lifted\) this\.go\(this\.on\);\n {6}\}, 400\);/, 'their timer, set after the click');
+  const src = sec('function lgxNavSure(it, inPage){', '\n}\n'); assert.match(src, /release\.apply\(it, arguments\)[^\n]*\n    clearTimeout\(wait\); wait = 0;\n    if\(it\.dead\)\{ clearTimeout\(it\.lost\); return res; \}/);
+  const b = bar(); b.down(2); b.it.items[2].el.click = () => { b.clicks.push(2); b.it.dead = true; }; b.up(true); b.at(900); assert.deepEqual(b.clicks, [2], 'one opening, and nothing after it');
+});
+
 test('a busy phone\'s click that comes after ours is the same tap: nothing is pressed twice («+10 000» once)', () => {
   assert.match(lib, /else if \(e\.isTrusted\) \{\n {8}const n2 = this\.nearest\(this\.point\(e\)\);\n {8}if \(n2 >= 0\) this\.items\[n2\]\.el\.click\(\);/, 'theirs hands the row\'s click on');
   const b = bar({ on: -1, inPage: true }); b.down(1); b.at(61); b.up(); b.at(150); assert.deepEqual(b.clicks, [1], 'ours');
@@ -81,7 +87,7 @@ test('a row in a page: a scroll begun on it lifts nothing, a finger that stays o
   const d = bar({ inPage: true }); d.down(2); d.at(20); d.move(4, 1); assert.equal(d.drop.lifted, false); d.move(9, 2); assert.ok(d.drop.lifted, 'along the row: the drop goes with it at once');
   const k = bar({ inPage: true, strip: true }); k.down(2); k.at(20); k.move(30, 1); assert.equal(k.drop.lifted, false, 'a strip that scrolls sideways keeps that move for itself');
   // where they are wrapped: the bar at once, the rows as rows
-  assert.ok(html.includes('  lgxNavSure(lgxNavCalm(it));\n  if(bar._lgxKey !== key)') && html.includes('  lgxNavSure(lgxNavCalm(it), true);\n  _lgxRows.set(kind, { host: row, inst: it });'));
+  assert.ok(html.includes('  lgxSkin(lgxNavSure(lgxNavCalm(it)), bar);\n  if(bar._lgxKey !== key)') && html.includes('  lgxSkin(lgxNavSure(lgxNavCalm(it), true), row);\n  _lgxRows.set(kind, { host: row, inst: it });'));
 });
 
 test('one answer to a finger: in a row with a drop the button under it is never pulled along as a second plate (user: «что за баги со слоями»)', () => {

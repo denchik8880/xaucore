@@ -496,6 +496,7 @@ test('INVARIANT: S.positions / S.pendings / S.history / S.account / S._acc only 
   const ALLOWED = new Map([
     ['xcLiveFrame', 'the mirror frame\'s legacy top-level fields are the first account\'s (mirrors that have not reloaded)'],
     ['xcApplyLive', 'the same legacy fields applied on a mirror'],
+    ['xcBarEdge', 'the newest closed deal of the copy the server has, the first account\'s and every other one\'s (a frame sends all after it, 2026-12-25)'],
   ]);
   const a = source.indexOf('<script'), lines = source.slice(a).split('\n');
   const field = String.raw`(?:positions|pendings|history|account|_acc)\b`;

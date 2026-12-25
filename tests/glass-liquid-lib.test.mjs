@@ -12,12 +12,12 @@ const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), '
 const sec = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return html.slice(i, j); };
 const V = new URL('../public/vendor/liquid-glass/', import.meta.url);
 
-test('the library is vendored with its licences, changed in four marked lines, and nothing in it calls out or runs strings', () => {
+test('the library is vendored with its licences, changed in eight marked lines, and nothing in it calls out or runs strings', () => {
   const lib = fs.readFileSync(new URL('liquid-glass.js', V), 'utf8').replaceAll('\r\n', '\n');   // (a checkout may write CRLF)
   assert.match(fs.readFileSync(new URL('LICENSE', V), 'utf8'), /MIT License/);
   assert.match(fs.readFileSync(new URL('NOTICE', V), 'utf8'), /Apache/);
-  assert.match(lib, /^\/\*! liquid-glass 1\.4\.1 \| MIT \| github\.com\/millkivey\/liquid-glass[^\n]*\*\/\n\/\* Changed for XAUCORE, each line marked «XAUCORE»: one in Tabs \(addStyle, 2026-12-19\), two in the maps of live glass \(cutOf, boxBend, 2026-12-23\), one in the drop's rehearsal \(rehearse, 2026-12-25\)\. \*\/\n/);
-  assert.equal(lib.split('\n').filter(l => l.includes('XAUCORE')).length, 5, 'the note and the four lines');
+  assert.match(lib, /^\/\*! liquid-glass 1\.4\.1 \| MIT \| github\.com\/millkivey\/liquid-glass[^\n]*\*\/\n\/\* Changed for XAUCORE, each line marked «XAUCORE»: one in Tabs \(addStyle, 2026-12-19\), two in the maps of live glass \(cutOf, boxBend, 2026-12-23\), one in the drop's rehearsal \(rehearse, 2026-12-25\), two in the bar's edge seen through the drop \(Edge, 2026-12-25\), one in the bend of the letters \(print, 2026-12-25\), one in how the drop gives \(water, 2026-12-25\)\. \*\/\n/);
+  assert.equal(lib.split('\n').filter(l => l.includes('XAUCORE')).length, 9, 'the note and the eight lines');
   // the rest is upstream 1.4.1 to the byte (sha-256 of the file as vendored on 2026-12-17)
   assert.equal(crypto.createHash('sha256').update(lib.split('\n').filter(l => !l.includes('XAUCORE')).join('\n'), 'utf8').digest('hex'),
     '7153aba25a318c0cc55aa9712774d530e1cea9b8a9cbf059f755307971ce5aca', 'nothing else in it changed');

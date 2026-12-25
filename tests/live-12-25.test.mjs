@@ -19,7 +19,7 @@ test('a price alert rings on the first quote that reaches its level, whatever is
   // the spread that breathes between the ticks is a quote as well; the fast market keeps its own list
   T.price.bid = 4000; T.alerts = [{ id: 2, sym: 'XAUUSD', price: 3999, up: false }]; T.price.bid = 3998; F.ev('acctTick')(true, false); assert.equal(F.ev('_rung').length, 2);
   T.alerts = [{ id: 3, sym: 'XAUUSD', price: 1, up: true }]; F.ev('_sim = { hits: [] }'); F.ev('acctTick')(true, false); assert.equal(F.ev('_rung').length, 2); F.ev('_sim = null');
-  assert.match(section('function updateLive(){', '\n}\n'), /if\(XC\.follower\) alertsCheck\(\);[\s\S]*?A SHEET OVER THE PAGE/, 'a mirror: on every quote it is told, a window open or not');
+  assert.match(section('function updateLive(){', '\n}\n'), /if\(XC\.follower && !XC\._drvRings\) alertsCheck\(\);[\s\S]*?A SHEET OVER THE PAGE/, 'a mirror of an older driving device: on every quote it is told, a window open or not (else the frame says it: tests/two-phones-12-25.test.mjs)');
 });
 
 test('the MARGIN CALL line shows the level of now, comes and goes with the account, and does not flap at the edge (63)', () => {
@@ -38,7 +38,7 @@ test('the MARGIN CALL line shows the level of now, comes and goes with the accou
 
 // the page's arithmetic of the ranking, on plain figures
 const rank = (o = {}) => { const c = vm.createContext({ L, fmt: (x, d) => Number(x).toFixed(d), clamp: (x, a, b) => Math.min(b, Math.max(a, x)), innerWidth: 360, S: { dayLog: [], crowd: {}, cap: {} }, B: () => ({ _acc: { equity: o.eq } }), bkId: () => '1', bookRate: () => 1, accMoney: x => '$' + x.toFixed(2), money: x => '$' + x.toFixed(2), ...o });
-  vm.runInContext(fn('function ownMoney(o, r){') + section('const crSign = ', '// the period as it is said') + section('// the equity of the period only', '/* HOW THE TRADER TRADES') + fn('function crOwnSums(m, per){') + '\nthis.F = { crSums, crCalc, crDays, crFall, crRing, crTrSums, crOwnSums };', c); return c; };
+  vm.runInContext(section('const ownMark = o =>', "// the system's own ledger rows") + section('const crSign = ', '// the period as it is said') + section('// the equity of the period only', '/* HOW THE TRADER TRADES') + fn('function crOwnSums(m, per){') + '\nthis.F = { crSums, crCalc, crDays, crFall, crRing, crTrSums, crOwnSums };', c); return c; };
 
 test('«Сейчас» is what the account is worth now: the start, the result and the money that came or went add up to it (30, 71)', () => {
   const c = rank(), { crSums, crCalc } = c.F, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' ' + b);

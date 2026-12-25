@@ -346,7 +346,7 @@ body.trade-locked .ctp-lot input{pointer-events:none;opacity:.5}
 /* the drop's own tokens, declared again ON THE BAR: they carry var(--dk), which is substituted where a token is
    declared, so declared here they read the bar's --dk - and the drop's clearing no longer writes <html> (every
    write there restyled the whole document, thirty frames of it per tab change) */
-.bottomnav{--nav-rest:rgba(16,24,40,calc(.09 * var(--lgdk,1)));--nav-bub:rgba(16,24,40,calc(.09 * var(--dk,1)));--nav-lip:rgba(16,24,40,calc(.17 * (1 + (1 - var(--dk,1)) * .7)));--nav-spec:rgba(255,255,255,calc(.9 * (1 + (1 - var(--dk,1)))));--nav-spec2:rgba(255,255,255,calc(.55 * (1 + (1 - var(--dk,1)))));--nav-edge:rgba(255,255,255,calc(.4 * (1 + (1 - var(--dk,1)))));
+.bottomnav{--nav-rest:rgba(16,24,40,calc(.04 * var(--lgdk,1)));--nav-bub:rgba(16,24,40,calc(.09 * var(--dk,1)));--nav-lip:rgba(16,24,40,calc(.17 * (1 + (1 - var(--dk,1)) * .7)));--nav-spec:rgba(255,255,255,calc(.9 * (1 + (1 - var(--dk,1)))));--nav-spec2:rgba(255,255,255,calc(.55 * (1 + (1 - var(--dk,1)))));--nav-edge:rgba(255,255,255,calc(.4 * (1 + (1 - var(--dk,1)))));
   --nav-soft-top:rgba(40,44,52,calc(.11 * var(--lgsh,1) * var(--lgdk,1)));--nav-soft-foot:rgba(40,44,52,calc(.08 * var(--lgsh,1) * var(--lgdk,1)));--nav-soft-side:rgba(40,44,52,calc(.06 * var(--lgsh,1) * var(--lgdk,1)));--nav-ring:rgba(40,44,52,calc(.07 * var(--lgln,1)));--nav-cast:rgba(30,36,45,calc(.14 * var(--lgsh,1)));--nav-outline:rgba(30,36,45,calc(.08 * var(--lgln,1)));--nav-fine:rgba(255,255,255,calc(.8 * var(--lgh,1)));--nav-fine-low:rgba(255,255,255,calc(.38 * var(--lgh,1)))}
 :root[data-theme="dark"] .bottomnav{--nav-rest:rgba(255,255,255,calc(.14 * var(--lgdk,1)));--nav-bub:rgba(255,255,255,calc(.14 * var(--dk,1)));--nav-lip:rgba(0,0,0,calc(.5 * (1 + (1 - var(--dk,1)) * .7)));--nav-spec:rgba(255,255,255,calc(.62 * (1 + (1 - var(--dk,1)))));--nav-spec2:rgba(255,255,255,calc(.3 * (1 + (1 - var(--dk,1)))));--nav-edge:rgba(255,255,255,calc(.14 * (1 + (1 - var(--dk,1)) * 3)))}
 :root[data-theme="dark"][data-tone="aurora"] .bottomnav{--nav-rest:rgba(195,207,230,calc(.15 * var(--lgdk,1)));--nav-bub:rgba(195,207,230,calc(.15 * var(--dk,1)));--nav-lip:rgba(12,13,25,calc(.46 * (1 + (1 - var(--dk,1)) * .7)));--nav-spec:rgba(189,216,226,calc(.7 * (1 + (1 - var(--dk,1)))));--nav-spec2:rgba(207,189,226,calc(.42 * (1 + (1 - var(--dk,1)))));--nav-edge:rgba(199,211,231,calc(.14 * (1 + (1 - var(--dk,1)) * 3)))}
@@ -1117,11 +1117,6 @@ body.lk-XAUUSD [data-lk="XAUUSD"],body.lk-EURUSD [data-lk="EURUSD"],body.lk-BOOM
 
 /* ticks-per-second control */
 .tps-val{font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:var(--blue-ink)}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:2px 0;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:999px;background:var(--line)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin-top:-8.5px;border-radius:50%;background:var(--blue);border:3px solid var(--card);box-shadow:0 1px 5px rgba(0,0,0,.25)}
-input[type=range]::-moz-range-track{height:7px;border-radius:999px;background:var(--line)}
-input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--blue);border:3px solid var(--card)}
 .tps-presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .tps-presets button{flex:1 1 auto;min-width:54px;background:var(--line);border-radius:9px;padding:10px 4px;font-weight:600;font-size:12.5px;color:var(--ink2)}
 .tps-presets button.on{background:var(--blue);color:#fff}
@@ -2131,33 +2126,7 @@ body.navcard-open .bottomnav{opacity:0;pointer-events:none}            /* while 
 .lgc-now{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;color:var(--blue-ink);background:color-mix(in srgb,var(--blue) 15%,transparent)}
 .lgc-ends span{display:inline-flex;align-items:center;gap:5px}
 .lgc-ends svg{opacity:.75}
-/* it moves at the display's full rate (user: «повысьте фпс ползунку»): the knob by transform (--kxp, px), the fill by
-   clip-path (--fr), both written once a frame from JS — no layout while it moves */
-.lgs{position:relative;height:46px;margin:0 2px;touch-action:none;user-select:none;-webkit-user-select:none;outline:none;cursor:pointer}
-.lgs-track{position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:rgba(120,120,128,.22);overflow:hidden}
-:root[data-theme="dark"] .lgs-track{background:rgba(120,120,128,.38)}
-.lgs-fill{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:3px;background:var(--blue);clip-path:inset(0 var(--fr,50%) 0 0 round 3px)}
-/* appearing (video 3, played backwards at its end): the white pill clears in ~0.1 s and grows into the lens with a
-   hair of give; fading: the lens shrinks back ~0.2 s still clear, and only at the very end turns white (.rel → .frost).
-   The lens is always WHITE glass (user: «ползунок должен всегда белый быть независимо как заканчивается»): a white
-   body of its own, whatever is under the sheet */
-/* the DROP, one to one with the user's reference (iOS 26): about a fifth of the track long, 1.55 : 1, a ROUNDED
-   RECTANGLE (corners ~38 % of its height) of thick clear glass — a bright hairline rim, the edges shading in
-   (the glass's thickness), a soft shadow under it; the track shows through its middle, bent at its rim */
-.lgs-knob{position:absolute;top:50%;left:0;width:34px;height:22px;margin:-11px 0 0 -17px;border-radius:11px;background:#fff;pointer-events:none;will-change:transform;
-  box-shadow:0 1px 4px rgba(0,0,0,.22),0 0 0 .5px rgba(0,0,0,.06);transform:translateX(var(--kxp,0px)) scale(var(--ksx,1),var(--ksy,1)) skewX(var(--kk,0deg));
-  transition:width var(--mo-fluid),height var(--mo-fluid),margin var(--mo-fluid),border-radius var(--mo-fluid),background-color var(--mo-micro),box-shadow var(--mo-std)}
-/* its white is a background COLOUR (the thicker rim a gradient over it), so fading back to the white pill is one smooth colour change */
-.lgs.press .lgs-knob,.lgs.rel .lgs-knob{background-color:rgba(255,255,255,var(--lgsw,.1));background-image:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(255,255,255,.22) 100%)}
-:root[data-theme="dark"] .lgs{--lgsw:.58}
-.lgs.rel .lgs-knob{transition:width var(--mo-std),height var(--mo-std),margin var(--mo-std),border-radius var(--mo-std),background-color var(--mo-micro),box-shadow var(--mo-std)}
-.lgs.rel.frost .lgs-knob{background-color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.22),0 0 0 .5px rgba(0,0,0,.06)}
-.lgs.press .lgs-knob{width:56px;height:36px;margin:-18px 0 0 -28px;border-radius:14px;
-  -webkit-backdrop-filter:blur(.3px) saturate(1.6) brightness(1.06);backdrop-filter:blur(.3px) saturate(1.6) brightness(1.06);
-  box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 7px 16px rgba(0,0,0,.16),0 2px 4px rgba(0,0,0,.06),inset 0 0 0 1px rgba(255,255,255,.75),inset 0 1.5px 1px rgba(255,255,255,.95),inset 0 0 7px rgba(0,0,0,.07),inset 0 -3px 6px rgba(0,0,0,.06)}
-:root[data-theme="dark"] .lgs.press .lgs-knob{box-shadow:0 0 0 .5px rgba(255,255,255,.25),0 7px 16px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.7),inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 0 7px rgba(0,0,0,.12),inset 0 -3px 6px rgba(0,0,0,.1)}
-.lgs.rel:not(.frost) .lgs-knob{box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 6px 14px rgba(0,0,0,.14),inset 0 0 0 1px rgba(255,255,255,.72),inset 0 1.5px 1px rgba(255,255,255,.9),inset 0 0 7px rgba(0,0,0,.06)}
-.lgs:focus-visible .lgs-knob{outline:2px solid var(--blue);outline-offset:2px}
+/* the slider itself: with the switch, below (.switch) */
 .lgc-ends{display:flex;justify-content:space-between;margin-top:-2px;font-size:12px;color:var(--ink3)}
 .lgf-list .sw-row{margin-top:0;padding:11px 2px;border-bottom:1px solid var(--line)}
 .lgf-list .sw-row:last-child{border-bottom:0}
@@ -2455,23 +2424,7 @@ body.amenu-open .wl-logo{opacity:0}
 :root[data-glass="on"]:not([data-lgoff~="tradebar"]) :is(body.route-chart,.chartcard) .cht.buy{background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 58%),color-mix(in srgb,var(--green) 76%,transparent)}
 :root[data-glass="on"]:not([data-lgoff~="tradebar"]) :is(body.route-chart,.chartcard) .cht-lot{top:6px;height:40px;border-radius:20px;padding-top:2px;background:var(--cap-glass);
   -webkit-backdrop-filter:blur(calc(14px * var(--lgb,1))) saturate(1.8);backdrop-filter:blur(calc(14px * var(--lgb,1))) saturate(1.8);box-shadow:var(--lg-ring),inset 0 1px 1px var(--lg-spec)}
-/* 4. switches, iOS 26 — one to one with the user's video (2026-09-19, «сделайте 1 в 1 ползунки как на видео»),
-   measured frame by frame: a 62×28 track, a 37×24 PILL knob (60 % of the track). Pressed, the knob becomes a clear
-   glass lens almost as wide as the track and 1.4× as tall, hanging ~12 % past its end; the track shows through it,
-   bent at the rim. Switched, the lens slides ~25 % of the track while the track recolours under it (grey ⇄ green),
-   then it frosts milky-white and shrinks back into the knob — about 0.3 s in all. switchPress / switchRelease. */
-:root[data-glass="on"]:not([data-lgoff~="switches"]) .switch,:root:not([data-lgoff~="switches"]) .switch[data-glass-toggle]{width:62px;height:28px;overflow:visible;transition:background-color var(--mo-fluid)}
-:root[data-glass="on"]:not([data-lgoff~="switches"]) .switch .knob,:root:not([data-lgoff~="switches"]) .switch[data-glass-toggle] .knob{top:2px;left:2px;width:37px;height:24px;border-radius:999px;background:#fff;
-  box-shadow:0 1px 3px rgba(0,0,0,.2),0 0 0 .5px rgba(0,0,0,.05);transform:translateX(0);
-  transition:left var(--mo-std),top var(--mo-std),width var(--mo-std),height var(--mo-std),transform var(--mo-std),background-color var(--mo-micro),box-shadow var(--mo-std)}
-:root[data-glass="on"]:not([data-lgoff~="switches"]) .switch.on .knob,:root:not([data-lgoff~="switches"]) .switch[data-glass-toggle].on .knob{transform:translateX(21px)}
-:root[data-glass="on"]:not([data-lgoff~="switches"]) .switch.press .knob,:root:not([data-lgoff~="switches"]) .switch[data-glass-toggle].press .knob{top:-5.5px;left:-7px;width:60px;height:39px;background:rgba(255,255,255,.07);transform:translateX(var(--kx,0px));
-  -webkit-backdrop-filter:blur(.4px) saturate(1.7) brightness(1.06);backdrop-filter:blur(.4px) saturate(1.7) brightness(1.06);
-  box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 5px 14px rgba(0,0,0,.14),inset 0 0 0 1px rgba(255,255,255,.72),inset 0 2px 2px rgba(255,255,255,.65),inset 0 -2px 5px rgba(0,0,0,.09)}
-:root[data-glass="on"]:not([data-lgoff~="switches"]) .switch.on.press .knob,:root:not([data-lgoff~="switches"]) .switch[data-glass-toggle].on.press .knob{transform:translateX(calc(16px + var(--kx,0px)))}
-:root[data-glass="on"]:not([data-lgoff~="switches"]) .switch.press.slid .knob,:root:not([data-lgoff~="switches"]) .switch[data-glass-toggle].press.slid .knob{transition:left var(--mo-std),top var(--mo-std),width var(--mo-std),height var(--mo-std),transform var(--mo-std),background-color var(--mo-micro),box-shadow var(--mo-std)}
-:root[data-glass="on"]:not([data-lgoff~="switches"]) .switch.frost .knob,:root:not([data-lgoff~="switches"]) .switch[data-glass-toggle].frost .knob{background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(5px) saturate(1.4);backdrop-filter:blur(5px) saturate(1.4);transition-duration:.17s,.15s,.17s,.15s,.2s,.08s,.15s}
-:root[data-theme="dark"][data-glass="on"]:not([data-lgoff~="switches"]) .switch.press .knob,:root[data-theme="dark"]:not([data-lgoff~="switches"]) .switch[data-glass-toggle].press .knob{box-shadow:0 0 0 .5px rgba(255,255,255,.22),0 5px 14px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.55),inset 0 2px 2px rgba(255,255,255,.4),inset 0 -2px 5px rgba(0,0,0,.2)}
+/* 4. the switches: with the sliders, below (.switch) */
 /* 5. the execution pill drops in like the Dynamic Island: a dark glass capsule that grows out of a small one at
    the top, overshoots a hair and settles; it shrinks back up when it goes */
 :root[data-glass="on"]:not([data-lgoff~="xpill"]) .xpill{background:rgba(18,18,20,calc(.74 * max(.75, var(--lgs,1))));color:#fff;border-radius:24px;transform-origin:50% 0;
@@ -2483,12 +2436,46 @@ body.amenu-open .wl-logo{opacity:0}
 /* the «Жидкое стекло» switch in «Ещё» */
 .sw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
 .sw-row .k{font-weight:600}
-.switch{position:relative;flex:none;width:51px;height:31px;border-radius:999px;background:var(--line);transition:background-color var(--mo-std);padding:0}
-.switch .knob{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25),0 0 0 .5px rgba(0,0,0,.06);transition:transform var(--mo-fluid)}
-.switch.on{background:var(--green)}
-.switch.on .knob{transform:translateX(20px)}
-:root[data-theme="dark"] .switch{background:#39393d}
-:root[data-theme="dark"] .switch.on{background:var(--green)}
+/* THE SWITCH AND THE SLIDER, the iPhone's (user 2026-12-25, a video and its file toggle.html: «переделайте у нас ползунки как на видео от айфона»).
+   At rest they are plain CSS: a 64 × 28 track, a white pill of 36 × 24. Under a finger and on its way (class live) every size and place is a
+   spring's, written once a frame (CT, ctPaint). The pill grows half as big again at the touch, its white goes, and what is seen in it is the same track
+   once more, .8 of its size round the pill's middle (.ct-in): that is what a lens shows. The faster it goes, the longer it is. The track
+   itself is cut away under the pill (--cthole), so through it one sees what really lies behind, a card, a sheet of glass, the sky: no
+   painted colour. With the glass off the pill stays white, swells a little inside the track, and nothing of glass is seen. */
+.switch,.lgs{--ct-line:60 80 80;--ct-la:.09;--ct-top:rgba(0,40,20,.5);--ct-bot:rgba(255,255,255,.6);--ct-edge:rgba(0,40,20,.08);--ct-body:rgba(0,0,0,.03);--ct-sh:rgba(0,0,0,.13);
+  -webkit-tap-highlight-color:transparent}
+:root[data-theme="dark"] :is(.switch,.lgs){--ct-line:255 255 255;--ct-la:.2;--ct-top:rgba(255,255,255,.62);--ct-bot:rgba(255,255,255,.3);--ct-edge:rgba(255,255,255,.07);--ct-body:rgba(255,255,255,.06);--ct-sh:rgba(0,0,0,.42)}
+.switch{--sw-on:#34c759;--sw-off:#dcdce1;--ctk:var(--sw-on);position:relative;flex:none;width:64px;height:28px;padding:0;border-radius:99px;background:none;touch-action:pan-y}
+:root[data-theme="dark"] .switch{--sw-on:#30d158;--sw-off:#39393d}
+.switch::before{content:"";position:absolute;inset:0;border-radius:99px;background:var(--sw-off);transition:background-color var(--mo-std)}
+.switch.on::before{background:var(--sw-on)}
+button.switch::after{content:"";position:absolute;inset:-9px -6px}   /* (a finger's worth round it) */
+.switch .knob{position:absolute;left:2px;top:2px;width:36px;height:24px;border-radius:99px;background:#fff;overflow:hidden;box-shadow:0 2px 8px var(--ct-sh);transition:left var(--mo-std)}
+.switch.on .knob{left:26px}
+.lgs{--v:.5;--sl-on:var(--blue);--sl-off:#d9d9de;--ctk:var(--sl-on);--cttint:rgba(0,40,80,.04);position:relative;height:46px;margin:0 15px;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:none;cursor:pointer}
+:root[data-theme="dark"] .lgs{--sl-off:rgba(120,120,128,.38);--cttint:rgba(255,255,255,.05)}
+.lgs-track{position:absolute;left:0;top:50%;width:100%;height:6px;transform:translateY(-50%);border-radius:99px;background:var(--sl-off)}
+.lgs-fill{position:absolute;left:0;top:0;bottom:0;width:calc(6px + (100% - 6px)*var(--v));border-radius:99px;background:var(--sl-on)}
+.lgs-knob{position:absolute;left:calc((100% - 6px)*var(--v) - 15px);top:calc(50% - 12px);width:36px;height:24px;border-radius:99px;background:#fff;overflow:hidden;pointer-events:none;box-shadow:0 2px 8px var(--ct-sh)}
+.lgs:focus-visible .lgs-knob{outline:3px solid var(--blue);outline-offset:3px}
+/* on the move */
+.switch.live{--cttint:color-mix(in srgb,var(--sw-on) var(--cton),var(--sw-off))}
+.switch.live::before{background:var(--cttint);clip-path:var(--cthole);transition:none}
+.lgs.live .lgs-track{left:var(--ctl);width:var(--cttw);height:var(--ctth);clip-path:var(--cthole)}
+.lgs.live .lgs-fill{width:calc(var(--ctx) + 3px)}
+:is(.switch,.lgs).live > :is(.knob,.lgs-knob){left:calc(var(--ctl) + var(--ctx) - var(--ctw)/2);top:calc(50% - var(--cth)/2);width:var(--ctw);height:var(--cth);background:none;transition:none;
+  box-shadow:0 0 0 .75px rgb(var(--ct-line) / calc(var(--ct-la)*var(--ctc))),0 2px 8px var(--ct-sh),0 6px 18px color-mix(in srgb,var(--ctk) var(--ctg),transparent)}
+/* its white paint, gone where it is glass; and the glass's edge: darker above, lighter below, the track's colour run into it */
+:is(.switch,.lgs).live > :is(.knob,.lgs-knob)::before{content:"";position:absolute;z-index:1;inset:0;border-radius:99px;background:#fff;opacity:calc(1 - var(--ctc))}
+:is(.switch,.lgs).live > :is(.knob,.lgs-knob)::after{content:"";position:absolute;z-index:2;inset:0;border-radius:99px;opacity:var(--ctc);background:var(--ct-body);
+  box-shadow:inset 0 1px 1.5px var(--ct-top),inset 0 -1px 1px var(--ct-bot),inset 0 0 .6px 1.8px var(--cttint),inset 0 4px 5px var(--ct-edge)}
+/* the track in the lens (a picture of it made smaller: the glass itself is never scaled, its size is its own) */
+.ct-in{position:absolute;left:50%;top:50%;border-radius:99px;transform-origin:0 50%}
+.switch .ct-in{width:64px;height:28px;background:var(--cttint);transform:translateY(-50%) scale(.8) translateX(calc(var(--ctx)*-1))}
+.lgs .ct-in{width:var(--cttw);height:var(--ctth);background:var(--sl-off);transform:translateY(-50%) scale(.9) translateX(calc(var(--ctx)*-1))}
+.lgs .ct-in::before{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--ctx) + 3px);border-radius:99px;background:var(--sl-on)}
+/* the corners a hair squarer than a circle's, as Apple's (an older browser passes over the line) */
+.switch::before,.switch .knob,.lgs-knob,.ct-in,:is(.switch,.lgs).live > :is(.knob,.lgs-knob)::before,:is(.switch,.lgs).live > :is(.knob,.lgs-knob)::after{corner-shape:superellipse(1.17)}
 /* ---- the sheets' own scroll indicator (scrollInd): the browser's overlay bar ran straight past their rounded
    corners (user: «ползунок вверх вниз, он выскакивает»); ours keeps to the straight part of the edge ---- */
 :root{--sc-ind:rgba(0,0,0,.32)}
@@ -2947,19 +2934,11 @@ body.amenu-open .wl-logo{opacity:0}
 :root[data-theme="dark"][data-tone="aurora"] .btn.dark:not(.sheet-dark *){background:var(--blue);color:#fff}
 
 /* ── SWITCHES AND SLIDERS («Ещё», «Настройки стекла», «Дисперсия», ticket options) ── */
-/* was L1657: the off track #39393d. .switch.on is restated (L1658 ties with this and would lose by order). */
-:root[data-theme="dark"][data-tone="aurora"] .switch{background:rgba(120,120,128,.36)}
-:root[data-theme="dark"][data-tone="aurora"] .switch.on{background:var(--green)}
-/* was L1641: the pressed knob (a clear lens) — black drop and black foot */
-:root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="switches"]) .switch.press .knob,:root[data-theme="dark"][data-tone="aurora"]:not([data-lgoff~="switches"]) .switch[data-glass-toggle].press .knob{box-shadow:0 0 0 .5px rgba(190,225,255,.24),0 5px 14px rgba(2,4,30,.45),inset 0 0 0 1px rgba(190,228,255,.55),inset 0 2px 2px rgba(210,238,255,.42),inset 0 -2px 5px rgba(40,20,140,.25)}
-/* was L1356: the slider track rgba(120,120,128,.38) */
-:root[data-theme="dark"][data-tone="aurora"] .lgs-track{background:rgba(120,120,128,.36)}
-/* was L1376: the pressed slider knob — black drop and black insets */
-:root[data-theme="dark"][data-tone="aurora"] .lgs.press .lgs-knob{box-shadow:0 0 0 .5px rgba(190,225,255,.28),0 7px 16px rgba(2,4,30,.5),inset 0 0 0 1px rgba(190,228,255,.7),inset 0 1.5px 1px rgba(215,240,255,.85),inset 0 0 7px rgba(4,6,40,.14),inset 0 -3px 6px rgba(40,20,140,.14)}
+:root[data-theme="dark"][data-tone="aurora"] .switch{--sw-off:rgba(120,120,128,.36)}
+:root[data-theme="dark"][data-tone="aurora"] :is(.switch,.lgs){--ct-line:190 225 255;--ct-top:rgba(215,240,255,.66);--ct-bot:rgba(190,228,255,.34);--ct-sh:rgba(2,4,30,.45)}
 /* was L1396: the sample lens on the «Дисперсия» sheet — black drop, white rim */
 :root[data-theme="dark"][data-tone="aurora"] .disp-lens{background:rgba(170,200,255,.05);box-shadow:inset 0 0 0 1px rgba(170,215,255,.3),inset 0 1px 1px rgba(205,236,255,.42),0 4px 14px rgba(2,4,30,.45)}
-/* was L720 (theme-agnostic): the thumb of the settings range slider («Тиков в секунду») */
-:root[data-tone="aurora"] input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 5px rgba(2,4,30,.4)}
+
 
 /* ── HEADER CAPSULES (glass): the black halo round the subtab labels (ОБЗОР / ПОЗИЦИИ / ОРДЕРА / ГРАФИК) and
       the app-bar titles ── */
@@ -3105,16 +3084,7 @@ body.amenu-open .wl-logo{opacity:0}
 :root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="nav"]) .nav-lens,
 :root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="lots"]) .lw-lens{background:var(--wd-glint),rgba(255,255,255,.02)}
 :root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="drops"]) .ot-g .seg.seg-drag>.seg-lens{background:var(--wd-glint),rgba(255,255,255,.03);box-shadow:var(--drop-sh)}
-/* 3. THE KNOBS - a bead of water on the track: what is under it shows through, lit and bent at its edge */
-:root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="switches"]) .switch:not(.press) .knob,
-:root[data-theme="dark"][data-tone="aurora"]:not([data-lgoff~="switches"]) .switch[data-glass-toggle]:not(.press) .knob{
-  background:var(--wd-glint),var(--wd-caustic),linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.16) 60%,rgba(255,255,255,.26));
-  box-shadow:0 3px 8px -2px rgba(0,0,0,.5),inset 0 0 0 .6px rgba(255,255,255,.55),inset 0 1.5px 1.5px -.5px rgba(255,255,255,.8),
-    inset 0 -2.5px 4px -1.5px rgba(200,228,255,.6),inset 0 0 7px -2px rgba(4,6,20,.35)}
-:root[data-theme="dark"][data-tone="aurora"] .lgs:not(.press):not(.rel) .lgs-knob,:root[data-theme="dark"][data-tone="aurora"] .lgs.rel.frost .lgs-knob{
-  background:var(--wd-glint),var(--wd-caustic),linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.2) 60%,rgba(255,255,255,.3));
-  box-shadow:0 3px 8px -2px rgba(0,0,0,.5),inset 0 0 0 .6px rgba(255,255,255,.55),inset 0 1.5px 1.5px -.5px rgba(255,255,255,.8),
-    inset 0 -2.5px 4px -1.5px rgba(200,228,255,.6),inset 0 0 7px -2px rgba(4,6,20,.35)}
+/* 3. the knobs of the switches and the sliders were beads of water here; white since 2026-12-25, as the iPhone's (.switch) */
 /* 4. THE LOTS AND THE SMALL PILLS - flat beads sitting on the card */
 :root[data-theme="dark"][data-tone="aurora"] .miniquick button,:root[data-theme="dark"][data-tone="aurora"] .spreadchip{
   background:var(--wd-glint),var(--wd-caustic),var(--wd-sheen),rgba(255,255,255,.055);
@@ -3128,14 +3098,7 @@ body.amenu-open .wl-logo{opacity:0}
    its edge: a thin line along the top rim toward the light and a fainter one along the bottom, a hairline, and the
    shadow it throws. And NOTHING BENT (2026-09-28: «искажаются буквы … это касается всего, где можно выбирать по
    пунктам»): the drop goes with the finger, so its rim is always crossing a line of writing, and a bend there broke
-   the letters. The writing under it is magnified whole instead (.pk-on). The same for the switches' knobs. */
-:root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="switches"]) .switch:not(.press) .knob,
-:root[data-theme="dark"][data-tone="aurora"]:not([data-lgoff~="switches"]) .switch[data-glass-toggle]:not(.press) .knob{
-  background:var(--wd-glint),rgba(255,255,255,.035);
-  -webkit-backdrop-filter:saturate(1.06) brightness(1.03);backdrop-filter:saturate(1.06) brightness(1.03);   /* the track through it as it is (more lifted a green track to neon) */
-  box-shadow:0 4px 9px -3px rgba(3,5,18,.62),0 1px 2px rgba(3,5,18,.3),
-    inset 0 0 0 .7px rgba(232,241,255,.5),inset 1px 1.4px 1px -.5px rgba(245,250,255,.9),inset -1px -1.4px 1.2px -.5px rgba(205,220,255,.42)}
-
+   the letters. The writing under it is magnified whole instead (.pk-on). */
 /* THE OPENING (user 2026-09-27: «придумайте логику открытия правильную, как у приложения будет в будущем» - a white
    splash, then an empty sky while the account loaded). As a phone app opens (Android 12's splash, iOS's launch):
      1. the phone's own splash (the manifest: this colour, the mark, the name) hands over to the page's first frame,
@@ -3837,11 +3800,28 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 /* every word on the middle line of its box: 24 px of padding left the 38 px box 12 for its line, a line that does not fit
    starts at the top, and the count's frame makes the taller line - «Позиции 1» stood 2 px under «Ордера» (user 2026-12-22) */
 :root[data-glass="on"] .subtabs.lgx-row > button{padding-block:0;border-bottom-width:0;line-height:38px}
-/* THEIR SLIDER (lgxSlider) in our row: our track and knob step aside; the fill is our blue */
-.lgs.lgx-sl{height:46px;--glass-accent:var(--blue);cursor:default}
-.lgs.lgx-sl > :is(.lgs-track,.lgs-knob){display:none}
-/* their drop's shadow under it as it lifts, as deep as «Тень» says */
-:root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop>.lg-drop::after{box-shadow:0 1px 8px rgba(0,0,0,calc(.15 * var(--lgsh,1)))}
+/* THE DROP'S SHADES, AS THE IPHONE'S (user 2026-12-25, a film of its tab bar: «нужно повторить 1 в 1», «сама капля как выглядит, затемнение»). Six still frames of the
+   film were laid over one another and measured against the bar beside the drop, on a bar 60 px high: the lens is 94 x 66 (3 px past the bar above and
+   below, not 8); its sides are 6 % darker on the very edge and the shade runs 7 px in; along the top and along the foot a soft white line over a pixel thick
+   (+5 % of a light page), no dark line at either; the strip of the page between the lens's top and the bar darkens towards the bar (-4 %); the lower half
+   is lit from below. Ours was a ring 18-30 % dark all the way round, a shadow under it and, where the bar's outline crosses the rim, red and blue wings
+   (gone in the library, its lines «XAUCORE»). The pill at rest: --nav-rest .09 -> .04. «Блик», «Обводка», «Внутренняя тень» still turn all of it. */
+:root[data-glass="on"] :is(.bottomnav.lgx-drop,.lgx-row)>.lg-drop::after{box-shadow:none}
+/* (a layer of its own, lgxSkin: over the bar's plate, which bent the drop's edge into two arcs beside it while the shades lay under it, and under the letters) */
+.lgx-shade{position:absolute;left:0;top:0;z-index:-1;pointer-events:none;opacity:0;
+  background:linear-gradient(180deg,rgba(20,28,40,0) 1.8px,rgba(20,28,40,calc(.055 * var(--lgdk,1))) 6px,rgba(20,28,40,0) 7px),linear-gradient(0deg,rgba(255,255,255,calc(.16 * var(--lgh,1))) 0,rgba(20,28,40,calc(.008 * var(--lgdk,1))) 6.2px,rgba(255,255,255,calc(.5 * var(--lgh,1))) 7.2px,rgba(255,255,255,calc(.5 * var(--lgh,1))) 16px,rgba(255,255,255,0) 34px);
+  box-shadow:inset 0 1.2px .7px -.2px rgba(255,255,255,calc(.85 * var(--lgln,1))),inset 0 -1.5px .8px -.2px rgba(255,255,255,var(--lgln,1)),
+    inset 1.1px 0 .8px -.4px rgba(30,36,45,calc(.12 * var(--lgln,1))),inset -1.1px 0 .8px -.4px rgba(30,36,45,calc(.1 * var(--lgln,1))),
+    inset 6px 0 7px -5px rgba(30,36,45,calc(.11 * var(--lgdk,1))),inset -6px 0 7px -5px rgba(30,36,45,calc(.085 * var(--lgdk,1)))}
+:root[data-theme="dark"] .lgx-shade{background:rgba(255,255,255,.03);
+  box-shadow:inset 0 .8px .5px -.2px rgba(255,255,255,calc(.22 * var(--lgln,1))),inset 0 -.8px .5px -.2px rgba(255,255,255,calc(.16 * var(--lgln,1))),inset .7px 0 .6px -.3px rgba(255,255,255,calc(.12 * var(--lgln,1))),inset -.7px 0 .6px -.3px rgba(255,255,255,calc(.12 * var(--lgln,1)))}
+/* under the drop the icon grows most, the caption less and hardly sinks (there 1.17 and 1.11: at the icon's own 1.17 its foot lay in the bend and dripped). The
+   count is not bent and stays where it is (1.07): a copy of it over the glass (.lgx-count, lgxSkin), for the glass drew it out along its upper rim */
+.bottomnav.lgx-drop .lg-ink .lb{--b:var(--lg-big,1);translate:0 calc(-7px*(var(--b) - 1)/var(--b))!important;scale:calc((.36 + .64*var(--b))/var(--b))!important}
+.bottomnav.lgx-drop .lg-ink .navpill{visibility:hidden!important}
+.lgx-count{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;font-style:normal}
+.lgx-count>.navpill{right:auto;transform-origin:50% 50%}
+.bottomnav.pnl-loss>.lgx-count>.navpill[data-of="positions"]{background:var(--nav-loss)}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss:not([data-lg-live=""]) button[data-nav="positions"][data-lg-on]{color:var(--nav-loss)!important}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss:not([data-lg-live=""]) button[data-nav="positions"][data-lg-on] .navpill{background:var(--nav-loss)}
 </style>
@@ -10046,8 +10026,27 @@ function capOwn(bk){
 /* What an owner's account was paid in and out, in its OWN money's cents (2026-12-25). C.own counts in the cents of a dollar, and ₴20,000 paid
    in came back as ₴20,000.15 on the ranking's card: kept beside them from now on (da, wa); an account from before is given the
    roundest sum those cents can stand for, and so is one a device of the version before has paid into since (its cents moved, these did
-   not: more than half a dollar apart). Shown only: the capital's own sums stay in dollars. */
+   not: more than half a dollar apart). Shown only: the capital's own sums stay in dollars.
+   mk (2026-12-25): the four figures as they were written together - while they stand, da and wa are the truth whatever the rate has done since. EUR's moves (the others
+   stand still): €10,000 paid in was €10,241 on the card two weeks later, with a loss nobody had made, and the next sum paid in wrote that down for good. */
+const ownMark = o => [o.d, o.w, o.da, o.wa].join(":");
+function ownKeep(o, d, w){ o.da = d; o.wa = w; o.mk = ownMark(o); }
+// a euro account from before mk: its books tell what came in less what went out, to the cent - the balance without its deals (while the
+// history holds them all); the ledger's rows part the two when they add up to it, else what went out is told at today's rate
+function ownFromBooks(bk, o, r){
+  const H = bk.history || [], id = bkId(bk), c = x => Math.round((x || 0) * 100); if(H.length >= HIST_MAX) return null;
+  let f = c(bk.account.balance), d = 0, w = 0;
+  for(const h of H) f -= c(h.net); for(const p of bk.positions || []) f += c(p.openCommission);
+  for(const l of S.wallet && Array.isArray(S.wallet.ledger) ? S.wallet.ledger : []) if(l && l.type === "ownf" && String(l.acct) === String(id)){ if(l.x > 0) d += c(l.x); else w -= c(l.x); }
+  if(d - w !== f || !(d > 0)){ w = o.w > 0 ? Math.round(o.w * r) : 0; d = f + w; }
+  return d > 0 ? { d, w } : null;
+}
+function ownTidy(bk, o, r){ const e = curOf(bk) === "EUR", M = e ? ownFromBooks(bk, o, r) : ownMoney(o, r); if(M) ownKeep(o, M.d, M.w); }   // (not every deal at hand: no guess at one day's rate is kept for good)
+// what came into an account less what went out of it since a mark (a week's, a month's), in its own money's cents. (k: a mark written with sums that held; one of a euro
+// account without it counts by the cents of a dollar: nothing paid in since is nothing)
+const ownSince = (o, a, M, r) => a.fa != null && (a.k || o.cur !== "EUR") ? M.d - M.w - a.fa : Math.round((o.d - o.w - a.f) * r);
 function ownMoney(o, r){
+  if(o.mk && o.mk === ownMark(o)) return { d: o.da, w: o.wa };
   const back = c => { const v = c * r; if(r !== 1 && c) for(let s = 1e9; s >= 100; s /= 10){ const k = Math.round(v / s) * s; if(k && Math.abs(k - v) <= r) return k; } return Math.round(v); };
   const own = (mine, c) => mine != null && Math.abs(mine / r - c) <= 50 ? mine : back(c);
   return { d: own(o.da, o.d), w: own(o.wa, o.w) };
@@ -10105,7 +10104,7 @@ function capFunds(bk, kind, was){
   const dc = Math.round(bk.account.balance * 100) - Math.round((was || 0) * 100), M = ownMoney(o, r);
   if(dc > 0){ const du = Math.round(dc / r); o.d += du; o.u += du; o.P += du; o.ab += dc; C.dep += du; D.dep += du; }
   else if(dc < 0) capOut(o, -dc, r);
-  o.da = M.d + Math.max(0, dc); o.wa = M.w + Math.max(0, -dc);
+  ownKeep(o, M.d + Math.max(0, dc), M.w + Math.max(0, -dc));
   if(dc) capWl("ownf", 0, "", { acct: bkId(bk), k: kind, x: dc / 100, cur: curOf(bk) });
   capSync();
 }
@@ -10220,7 +10219,7 @@ function capMigrate(){
     if(diff > 0) C.in = diff; else if(diff < 0) C.out = -diff;
     for(const bk of allBooks()){
       const o = capOwn(bk), ab = Math.round(bk.account.balance * 100), du = Math.round(ab / bookRate(bk));
-      o.ab = ab; o.u = du; o.d = du; o.P = Math.max(0, du); C.dep += du; o.top = capRowKey(bk.history && bk.history[0]);
+      o.ab = ab; o.u = du; o.d = du; o.P = Math.max(0, du); C.dep += du; o.top = capRowKey(bk.history && bk.history[0]); ownKeep(o, ab, 0);
     }
     if(diff) capWl("legacy", diff / 100, "");
     const c = capC(); C.day = capDayNew(c); C.cv = c / 100;
@@ -10246,11 +10245,11 @@ function capMigrate(){
     live.add(id);
     if(!ownKey(C.own, id)){                                       // a book an older device made: its balance as what it brought
       const o = capOwn(bk), du = Math.round(ab / r);
-      o.ab = ab; o.u = du; o.d = du; o.P = Math.max(0, du); C.dep += du; o.top = capRowKey(bk.history && bk.history[0]);
+      o.ab = ab; o.u = du; o.d = du; o.P = Math.max(0, du); C.dep += du; o.top = capRowKey(bk.history && bk.history[0]); ownKeep(o, ab, 0);
       continue;
     }
-    const o = C.own[id];
-    if(o.ab === ab) continue;
+    const o = C.own[id], old = o.mk !== ownMark(o);
+    if(o.ab === ab){ if(old) ownTidy(bk, o, r); continue; }
     // the deals an older device closed since the last one booked here are trades; the rest of the change is the client's money
     let tr = 0, seen = !o.top;
     for(const h of (bk.history || [])){ if(capRowKey(h) === o.top){ seen = true; break; } tr += Math.round((h.net || 0) * 100); }
@@ -10259,7 +10258,7 @@ function capMigrate(){
     const dc = ab - o.ab, M = ownMoney(o, r);
     if(dc > 0){ const du = Math.round(dc / r); o.d += du; o.u += du; o.P += du; o.ab += dc; C.dep += du; C.day.dep += du; }
     else if(dc < 0) capOut(o, -dc, r);
-    o.da = M.d + Math.max(0, dc); o.wa = M.w + Math.max(0, -dc);
+    ownKeep(o, M.d + Math.max(0, dc), M.w + Math.max(0, -dc)); if(old) ownTidy(bk, o, r);
     o.top = capRowKey(bk.history && bk.history[0]);
     capWl("adjust", 0, "", { acct: id });
   }
@@ -10491,6 +10490,23 @@ function remoteSaid(kind, msg){
   if(!o || !o._from || !msg) return;
   _remoteSaid.push({ id: String(o._id || ""), from: String(o._from), k: kind === "r" ? "r" : "g", msg: String(msg).slice(0, 300), at: Date.now() });
   if(_remoteSaid.length > 10) _remoteSaid.splice(0, _remoteSaid.length - 10);
+}
+/* AN ALERT RINGS ONCE, ON EVERY DEVICE (2026-12-25). The driving device looks at every tick, a watching one saw a quote every 1.2 s: a touch gone by then never
+   rang there (one in five), and a copy made before the ring brought the alert back to ring a second time. What has rung rides in the frame for 45 s (a screen
+   that is off asks every 30), the watching device says it by its number and looks at no quotes itself; one it finds rung as it opens it only takes off the list. */
+let _alertRang = [], _alertHeard = null;
+function alertRang(a){ if(!a || a.id == null) return; _alertRang.push({ id: String(a.id), sym: a.sym, price: a.price, at: Date.now() }); if(_alertRang.length > 30) _alertRang.splice(0, _alertRang.length - 30); }
+function alertRangFrame(){ const t = Date.now(); _alertRang = _alertRang.filter(r => Math.abs(t - r.at) < 45000); return _alertRang.slice(); }
+function alertRangShow(list, quiet){
+  if(!Array.isArray(list)) return;
+  const first = !_alertHeard; if(first) _alertHeard = new Set();
+  for(const r of list){
+    if(!r || r.id == null || _alertHeard.has(String(r.id))) continue;
+    _alertHeard.add(String(r.id));
+    if(!first && !quiet && r.price > 0) toast("o", "🔔 " + L("{0} достиг {1}", r.sym, pxfmt(r.price, r.sym)));
+  }
+  if(_alertHeard.size > 200) _alertHeard = new Set([..._alertHeard].slice(-100));
+  if(S && Array.isArray(S.alerts) && S.alerts.some(a => a && _alertHeard.has(String(a.id)))){ S.alerts = S.alerts.filter(a => a && !_alertHeard.has(String(a.id))); if(S.ui && S.ui.tab === "markets" && S.ui.marketOpen) S._needRender = true; }
 }
 function remoteSaidFrame(){ const t = Date.now(); _remoteSaid = _remoteSaid.filter(r => Math.abs(t - r.at) < 30000); return _remoteSaid.slice(); }
 function remoteRefused(kind, msg){
@@ -11028,7 +11044,7 @@ function consumePriceAlerts(hit){
     const bid = quoteOf(a.sym).bid;
     if(a.up ? bid >= a.price : bid <= a.price){
       list.splice(i, 1);
-      hit({ sym:a.sym, price:a.price, up:a.up, bid, at:S.simClock });
+      hit({ id:a.id, sym:a.sym, price:a.price, up:a.up, bid, at:S.simClock });
     }
   }
 }
@@ -11148,7 +11164,7 @@ function simRun(until, job, onProgress){
   return new Promise(resolve => {
     const from = S.simClock, sm = simOpen(), S0 = S;
     const crW = typeof crowdSimBegin === "function" ? crowdSimBegin() : null;   // (the crowd plays beside the engine, 2026-12-16)
-    job.hits = sm.hits; job.refused = sm.refused;
+    job.hits = sm.hits; job.refused = sm.refused; if(typeof alertRang === "function") sm.hits.slice(-5).forEach(alertRang);   // (said here by the jump's own summary)
     // A delayed autosave, a network retry and pagehide can also arrive between
     // slices. Serialize a complete candle tail and real-time deadlines in each case.
     job.snapshot = () => {
@@ -12982,19 +12998,19 @@ function crowdNewDay0(){
     if(S.crowd.launched) crowdBoardsSoon();
   }
 }
-// the owner's accounts in the ranking: the same formula, their dollars
+// the owner's accounts in the ranking: the same formula, in the account's own money (2026-12-25: a euro account that had lost 0.03% stood at −2.4%, the way EURUSD had gone)
 function crowdOwnRet(bk, per){
   const id = bkId(bk), o = S.crowd.own && S.crowd.own[id], C = S.cap, ow = C && C.own && C.own[id];
   const open = !!(bk.positions && bk.positions.length);            // (as the crowd: a closed deal in the period, or trading now)
   if(!ow || (!open && (!bk.history || !bk.history.length))) return null;
   recalcAccount(bk);
-  const E = Math.round(bk._acc.equity * 100 / bookRate(bk)), F = ow.d - ow.w;
-  const all = ow.d > 0 ? (E - F) / ow.d : null;
+  const r = bookRate(bk), E = Math.round(bk._acc.equity * 100), M = ownMoney(ow, r);
+  const all = M.d > 0 ? (E - M.d + M.w) / M.d : null;
   if(per === 2) return all;
   const a = o && o[per], h0 = bk.history && bk.history[0];
   if(!a) return all;                                               // (no mark yet: the account began inside this period)
   if(!open && !(h0 && (a.t != null ? h0.closeTime > a.t : bk.history.length - a.n >= 1))) return null;
-  const f = F - a.f; return (E - a.e - f) / Math.max(1, a.e + Math.max(0, f));
+  const e0 = a.ea != null ? a.ea : a.e * r, f = ownSince(ow, a, M, r); return (E - e0 - f) / Math.max(1, e0 + Math.max(0, f));
 }
 // the shown periods begin with the calendar's: the week on Monday, the month on its first trading day. o keeps the last mark's
 // week and month (the kernel's own rule, dayMark: the same day, the same answer)
@@ -13018,7 +13034,7 @@ function crowdOwnMark(seq, tell){                                    // tell: th
     if(!w && !mo) continue;
     const h0 = bk.history && bk.history[0];
     const a = { e: Math.round(bk._acc.equity * 100 / bookRate(bk)), f: ow.d - ow.w, n: (bk.history || []).length, t: h0 ? h0.closeTime : 0 }, M = ownMoney(ow, bookRate(bk));
-    a.ea = Math.round(bk._acc.equity * 100); a.fa = M.d - M.w;     // (the same in the account's own money, for its card)
+    a.ea = Math.round(bk._acc.equity * 100); a.fa = M.d - M.w; a.k = 1;   // (the same in the account's own money: what its return and its card are counted in)
     if(w) o[0] = a; if(mo) o[1] = a;
   }
 }
@@ -13660,60 +13676,131 @@ let _sheetAt = -1e9;                                             // when the ope
 // was, «Закрыть позицию по рынку» where a row was - and answered a question nobody had seen (2026-12-24). false: too soon
 const sheetArmed = e => fingerT(e) - _sheetAt >= 650;
 let modalEl = null, OT = null, _otMenu = null, _lotList = null;                 // the open sheet; the order ticket («Разместить ордер») and its menu
-/* iOS 26 switches (glassOn("switches")): pressed, the knob swells into a clear lens that a drag moves along the
-   track; let go past the middle it switches (one click, ours), a tap switches as ever; then it wobbles still */
-let _sw = null, _swSkip = 0;
+/* THE MOTION OF THE SWITCH AND THE SLIDER, the iPhone's (user 2026-12-25, the file toggle.html; the look is in the CSS at .switch).
+   One ball for both: four springs - where it is (0 … 1), its height, how clear it is, how far its speed draws it out. It answers the touch, not the
+   click: under a finger, and until it has nearly arrived, it is big and clear; then it is white and small again. At rest there is no loop and
+   no inline style: the class live and the numbers come at the touch and go when it stands still. */
+const CT = { rest: 24, press: 36, flat: 26, wide: 1.5, force: 380, soft: .8, stretch: .15, track: 64, way: 24 };
+const ctRubber = (d, max) => max * d / (Math.abs(d) + max * 1.4);  // past the end: the further, the tighter
+function ctSpring(x, force, soft){
+  const s = { x, to: x, v: 0, tune(f, z){ s.f = f; s.b = 2 * z * Math.sqrt(f); },
+    step(dt){ s.v += (s.to - s.x) * s.f * dt; s.x += s.v * dt; s.v -= s.v * s.b * dt; } };   // pulled to its place, moved, braked
+  s.tune(force, soft); s.eps = .01; return s;
+}
+function ctBall(el, x, liquid){
+  const b = { el, liquid, held: false, start: (CT.track - CT.way) / 2, way: CT.way, go: ctSpring(x, CT.force, CT.soft), size: ctSpring(CT.rest, 700, CT.soft), clear: ctSpring(0, 500, 1), wave: ctSpring(0, 330, .34) };
+  b.all = [b.go, b.size, b.clear, b.wave]; b.size.eps = .15;
+  b.step = dt => {
+    const far = b.held || Math.abs(b.go.to - b.go.x) >= .3;       // under a finger, or still on its way
+    b.size.to = !far ? CT.rest : b.liquid ? CT.press : CT.flat; b.clear.to = far && b.liquid ? 1 : 0;
+    b.wave.to = CT.stretch * Math.min(1.2, Math.abs(b.go.v) * b.way / 230);
+    for(const s of b.all) s.step(dt);
+  };
+  return b;
+}
+// the track with the pill cut out of it, a pixel smaller than the pill: the edge of the one lies under the rim of the other
+function ctHole(x, y, w, h, W, H = 28){
+  const r = Math.max(0, Math.min(w, h) / 2), f = n => n.toFixed(2);
+  return `path(evenodd,"M-30 -30H${f(W + 30)}V${H + 32}H-30ZM${f(x + r)} ${f(y)}H${f(x + w - r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + w - r)} ${f(y + h)}H${f(x + r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + r)} ${f(y)}Z")`;
+}
+const ctPill = (x, y, w, h) => ctHole(x, y, w, h, 0, 0).replace(/^path\(evenodd,"M-30[^Z]*Z/, 'path("');   // (the pill alone)
+const CT_VARS = ["--ctw", "--cth", "--ctx", "--ctl", "--cttw", "--ctth", "--ctc", "--ctg", "--cton", "--cthole"];
+// one frame: at - the pill's middle on its track, left - how far the track's own start has been pulled, W and H - the track
+function ctPaint(b, at, left, W, H){
+  const st = b.el.style, e = b.wave.x, w = b.size.x * CT.wide * (1 + e), h = b.size.x / (1 + e), c = clamp(b.clear.x, 0, 1), put = (k, v) => st.setProperty(k, v);
+  put("--ctw", w.toFixed(2) + "px"); put("--cth", h.toFixed(2) + "px"); put("--ctx", at.toFixed(2) + "px"); put("--ctl", left.toFixed(2) + "px");
+  put("--cttw", W.toFixed(2) + "px"); put("--ctth", H.toFixed(2) + "px"); put("--ctc", c.toFixed(3)); put("--ctg", (c * 14).toFixed(2) + "%");
+  put("--cton", (clamp(b.go.x, 0, 1) * 100).toFixed(1) + "%");
+  put("--cthole", c < .01 ? "none" : ctHole(at - w / 2 + 1, H / 2 - h / 2 + 1, w - 2, h - 2, W));
+}
+const _ctLive = new Set(); let _ctRaf = 0, _ctT = 0;
+function ctDress(b){
+  const k = b.el.querySelector(".knob, .lgs-knob"); if(k && !k.querySelector(".ct-in")) k.insertAdjacentHTML("beforeend", '<i class="ct-in"></i>');
+  b.paint(); b.el.classList.add("live");
+}
+function ctWake(b){
+  if(!_ctLive.has(b)){ _ctLive.add(b); ctDress(b); }
+  if(!_ctRaf){ _ctT = performance.now(); _ctRaf = requestAnimationFrame(ctTick); }
+}
+function ctEnd(b){
+  _ctLive.delete(b); b.held = false;
+  b.el.classList.remove("live"); b.el.querySelectorAll(".ct-in").forEach(i => i.remove()); for(const v of CT_VARS) b.el.style.removeProperty(v);
+  if(b.done) b.done();
+}
+function ctTick(now){
+  _ctRaf = 0;
+  const dt = Math.min(.05, Math.max(0, (now - _ctT) / 1000)); _ctT = now;
+  for(const b of [..._ctLive]) try{
+    if(!b.el.isConnected && !(b.twin && b.twin())){ ctEnd(b); continue; }
+    if(b.follow) b.follow();
+    if(MO.soft && !b.held) for(const s of b.all){ if(s === b.size || s === b.clear || s === b.wave) s.to = s === b.size ? CT.rest : 0; s.x = s.to; s.v = 0; }   // (less motion asked for: it is simply there)
+    else for(let i = 0, n = Math.max(4, Math.ceil(dt / .008)); i < n; i++) b.step(dt / n);   // (small steps, 8 ms at most: no spring shakes, on a slow frame neither)
+    if(b.near && !b.held && b.clear.x < .06 && Math.abs(b.go.to - b.go.x) < .04) b.near();
+    if(!b.held && b.all.every(s => Math.abs(s.to - s.x) + Math.abs(s.v) / 60 < s.eps)) ctEnd(b); else b.paint();
+  }catch(e){ console.warn("switch", e); ctEnd(b); }
+  if(_ctLive.size && !_ctRaf) _ctRaf = requestAnimationFrame(ctTick);
+}
+/* THE SWITCH. Where it goes is what its class says: the page's own handlers turn it (a tap's click, a tap on its row, a key), so the
+   ball follows the class; a finger that drags it leads it itself, and what it is let go at is clicked for it. */
+let _sw = null, _swSkip = 0, _swRow = null;
 const lgOffHas = f => (" " + (document.documentElement.dataset.lgoff || "") + " ").includes(" " + f + " ");
-// the glass's own switch is liquid with the glass off too (the CSS: .switch[data-glass-toggle])
+// the glass's own switch is liquid with the glass off too
 const swMaster = sw => sw.matches("[data-glass-toggle]") && !lgOffHas("switches");
 const swLiquid = sw => glassOn("switches") || swMaster(sw);
-function swLens(sw, on){                                          // the lens bends the track at its rim (Chromium)
-  const k = sw.querySelector(".knob"); if(!k) return;
-  if(on) lgGlass(k, 60, 40, 7, .3, swMaster(sw) && !lgOffHas("refract"));   // a mild bend: past the track the lens shows what is around it, as in the video
-  else { k._lg = null; k.style.backdropFilter = ""; }
-}
-// what a switch changes is applied once it has played (lens → slide → frost → knob): applied at once, the render
-// or the glass going off replaced / flattened it on the spot. `fn` reads the switch's state when it runs, so a
-// quick second tap that turns it back changes nothing.
+// what a switch changes is applied once it has played: applied at once, the render or the glass going off replaced / flattened it on the
+// spot. `fn` reads the switch's state when it runs, so a quick second tap that turns it back changes nothing.
 function swAfter(sw, fn){ if(sw._busy) sw._after = fn; else fn(); }
-function swSettled(sw){ sw._busy = false; const f = sw._after; sw._after = null; if(f) f(); }
+function swSettled(sw){ clearTimeout(sw._swF); sw._busy = false; const f = sw._after; sw._after = null; if(f) f(); }
+// (a page drawn again under it: the same switch of the new page takes the movement over)
+const swKey = sw => sw.id ? "#" + CSS.escape(sw.id) : [...sw.attributes].filter(a => a.name.startsWith("data-")).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join("");
+function swBall(sw){
+  let b = sw._ct; const isOn = () => b.el.classList.contains("on");
+  if(!b || !_ctLive.has(b)){
+    b = sw._ct = ctBall(sw, sw.classList.contains("on") ? 1 : 0, false); b.key = swKey(sw);
+    b.follow = () => { if(!b.drag) b.go.to = isOn() ? 1 : 0; };
+    b.paint = () => ctPaint(b, b.start + b.go.x * b.way, 0, CT.track, 28);
+    b.near = b.done = () => { if(b.el._busy) swSettled(b.el); };
+    b.twin = () => {
+      const el = b.key ? document.querySelector(".switch" + b.key) : null, was = b.el; if(!el || el === was) return false;
+      el._ct = b; el._busy = was._busy; el._after = was._after; el._swF = was._swF; was._busy = false; was._after = null; b.el = el; ctDress(b); return true;
+    };
+  }
+  b.liquid = swLiquid(sw); sw._busy = true;
+  clearTimeout(sw._swF); sw._swF = setTimeout(() => { if(!b.held) swSettled(b.el); }, 1200);   // (no frames - the app put away: what was switched is kept all the same)
+  return b;
+}
 document.addEventListener("pointerdown", e => {
   const sw = e.button > 0 ? null : e.target.closest && e.target.closest(".switch");
-  if(!sw || !swLiquid(sw)) return;
-  if(_sw && _sw.sw !== sw) swEnd({ pointerId: _sw.id }, false);      // (a second finger on another switch: the first one is let go, not left a lens for good)
-  clearTimeout(sw._swT); clearTimeout(sw._swF); sw._busy = true;
-  _sw = { sw, id: e.pointerId, x0: e.clientX, on: sw.classList.contains("on"), kx: 0, moved: false, far: 0, t0: performance.now() };
-  sw.style.setProperty("--kx", "0px"); sw.classList.remove("frost", "slid"); sw.classList.add("press");
-  swLens(sw, true);
+  if(!sw) return;
+  if(_sw && _sw.b.el !== sw) swEnd({ pointerId: _sw.id }, false);  // (a second finger on another switch: the first one is let go, not left a lens for good)
+  const b = swBall(sw); b.held = true;
+  _sw = { b, id: e.pointerId, x0: e.clientX, from: b.go.x, on: sw.classList.contains("on"), moved: false, far: 0 };
+  ctWake(b);
 }, { capture: true, passive: true });
 document.addEventListener("pointermove", e => {
   const P = _sw; if(!P || e.pointerId !== P.id) return;
-  const dx = e.clientX - P.x0; P.far = Math.max(P.far, Math.abs(dx)); if(Math.abs(dx) > 5) P.moved = true;
-  P.kx = clamp(dx, P.on ? -16 : 0, P.on ? 0 : 16);
-  P.sw.style.setProperty("--kx", P.kx.toFixed(1) + "px");
+  const d = e.clientX - P.x0; P.far = Math.max(P.far, Math.abs(d));
+  if(!P.moved && Math.abs(d) > 3){ P.moved = P.b.drag = true; P.b.go.tune(2400, 1); }                // close after the finger
+  if(P.moved){ const v = P.from + d / CT.way, c = clamp(v, 0, 1); P.b.go.to = c + ctRubber(v - c, .16); }
 }, { capture: true, passive: true });
-// let go: the switch changes (the tap's click, or ours after a drag) while it is still a lens — it slides over and
-// the track recolours under it; then it frosts and shrinks back into the white knob
 const swEnd = (e, go) => {
   const P = _sw; if(!P || e.pointerId !== P.id) return;
   _sw = null;
-  const sw = P.sw;
-  sw.classList.add("slid"); sw.style.setProperty("--kx", "0px");
-  if(P.moved){
-    _swSkip = performance.now();                                   // the browser's click after a drag is not a tap
-    const want = P.on ? P.kx > -8 : P.kx > 8;
-    if(go && (P.far < 10 || want !== P.on)) sw.click();            // (a thumb that slid six or seven pixels has tapped, 2026-12-24)
-  }
-  const held = performance.now() - P.t0;
-  sw._swT = setTimeout(() => {                                     // the lens has grown (.2 s) and slid (.2 s) — ~.3 s in all, as in the video
-    sw.classList.remove("press", "slid"); sw.classList.add("frost"); swLens(sw, false);
-    sw._swF = setTimeout(() => { sw.classList.remove("frost"); sw._swF = setTimeout(() => swSettled(sw), 100); }, 110);
-  }, Math.max(170, 280 - held));
+  const b = P.b; b.held = b.drag = false; b.go.tune(CT.force, CT.soft);
+  clearTimeout(b.el._swF); b.el._swF = setTimeout(() => swSettled(b.el), 1200);
+  if(!P.moved) return;                                             // (a tap: the browser's own click turns it)
+  _swSkip = performance.now(); _swRow = b.el.closest(".ot-ck");    // the browser's click after a drag is not a tap (let go beside the switch it lands on the row)
+  // (a thumb that slid six or seven pixels has tapped, 2026-12-24; a third of the way is enough, and the finger tells it: the ball runs 40 ms behind, and a quick swipe turned nothing)
+  const v = go ? P.from + (e.clientX - P.x0) / CT.way : b.go.to, want = P.far < 10 ? !P.on : P.on ? v > 2 / 3 : v > 1 / 3;
+  if(go && want !== P.on) b.el.click();
 };
 document.addEventListener("pointerup", e => swEnd(e, true), { capture: true, passive: true });
 document.addEventListener("pointercancel", e => swEnd(e, false), { capture: true, passive: true });
 document.addEventListener("click", e => {
-  if(e.isTrusted && performance.now() - _swSkip < 400 && e.target.closest && e.target.closest(".switch")){ e.stopImmediatePropagation(); e.preventDefault(); }
+  const t = e.target.closest ? e.target : null, sw = t && t.closest(".switch");
+  if((sw || (_swRow && t && t.closest(".ot-ck") === _swRow)) && e.isTrusted && performance.now() - _swSkip < 400){ e.stopImmediatePropagation(); e.preventDefault(); return; }
+  const it = sw || (t && t.closest(".ot-ck") ? t.closest(".ot-ck").querySelector(".switch") : null);
+  if(it) ctWake(swBall(it));                                       // (before the page turns it: the ball starts from where it was)
 }, true);
 // the button that opens a sheet morphs into it (glassOn("morph")): noted on its tap, used by openSheet
 const MORPH_SEL = '[data-act="newticket"], [data-act="lotpick"], [data-act="appmenu"]';
@@ -14823,7 +14910,7 @@ function openGlassSheet(){
     `<button type="button" class="btn ghost disp-reset" data-lgreset>${L("Сбросить")}</button>`);
   const showValue = (el, k, v) => {
     el.setAttribute("aria-valuetext", Math.round(v) + "%");
-    const out = modalEl.querySelector(`[data-lgvalue="${k}"]`); if(out) out.textContent = Math.round(v) + "%";
+    const sh = el.closest(".sheet") || modalEl, out = sh && sh.querySelector(`[data-lgvalue="${k}"]`); if(out) out.textContent = Math.round(v) + "%";
   };
   // the glass follows the finger LIVE (user: «ползунок и тема применяется когда отпустить палец» — it must change while
   // it moves): lgsBind calls this from its frame loop, once a frame at most and only when the whole percent changes,
@@ -14978,80 +15065,66 @@ function openDispSheet(){
     openDispSheet();
   };
 }
-/* an iOS 26 slider (video 3): pressed, the white knob grows into a clear lens that bends the track under it
-   (lgGlass, always — it is the glass's own control), jumps to the finger and follows it, squashed along its
-   way by its speed (a spring, so it wobbles still when it stops); let go, it frosts back into the white pill.
-   Arrows / Home / End work too. onInput(v) while it moves, onDone(v) when it is let go. */
-function lgsBind(el, v0, onInput, onDone){
+/* THE SLIDER, the iPhone's (user 2026-12-25): the switch's ball on a long track (CT). A press on the pill takes it as it lies, a press beside it brings it
+   there; past an end the track is drawn out like rubber and gets thinner. 0 … N whole steps (100: percents); onInput(v) while it moves,
+   once a frame at most and only when the step changes, onDone(v) when it is let go. Arrows (key steps each) / Home / End work too. el._put(v) sets it from outside.
+   A finger beside the pill is waited for a tenth of a second: it may be a page scroll that begins here - the browser takes that one (pan-y) and nothing has moved. */
+function lgsBind(el, v0, onInput, onDone, N = 100, key = N / 20){
   if(!el) return;
-  if(typeof lgxRowsOn === "function" && lgxRowsOn()){ lgxSlider(el, v0, onInput, onDone); return; }   // (the owner's: their slider)
-  const knob = el.querySelector(".lgs-knob"), fill = el.querySelector(".lgs-fill");
-  let R = el.getBoundingClientRect();                                // read once (and at each press) — never on a move
-  // the knob sits where the finger is, to the fraction of a pixel (it used to step by whole percents, ~2.7 px); the
-  // value itself is whole percents
+  if(el._ct && _ctLive.has(el._ct)) ctEnd(el._ct);
+  const b = el._ct = ctBall(el, clamp(v0 / N, 0, 1), true), edge = ctSpring(0, 300, .62); edge.eps = .2;
+  b.go.tune(900, 1); b.start = 3; b.all.push(edge);
+  let P = null, W = 0, told = null;
+  const fit = () => { W = el.clientWidth; b.way = Math.max(1, W - 6); b.liquid = glassOn(); };       // read at the touch, never on a move
   const set = v => {
-    const vf = clamp(v, 0, 100), cx = 17 + vf / 100 * Math.max(0, R.width - 34);
-    knob.style.setProperty("--kxp", cx.toFixed(2) + "px");
-    fill.style.setProperty("--fr", Math.max(0, R.width - cx).toFixed(2) + "px");
-    const r = Math.round(vf); if(r !== el._v){ el._v = r; el.setAttribute("aria-valuenow", r); }
-    return r;
+    b.go.to = clamp(v, 0, 1); el.style.setProperty("--v", b.go.to.toFixed(4));
+    const r = Math.round(b.go.to * N); if(r !== el._v){ el._v = r; el.setAttribute("aria-valuenow", r); }
   };
-  set(v0);
-  const vAt = x => (x - R.left - 17) / Math.max(1, R.width - 34) * 100;
-  const J = { j: 0, jv: 0, vel: 0, t: 0, raf: 0, lx: 0, lt: 0 };
-  const jelly = now => {
-    J.raf = 0;
-    if(!el.isConnected){ P = null; J.t = 0; return; }
-    if(P && P.x != null && P.x !== P.done){ P.done = P.x; const was = el._v, v = set(vAt(P.x)); if(v !== was) onInput(v); }   // one write a frame
-    const dt = J.t ? Math.min(Math.max((now - J.t) / 1000, 0), 1 / 30) : MO.dt0; J.t = now;
-    const target = P ? Math.min(Math.abs(J.vel) * .00035, .2) : 0;
-    J.vel *= Math.exp(-dt / .06);                                   // no move → its speed dies away
-    J.jv = MO.sp(J.jv, J.j, target, MO.P.jelly, dt); J.j += J.jv * dt;
-    if(Math.abs(J.vel) > 30) J.dir = J.vel > 0 ? 1 : -1;
-    knob.style.setProperty("--ksx", (1 + J.j).toFixed(4)); knob.style.setProperty("--ksy", (1 - J.j * .55).toFixed(4));
-    knob.style.setProperty("--kk", ((J.dir || 1) * J.j * 38).toFixed(2) + "deg");   // it leans with its speed, its top a step behind (video 3)
-    if(P || Math.abs(J.j) > .001 || Math.abs(J.jv) > .01) J.raf = requestAnimationFrame(jelly);
-    else { J.t = 0; for(const p of ["--ksx", "--ksy", "--kk"]) knob.style.removeProperty(p); }
+  const tell = () => { if(el._v !== told){ told = el._v; onInput(told); } };
+  set(v0 / N); told = el._v;
+  const take = () => {                                             // the finger has the pill from here on
+    if(!P || P.on) return;
+    clearTimeout(P.t); P.on = true; if(P.jump != null) set(P.jump);
+    P.from = b.go.to; b.held = true; b.go.tune(5000, 1); ctWake(b); tell();
   };
-  const kick = () => { if(!J.raf) J.raf = requestAnimationFrame(jelly); };
-  let P = null;
+  b.follow = () => {
+    if(!P || !P.on || P.x === P.seen) return;
+    P.seen = P.x; const v = P.from + (P.x - P.x0) / b.way; set(v); edge.to = ctRubber((v - b.go.to) * b.way, 14); tell();
+  };
+  b.paint = () => {
+    const o = b.liquid ? edge.x : 0, left = Math.min(o, o * .3), right = Math.max(o, o * .3);
+    ctPaint(b, b.start + b.go.x * b.way + o - left, left, W + right - left, 6 - Math.abs(o) / 7);
+  };
+  b.done = () => { if(P){ const q = P; P = null; clearTimeout(q.t); onDone(el._v); } };               // (the sheet closed by «Back» under the finger: what it was brought to is kept)
+  el._put = v => { if(P) return; set(v / N); told = el._v; if(!_ctLive.has(b)) b.go.x = b.go.to; };
   el.onpointerdown = e => {
     if(e.button > 0 || P) return;
-    P = { id: e.pointerId, x: e.clientX, done: null };
-    R = el.getBoundingClientRect();
+    fit(); const x = e.clientX - el.getBoundingClientRect().left;
     try{ el.setPointerCapture(e.pointerId); }catch(_){}
-    clearTimeout(el._t1); clearTimeout(el._t2);
-    el.classList.remove("frost", "rel"); el.classList.add("press");
-    lgGlass(knob, 56, 36, 26, .3, true, true, undefined, 7);           // its own bend, only in a 7 px band at its rim (the track bends up / down along its ends, its middle stays true — the reference), the same at any clarity
-    J.lx = e.clientX; J.lt = performance.now(); J.vel = 0;
-    P.done = P.x; onInput(set(vAt(e.clientX))); kick();
+    P = { id: e.pointerId, x0: e.clientX, x: e.clientX, seen: e.clientX, from: b.go.to, was: el._v, jump: null, on: false, t: 0 };
+    if(Math.abs(x - b.start - b.go.x * b.way) > 34) P.jump = (x - b.start) / b.way;                 // beside the pill: it comes by itself
+    if(P.jump != null && e.pointerType === "touch") P.t = setTimeout(take, 110); else take();
   };
-  el.onpointermove = e => {
-    if(!P || e.pointerId !== P.id) return;
-    const now = performance.now(), dt = Math.max(now - J.lt, 1);
-    J.vel = J.vel * .5 + (e.clientX - J.lx) / dt * 1000 * .5; J.lx = e.clientX; J.lt = now;
-    P.x = e.clientX; kick();                                        // the frame loop moves it
-  };
+  el.onpointermove = e => { if(P && e.pointerId === P.id){ P.x = e.clientX; if(!P.on && Math.abs(P.x - P.x0) > 4) take(); } };   // the frame loop moves it
   const end = e => {
     if(!P || e.pointerId !== P.id) return;
-    const was = el._v, v = set(vAt(e.type === "pointerup" ? e.clientX : P.x));
-    if(v !== was) onInput(v);                                      // include the final pending move
-    P = null; kick();
+    clearTimeout(P.t);
+    if(e.type === "pointerup"){ P.x = e.clientX; take(); }
+    else if(Math.abs(P.x - P.x0) < 12){                             // the browser took the finger for a page scroll: as it was
+      const q = P, on = q.on; P = null; b.held = false; edge.to = 0; b.go.tune(900, 1); if(!on) return;
+      set(q.was / N); ctWake(b); tell(); onDone(el._v); return;
+    }
+    b.follow(); P = null; b.held = false; edge.to = 0; b.go.tune(900, 1);
     try{ if(el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId); }catch(_){}
-    // it shrinks back still a clear lens and turns white only at the very end (video 3)
-    el.classList.remove("press"); el.classList.add("rel");
-    el._t1 = setTimeout(() => el.classList.add("frost"), 150);
-    el._t2 = setTimeout(() => { el.classList.remove("rel", "frost"); knob._lg = null; knob.style.backdropFilter = ""; }, 270);
     onDone(el._v);
   };
-  el.onpointerup = end; el.onpointercancel = end;
-  el.onlostpointercapture = end;
+  el.onpointerup = end; el.onpointercancel = end; el.onlostpointercapture = end;
   el.onkeydown = e => {
-    const d = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageDown: -10, PageUp: 10 }[e.key];
+    const d = { ArrowLeft: -key, ArrowDown: -key, ArrowRight: key, ArrowUp: key, PageDown: -N / 10, PageUp: N / 10 }[e.key];
     let v = null;
-    if(d) v = el._v + d; else if(e.key === "Home") v = 0; else if(e.key === "End") v = 100;
-    if(v == null) return;
-    e.preventDefault(); onDone(set(v));
+    if(d) v = el._v + Math.round(d); else if(e.key === "Home") v = 0; else if(e.key === "End") v = N;
+    if(v == null || P) return;
+    e.preventDefault(); fit(); set(v / N); told = el._v; ctWake(b); onDone(el._v);
   };
 }
 /* the switch to / from liquid glass re-draws every surface at once — a view transition cross-fades the whole screen
@@ -15059,6 +15132,19 @@ function lgsBind(el, v0, onInput, onDone){
    2026-12-15: it promises the end of the swap (the theme's toast waits for it). kind "theme" is the theme's own dissolve
    (html.vt-theme, the CSS by .thsw-kb): the knob is named out of the picture in its old state and in its new one, and its
    hop starts the moment the dissolve does (thGo) - so the two run together, whatever the render cost before it. */
+let _swapVT = null, _swapTap = -1e9;
+/* A TAP IN THE MIDDLE OF THE FADE (2026-12-25): the fading picture lies over the whole page and takes every touch, so a second switch tapped half a second
+   after the first turned nothing. The fade ends under the finger, and the tap goes to what lies there. */
+document.addEventListener("pointerdown", e => {
+  if(!_swapVT || e.target !== document.documentElement) return;
+  const vt = _swapVT; _swapVT = null; _swapTap = performance.now();
+  try{ vt.skipTransition(); }catch(_){}
+}, { capture: true, passive: true });
+document.addEventListener("click", e => {
+  if(!e.isTrusted || e.target !== document.documentElement || (!_swapVT && performance.now() - _swapTap > 700)) return;
+  _swapTap = -1e9; if(_swapVT){ const vt = _swapVT; _swapVT = null; try{ vt.skipTransition(); }catch(_){} }   // (the finger was down before the fade began)
+  const el = document.elementFromPoint(e.clientX, e.clientY); if(el && el !== document.documentElement) el.click();
+}, true);
 function smoothSwap(fn, kind){
   const d = document, theme = kind === "theme";
   const plain = () => { fn(); if(theme) thGo(null); return Promise.resolve(); };
@@ -15069,7 +15155,7 @@ function smoothSwap(fn, kind){
     vt = d.startViewTransition(theme ? () => { fn(); thVtName(true); } : fn);
   }catch(e){ if(theme){ d.documentElement.classList.remove("vt-theme"); thVtName(false); } return plain(); }
   for(const p of ["finished", "ready", "updateCallbackDone"]) if(vt && vt[p] && vt[p].catch) vt[p].catch(() => {});
-  if(!theme) return vt.finished.then(() => {}, () => {});
+  if(!theme){ _swapVT = vt; const over = () => { if(_swapVT === vt) _swapVT = null; }; return vt.finished.then(over, over); }
   TH.vt = vt;
   vt.ready.then(() => thGo(vt), () => thGo(vt));
   return vt.finished.then(() => {}, () => {}).then(() => {
@@ -15739,9 +15825,22 @@ function watchSparkSVG(sym){
     <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
   </svg>`;
 }
-// the trading day of an instrument: gold's own day (S.day), the others' today's D1 candle
+/* the trading day of an instrument: gold's own (S.day); the others' from the same moment (2026-12-25), off their own bars since - their D1 candle begins at 00:00 UTC, two or
+   three hours after the market's day, and all that time «Рынки» showed yesterday's change, high and low. The finest bars that reach back to it; the closed ones are added up once */
 function dayStatsOf(sym){
   if(!sym || sym === GOLD) return S.day ? { open: S.day.open, high: S.day.high, low: S.day.low } : null;
+  const at = S.day && S.day.at / 1000;
+  if(at > 0 && S.simClock / 1000 >= at) for(const [tf, sec] of [["M5", 300], ["M15", 900], ["M30", 1800], ["H1", 3600]]){
+    const st = S.ins && S.ins[sym], a = st && st.candles && st.candles[tf], n = a ? a.length : 0, from = Math.floor(at / sec) * sec;
+    if(!n || a[0].t > from || a[n - 1].t < from) continue;
+    const M = dayStatsOf.kept || (dayStatsOf.kept = {}), z = a[n - 1]; let c = M[sym];
+    if(!c || c.a !== a || c.tf !== tf || c.from !== from || c.t !== z.t || c.n !== n){
+      let i = n - 1, h = -Infinity, l = Infinity; while(i > 0 && a[i - 1].t >= from) i--;
+      for(let k = i; k < n - 1; k++){ if(a[k].h > h) h = a[k].h; if(a[k].l < l) l = a[k].l; }
+      c = M[sym] = { a, tf, from, t: z.t, n, o: a[i], h, l };
+    }
+    return { open: c.o.o, high: Math.max(c.h, z.h), low: Math.min(c.l, z.l) };
+  }
   const d = candlesOf(sym, "D1"), b = d && d[d.length - 1];
   return b ? { open: b.o, high: b.h, low: b.l } : null;
 }
@@ -16352,7 +16451,7 @@ function alertDel(id, remote){
 function alertsCheck(){
   if(!S.alerts || !S.alerts.length || _simBusy) return;
   const count = S.alerts.length;
-  consumePriceAlerts(a => toast("o", "🔔 " + L("{0} достиг {1}", a.sym, pxfmt(a.price, a.sym))));
+  consumePriceAlerts(a => { toast("o", "🔔 " + L("{0} достиг {1}", a.sym, pxfmt(a.price, a.sym))); if(!XC.follower && typeof alertRang === "function") alertRang(a); });
   if(S.alerts.length !== count){ save(); if(S.ui.tab === "markets" && S.ui.marketOpen) S._needRender = true; }
 }
 function openAlertNew(){
@@ -18494,7 +18593,7 @@ function crOwnSums(m, per){
   if(!ow || !((a ? a.e : ow.d) > 0)) return null;
   if(!bk._acc) recalcAccount(bk);
   const M = ownMoney(ow, r), now = bk._acc.equity, start = a ? a.ea == null ? a.e * q : a.ea / 100 : M.d / 100;   // (no mark yet: the account began inside this period)
-  const io = a ? a.fa == null ? (ow.d - ow.w - a.f) * q : (M.d - M.w - a.fa) / 100 : -M.w / 100;
+  const io = (a ? ownSince(ow, a, M, r) : -M.w) / 100;
   return { a: start, now, g: now - start - io, io };
 }
 // the line under the place: how good it is and what is missing to the next round one
@@ -19587,7 +19686,7 @@ function screenSettings(){
       <div class="row" style="margin-bottom:6px"><span class="k">${L("Тиков в секунду")}</span><span class="v tps-val mono" id="tpsVal">${fmt(M.ticksPerSecond,1)}</span></div>
       <div class="field" style="margin-bottom:8px"><label>${L("Точное значение (0.1 – 20, шаг 0.1)")}</label>
         <input id="set_tps" type="number" min="0.1" max="20" step="0.1" value="${M.ticksPerSecond}"></div>
-      <input id="set_tps_slider" type="range" min="0.1" max="20" step="0.1" value="${M.ticksPerSecond}">
+      <div class="lgs" id="set_tps_slider" role="slider" tabindex="0" aria-label="${L("Тиков в секунду")}" aria-valuemin="0" aria-valuemax="199" aria-valuetext="${fmt(M.ticksPerSecond, 1)}" style="--v:${((M.ticksPerSecond - .1) / 19.9).toFixed(4)}"><span class="lgs-track"><span class="lgs-fill"></span></span><span class="lgs-knob"></span></div>
       <div class="tps-presets">
         <button data-tps="0.5">${L("0.5 т/с")}</button>
         <button data-tps="1">${L("1.0 т/с")}</button>
@@ -22177,7 +22276,7 @@ function bindScreen(){
       if(XC.follower){
         const v0 = S.market.ticksPerSecond;
         if(numI) numI.value = v0;
-        if(sld) sld.value = v0;
+        if(sld) sld._put((v0 - .1) * 10);
         markPreset(v0);
         if(performance.now() - refusedAt > 1500) toast("o", L("Рынок ведёт другое устройство"));
         refusedAt = performance.now();
@@ -22188,13 +22287,13 @@ function bindScreen(){
       v = clamp(Math.round(v*10)/10, 0.1, 20);
       S.market.ticksPerSecond = v;
       if(numI && document.activeElement !== numI) numI.value = v;
-      if(sld && document.activeElement !== sld) sld.value = v;
+      if(sld){ sld._put((v - .1) * 10); sld.setAttribute("aria-valuetext", fmt(v, 1)); }
       if(valEl) valEl.textContent = fmt(v,1);
       markPreset(v);
       restartNormalTicks();          // instant, no reload
       save();
     };
-    if(sld) sld.oninput = ()=> apply(sld.value);
+    if(sld) lgsBind(sld, (S.market.ticksPerSecond - .1) * 10, n => apply((n + 1) / 10), n => apply((n + 1) / 10), 199, 1);
     if(numI){ numI.oninput = ()=> apply(numI.value); numI.onchange = ()=> apply(numI.value); }
     root.querySelectorAll("[data-tps]").forEach(b=> b.onclick = ()=>{ if(apply(b.dataset.tps) === false) return; toast("", L("Частота тиков: {0} т/с", fmt(S.market.ticksPerSecond,1))); });
     markPreset(S.market.ticksPerSecond);
@@ -23971,7 +24070,7 @@ function updateLive(){
   const bk = B(), ac = curOf(bk);                                   // the account on screen (2026-12-15: one of two)
   recalcAccount(bk);
   navPnlSync();
-  if(XC.follower) alertsCheck();                                   // (a mirror has no ticks of its own: on every quote it is told; the driving device: alertsOnTick)
+  if(XC.follower && !XC._drvRings) alertsCheck();                  // (a mirror is told what has rung, alertRangShow; by a driving device from before 2026-12-25 it is not, and looks at every quote it gets)
   bannerLive();
   /* A SHEET OVER THE PAGE (user 2026-09-28: «лагает»): the page under an open sheet is seen only through the sheet's
      glass, and every change there - a price, the mini chart, the chart - makes that glass work over again. Under a
@@ -25112,7 +25211,6 @@ window.addEventListener("online", () => { if(!_lgx && _lgxQ) lgxRetrySoon(true);
 function lgxRestoreControls(){
   lgxNavApply();
   document.querySelectorAll(".lgx-row,[data-lgx-row]").forEach(row => { if(row.dataset.lgxRow && lgxRowsOn()) lgxRow(row, row.dataset.lgxRow); });
-  for(const el of _lgxSl) if(el.isConnected && !_lgx.glass.get(el)) _lgx.glass(el, { type: "slider" });
 }
 function lgxChangeProfile(){
   if(_lgxRetry){ clearTimeout(_lgxRetry); _lgxRetry = 0; }
@@ -25147,10 +25245,12 @@ function lgxSupported(){
     !(window.matchMedia && matchMedia("(prefers-reduced-transparency: reduce)").matches));
 }
 function lgxNavOn(){ return lgxSupported() && lgNewOn() && glassOn() && glassOn("nav"); }
+/* (2026-12-25, the user's film of the iPhone's bar: the ring is the CSS's now, no black one of theirs all the way round; the lens grows by 6 px on every side, theirs by
+   9 and 12; and it flies as there: a tapped tab's drop is half way in 60 ms, 80 % in 90-130, home in 170 - a spring of 26-33 without overshoot, theirs was 16.6) */
 function lgxNavOpts(){
   const bend = glassOn("refract"), r = bend ? Math.min(1.5, LG_UI.refract) : 0, n = v => +v.toFixed(3);
   const options = { bar: false, drop: { depth: n(Math.max(.01, 9 * r)), smear: n(Math.min(1, r)), rainbow: n(bend && DISP.on && DISP.drops ? 1.1 * DISP.str / 50 : 0),
-    grow: n(.16 * LG_UI.depth), shine: n(Math.min(1, .26 * LG_UI.light)), shade: n(Math.min(1, .27 * LG_UI.line)), rim: n(Math.max(.05, LG_UI.line)),
+    grow: n(.107 * LG_UI.depth), wide: 1.25, shine: n(Math.min(1, .26 * LG_UI.light)), shade: 0, rim: n(Math.max(.05, LG_UI.line)), speed: 28,
     light: lgxLitAngle() } };
   const p = typeof ownerPreview === "function" && ownerPreview();
   if(!p) return options;
@@ -25190,22 +25290,36 @@ function lgxNavLight(){
    moved in when its caption needs it). The buttons ARE the drops' boxes (their tabs read each item's box): a box grows,
    its content stays where the slot has it - the padding takes the box's shift. A bar with no size (hidden under the
    full-screen chart or the wallet) is not measured: false, and it is fitted when it shows. */
-const LGX_DROP = Object.freeze({ inset: 2.5, margin: .5, min: 72 });
+const LGX_DROP = Object.freeze({ inset: 2.5, margin: .5, wide: 1.365, pad: .345, gap: 2 });
+/* THE ROW, AS THE IPHONE'S (user 2026-12-25, the film of its bar: «нужно повторить 1 в 1»). Measured on its stacked frames in the bar's height H: a pill at rest is
+   1.365 H wide (ours was a disc, 1.13), or its caption and .345 H on either side when that is more; the first and the last lie at the bar's ends;
+   between them each laps over the next by the same .34 H. So a tab's room follows its caption, no longer a fifth of the bar each. On a
+   narrow phone the pills give way together until no pill touches its neighbour's caption. caps: the captions' widths -> [centre, width] each, px */
+function lgxNavLay(W, H, caps){
+  const { inset: e, wide, pad, gap } = LGX_DROP, n = caps.length, T = W - 2 * e; let w = [], ov = 0;
+  for(let s = 1; s > .5; s -= .02){
+    w = caps.map(c => Math.max(wide * H * s, c + 2 * pad * H * s)); ov = (w.reduce((a, b) => a + b, 0) - T) / Math.max(1, n - 1);
+    if(w.every((v, i) => (v - caps[i]) / 2 >= ov + gap)) break;
+  }
+  let x = e + w[0] / 2; return w.map((v, i) => { if(i) x += w[i - 1] / 2 + v / 2 - ov; return [x, v]; });
+}
 function lgxNavFit(bar){
   const bs = [...bar.querySelectorAll("button[data-nav]")], W = bar.offsetWidth, Hb = bar.offsetHeight;
   if(!bs.length || !W || !Hb) return false;
   bar.classList.remove("lgx-fit");                                 // (measured where the slots lay the row)
+  let lay = null;
   if(typeof navTrackBuild === "function"){
     const sc = navLayoutScale();
     bar.style.setProperty("--nav-fs", "10.5px");
     const tr = navTrackBuild(bar.clientWidth, bar.clientHeight, bs.map(b => { const l = b.querySelector(".lb"); return l ? l.getBoundingClientRect().width / sc : 0; }));
-    bs.forEach((b, i) => b.style.setProperty("--nx", (tr.centres[i] / NAV_N).toFixed(7)));
     bar.style.setProperty("--nav-fs", tr.fontSize.toFixed(2) + "px"); bar.style.setProperty("--nav-is", "30px");
+    lay = lgxNavLay(W, Hb, bs.map(b => { const l = b.querySelector(".lb"); return l ? l.getBoundingClientRect().width / sc : 0; }));
+    bs.forEach((b, i) => b.style.setProperty("--nx", (lay[i][0] / W).toFixed(7)));
   }
-  const br = bar.getBoundingClientRect(), k = br.width / W || 1, { inset: e, margin: m, min } = LGX_DROP;
+  const br = bar.getBoundingClientRect(), k = br.width / W || 1, { inset: e, margin: m } = LGX_DROP;
   const B = Hb / 2 - e, cy = Hb / 2, lo = e, hi = W - e;
-  for(const b of bs){
-    const bb = b.getBoundingClientRect(), c = (bb.left + bb.width / 2 - br.left) / k, pts = [];
+  for(const [i, b] of bs.entries()){
+    const min = lay ? lay[i][1] : 72, bb = b.getBoundingClientRect(), c = (bb.left + bb.width / 2 - br.left) / k, pts = [];
     for(const x of b.querySelectorAll(".ic, .navpill, .lb")){
       const q = x.getBoundingClientRect(); if(!q.width) continue;
       const l = (q.left - br.left) / k - m, rt = (q.right - br.left) / k + m, t = (q.top - br.top) / k - m, bo = (q.bottom - br.top) / k + m;
@@ -25368,6 +25482,7 @@ function lgxNavSure(it, inPage){                                    // (data-lgx
   it.release = function(i, p){
     const was = it.on, res = release.apply(it, arguments), t = it.items[i];
     clearTimeout(wait); wait = 0;
+    if(it.dead){ clearTimeout(it.lost); return res; }                // (the click has drawn the page anew: their timer woke tabs that are gone)
     // (a thumb that slid 6-20 px on the tab that is open, or on «+10 000» a second time: the library swallowed the browser's click and made none)
     if(t && p && p.moved && i === was && P0 && P0.far < 24){ gave = performance.now(); setTimeout(() => { if(!it.dead && t.el.isConnected) t.el.click(); }, 0); }
     if(t && i !== it.on && !(p && p.moved)) wait = setTimeout(() => { wait = 0; if(!it.dead && !it.p && t.el.isConnected){ gave = performance.now(); t.el.click(); } }, LGX_CLICK_MS);
@@ -25423,6 +25538,57 @@ function lgxNavFrom(it, from){
     it.go(i);
   }catch(e){}
 }
+/* THE DROP'S SKIN (2026-12-25): its shades (.lgx-shade in the CSS) on a layer of our own that lies on the drop's very box, frame by frame, as clear as it is up:
+   over the plate, under the letters. And the bar's own outline (.nav-shadow) is cut away under the drop: the lens draws the plate's edge
+   itself, ours stood there as a second one, a dark arc at the bar's end. */
+function lgxSkin(it, host){
+  const d = it && it.drop; if(!d || !d.top || d._skin) return it;
+  const sh = host.querySelector(":scope > .nav-shadow"), nav = !!sh, sk = d._skin = host.querySelector(":scope > .lgx-shade") || document.createElement("i"), was = d.onframe; let up = false, over = null, W = 0;
+  sk.className = "lgx-shade"; sk.setAttribute("aria-hidden", "true"); host.insertBefore(sk, host.querySelector(":scope > .lg-ink") || d.top);
+  sk.style.opacity = "0"; if(sh) sh.style.clipPath = ""; { const c = host.querySelector(":scope > .lgx-count"); if(c) c.remove(); }   // (tabs made again on the same bar while its drop was up)
+  /* A TAP AND A HAND (the film's frames 399-411 against its drags). Sent by a tap it flies low - no taller than the pill it was, a tenth flatter on the way -, only wider,
+     and it is glass until it has landed: its lift ends 1.5 px before the tab, not at an eighth of the way. Under a finger that stays or goes (tall) it stands up to its full
+     height and gives as water does. The letters bend at its rim as soon as it begins to lift, and under a flying drop they melt: drawn out to the rim, twice as far (a tap's first
+     150 ms there). One that lies flat bends them as much less, else their feet stood twice at its lower rim */
+  const m = d.m, lay = m && m.box, tick = d.tick, go = it.go; let tall = 0, to = null, way = 0, low = 0, kx = 1, ky = 1, bend = d.o && d.o.smear;
+  const hand = () => { const p = it.p; return !!p && (!!p.moved || !p.trail || performance.now() - p.trail[0][0] > 140); };
+  if(lay && tick){
+    d.tick = function(dt){
+      if(hand()) tall = Math.min(1, tall + (1.01 - tall) * (1 - Math.exp(-dt * 14))); else if(!it.p && this.up.x < .02) tall = 0;
+      if(m.x.to !== to){ to = m.x.to; way = Math.abs(m.x.x - to); }
+      const p = way > 8 ? 1 - Math.min(1, Math.abs(m.x.x - to) / way) : 1, flat = way > 8 ? .09 * Math.min(1.7, Math.sqrt(way / 58)) * Math.min(1, p / .22) * Math.min(1, (1 - p) / .1) : 0;
+      low += (flat - low) * (1 - Math.exp(-dt * 45));
+      return tick.apply(this, arguments);
+    };
+    m.box = function(w, h){
+      const b = lay.apply(this, arguments); if(tall >= 1 || d.axis !== "x") return b;
+      const h0 = d.h.x; b.h = tall * b.h + (1 - tall) * h0 * (1 - low); return b;
+    };
+  }
+  if(go) it.go = function(){ const r = go.apply(this, arguments); if(it.landing > 1.5) it.landing = Math.max(1.5, it.landing * .21); return r; };
+  if(bend >= 0) Object.defineProperty(d.o, "smear", { enumerable: true, configurable: true, set: v => { bend = v; }, get: () => {
+    const k = d.up ? d.up.x : 1, w = (1 - tall) * Math.min(1, low / .09), f = ky < 1 ? ky * ky * 2 / (kx + ky) : 1; return bend * (f * (1 - w) + 1.9 * w) * (k > .01 && k < 1 ? Math.min(1, 3 * k) / k : 1); } });
+  // the counts of the tabs as they stand, over the glass: made as the drop lifts, seen where the drop is
+  const counts = () => {
+    over = host.querySelector(":scope > .lgx-count") || document.createElement("i"); over.className = "lgx-count"; over.setAttribute("aria-hidden", "true"); over.replaceChildren();
+    const h = host.getBoundingClientRect(), z = h.width / (host.offsetWidth || 1) || 1;
+    for(const b of host.querySelectorAll(":scope button[data-nav]")){ const p = b.querySelector(".navpill"); if(!p) continue;
+      const q = p.getBoundingClientRect(), c = p.cloneNode(true); c.dataset.of = b.dataset.nav; c.style.cssText = "left:" + ((q.left - h.left) / z).toFixed(2) + "px;top:" + ((q.top - h.top) / z).toFixed(2) + "px;font-size:" + getComputedStyle(p).fontSize; over.append(c); }
+    if(over.firstChild) host.append(over); else over = null;
+  };
+  d.onframe = function(box, k, pad){
+    if(was) was.call(this, box, k, pad);
+    if(this.now){ kx = box.w / this.now.W; ky = box.h / this.now.H; }
+    const s = sk.style;
+    if(k < .02){ if(up){ up = false; s.opacity = "0"; if(sh) sh.style.clipPath = ""; if(over){ over.remove(); over = null; } } return; }
+    if(!up){ W = host.offsetWidth; if(nav) counts(); }
+    up = true;
+    if(over){ over.style.opacity = "1"; over.style.clipPath = ctPill(box.x, box.y, box.w, box.h); for(const c of over.children) c.style.transform = "scale(" + (1 + .07 * Math.min(1, k)).toFixed(3) + ")"; } s.width = box.w.toFixed(2) + "px"; s.height = box.h.toFixed(2) + "px"; s.transform = "translate(" + box.x.toFixed(2) + "px," + box.y.toFixed(2) + "px)";
+    s.borderRadius = box.rx.toFixed(1) + "px/" + box.ry.toFixed(1) + "px"; s.opacity = Math.min(1, k).toFixed(3);
+    if(sh) sh.style.clipPath = ctHole(box.x + .5, box.y + .5, box.w - 1, box.h - 1, W, 64);
+  };
+  return it;
+}
 function lgxNavApply(){
   const bar = lgxNavOn() ? document.querySelector("#app > .bottomnav.lgx-drop") : null;
   // a bar rebuilt (a new count, the language, the theme) or gone: their tabs leave with it - its observers and its listeners
@@ -25443,8 +25609,8 @@ function lgxNavApply(){
   const g = _lgx.glass, o = lgxNavOpts(), key = JSON.stringify(o), it = g.get(bar);
   if(!bar._lgxFit && lgxNavFit(bar)){ bar._lgxFit = true; if(it) try{ it.refresh(); }catch(e){} }   // (a bar built hidden: once it shows)
   if(!preview) lgxNavPlate(bar);
-  if(!it){ try{ const n = lgxNavSure(lgxNavCalm(lgxInkKeep(lgxEase(g(bar, Object.assign({ type: "tabs" }, o)))))); bar._lgxKey = key; _lgxBar = bar; if(preview && n.bar) bar.classList.add("xc-pane"); if(from) lgxNavFrom(n, from); }catch(e){ console.warn("liquid-glass tabs", e); } return; }
-  lgxNavSure(lgxNavCalm(it));
+  if(!it){ try{ const n = lgxSkin(lgxNavSure(lgxNavCalm(lgxInkKeep(lgxEase(g(bar, Object.assign({ type: "tabs" }, o)))))), bar); bar._lgxKey = key; _lgxBar = bar; if(preview && n.bar) bar.classList.add("xc-pane"); if(from) lgxNavFrom(n, from); }catch(e){ console.warn("liquid-glass tabs", e); } return; }
+  lgxSkin(lgxNavSure(lgxNavCalm(it)), bar);
   if(bar._lgxKey !== key){ bar._lgxKey = key; try{ it.set(o); }catch(e){} }
   if(!preview) for(const [, v] of _lgxRows) if(v.host.isConnected && v.host._lgxKey !== key){ v.host._lgxKey = key; try{ v.inst.set(lgxRowOpts(v.host)); }catch(e){} }
 }
@@ -25467,17 +25633,17 @@ function lgxNavPlate(bar){
   const f = m ? m[1] + " " + url + " " + m[2] : url + " " + (css === "none" ? "" : css);
   sl.style.backdropFilter = f; sl.style.webkitBackdropFilter = f;
 }
-/* THEIR DROP ON OUR OTHER ROWS AND THEIR SLIDER (owner 2026-12-20: «ползунок везде полностью не похож на тот, который есть в
+/* THEIR DROP ON OUR OTHER ROWS (owner 2026-12-20: «ползунок везде полностью не похож на тот, который есть в
    iOS 27.2», the quick lots and the sub-tabs: «неправильно переломление и дисперсия, должны сделать так как с того сайта»).
    The sub-tabs («Позиции / Ордера / История» and the instrument's) and every row of quick picks (the lots, the ranges, the
-   presets) take the drop of the bottom bar - their tabs with no bar of their own, on our capsule - and every slider of ours
-   becomes theirs: an <input type=range> under their track and their knob, which lifts into a lens of glass under the
-   finger, as iOS's. Our rows, labels, values and handlers stay; the owner's (html.lgnew). */
+   presets) take the drop of the bottom bar - their tabs with no bar of their own, on our capsule. Our rows, labels, values and
+   handlers stay; the owner's (html.lgnew). (The sliders were theirs as well until 2026-12-25: the iPhone's now, lgsBind.) */
 function lgxRowsOn(){ return lgxSupported() && lgNewOn() && glassOn(); }
-var _lgxRows = new Map(), _lgxSl = new Set();   // (var: read by lgxNavApply, which may run before this line)
+var _lgxRows = new Map();   // (var: read by lgxNavApply, which may run before this line)
 // what a row's drop is: theirs, with our dials (as the tab bar's)
 function lgxRowOpts(row){
   const o = lgxNavOpts();
+  o.drop.grow = +(.16 * LG_UI.depth).toFixed(3); o.drop.wide = 1.33;   // (their own lift: the count of «Позиции» stands close to the row's rim, and lay in the bend with the bar's 6 px)
   if(o.bar === false || (row && row.dataset && row.dataset.lgxBare)) return { bar: false, drop: o.drop };   // (bare: its buttons have bodies of their own, no pane around them - «Период»)
   // Use the theme's own capsule tint on quick controls, including Aurora.
   return { ...o, tint: "var(--cap-glass)" };
@@ -25503,7 +25669,7 @@ function lgxRow(row, kind){
   for(const [k, v] of _lgxRows) if(k !== kind && !v.host.isConnected){ try{ g.remove(v.host); }catch(e){} _lgxRows.delete(k); }
   let it = g.get(row);
   if(!it){ try{ it = lgxInkKeep(lgxEase(g(row, Object.assign({ type: "tabs" }, lgxRowOpts(row))))); row._lgxKey = JSON.stringify(lgxRowOpts(row)); if(it.bar) row.classList.add("xc-pane"); }catch(e){ console.warn("liquid-glass row", e); return; } }
-  lgxNavSure(lgxNavCalm(it), true);
+  lgxSkin(lgxNavSure(lgxNavCalm(it), true), row);
   _lgxRows.set(kind, { host: row, inst: it });
   if(from) lgxNavFrom(it, from);
 }
@@ -25513,23 +25679,6 @@ function lgxRowNone(row){
   const it = _lgx && _lgx.glass.get(row); if(!it || it.dead || it.on < 0 || it.p) return;
   if(it.items[it.on]) it.items[it.on].el.removeAttribute("data-lg-on");
   it.on = -1; it.go(-1);
-}
-// our slider made theirs: its value in an <input type=range> (live as it moves, kept on release), their track and knob
-function lgxSlider(el, v0, onInput, onDone){
-  for(const x of _lgxSl) if(!x.isConnected){ try{ if(_lgx) _lgx.glass.remove(x); }catch(e){} _lgxSl.delete(x); }
-  el.classList.add("lgx-sl");
-  let inp = el.querySelector(":scope > input[type=range]");
-  if(!inp){
-    inp = document.createElement("input"); inp.type = "range"; inp.min = "0"; inp.max = "100"; inp.step = "1";
-    inp.setAttribute("aria-label", el.getAttribute("aria-label") || "");
-    el.appendChild(inp);
-    el.removeAttribute("role"); el.removeAttribute("tabindex");    // (the input is the slider now)
-  }
-  inp.value = String(Math.round(v0)); el._v = Math.round(v0);
-  inp.oninput = () => { el._v = +inp.value; onInput(el._v); };
-  inp.onchange = () => { el._v = +inp.value; onDone(el._v); };
-  const go = () => { if(!el.isConnected) return; try{ _lgx.glass(el, { type: "slider" }); _lgxSl.add(el); }catch(e){ console.warn("liquid-glass slider", e); } };
-  if(_lgx) go(); else { _lgxSl.add(el); lgxLoad().then(m => { if(m) go(); }); }
 }
 // a dial on the move reaches the drop once it pauses (a new drop map on every step of a slider would stall it)
 function lgxNavSoon(){ clearTimeout(_lgxT); _lgxT = setTimeout(() => { _lgxT = 0; lgxNavApply(); }, 120); }
@@ -28176,6 +28325,7 @@ function xcBarEdge(){
   const e = {}, end = (a, k) => { if(Array.isArray(a) && a.length && a[a.length - 1]) e[k] = a[a.length - 1].t; };
   for(const tf in (S && S.candles || {})) end(S.candles[tf], tf);
   for(const sym of Object.keys(S && S.ins || {})) for(const tf in (S.ins[sym] && S.ins[sym].candles || {})) end(S.ins[sym].candles[tf], sym + "|" + tf);
+  if(S && S.history && typeof xcRowKey === "function"){ e["#1"] = xcRowKey(S.history[0]); for(const id of Object.keys(S.books || {})) e["#" + id] = xcRowKey((S.books[id] && S.books[id].history || [])[0]); }   // (and its newest closed deals: xcHistRows)
   return e;
 }
 /* A MARKET THIS DEVICE ADVANCED WAS REPLACED BY THE ACCOUNT'S COPY (refused as stale, overtaken, its first full pull as
@@ -28337,7 +28487,7 @@ function xcLiveFrame(){
     account: S.account,
     positions: S.positions,
     pendings: S.pendings,
-    histTop: S.history.slice(0, 15), histLen: S.history.length, tot: S.tot,
+    histTop: xcHistRows(S, "1"), histLen: S.history.length, tot: S.tot,
     // …and every other one's (2026-12-15, two accounts), with the list: {} when there is none (one removed goes on a mirror)
     books: xcLiveBooks(), accts: S.accts,
     wop: 1,                                       // (2026-12-16: this device runs a mirror's wallet requests - guardMirror)
@@ -28348,17 +28498,27 @@ function xcLiveFrame(){
     // the requests of other devices refused here a moment ago, each said on the device that sent it (review 2026-12-15)
     rej: typeof remoteRejFrame === "function" ? remoteRejFrame() : [],
     said: typeof remoteSaidFrame === "function" ? remoteSaidFrame() : [],   // (and what came of those that were run, 2026-12-24)
+    rang: typeof alertRangFrame === "function" ? alertRangFrame() : [],     // (the price alerts that have just rung here, 2026-12-25)
     walletBalance: S.wallet ? S.wallet.balance : null,
     lock: S.lock,
     news: { active: S.news.active, type: S.news.type, progress: S.news.progress },
     candles: tail
   };
 }
+/* the closed deals of a frame: all since the newest one of the copy the server has, fifteen at least (2026-12-25: «Закрыть все» with eighteen positions, the app put away
+   before that copy's successor was up - three deals were gone for good on the other phone, their money was not). 150 at most: a row is some 230 bytes, and a
+   last word of a page that closes may be 50 KB */
+const xcRowKey = h => h ? h.id + "|" + h.closeTime + "|" + h.volume : "";
+function xcHistRows(bk, id){
+  const H = bk.history || [], E = typeof XC !== "undefined" && XC && XC._edge, k = E ? E["#" + id] : undefined;
+  let n = 0; if(k !== undefined) while(n < H.length && n < 150 && xcRowKey(H[n]) !== k) n++;
+  return H.slice(0, Math.max(15, n));
+}
 function xcLiveBooks(){
   const out = {};
   for(const id of Object.keys(S.books || {})){
     const bk = S.books[id]; if(!bk || typeof bk !== "object") continue;
-    out[id] = { account: bk.account, positions: bk.positions, pendings: bk.pendings, histTop: (bk.history || []).slice(0, 15), histLen: (bk.history || []).length, tot: bk.tot };
+    out[id] = { account: bk.account, positions: bk.positions, pendings: bk.pendings, histTop: xcHistRows(bk, id), histLen: (bk.history || []).length, tot: bk.tot };
   }
   return out;
 }
@@ -28454,6 +28614,7 @@ function xcBecomeFollower(lease){
   if(typeof crowdPersist === "function" && typeof _crowd !== "undefined" && _crowd){ try{ crowdPersist(null, false); }catch(e){} _crowd = null; }
   XC.follower = true;
   XC._drvOld = false; XC._drvNoWallet = false; XC._drvNoXfer = true;    // (what the driving device is, its next frame says - xcPollLive; a transfer waits for it)
+  XC._drvRings = true; if(typeof alertRangShow === "function") _alertHeard = null;   // (what rang before this one began to watch is not news here)
   XC._lostPrev = S ? { sync: S.sync ? Object.assign({}, S.sync) : null } : null;   // (xcLostChunks at the first full pull)
   if(S && S.sync) S.sync.rev = -1;                // what this device had not pushed is no longer the account's
   restartLoop();                                  // drops the engine timers, keeps the UI loop
@@ -28513,8 +28674,11 @@ async function xcPollLive(){
       XC._drvNoWallet = m.live.wop !== 1;           // (2026-12-16: a driving device that runs a mirror's wallet request)
       XC._drvNoXfer = m.live.wx !== 1;              // (…and its transfers by name)
       if(typeof remoteRejShow === "function"){ remoteRejShow(m.live.rej); remoteRejShow(m.live.said); }
+      XC._drvRings = Array.isArray(m.live.rang);
     }
-    if(m.live && (m.rev || 0) === XC.rev && (!m.updatedAt || m.liveAt >= m.updatedAt)){ xcApplyLive(m.live); if(S && S.sync) S.sync.seen = { rev: XC.rev, at: m.liveAt || 0 }; }   // (seen: xcCacheBase)
+    if(m.live && (m.rev || 0) === XC.rev && (!m.updatedAt || m.liveAt >= m.updatedAt)){ xcApplyLive(m.live);
+      // (ok, 2026-12-25: these books came from the server. A phone that had only watched, put away within seconds of a trade on the other one, said at its next opening that trades were lost)
+      if(S && S.sync){ S.sync.seen = { rev: XC.rev, at: m.liveAt || 0 }; if(typeof xcBooksMark === "function") S.sync.ok = xcBooksMark(S); } }   // (seen: xcCacheBase)
     // the driver pushed a full state (new day, settings, long history) -> resync
     if((m.rev || 0) > XC.rev){
       const r = await xcApi("GET", "/api/state?sid=" + encodeURIComponent(XC.sid));
@@ -28525,6 +28689,7 @@ async function xcPollLive(){
         if(m.live && m.live.lock){ S.lock = m.live.lock; if(m.live.news) Object.assign(S.news, { active: !!m.live.news.active, type: m.live.news.type, progress: m.live.news.progress }); } }
       if(r) XC.rev = r.rev || m.rev;      // (a cut-off answer is asked again on the next beat)
     }
+    if(m.live && typeof alertRangShow === "function") alertRangShow(m.live.rang);
     // 2026-12-15 (ui-4): the beat rebuilds the screen only when its shape changed - a full state came, a trade or an order
     // came or went, a render is due; else only the live figures move. A render every 1.2 s shut the open news-engine cards,
     // hid and re-fetched the lock card (/api/lock each beat) and wiped the test results right after they came
@@ -28643,6 +28808,7 @@ function xcFold(r){
   const whole = !!(last && a && a.length && a[0].t <= last + 60) && !(S._evNext > 0 && S._evNext <= L.simClock) && !(S.news && S.news.active) && !(L.news && L.news.active);
   if(Array.isArray(L.ap) && L.ap.length) S.appliedOps = [...new Set((S.appliedOps || []).concat(L.ap))].slice(-100);
   xcApplyLive(L, !whole);
+  if(typeof alertRangShow === "function") alertRangShow(L.rang, true);   // (rung there already: not once more here)
   // R7 Masta goes on from the copy (his signal and his account are not in the frame), so what he has booked since is taken out of
   // the capital that came with it: closed once there and once more here, his trade stood in it twice (2026-12-24)
   const own7 = S.sig && S.sig.acc, r7 = L.r7;

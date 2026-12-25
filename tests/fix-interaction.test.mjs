@@ -204,19 +204,19 @@ test('the accelerator on a mirror is refused; on the leader it still switches', 
 
 test('the TPS slider and presets on a mirror put the controls back, with one toast a gesture', () => {
   const toasts = [], saves = [];
-  const numI = el(8), sld = el(8), valEl = { textContent: '8.0' }, preset = { dataset: { tps: '15' }, classList: { toggle() {} } };
+  const numI = el(8), sld = Object.assign(el(8), { setAttribute(k, v) { assert.equal(k, 'aria-valuetext'); sld.told = v; } }), valEl = { textContent: '8.0' }, preset = { dataset: { tps: '15' }, classList: { toggle() {} } };
   let now = 1000;
   const ctx = { S: { market: { ticksPerSecond: 8 } }, XC: { follower: true }, L, toast: (k, m) => toasts.push([k, m]),
     fmt: (v, d) => Number(v).toFixed(d), clamp: (v, a, b) => Math.min(b, Math.max(a, v)), restartNormalTicks() {}, save: () => saves.push(1),
-    performance: { now: () => now },
+    performance: { now: () => now }, lgsBind: (e, v0, live, kept, n) => { assert.equal(n, 199); Object.assign(e, { at: Math.round(v0), live, kept, _put: v => { e.at = Math.round(v); } }); },   // (steps of 0.1 from 0.1)
     root: { querySelectorAll: q => q === '[data-tps]' ? [preset] : [] },
     document: { activeElement: null, getElementById: id => ({ set_tps: numI, set_tps_slider: sld, tpsVal: valEl })[id] || null } };
   vm.createContext(ctx);
   vm.runInContext(fn('function parseNumInput(s, mode, sym){') + tpsBind, ctx);
-  sld.value = '15'; sld.oninput();
-  now += 16; sld.value = '16'; sld.oninput();
+  assert.equal(sld.at, 79); sld.at = 149; sld.live(149);
+  now += 16; sld.at = 159; sld.kept(159);
   assert.equal(ctx.S.market.ticksPerSecond, 8);
-  assert.equal(String(sld.value), '8', 'the slider is put back');
+  assert.equal(sld.at, 79, 'the slider is put back');
   assert.equal(String(numI.value), '8');
   assert.equal(saves.length, 0);
   assert.deepEqual(toasts, [['o', 'Рынок ведёт другое устройство']], 'one toast for the whole drag');
@@ -229,7 +229,7 @@ test('the TPS slider and presets on a mirror put the controls back, with one toa
   assert.equal(saves.length, 1);
   assert.match(toasts[0][1], /Частота тиков/);
   numI.value = '2,5'; numI.onchange();                                 // a typed decimal comma (2026-12-14: it was read as 2)
-  assert.equal(ctx.S.market.ticksPerSecond, 2.5);
+  assert.equal(ctx.S.market.ticksPerSecond, 2.5); assert.equal(sld.at, 24, 'the slider follows it'); assert.equal(sld.told, '2.5', 'and says the value, not the number of its step'); sld.live(199); assert.equal(ctx.S.market.ticksPerSecond, 20); sld.kept(0); assert.equal(ctx.S.market.ticksPerSecond, .1);
 });
 
 function navCtx(ui) {

@@ -336,3 +336,32 @@ test('what an account was paid in and out is told in its own money, to the coin;
   assert.deepEqual({ ...F.ownMoney({ d: Math.round(2100000 / 45.24), da: 2000000, w: Math.round(80000 / 45.24), wa: 50000 }, 45.24) }, { d: 2100000, w: 80000 }); assert.deepEqual({ ...F.ownMoney({ d: 44209 + 7, da: 2000000, w: 0, wa: 0 }, 45.24) }, { d: 2000000, w: 0 }, 'a few cents apart from many small sums: kept');
   const a = E.S.cap.own['1']; assert.deepEqual({ ...F.ownMoney({ d: 1000001, w: 3 }, 1) }, { d: 1000001, w: 3 }, 'dollars as they are'); assert.ok(a);
 });
+
+// 2026-12-25 (the hunt's finding 2): EUR's rate moves, the others stand still. What was kept of a euro account in its own money was believed only
+// while it agreed with TODAY's rate, so two weeks later «Внесено €10,241.33» and a loss of €244 stood on the card of an account that had paid in 10,000 and lost 3
+test('a euro account: what was paid in stays what it was whatever EURUSD does, its return is its own, and one kept the old way is put right from its books', () => {
+  const E = engine(5), run = c => vm.runInContext(c, E.ctx), ui = section('function crOwnSums(m, per){', '// the line under the place'); run(ui + '\nthis.F = { crOwnSums, ownMoney, ownMark, crowdOwnMark, crowdOwnRet, capMigrate, setAcctView, bookRate };');
+  const F = E.ctx.F, S = E.S, near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6, (m || '') + ' ' + a + ' ' + b), CR = { own: {} }; S.crowd = CR;
+  const eur = v => { const q = S.ins.EURUSD.price, k = v / q.mid; for (const f of ['mid', 'bid', 'ask']) if (q[f]) q[f] *= k; };
+  eur(1.08); const m = E.acctCreate({ name: 'EUR', cur: 'EUR', balance: 10000 }); F.setAcctView(m.id, true); const bk = E.bookOf(m.id), o = () => S.cap.own[m.id];
+  const sums = per => { S.crowd = CR; E.recalcAccount(bk); return F.crOwnSums({ r: 0 }, per); }, ret = per => { S.crowd = CR; return F.crowdOwnRet(bk, per); };
+  near(1 / F.bookRate(bk), 1.08, 'the rate is EURUSD\'s'); let x = sums(2); near(x.a, 10000); near(x.g, 0);
+  // a small deal, then the rate goes: nothing of it is the account's result
+  E.manualPause(true); E.openPosition('buy', .1, { book: bk }); E.manualNudge(7); E.closePosition(bk.positions[0].id, 'x'); const lost = bk.account.balance - 10000; assert.ok(lost !== 0 && Math.abs(lost) < 200);
+  S.simClock += 60000; CR.mkQ = null; S.crowd = CR; F.crowdOwnMark(105);
+  for (const v of [1.17, 1.01, 1.32]) { eur(v);
+    x = sums(2); near(x.a, 10000, 'at ' + v); near(x.g, lost); assert.ok(x.io === 0); near(ret(2), lost / 10000, 'the return at ' + v); near(ret(2), x.g / x.a, 'and the card says the same');
+    for (const per of [0, 1]) { x = sums(per); near(x.io, 0); near(x.g, 0, 'nothing since the week began'); near(x.a, 10000 + lost); } }
+  // more money at another rate: to the cent, and not written down wrong for good
+  E.accountFunds('deposit', 100); E.accountFunds('withdraw', 40); eur(1.11); assert.deepEqual({ ...F.ownMoney(o(), F.bookRate(bk)) }, { d: 1010000, w: 4000 }); x = sums(0); near(x.io, 60); near(x.g, 0); x = sums(2); near(x.a, 10100); near(x.g, lost); near(ret(2), lost / 10100);
+  // the same account as the two versions before kept it: with sums spoilt by the rate, or none at all; loaded, it is put right from its own books - a position open, the ledger whole or not
+  S.trading.commission = 6; E.openPosition('buy', .1, { book: bk }); assert.ok(bk.positions[0].openCommission > 0, 'an opening commission is out of the balance and in no deal yet');
+  const good = { ...o() }, led = S.wallet.ledger.slice(), load = (own, ledger) => { S.cap.own[m.id] = own; S.wallet.ledger = ledger; eur(1.24); F.capMigrate(); eur(1.05); return { ...F.ownMoney(o(), F.bookRate(bk)) }; };
+  assert.deepEqual(load({ ...good, da: 1034567, wa: 4311, mk: undefined }, led.slice()), { d: 1010000, w: 4000 }); { const k = { ...good }; delete k.da; delete k.wa; delete k.mk; assert.deepEqual(load(k, led.slice()), { d: 1010000, w: 4000 }); }
+  { const k = { ...good, mk: undefined }, M = load(k, []); assert.equal(M.d - M.w, 1006000, 'no rows: what is left in is still to the cent'); assert.ok(Math.abs(M.w - 4000) < 700); }
+  { const k = { ...good, w: 0, wa: 0, mk: undefined }, b = bk.account.balance; bk.account.balance = Math.round((b + 40) * 100) / 100; k.ab += 4000; assert.deepEqual(load(k, []), { d: 1010000, w: 0 }, 'nothing ever taken out: exact without any row'); bk.account.balance = b; }
+  // a week marked by the version before, with a sum the rate had spoilt: nothing paid in since is nothing
+  S.cap.own[m.id] = { ...good }; S.wallet.ledger = led; const a = CR.own[m.id][0]; Object.assign(a, { f: good.d - good.w, fa: 1022222 }); delete a.k; x = sums(0); assert.ok(x.io === 0); near(x.a + x.g, x.now);
+  // the others stand still and keep their old rule: a phone of the version before pays in, its cents move and ours do not
+  E.closePosition(bk.positions[0].id, 'x'); F.setAcctView('1', true); E.acctDelete(m.id); const n = E.acctCreate({ name: 'UAH', cur: 'UAH', balance: 20000 }), u = S.cap.own[n.id], r = F.bookRate(E.bookOf(n.id)); assert.equal(u.mk, F.ownMark(u)); u.d += Math.round(100000 / r); assert.deepEqual({ ...F.ownMoney(u, r) }, { d: 2100000, w: 0 });
+});

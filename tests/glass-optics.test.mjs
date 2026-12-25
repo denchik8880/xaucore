@@ -170,9 +170,9 @@ test('the tab bar is ours with their drop, and every dial reaches the drop', () 
   c.glassOn = () => c.on;
   vm.runInContext(sec('function lgxNavOpts(){', '\n}\n') + '\n}\n' + sec('function lgxLitAngle(){', '\n}\n') + '\n}\nthis.f = lgxNavOpts;', c);
   const opts = () => JSON.parse(JSON.stringify(c.f()));
-  assert.deepEqual(opts(), { bar: false, drop: { depth: 9, smear: 1, rainbow: 1.1, grow: .16, shine: .26, shade: .27, rim: 1, light: 330 } }, 'their numbers at our defaults, no bar of theirs');
+  assert.deepEqual(opts(), { bar: false, drop: { depth: 9, smear: 1, rainbow: 1.1, grow: .107, wide: 1.25, shine: .26, shade: 0, rim: 1, speed: 28, light: 330 } }, 'at our defaults: the shape, the edge and the flight of the iPhone\'s (tests/iphone-drop.test.mjs), no bar of theirs');
   Object.assign(c.LG_UI, { refract: 1.5, depth: 2, light: 2, line: 0 }); c.DISP.str = 100;
-  assert.deepEqual(opts().drop, { depth: 13.5, smear: 1, rainbow: 2.2, grow: .32, shine: .52, shade: 0, rim: .05, light: 330 }, '«Преломление», «Глубина», «Блик», «Обводка», «Дисперсия»');
+  assert.deepEqual(opts().drop, { depth: 13.5, smear: 1, rainbow: 2.2, grow: .214, wide: 1.25, shine: .52, shade: 0, rim: .05, speed: 28, light: 330 }, '«Преломление», «Глубина», «Блик», «Обводка», «Дисперсия»');
   c.on = false;
   assert.deepEqual([opts().drop.depth, opts().drop.rainbow, opts().drop.smear], [.01, 0, 0], '«Преломление по краям» off: a flat drop, its letters too (2026-12-24)');
   c.LIT = { wa: 241 };
@@ -216,8 +216,7 @@ test('the tab bar is ours with their drop, and every dial reaches the drop', () 
     '.bottomnav.lgx-drop.lgx-fit button{left:var(--dl);width:var(--dw);top:var(--dt,2.5px);bottom:var(--dt,2.5px);border-radius:var(--dr);padding:0 var(--dpr,0px) 0 var(--dpl,0px)}',
     '.bottomnav.lgx-drop.pnl-loss .lg-ink .npos{color:var(--nav-loss)!important}',
     '.bottomnav.lgx-drop.pnl-loss:not([data-lg-live=""]) button[data-nav="positions"][data-lg-on]{color:var(--nav-loss)!important}',
-    '.bottomnav.lgx-drop:not(.pnl-loss) .lg-ink .npos .navpill{background:var(--blue)!important}',
-    '.bottomnav.lgx-drop>.lg-drop::after{box-shadow:0 1px 8px rgba(0,0,0,calc(.15 * var(--lgsh,1)))}'])
+    '.bottomnav.lgx-drop:not(.pnl-loss) .lg-ink .npos .navpill{background:var(--blue)!important}'])
     assert.ok(html.includes(':root[data-glass="on"]:not([data-lgoff~="nav"]) ' + css), css);
   // the white plate as the owner's cTrader screenshot: a darker hairline at the round ends, a white hairline inside all round,
   // a soft shade cast in along the ends; the slab clipped to the capsule itself (a 30 px corner on the 32 px capsule stood past
@@ -392,29 +391,21 @@ test('the bar\'s plate bends at its rim, their pane, in their order, measured on
   assert.match(fl, /x: st \? 0 : pad, y: st \? 0 : pad/);
 });
 
-test('our other rows take the tab bar\'s drop and every slider becomes theirs (the owner\'s)', () => {
+test('our other rows take the tab bar\'s drop (the owner\'s); the sliders are ours again, the iPhone\'s (tests/iphone-switch.test.mjs)', () => {
   assert.match(sec('function lgxRowsOn(){', '\n'), /lgxSupported\(\) && lgNewOn\(\) && glassOn\(\);/);
   assert.match(sec('function subGlass(bar){', '\n}\n'), /if\(typeof lgxRowsOn === "function" && lgxRowsOn\(\)\)\{[\s\S]*lgxRow\(bar, "sub:"[\s\S]*return;\n  \}/, 'the sub-tabs: our capsule, their drop');
   assert.match(sec('function quickLens(root){', '\n}\n'), /if\(typeof lgxRowsOn === \"function\" && lgxRowsOn\(\)\)\{ box\.classList\.add\("mq-track"\); if\(feature === "lots"\) mqMarkLots\(\); lgxRow\(box, "mq:" \+ key\); return; \}/, 'every row of quick picks');
-  assert.match(sec('function lgsBind(el, v0, onInput, onDone){', '\n}\n'), /if\(typeof lgxRowsOn === \"function\" && lgxRowsOn\(\)\)\{ lgxSlider\(el, v0, onInput, onDone\); return; \}/, 'every slider');
   const row = sec('function lgxRow(row, kind){', '\n}\n');
   assert.match(row, /g\(row, Object\.assign\(\{ type: "tabs" \}, lgxRowOpts\(row\)\)\)/);
   assert.match(row, /const prev = old && old\.host !== row \? old\.inst : null, from = prev && !prev\.dead \? lgxNavWhere\(prev\) : null;/, 'read before it goes');
-  assert.match(row, /  lgxNavSure\(lgxNavCalm\(it\), true\);\n  _lgxRows\.set\(kind, \{ host: row, inst: it \}\);\n  if\(from\) lgxNavFrom\(it, from\);/, 'the drop flies on from the screen before, and no refresh of the new row cuts its flight');
+  assert.match(row, /  lgxSkin\(lgxNavSure\(lgxNavCalm\(it\), true\), row\);\n  _lgxRows\.set\(kind, \{ host: row, inst: it \}\);\n  if\(from\) lgxNavFrom\(it, from\);/, 'the drop flies on from the screen before, and no refresh of the new row cuts its flight');
   assert.match(row, /if\(old && old\.host !== row\)\{ try\{ g\.remove\(old\.host\); \}catch\(e\)\{\}/, 'the old row\'s tabs leave with it');
   assert.match(sec('function lgxMark(row){', '\n}\n'), /b\.setAttribute\("aria-selected", String\(on\)\)/, 'our «on» read as their mark');
-  assert.match(sec('function lgxRowOpts(row){', '\n}\n'), /const o = lgxNavOpts\(\);\n  if\(o\.bar === false \|\| \(row && row\.dataset && row\.dataset\.lgxBare\)\) return \{ bar: false, drop: o\.drop \};/, 'our dials, as on the bar');
-  const sl = sec('function lgxSlider(el, v0, onInput, onDone){', '\n}\n');
-  assert.match(sl, /inp\.type = "range"; inp\.min = "0"; inp\.max = "100"; inp\.step = "1";/);
-  assert.match(sl, /inp\.oninput = \(\) => \{ el\._v = \+inp\.value; onInput\(el\._v\); \};/, 'live as it moves');
-  assert.match(sl, /inp\.onchange = \(\) => \{ el\._v = \+inp\.value; onDone\(el\._v\); \};/, 'kept on release');
-  assert.match(sl, /_lgx\.glass\(el, \{ type: "slider" \}\)/);
-  assert.match(sl, /if\(!x\.isConnected\)\{ try\{ if\(_lgx\) _lgx\.glass\.remove\(x\); \}catch\(e\)\{\} _lgxSl\.delete\(x\); \}/, 'a closed sheet\'s sliders leave');
+  assert.match(sec('function lgxRowOpts(row){', '\n}\n'), /const o = lgxNavOpts\(\);\n  o\.drop\.grow = \+\(\.16 \* LG_UI\.depth\)\.toFixed\(3\); o\.drop\.wide = 1\.33;[^\n]*\n  if\(o\.bar === false \|\| \(row && row\.dataset && row\.dataset\.lgxBare\)\) return \{ bar: false, drop: o\.drop \};/, 'our dials, as on the bar');
   for (const css of [':root[data-glass="on"] .subtabs.lgx-row > .sub-glass{z-index:-1}', ':root[data-glass="on"] .subtabs.lgx-row > button{margin-block:4px;height:38px;min-height:0}',
     // the line is as tall as the box, nothing else in it: the count's frame cannot push «Позиции» under «Ордера»
-    '\n:root[data-glass="on"] .subtabs.lgx-row > button{padding-block:0;border-bottom-width:0;line-height:38px}\n',
-    '.lgs.lgx-sl > :is(.lgs-track,.lgs-knob){display:none}']) assert.ok(html.includes(css), css);
-  assert.match(html, /^var _lgxRows = new Map\(\), _lgxSl = new Set\(\);/m, '(var: read before its line may run)');
+    '\n:root[data-glass="on"] .subtabs.lgx-row > button{padding-block:0;border-bottom-width:0;line-height:38px}\n']) assert.ok(html.includes(css), css);
+  assert.match(html, /^var _lgxRows = new Map\(\);/m, '(var: read before its line may run)');
 });
 
 test('owner dock uses the demo optics in all three palettes and respects reduced transparency', () => {
@@ -439,8 +430,8 @@ test('owner dock uses the demo optics in all three palettes and respects reduced
     const o = c.lgxNavOpts();
     assert.ok(o.tint.includes('rgba(' + rgb + ',0.5)'));
     assert.deepEqual([o.bezel, o.depth, o.gap, o.blur, o.light], [21, 24, 10, .4, 0]);
-    assert.deepEqual([o.drop.frost, o.drop.veil, o.drop.grow, o.drop.rainbow, o.drop.light], [0, .85, .16, 1.1, 0]);
-    assert.equal(c.lgxRowOpts().drop.rainbow, 1.1);
+    assert.deepEqual([o.drop.frost, o.drop.veil, o.drop.grow, o.drop.rainbow, o.drop.light], [0, .85, .107, 1.1, 0]);
+    assert.deepEqual([c.lgxRowOpts().drop.rainbow, c.lgxRowOpts().drop.grow, c.lgxRowOpts().drop.wide], [1.1, .16, 1.33], 'the other rows keep the library\'s own lift');
   }
   c.DISP.on = false;
   c.LGQ = c.lgq(100);
