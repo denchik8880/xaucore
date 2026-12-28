@@ -164,24 +164,18 @@ test('everything of our glass but its bend is as it was: the same frost, colour,
   assert.match(sec('function lgPanelFilter(w, h, rad, band, scale){', '\n}\n'), /scale = \+\(2 \* \(lgoPane\(w, h\)\.max \|\| 1\)\)\.toFixed\(2\);/);
 });
 
-test('the tab bar is ours with their drop, and every dial reaches the drop', () => {
-  assert.match(sec('function lgxNavOn(){', '\n'), /lgxSupported\(\) && lgNewOn\(\) && glassOn\(\) && glassOn\("nav"\);/, 'the owner\'s');
-  const c = { LG_UI: { refract: 1, depth: 1, light: 1, line: 1 }, DISP: { on: true, drops: true, str: 50 }, on: true }; vm.createContext(c);
+test('the tab bar is ours with their glass and their drop, and every dial reaches the drop', () => {
+  assert.match(sec('function lgxNavOn(){', '\n'), /lgxSupported\(\) && lgNewOn\(\) && glassOn\(\) && glassOn\("nav"\);/);
+  const c = { LG_UI: { refract: 1, depth: 1, light: 1, line: 1 }, DISP: { on: true, drops: true, str: 50 }, on: true, LGQ: { b: .31, k: 1 }, lgq: v => ({ b: v === 100 ? .1 : .31, k: 1 }), document: { documentElement: { dataset: { theme: 'light' } } } }; vm.createContext(c);
   c.glassOn = () => c.on;
-  vm.runInContext(sec('function lgxNavOpts(){', '\n}\n') + '\n}\n' + sec('function lgxLitAngle(){', '\n}\n') + '\n}\nthis.f = lgxNavOpts;', c);
-  const opts = () => JSON.parse(JSON.stringify(c.f()));
-  assert.deepEqual(opts(), { bar: false, drop: { depth: 9, smear: 1, rainbow: 1.1, grow: .107, wide: 1.25, shine: .26, shade: 0, rim: 1, speed: 28, light: 330 } }, 'at our defaults: the shape, the edge and the flight of the iPhone\'s (tests/iphone-drop.test.mjs), no bar of theirs');
+  vm.runInContext(sec('const LGX_SITE = ', '\n') + '\n' + sec('function lgxLook(){', '\n') + '\n' + sec('function lgxNavOpts(){', '\n}\n') + '\n}\nthis.f = lgxNavOpts;', c);
+  const drop = () => JSON.parse(JSON.stringify(c.f().drop));
+  assert.deepEqual(drop(), { depth: 9, smear: 1, rainbow: 1.1, grow: .16, shine: .26, shade: .27, rim: 1, light: 0, frost: 0, veil: .85 }, 'at our defaults: the drop of the library\'s site (tests/site-drop.test.mjs)');
   Object.assign(c.LG_UI, { refract: 1.5, depth: 2, light: 2, line: 0 }); c.DISP.str = 100;
-  assert.deepEqual(opts().drop, { depth: 13.5, smear: 1, rainbow: 2.2, grow: .214, wide: 1.25, shine: .52, shade: 0, rim: .05, speed: 28, light: 330 }, '«Преломление», «Глубина», «Блик», «Обводка», «Дисперсия»');
+  assert.deepEqual(drop(), { depth: 13.5, smear: 1, rainbow: 2.2, grow: .32, shine: .52, shade: 0, rim: .05, light: 0, frost: 0, veil: .85 }, '«Преломление», «Глубина», «Блик», «Обводка», «Дисперсия»');
   c.on = false;
-  assert.deepEqual([opts().drop.depth, opts().drop.rainbow, opts().drop.smear], [.01, 0, 0], '«Преломление по краям» off: a flat drop, its letters too (2026-12-24)');
-  c.LIT = { wa: 241 };
-  assert.equal(opts().drop.light, 60, '«Свет от наклона»: lit from where our light is (10° steps)');
-  const light = sec('function lgxNavLight(){', '\n}\n');
-  assert.match(light, /if\(!d \|\| d\.busy\) return;/, 'never in flight');
-  assert.match(light, /if\(d\.o\.light === a \|\| now - _lgxLitT < 250\) return;/, 'in steps, four a second at most');
-  assert.match(light, /d\.set\(\{ light: a \}\)/, 'the drop alone: no refresh of the bar, no jump');
-  assert.match(html, /  if\(typeof lgxNavLight === "function"\) lgxNavLight\(\);[^\n]*\n\};/, 'our light\'s every step reaches it');
+  assert.deepEqual([drop().depth, drop().rainbow, drop().smear], [.01, 0, 0], '«Преломление по краям» off: a flat drop, its letters too (2026-12-24)');
+  assert.ok(!/lgxNavLight|lgxLitAngle/.test(html), 'its lamp stands over the bar, as on the site');
   const apply = sec('function lgxNavApply(){', '\n}\n');
   assert.match(apply, /g\(bar, Object\.assign\(\{ type: "tabs" \}, o\)\)/);
   assert.match(apply, /if\(bar\._lgxKey !== key\)\{ bar\._lgxKey = key; try\{ it\.set\(o\); \}catch\(e\)\{\} \}/, 'a changed dial reaches the drop');
@@ -216,7 +210,8 @@ test('the tab bar is ours with their drop, and every dial reaches the drop', () 
     '.bottomnav.lgx-drop.lgx-fit button{left:var(--dl);width:var(--dw);top:var(--dt,2.5px);bottom:var(--dt,2.5px);border-radius:var(--dr);padding:0 var(--dpr,0px) 0 var(--dpl,0px)}',
     '.bottomnav.lgx-drop.pnl-loss .lg-ink .npos{color:var(--nav-loss)!important}',
     '.bottomnav.lgx-drop.pnl-loss:not([data-lg-live=""]) button[data-nav="positions"][data-lg-on]{color:var(--nav-loss)!important}',
-    '.bottomnav.lgx-drop:not(.pnl-loss) .lg-ink .npos .navpill{background:var(--blue)!important}'])
+    '.bottomnav.lgx-drop:not(.pnl-loss) .lg-ink .npos .navpill{background:var(--blue)!important}',
+    '.bottomnav.lgx-drop>.lg-drop::after{box-shadow:0 1px 8px rgba(0,0,0,calc(.15 * var(--lgsh,1)))}'])
     assert.ok(html.includes(':root[data-glass="on"]:not([data-lgoff~="nav"]) ' + css), css);
   // the white plate as the owner's cTrader screenshot: a darker hairline at the round ends, a white hairline inside all round,
   // a soft shade cast in along the ends; the slab clipped to the capsule itself (a 30 px corner on the 32 px capsule stood past
@@ -391,7 +386,7 @@ test('the bar\'s plate bends at its rim, their pane, in their order, measured on
   assert.match(fl, /x: st \? 0 : pad, y: st \? 0 : pad/);
 });
 
-test('our other rows take the tab bar\'s drop (the owner\'s); the sliders are ours again, the iPhone\'s (tests/iphone-switch.test.mjs)', () => {
+test('our other rows take the tab bar\'s drop; the sliders are ours again, the iPhone\'s (tests/iphone-switch.test.mjs)', () => {
   assert.match(sec('function lgxRowsOn(){', '\n'), /lgxSupported\(\) && lgNewOn\(\) && glassOn\(\);/);
   assert.match(sec('function subGlass(bar){', '\n}\n'), /if\(typeof lgxRowsOn === "function" && lgxRowsOn\(\)\)\{[\s\S]*lgxRow\(bar, "sub:"[\s\S]*return;\n  \}/, 'the sub-tabs: our capsule, their drop');
   assert.match(sec('function quickLens(root){', '\n}\n'), /if\(typeof lgxRowsOn === \"function\" && lgxRowsOn\(\)\)\{ box\.classList\.add\("mq-track"\); if\(feature === "lots"\) mqMarkLots\(\); lgxRow\(box, "mq:" \+ key\); return; \}/, 'every row of quick picks');
@@ -401,14 +396,14 @@ test('our other rows take the tab bar\'s drop (the owner\'s); the sliders are ou
   assert.match(row, /  lgxSkin\(lgxNavSure\(lgxNavCalm\(it\), true\), row\);\n  _lgxRows\.set\(kind, \{ host: row, inst: it \}\);\n  if\(from\) lgxNavFrom\(it, from\);/, 'the drop flies on from the screen before, and no refresh of the new row cuts its flight');
   assert.match(row, /if\(old && old\.host !== row\)\{ try\{ g\.remove\(old\.host\); \}catch\(e\)\{\}/, 'the old row\'s tabs leave with it');
   assert.match(sec('function lgxMark(row){', '\n}\n'), /b\.setAttribute\("aria-selected", String\(on\)\)/, 'our «on» read as their mark');
-  assert.match(sec('function lgxRowOpts(row){', '\n}\n'), /const o = lgxNavOpts\(\);\n  o\.drop\.grow = \+\(\.16 \* LG_UI\.depth\)\.toFixed\(3\); o\.drop\.wide = 1\.33;[^\n]*\n  if\(o\.bar === false \|\| \(row && row\.dataset && row\.dataset\.lgxBare\)\) return \{ bar: false, drop: o\.drop \};/, 'our dials, as on the bar');
+  assert.match(sec('function lgxRowOpts(row){', '\n}\n'), /const o = lgxNavOpts\(\);\n  if\(row && row\.dataset && row\.dataset\.lgxBare\) return \{ bar: false, drop: o\.drop \};[^\n]*\n[^\n]*\n  return \{ \.\.\.o, tint: "var\(--cap-glass\)" \};/, 'our dials, as on the bar');
   for (const css of [':root[data-glass="on"] .subtabs.lgx-row > .sub-glass{z-index:-1}', ':root[data-glass="on"] .subtabs.lgx-row > button{margin-block:4px;height:38px;min-height:0}',
     // the line is as tall as the box, nothing else in it: the count's frame cannot push «Позиции» under «Ордера»
     '\n:root[data-glass="on"] .subtabs.lgx-row > button{padding-block:0;border-bottom-width:0;line-height:38px}\n']) assert.ok(html.includes(css), css);
   assert.match(html, /^var _lgxRows = new Map\(\);/m, '(var: read before its line may run)');
 });
 
-test('owner dock uses the demo optics in all three palettes and respects reduced transparency', () => {
+test('the dock is the site\'s in all three palettes, the same for everyone; Safari\'s way stays the owner\'s and respects reduced transparency', () => {
   const dataset = {}, profile = { revision: 1, blur: .4, frost: 0, veil: .85, tint: .5 };
   const c = {
     LG_UI: { refract: 1, depth: 1, light: 1, line: 1 }, DISP: { on: true, drops: true, str: 50 },
@@ -417,26 +412,27 @@ test('owner dock uses the demo optics in all three palettes and respects reduced
     lgNewOn: () => true, glassOn: () => true, ownerPreview: () => null
   };
   vm.createContext(c);
-  vm.runInContext(sec('function lgxSupported(){', 'function lgxNavOpts(){') +
-    ['lgxNavOpts()', 'lgxLitAngle()', 'lgxRowOpts(row)'].map(n => sec('function ' + n + '{', '\n}\n') + '\n}\n').join(''), c);
+  vm.runInContext(sec('function lgxSupported(){', 'function lgxNavOpts(){').replace(/\/\* THE BAR'S GLASS[\s\S]*?\*\//, '') +
+    ['lgxNavOpts()', 'lgxRowOpts(row)'].map(n => sec('function ' + n + '{', '\n}\n') + '\n}\n').join(''), c);
   assert.equal(c.lgxNavOn(), false, 'ordinary non-Chromium session retains the app fallback');
+  c.LG_LENS = true; assert.equal(c.lgxNavOn(), true, 'and in Chromium it is there for everyone'); c.LG_LENS = false;
   c.ownerPreview = () => profile;
   assert.equal(c.lgxNavOn(), true, 'copy engine');
   c.matchMedia = c.window.matchMedia = () => ({ matches: true });
   assert.equal(c.lgxNavOn(), false);
   c.matchMedia = c.window.matchMedia = () => ({ matches: false });
   for (const [theme, tone, rgb] of [['light', '', '255,255,255'], ['dark', '', '72,72,76'], ['dark', 'aurora', '52,62,104']]) {
-    Object.assign(dataset, { theme, tone });
-    const o = c.lgxNavOpts();
+    Object.assign(dataset, { theme, tone }); c.ownerPreview = () => profile;
+    const o = c.lgxNavOpts(), r = c.lgxRowOpts();
     assert.ok(o.tint.includes('rgba(' + rgb + ',0.5)'));
     assert.deepEqual([o.bezel, o.depth, o.gap, o.blur, o.light], [21, 24, 10, .4, 0]);
-    assert.deepEqual([o.drop.frost, o.drop.veil, o.drop.grow, o.drop.rainbow, o.drop.light], [0, .85, .107, 1.1, 0]);
-    assert.deepEqual([c.lgxRowOpts().drop.rainbow, c.lgxRowOpts().drop.grow, c.lgxRowOpts().drop.wide], [1.1, .16, 1.33], 'the other rows keep the library\'s own lift');
+    assert.deepEqual([o.drop.frost, o.drop.veil, o.drop.grow, o.drop.rainbow, o.drop.light], [0, .85, .16, 1.1, 0]);
+    assert.deepEqual([r.drop.rainbow, r.drop.grow, r.tint], [1.1, .16, 'var(--cap-glass)']);
+    c.ownerPreview = () => null; assert.deepEqual(c.lgxNavOpts(), o, 'the same for everyone'); assert.deepEqual(c.lgxRowOpts(), r);
   }
+  assert.deepEqual({ ...c.lgxRowOpts({ dataset: { lgxBare: '1' } }) }, { bar: false, drop: c.lgxNavOpts().drop }, '«Период»: buttons with bodies of their own');
   c.DISP.on = false;
   c.LGQ = c.lgq(100);
   assert.equal(c.lgxNavOpts().blur, 0);
   assert.equal(c.lgxRowOpts().drop.rainbow, 0);
-  c.ownerPreview = () => null;
-  assert.equal(c.lgxNavOpts().bar, false);
 });
