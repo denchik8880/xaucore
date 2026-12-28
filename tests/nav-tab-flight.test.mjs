@@ -194,7 +194,7 @@ test('a bar rebuilt under a finger: the press goes on in the new tabs, the drop 
 test('the bar applies it: every instance of theirs calmed, a rebuilt bar carried, the library asked for early', () => {
   const apply = sec('function lgxNavApply(){', '\n}\n');
   assert.match(apply, /if\(_lgxBar && _lgxBar !== bar\)\{ try\{ if\(_lgx\)\{ from = lgxNavWhere\(_lgx\.glass\.get\(_lgxBar\)\); _lgx\.glass\.remove\(_lgxBar\); \} \}catch\(e\)\{\} _lgxBar = null; \}/, 'read before it goes');
-  assert.match(apply, /const n = lgxSkin\(lgxNavSure\(lgxNavCalm\(lgxInkKeep\(lgxEase\(g\(bar, Object\.assign\(\{ type: "tabs" \}, o\)\)\)\)\)\), bar\); bar\._lgxKey = key; _lgxBar = bar; if\(n\.bar\) bar\.classList\.add\("xc-pane"\); else lgxNavPlate\(bar\); if\(from\) lgxNavFrom\(n, from\);/);
+  assert.match(apply, /const n = lgxSkin\(lgxNavSure\(lgxNavCalm\(lgxInkKeep\(lgxEase\(g\(bar, Object\.assign\(\{ type: "tabs" \}, o\)\)\)\)\)\), bar\); bar\._lgxKey = key; _lgxBar = bar; if\(preview && n\.bar\) bar\.classList\.add\("xc-pane"\); if\(from\) lgxNavFrom\(n, from\);/);
   assert.ok(apply.indexOf('  lgxSkin(lgxNavSure(lgxNavCalm(it)), bar);\n') > 0 && apply.indexOf('  lgxSkin(lgxNavSure(lgxNavCalm(it)), bar);\n') < apply.indexOf('it.set(o)'), 'a bar made before this is calmed before a dial or the light reaches it');
   // their 330 KB on the way while the market is made ready - the owner's alone (html.lgnew before the first paint)
   assert.match(html, /function lgxLoad\(\)\{[\s\S]*?\n\}\n(\/\/[^\n]*\n)+if\(lgNewOn\(\)\) lgxLoad\(\);\n/);
@@ -203,7 +203,7 @@ test('the bar applies it: every instance of theirs calmed, a rebuilt bar carried
   assert.ok(!/lgxNavCalm|_lgxCalm/.test(fs.readFileSync(new URL('../public/vendor/liquid-glass/liquid-glass.js', import.meta.url), 'utf8')));
 });
 
-test('the public glass bar always marks one tab - R7\'s channel is «Мой cTrader»\'s - and everyone else\'s marks as before', () => {
+test('the owner\'s bar always marks one tab - R7\'s channel is «Мой cTrader»\'s - and everyone else\'s marks as before', () => {
   const c = {}; vm.createContext(c);
   vm.runInContext(sec('const NAV_TABS = ', '\n') + '\n' + sec('function navIndexOf(t){', '\n') + '\nthis.at = navIndexOf; this.tabs = NAV_TABS;', c);
   // every screen render() draws lies under one tab
@@ -211,7 +211,7 @@ test('the public glass bar always marks one tab - R7\'s channel is «Мой cTra
   assert.ok(screens.includes('channel') && screens.length >= 14, screens.join());
   for(const s of screens){ const i = c.at(s); assert.ok(i >= 0 && i < 5, s); }
   assert.equal(c.at('channel'), 3, 'the channel opens from «Мой cTrader»');
-  const own = sec('function bottomNav(){', '  const ti = navIndexOf(t);');
+  const own = sec('if(typeof lgxNavOn === "function" && lgxNavOn()){', '\n  }\n');
   assert.match(own, /const cur = navIndexOf\(t\);\n    const row = NAV_ICONS\.map\(\(x, i\) => \{ const on = i === cur, /);
   assert.match(r, /const lgxOn = keepBar\.classList\.contains\("lgx-drop"\) \? navIndexOf\(t\) : -1;/);
   assert.match(r, /const on = lgxOn >= 0 \? i === lgxOn : NAV_ICONS\[i\]\[3\]\.includes\(t\);/, 'our own bar: its lists, as before');

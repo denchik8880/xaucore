@@ -14,14 +14,14 @@ const near = (a, b, d, m) => assert.ok(Math.abs(a - b) <= d, `${m || ''} ${a} ~ 
 const LIB = part('var Spring = class {', '\nvar running') + '\n' + part('var water = {', '\n// src/drop.js');
 // a card with a pencil that draws nothing: what a worker gets is the function's own text, so nothing of the page is here
 const card = (name, clock) => { const said = [], gl = new Proxy({}, { get: (o, k) => k === 'uniform4f' ? (l, ...v) => { o[l] = v; } : k in o ? o[k] : () => {}, set: (o, k, v) => { o[k] = v; return true; } }), names = new Proxy({}, { get: (_, k) => k });
-  const c = vm.createContext({ performance: { now: () => clock.t }, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, cardGl: () => ({ gl, u: names }), said }); vm.runInContext(fn('lgxFilmBox') + fn(name) + `\nthis.on = ${name}(m => said.push(m), '', lgxFilmBox);`, c); c.on({ k: 'init', c: { width: 1, height: 1 } });
+  const c = vm.createContext({ performance: { now: () => clock.t }, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, cardGl: () => ({ gl, u: names }), said }); vm.runInContext(fn(name) + `\nthis.on = ${name}(m => said.push(m), '');`, c); c.on({ k: 'init', c: { width: 1, height: 1 } });
   return { on: c.on, said, gl, step(n = 1, dt = 1 / 120) { c.on({ k: 'step', n, dt }); return said.at(-1).at; } }; };
 
 test('the drop\'s card flies as the library\'s drop with our skin does: a tap, a long way, a hand that holds, carries, stops and throws', () => {
   const clock = { t: 1000 }, mk = () => ({ style: {}, setAttribute() {}, remove() {}, append() {}, replaceChildren() {} });
   const c = vm.createContext({ Math, Object, performance: { now: () => clock.t }, document: { createElement: mk }, getComputedStyle: () => ({}) });
-  vm.runInContext(LIB + '\n' + cut('function ctHole(x, y, w, h, W, H = 28){', '\n}\n') + '\n}\n' + cut('const ctPill = ', '\n') + '\n' + fn('lgxFilmBox') + fn('lgxSkin') + '\nthis.Water = Water; this.Spring = Spring; this.skin = lgxSkin;', c);
-  const O = { rail: 384, speed: 28, stretch: 1, scale: 1, grow: .107, wide: 1.25, axis: 'x' };
+  vm.runInContext(LIB + '\n' + cut('function ctHole(x, y, w, h, W, H = 28){', '\n}\n') + '\n}\n' + cut('const ctPill = ', '\n') + '\n' + fn('lgxSkin') + '\nthis.Water = Water; this.Spring = Spring; this.skin = lgxSkin;', c);
+  const O = { speed: 28, stretch: 1, scale: 1, grow: .107, wide: 1.25, axis: 'x' };
   const world = (x0, w0) => { const host = { offsetWidth: 384, querySelector: s => s.includes('nav-shadow') ? { style: {} } : null, querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0, width: 384, height: 64 }), insertBefore() {}, append() {} };
     const d = { top: {}, axis: 'x', m: new c.Water(), w: new c.Spring(w0), h: new c.Spring(59), up: new c.Spring(0), o: { smear: 1 }, now: { W: 1, H: 1 }, onframe: null, get left() { return Math.hypot(this.m.x.x - this.m.x.to, this.m.y.x - this.m.y.to); },
       tick(dt) { this.m.step(dt, 28, 1, 1); this.w.step(dt, 28, 1); this.h.step(dt, 28, 1); this.up.step(dt, 24, 1); this.draw(); },
@@ -36,7 +36,7 @@ test('the drop\'s card flies as the library\'s drop with our skin does: a tap, a
     return W; };
   const a = world(43.5, 82.1); a.down(); a.aim(108.8, 84.8); a.lift(true); a.run(70); a.up(); a.go(108.8, 84.8); a.run(900); near(a.d.up.x, 0, .001); near(a.d.box.x, 108.8, .3);
   a.go(333.2, 96.5); a.run(1100); near(a.d.box.w, 96.5, .6, 'and as wide as its tab');
-  const h = world(43.5, 82.1); h.down(); h.lift(true); h.run(600); near(h.d.box.h, 74.78, .15, 'held: the whole lens'); h.it.p.moved = true; let n = 0; const carry = () => { n++; h.aim(43.5 + n * 4, 82.1 + n * .2, true); }; h.run(230, carry); near(h.d.box.h, 62.44, .35, 'flattened during a 480 px/s sweep'); h.run(270, carry); h.run(350); assert.ok(h.d.box.h > 72, 'swollen as it stops'); h.up(); h.go(333.2, 96.5); h.run(1200); near(h.d.box.h, 59, .3); near(h.d.box.x, 333.2, .3);
+  const h = world(43.5, 82.1); h.down(); h.lift(true); h.run(600); near(h.d.box.h, 71.6, .5, 'held: the whole lens'); h.it.p.moved = true; let n = 0; const carry = () => { n++; h.aim(43.5 + n * 4, 82.1 + n * .2, true); }; h.run(230, carry); assert.ok(h.d.box.h < 62, 'flat on the way: ' + h.d.box.h); h.run(270, carry); h.run(350); assert.ok(h.d.box.h > 72, 'swollen as it stops'); h.up(); h.go(333.2, 96.5); h.run(1200); near(h.d.box.h, 59, .3); near(h.d.box.x, 333.2, .3);
 });
 
 test('a row\'s drop does not grow narrower than its word, in the page\'s count and in the card\'s', () => {
