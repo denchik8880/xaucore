@@ -2474,6 +2474,11 @@ button.switch::after{content:"";position:absolute;inset:-9px -6px}   /* (a finge
 .switch .ct-in{width:64px;height:28px;background:var(--cttint);transform:translateY(-50%) scale(.8) translateX(calc(var(--ctx)*-1))}
 .lgs .ct-in{width:var(--cttw);height:var(--ctth);background:var(--sl-off);transform:translateY(-50%) scale(.9) translateX(calc(var(--ctx)*-1))}
 .lgs .ct-in::before{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--ctx) + 3px);border-radius:99px;background:var(--sl-on)}
+/* drawn by the graphics card while it moves (ctCard): the plain one is there and takes the finger, unseen */
+.ct-gl{position:absolute;left:0;top:0;z-index:1;pointer-events:none;visibility:hidden;transform-origin:0 0}
+.gl>.ct-gl{visibility:visible}
+.ct-gl>canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.switch.gl::before,:is(.switch,.lgs).gl>:is(.knob,.lgs-track,.lgs-knob){opacity:0;transition:none}
 /* the corners a hair squarer than a circle's, as Apple's (an older browser passes over the line) */
 .switch::before,.switch .knob,.lgs-knob,.ct-in,:is(.switch,.lgs).live > :is(.knob,.lgs-knob)::before,:is(.switch,.lgs).live > :is(.knob,.lgs-knob)::after{corner-shape:superellipse(1.17)}
 /* ---- the sheets' own scroll indicator (scrollInd): the browser's overlay bar ran straight past their rounded
@@ -3822,6 +3827,15 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 .lgx-count{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;font-style:normal}
 .lgx-count>.navpill{right:auto;transform-origin:50% 50%}
 .bottomnav.pnl-loss>.lgx-count>.navpill[data-of="positions"]{background:var(--nav-loss)}
+/* while the graphics card draws the lifted drop (lgxGlSkin) the layers it draws instead step back: they keep their place and take the finger as before */
+[data-lgx-gl]>:is(.nav-neutral,.nav-shadow,.lg-pill,.lgx-shade),.lgx-row[data-lgx-gl]>button,[data-lgx-gl]>.lg-pane>:is(.lg-tint,.lg-light){opacity:0!important}
+.lgx-gl{position:absolute;left:0;top:0;z-index:3;visibility:hidden;border-radius:0!important;transform-origin:0 0}
+[data-lgx-gl]>.lgx-gl{visibility:visible}
+/* (until its first picture is there the tab the pill lies on keeps its colour: the library has already put it out) */
+.lg-tabs[data-lgx-wait] button[data-lgx-here]{color:var(--lg-accent)!important}
+.bottomnav.pnl-loss[data-lgx-wait] button[data-nav="positions"][data-lgx-here]{color:var(--nav-loss)!important}
+.bottomnav.pnl-loss[data-lgx-wait] button[data-nav="positions"][data-lgx-here] .navpill{background:var(--nav-loss)}
+.lgx-gl>canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss:not([data-lg-live=""]) button[data-nav="positions"][data-lg-on]{color:var(--nav-loss)!important}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss:not([data-lg-live=""]) button[data-nav="positions"][data-lg-on] .navpill{background:var(--nav-loss)}
 </style>
@@ -5661,6 +5675,13 @@ function xcKeep(still){
 // (Math.abs, here and wherever a wait is counted by the device's clock, 2026-12-24: set back an hour - by hand, by the network -, it
 // put every mark an hour ahead, and nothing was written or sent until it had caught up)
 function saveTick(){ if(!saveTimer && Math.abs(Date.now() - _saveAt) >= 4000) save(true); }
+/* A FINGER ON THE GLASS (user 2026-12-28: «лагает»). The whole market written to the disk and sent is 30-100 ms of a phone, and it came 1 and 3.5 s after anything done: in the middle of the
+   next drag of the bar's drop, of a slider, of the chart. What can wait does: until the finger has been off it for half a second, eight seconds at most. A trade is not among it: the server
+   hears of it at once (xcBeatBooks), and an app that is put away writes everything (saveNow) */
+function handBusy(){
+  const now = Date.now(); return (typeof CALMQ !== "undefined" && performance.now() - CALMQ.hand < 450) || (typeof _xcPtrs !== "undefined" && [..._xcPtrs.values()].some(t => now - t < 8000));
+}
+function handFree(fn, t0 = Date.now()){ if(handBusy() && Math.abs(Date.now() - t0) < 8000) setTimeout(() => handFree(fn, t0), 150); else fn(); }
 function save(calm){
   if(typeof XC !== "undefined" && XC && XC._early) return;         // (the opening's picture: nothing is written yet, xcEarly)
   if(calm !== true) _saveSoon = true;
@@ -5673,7 +5694,7 @@ function save(calm){
     saveTimer = null; _saveAt = Date.now();
     const still = !_saveSoon; _saveSoon = false;
     if(!still && typeof xcBeatBooks === "function") xcBeatBooks();       // (a trade: the server hears of it at once, in a few KB)
-    _idle(()=> xcKeep(still), still ? 800 : 120);
+    _idle(()=> typeof handFree === "function" ? handFree(() => xcKeep(still)) : xcKeep(still), still ? 800 : 120);
     if(typeof xcPushState === "function") xcPushState(false, still);     // mirror to the server (debounced)
   }, calm === true ? 1000 : Math.min(1000, Math.max(250, 1000 - (Date.now() - _saveAt))));
 }
@@ -13676,6 +13697,56 @@ let _sheetAt = -1e9;                                             // when the ope
 // was, «Закрыть позицию по рынку» where a row was - and answered a question nobody had seen (2026-12-24). false: too soon
 const sheetArmed = e => fingerT(e) - _sheetAt >= 650;
 let modalEl = null, OT = null, _otMenu = null, _lotList = null;                 // the open sheet; the order ticket («Разместить ордер») and its menu
+/* A PICTURE OF THE GRAPHICS CARD ON A THREAD OF ITS OWN (user 2026-12-28: «лагает она как зайти в игру, ползунок тоже»): the tab bar's drop (lgxCard) and the pill of
+   a switch and a slider (ctCard). Moved by the page, every frame of theirs restyled, laid out and painted the sheet under them again, and stood still while the page
+   was busy with something else. A card is a canvas whose WebGL 2 and whose clock live in a worker; the page only says where to. Both functions below are sent to the
+   worker as their own text and name nothing outside themselves. cardGl: the program made ready -> { gl, u: the places of its numbers }, null: there is none */
+function cardGl(cv, GLSL, names, post, ready){
+  const gl = cv.getContext("webgl2", { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true }), g = { gl, u: null }; if(!gl){ post({ ok: false }); return g; }
+  const start = () => {
+    const p = gl.createProgram(), sh = (t, x) => { const a = gl.createShader(t); gl.shaderSource(a, x); gl.compileShader(a); gl.attachShader(p, a); };
+    sh(gl.VERTEX_SHADER, "#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}"); sh(gl.FRAGMENT_SHADER, GLSL); gl.linkProgram(p); made(p, gl.getExtension("KHR_parallel_shader_compile"));
+  };
+  const made = (p, par) => {                                       // (asked for too soon, the answer is waited for: 50-150 ms of a phone)
+    if(gl.isContextLost()) return; if(par && !gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR)) return requestAnimationFrame(() => made(p, par));
+    if(!gl.getProgramParameter(p, gl.LINK_STATUS)) return post({ ok: false, why: gl.getProgramInfoLog(p) + " " + gl.getAttachedShaders(p).map(x => gl.getShaderInfoLog(x)).join(" ") });
+    gl.useProgram(p); const u = {}; for(const n of names) u[n] = gl.getUniformLocation(p, n);
+    gl.viewport(0, 0, cv.width, cv.height); if(ready) ready(gl, u); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);   // (drawn once, unseen: some cards make a program ready only as it is used)
+    g.u = u; requestAnimationFrame(() => { if(g.u === u) post({ ok: true }); });   // (told once a frame of its own has come: a browser that gives a worker none would show nothing of it)
+  };
+  if(cv.addEventListener){ cv.addEventListener("webglcontextlost", e => { e.preventDefault(); g.u = null; post({ ok: false }); }); cv.addEventListener("webglcontextrestored", start); }
+  start(); return g;
+}
+/* the page's end of it. ok: null - still being made (what is asked of it waits there), false - there is none, everything is drawn as before. up(id): its first picture is there;
+   lost(): the card took it back. In the Android app (a WebView) the card stays on the page's own thread: whether a worker's canvas is shown there nobody could tell us, and a tab bar
+   without its labels is worse than a flight that waits - so there the page waits for the flight instead (lgxFlown). xc_card "worker" / "page" on a device tries the other one */
+function cardHere(){
+  let v = null; try{ v = localStorage.getItem("xc_card"); }catch(e){}
+  return v === "worker" ? false : v === "page" || /; wv\)|\bXAUCOREApp\//.test(navigator.userAgent) || typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" || !HTMLCanvasElement.prototype.transferControlToOffscreen;
+}
+function cardMake(engine, GLSL){
+  const g = { ok: false, key: "", id: 0, send(){}, here: cardHere() }, lost = () => { g.ok = false; g.key = ""; if(g.lost) g.lost(); };
+  const heard = m => { if(m.ok === true){ g.ok = true; g.key = ""; if(g.made) g.made(); } else if(m.ok === false){ if(m.why) console.warn("card", m.why); lost(); } else if(m.up && g.up) g.up(m.up); else if(m.at && g.at) g.at(m.at); };
+  try{
+    if(typeof OffscreenCanvas === "undefined") return g;             // (the labels are printed on one)
+    const c = g.c = document.createElement("canvas"); g.ok = null;
+    if(g.here){ const on = engine(heard, GLSL); g.send = on; on({ k: "init", c }); }
+    else{
+      const far = c.transferControlToOffscreen(), url = URL.createObjectURL(new Blob(["const cardGl=" + cardGl + ",on=(" + engine + ")(m=>postMessage(m)," + JSON.stringify(GLSL) + ");onmessage=e=>on(e.data)"], { type: "text/javascript" })), w = g.w = new Worker(url); URL.revokeObjectURL(url);
+      w.onmessage = e => heard(e.data); w.onerror = e => { console.warn("card", e && e.message); lost(); };
+      g.send = (m, t) => w.postMessage(m, t || []); g.send({ k: "init", c: far }, [far]);
+    }
+    setTimeout(() => { if(g.ok === null) lost(); }, 6000);           // (no word of it: as before, until there is one)
+  }catch(e){ g.ok = false; }
+  return g;
+}
+// a CSS colour as the card wants it: 0..1, its colour times its cover
+function cardInk(s){
+  s = String(s || "").trim(); const h = /^#([\da-f]{3,8})$/i.exec(s);
+  if(h){ const v = h[1].length < 5 ? [...h[1]].map(x => x + x).join("") : h[1], q = [0, 2, 4, 6].map(i => i < v.length ? parseInt(v.slice(i, i + 2), 16) / 255 : 1); return [q[0] * q[3], q[1] * q[3], q[2] * q[3], q[3]]; }
+  const m = /(rgba?|color)\(([^)]*)\)/.exec(s); if(!m) return [0, 0, 0, 0];
+  const n = m[2].match(/-?[\d.]+(?:e-?\d+)?/g).map(Number), k = m[1] === "color" ? 1 : 255, a = n.length > 3 ? n[3] : 1; return [n[0] / k * a, n[1] / k * a, n[2] / k * a, a];
+}
 /* THE MOTION OF THE SWITCH AND THE SLIDER, the iPhone's (user 2026-12-25, the file toggle.html; the look is in the CSS at .switch).
    One ball for both: four springs - where it is (0 … 1), its height, how clear it is, how far its speed draws it out. It answers the touch, not the
    click: under a finger, and until it has nearly arrived, it is big and clear; then it is white and small again. At rest there is no loop and
@@ -13713,17 +13784,94 @@ function ctPaint(b, at, left, W, H){
   put("--cton", (clamp(b.go.x, 0, 1) * 100).toFixed(1) + "%");
   put("--cthole", c < .01 ? "none" : ctHole(at - w / 2 + 1, H / 2 - h / 2 + 1, w - 2, h - 2, W));
 }
+/* THE PILL ON THE MOVE IS A CARD'S PICTURE (2026-12-28). The same springs (ctBall: their numbers go along), the same layers in the same order as the CSS at .switch.live: the
+   track with the hole, the shadows outside the pill, in it the track once more round its middle, the white that goes, the edge of the glass. At rest the plain CSS is there, under a
+   finger and on the way the canvas: they change places in one frame, when its first picture is ready. */
+const CT_GLSL = `#version 300 es
+precision highp float;
+uniform vec4 V,A,B,C,I,F,T,Y,U,W,E,S,R;     // the canvas; the track: its start, width, height, middle; the pill: its middle, width, height, how clear; the end of the fill, how small the lens shows it, a switch or a slider, how far on; the colours: on, off, tint, body, the edge above and below, its shade, the shadow, the line round it
+out vec4 o;
+vec4 over(vec4 a,vec4 b){return b+a*(1.-b.a);}
+float cap(vec2 p,vec2 h,float n){float r=min(h.x,h.y);vec2 q=abs(p)-h+r;if(q.x>0.&&q.y>0.){vec2 a=q/r;float l=pow(pow(a.x,n)+pow(a.y,n),1./n)+1e-5;return(1.-l)*r/length(pow(a/l,vec2(n-1.)));}return r-max(q.x,q.y);}float cap(vec2 p,vec2 h){return cap(p,h,2.25);}   // how deep inside; the corners a hair squarer than a circle's (corner-shape 1.17)
+float soft(float d,float b){float s=sqrt(b*b*.25+.09/(V.x*V.x));return 1./(1.+exp(clamp(1.7*d/s,-40.,40.)));}
+float in_(float d){return clamp(d*V.x+.5,0.,1.);}
+vec4 track(vec2 q,float k){vec2 h=A.yz*.5;float n=C.z>.5&&k==1.?2.:2.25,a=clamp(cap(q-vec2(h.x,0.),h,n)*V.x*k+.5,0.,1.);if(C.z<.5)return mix(F,I,C.w)*a;   // the track, q from its start; k: how small it is shown
+  return over(F*a,I*clamp(cap(q-vec2(C.x*.5,0.),vec2(max(C.x,1e-3),A.z)*.5,n)*V.x*k+.5,0.,1.)*a);}
+void main(){vec2 p=vec2(gl_FragCoord.x,V.w-gl_FragCoord.y)/V.x+V.yz,q=p-vec2(A.x+B.x,A.w),h=B.yz*.5;float d=cap(q,h),i=in_(d);vec4 c=vec4(0),tint=C.z<.5?mix(F,I,C.w):T;
+  if(i<1.){c=track(p-vec2(A.x,A.w),1.)*(B.w<.01?1.:1.-in_(cap(q,h-1.)));
+    vec4 s=I*(.14*B.w)*soft(-cap(q-vec2(0.,6.),h),18.);s=over(s,S*soft(-cap(q-vec2(0.,2.),h),8.));s=over(s,R*B.w*in_(d+.75));c=over(c,s*(1.-i));}
+  if(i>0.){vec4 a=track(vec2(B.x+q.x/C.y,q.y/C.y),C.y);a=over(a,vec4(1.-B.w));
+    vec4 g=W;g=over(g,E*soft(cap(q-vec2(0.,4.),h),5.));g=over(g,tint*soft(d-1.8,.6));g=over(g,U*soft(cap(q+vec2(0.,1.),h),1.));g=over(g,Y*soft(cap(q-vec2(0.,1.),h),1.5));a=over(a,g*B.w);c=mix(c,a,i);}
+  o=c;}`;
+function ctCard(post, GLSL){
+  const spring = () => ({ x: 0, to: 0, v: 0, f: 0, b: 0 }), step = (s, dt) => { s.v += (s.to - s.x) * s.f * dt; s.x += s.v * dt; s.v -= s.v * s.b * dt; };
+  let cv = null, G = null, o = null, s = null, held = 0, on = false, raf = 0, last = 0, told = 0;
+  // one step: ctBall's, the sizes the page's (CT)
+  const tick = dt => {
+    const c = o.ct; for(let i = 0, n = Math.max(4, Math.ceil(dt / .008)); i < n; i++){
+      const far = held || Math.abs(s.go.to - s.go.x) >= .3;
+      s.size.to = !far ? c.rest : o.liquid ? c.press : c.flat; s.clear.to = far && o.liquid ? 1 : 0; s.wave.to = c.stretch * Math.min(1.2, Math.abs(s.go.v) * o.way / 230);
+      for(const k in s) step(s[k], dt / n);
+    }
+    return !held && Object.values(s).every(a => Math.abs(a.to - a.x) + Math.abs(a.v) / 60 < 2e-3);
+  };
+  const draw = () => {
+    const { gl, u } = G, e = s.wave.x, w = s.size.x * o.ct.wide * (1 + e), h = s.size.x / (1 + e), c = Math.min(1, Math.max(0, s.clear.x)), x = o.liquid ? s.edge.x : 0, l = Math.min(x, x * .3), r = Math.max(x, x * .3), at = o.start + s.go.x * o.way + x - l;
+    gl.uniform4f(u.A, l, o.W + r - l, o.kind ? o.H - Math.abs(x) / 7 : o.H, o.mid); gl.uniform4f(u.B, at, w, h, c); gl.uniform4f(u.C, at + 3, o.kind ? .9 : .8, o.kind, Math.min(1, Math.max(0, s.go.x))); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if(told !== o.id){ told = o.id; post({ up: o.id }); }
+  };
+  const run = t => { raf = 0; if(!on || !G.u) return; const dt = last ? Math.min(.05, Math.max(0, (t - last) / 1e3)) : 1 / 60; last = t; const rest = tick(dt); draw(); if(rest) last = 0; else raf = requestAnimationFrame(run); };
+  const wake = () => { if(on && !raf && G.u && !o.still) raf = requestAnimationFrame(run); };
+  return m => {
+    if(m.k === "init"){ cv = m.c; G = cardGl(cv, GLSL, "VABCIFTYUWESR", post, (gl, u) => { gl.uniform4f(u.V, 1, 0, 0, 1); gl.uniform4f(u.A, 0, 9, 4, 2); gl.uniform4f(u.B, 3, 4, 4, .5); }); return; }
+    const u = G && G.u, gl = G && G.gl; if(!u) return;
+    if(m.k === "up"){
+      o = m.o; s = {}; for(const n in m.s){ s[n] = spring(); [s[n].x, s[n].to, s[n].v, s[n].f, s[n].b] = m.s[n]; } held = m.held; on = true; last = 0;
+      if(cv.width !== o.w || cv.height !== o.h){ cv.width = o.w; cv.height = o.h; gl.viewport(0, 0, o.w, o.h); } for(const n in o.u) gl.uniform4fv(u[n], o.u[n]); draw(); wake();
+    }
+    else if(!on) return;
+    else if(m.k === "to"){ s.go.to = m.to; s.go.f = m.f; s.go.b = m.b; if(s.edge) s.edge.to = m.edge; held = m.held; o.liquid = m.liquid; wake(); }
+    else if(m.k === "step"){ for(let i = 0; i < m.n; i++) tick(m.dt); draw(); post({ at: [s.go.x, s.size.x, s.clear.x, s.wave.x, s.edge.x] }); }   // (o.still: the test's clock)
+    else if(m.k === "down"){ on = false; if(raf){ cancelAnimationFrame(raf); raf = 0; } }
+  };
+}
+// two of them: a second switch may be tapped while the first one is still settling; a third one, and everything until they are ready, is drawn by the page as before
+const _ctCards = [];
+function ctCards(n = 2){ while(_ctCards.length < n) _ctCards.push(cardMake(ctCard, CT_GLSL)); return _ctCards; }
+function ctCardOn(b){
+  if(MO.soft || typeof cardMake !== "function") return false;
+  const g = ctCards().find(g => g.ok && !g.of), el = b.el; if(!g) return false;
+  const w = el.offsetWidth, h = el.offsetHeight, q = el.getBoundingClientRect(); if(!w || !h || !q.width) return false;
+  const z = q.width / w, R = devicePixelRatio || 1, s = z * R, m = 28, slider = b.kind === 1, hh = slider ? 46 : 28, fit = v => (Math.round(v * R) / R), x0 = (fit(q.left - m * z) - q.left) / z, y0 = (fit(q.top + q.height / 2 - (hh / 2 + m) * z) - q.top) / z;
+  const st = getComputedStyle(el), v = n => cardInk(st.getPropertyValue(n)), line = st.getPropertyValue("--ct-line").trim().split(/\s+/).map(Number), la = parseFloat(st.getPropertyValue("--ct-la")) || 0, cw = Math.ceil((w + 2 * m) * s), ch = Math.ceil((hh + 2 * m) * s);
+  const box = g.box || (g.box = document.createElement("i")); box.className = "ct-gl"; box.setAttribute("aria-hidden", "true"); if(g.c.parentNode !== box) box.append(g.c);
+  box.style.cssText = "transform:translate(" + x0.toFixed(4) + "px," + y0.toFixed(4) + "px);width:" + (cw / s).toFixed(4) + "px;height:" + (ch / s).toFixed(4) + "px"; el.append(box);
+  const id = ++g.id, n = a => [a.x, a.to, a.v, a.f, a.b], on = v(slider ? "--sl-on" : "--sw-on");
+  g.of = b; b.card = g; b.told = "";
+  g.lost = () => { ctCardOff(b); if(_ctLive.has(b)) ctDress(b); }; g.up = k => { if(k === id && g.of === b){ b.el.classList.add("gl"); } };
+  g.send({ k: "up", s: { go: n(b.go), size: n(b.size), clear: n(b.clear), wave: n(b.wave), edge: n(b.edge || { x: 0, to: 0, v: 0, f: 300, b: 1 }) }, held: b.held ? 1 : 0, o: { id, w: cw, h: ch, ct: CT, kind: slider ? 1 : 0, W: slider ? w : CT.track, H: slider ? 6 : 28, mid: h / 2, start: b.start, way: b.way, liquid: !!b.liquid,
+    u: { V: [s, x0, y0, ch], I: on, F: v(slider ? "--sl-off" : "--sw-off"), T: v("--cttint"), Y: v("--ct-top"), U: v("--ct-bot"), W: v("--ct-body"), E: v("--ct-edge"), S: v("--ct-sh"), R: [...line.map(c => c / 255 * la), la] } } });
+  return true;
+}
+function ctCardOff(b){ const g = b.card; if(!g) return; b.card = null; g.of = g.lost = g.up = null; g.send({ k: "down" }); b.el.classList.remove("gl"); if(g.box) g.box.remove(); }
+// what the hand and the class ask of it, told when it changes
+function ctTell(b){
+  const g = b.card, m = { k: "to", to: b.go.to, f: b.go.f, b: b.go.b, edge: b.edge ? b.edge.to : 0, held: b.held ? 1 : 0, liquid: !!b.liquid }, key = m.to + "," + m.f + "," + m.edge + "," + m.held + m.liquid;
+  if(key !== b.told){ b.told = key; g.send(m); }
+  if(g.box && g.box.parentNode !== b.el){ b.el.append(g.box); if(g.ok) b.el.classList.add("gl"); }   // (the page was drawn again under it: twin)
+}
 const _ctLive = new Set(); let _ctRaf = 0, _ctT = 0;
 function ctDress(b){
+  if(b.card) return;                                               // (a card draws it: ctTell hangs it on)
   const k = b.el.querySelector(".knob, .lgs-knob"); if(k && !k.querySelector(".ct-in")) k.insertAdjacentHTML("beforeend", '<i class="ct-in"></i>');
   b.paint(); b.el.classList.add("live");
 }
 function ctWake(b){
-  if(!_ctLive.has(b)){ _ctLive.add(b); ctDress(b); }
+  if(!_ctLive.has(b)){ _ctLive.add(b); if(typeof ctCardOn !== "function" || !ctCardOn(b)) ctDress(b); }
   if(!_ctRaf){ _ctT = performance.now(); _ctRaf = requestAnimationFrame(ctTick); }
 }
 function ctEnd(b){
-  _ctLive.delete(b); b.held = false;
+  _ctLive.delete(b); b.held = false; if(b.home) b.home(); if(b.card) ctCardOff(b);
   b.el.classList.remove("live"); b.el.querySelectorAll(".ct-in").forEach(i => i.remove()); for(const v of CT_VARS) b.el.style.removeProperty(v);
   if(b.done) b.done();
 }
@@ -13736,7 +13884,7 @@ function ctTick(now){
     if(MO.soft && !b.held) for(const s of b.all){ if(s === b.size || s === b.clear || s === b.wave) s.to = s === b.size ? CT.rest : 0; s.x = s.to; s.v = 0; }   // (less motion asked for: it is simply there)
     else for(let i = 0, n = Math.max(4, Math.ceil(dt / .008)); i < n; i++) b.step(dt / n);   // (small steps, 8 ms at most: no spring shakes, on a slow frame neither)
     if(b.near && !b.held && b.clear.x < .06 && Math.abs(b.go.to - b.go.x) < .04) b.near();
-    if(!b.held && b.all.every(s => Math.abs(s.to - s.x) + Math.abs(s.v) / 60 < s.eps)) ctEnd(b); else b.paint();
+    if(!b.held && b.all.every(s => Math.abs(s.to - s.x) + Math.abs(s.v) / 60 < s.eps)) ctEnd(b); else if(b.card) ctTell(b); else b.paint();
   }catch(e){ console.warn("switch", e); ctEnd(b); }
   if(_ctLive.size && !_ctRaf) _ctRaf = requestAnimationFrame(ctTick);
 }
@@ -14919,19 +15067,19 @@ function openGlassSheet(){
     const th = el.dataset.lgth, live = th === cur;
     const apply = (v, save) => { showValue(el, "clarity", v); if(live) applyClarity(v, save); else if(save) saveClarity(th, v); };
     showValue(el, "clarity", glassClarity(th));
-    lgsBind(el, Math.round(glassClarity(th)), v => apply(v, false), v => apply(v, true));
+    lgsBind(el, Math.round(glassClarity(th)), ...lgUnder(modalEl, apply));
   });
   modalEl.querySelectorAll(".lgs[data-lgtint]").forEach(el => {
     const th = el.dataset.lgtint, live = th === cur;
     const apply = (v, save) => { showValue(el, "tint", v); if(live) applyTint(v, save); else if(save) saveTint(th, v); };
     showValue(el, "tint", glassTint(th));
-    lgsBind(el, Math.round(glassTint(th)), v => apply(v, false), v => apply(v, true));
+    lgsBind(el, Math.round(glassTint(th)), ...lgUnder(modalEl, apply));
   });
   modalEl.querySelectorAll(".lgs[data-lgui]").forEach(el => {
     const k = el.dataset.lgui, hard = k === "refract";
     const apply = (v, save) => { LG_UI[k] = lgDialValue(k, v); showValue(el, k, LG_UI[k] * 100); lgUiApply(hard); if(save) lgUiSave(); };
     showValue(el, k, LG_UI[k] * 100);
-    lgsBind(el, Math.round(lgDialPosition(k, LG_UI[k])), v => apply(v, false), v => apply(v, true));
+    lgsBind(el, Math.round(lgDialPosition(k, LG_UI[k])), ...lgUnder(modalEl, apply));
   });
   modalEl.querySelector("[data-lgreset]").onclick = () => {
     for(const k of ["depth", "light", "shadow", "refract", "line", "dark", "tilt"]) LG_UI[k] = LG_DEFAULTS[k];
@@ -15073,14 +15221,21 @@ function lgsBind(el, v0, onInput, onDone, N = 100, key = N / 20){
   if(!el) return;
   if(el._ct && _ctLive.has(el._ct)) ctEnd(el._ct);
   const b = el._ct = ctBall(el, clamp(v0 / N, 0, 1), true), edge = ctSpring(0, 300, .62); edge.eps = .2;
-  b.go.tune(900, 1); b.start = 3; b.all.push(edge);
-  let P = null, W = 0, told = null;
+  b.go.tune(900, 1); b.start = 3; b.all.push(edge); b.edge = edge; b.kind = 1;
+  let P = null, W = 0, told = null, free = 0;
   const fit = () => { W = el.clientWidth; b.way = Math.max(1, W - 6); b.liquid = glassOn(); };       // read at the touch, never on a move
+  b.home = () => el.style.setProperty("--v", b.go.to.toFixed(4));  // (where the plain one lies: under a card's picture written once, at the end)
   const set = v => {
-    b.go.to = clamp(v, 0, 1); el.style.setProperty("--v", b.go.to.toFixed(4));
+    b.go.to = clamp(v, 0, 1); if(!b.card) b.home();
     const r = Math.round(b.go.to * N); if(r !== el._v){ el._v = r; el.setAttribute("aria-valuenow", r); }
   };
-  const tell = () => { if(el._v !== told){ told = el._v; onInput(told); } };
+  /* what a value changes may cost more than a frame (a dial of the glass: every pane of the page restyled, 20-60 ms on a phone): it is then told as often as leaves the
+     finger half of the time, the last one in any case (2026-12-28). The cost is read once the frame it went into is drawn */
+  const tell = () => {
+    const t = performance.now(); if(el._v === told || t < free) return;
+    told = el._v; onInput(told); free = t + 250;
+    setTimeout(() => { const c = performance.now(); free = c - t > 12 ? c + Math.min(250, (c - t) * 1.2) : 0; }, 0);
+  };
   set(v0 / N); told = el._v;
   const take = () => {                                             // the finger has the pill from here on
     if(!P || P.on) return;
@@ -15088,7 +15243,7 @@ function lgsBind(el, v0, onInput, onDone, N = 100, key = N / 20){
     P.from = b.go.to; b.held = true; b.go.tune(5000, 1); ctWake(b); tell();
   };
   b.follow = () => {
-    if(!P || !P.on || P.x === P.seen) return;
+    if(!P || !P.on) return; if(P.x === P.seen) return tell();
     P.seen = P.x; const v = P.from + (P.x - P.x0) / b.way; set(v); edge.to = ctRubber((v - b.go.to) * b.way, 14); tell();
   };
   b.paint = () => {
@@ -22271,7 +22426,7 @@ function bindScreen(){
     if(!numI && !sld) return;
     const markPreset = v => root.querySelectorAll("[data-tps]").forEach(b=> b.classList.toggle("on", Math.abs(parseFloat(b.dataset.tps) - v) < 0.05));
     let refusedAt = -1e9;
-    const apply = (raw)=>{
+    const apply = (raw, moving)=>{
       // 2026-12-14: a mirror's TPS was reverted at the leader's next push — the controls go back, one toast a gesture
       if(XC.follower){
         const v0 = S.market.ticksPerSecond;
@@ -22291,9 +22446,9 @@ function bindScreen(){
       if(valEl) valEl.textContent = fmt(v,1);
       markPreset(v);
       restartNormalTicks();          // instant, no reload
-      save();
+      if(!moving) save();            // (the whole market to the disk on every tenth of a tick held the slider up: once, as it is let go, 2026-12-28)
     };
-    if(sld) lgsBind(sld, (S.market.ticksPerSecond - .1) * 10, n => apply((n + 1) / 10), n => apply((n + 1) / 10), 199, 1);
+    if(sld) lgsBind(sld, (S.market.ticksPerSecond - .1) * 10, n => apply((n + 1) / 10, true), n => apply((n + 1) / 10), 199, 1);
     if(numI){ numI.oninput = ()=> apply(numI.value); numI.onchange = ()=> apply(numI.value); }
     root.querySelectorAll("[data-tps]").forEach(b=> b.onclick = ()=>{ if(apply(b.dataset.tps) === false) return; toast("", L("Частота тиков: {0} т/с", fmt(S.market.ticksPerSecond,1))); });
     markPreset(S.market.ticksPerSecond);
@@ -24515,8 +24670,18 @@ let LGQ = lgq(glassClarity());
 // written only when it changes (a slider frame, a theme switch) - every glass body token reads it (see --lgtm)
 function glassTint(th){ return lgSavedTint(th || currentTheme()); }
 function saveTint(th, v){ try{ localStorage.setItem("xc_glass_tint_" + (th || currentTheme()), String(Math.round(Number.isFinite(v) ? clamp(v, 0, 100) : 0))); }catch(e){} }
+/* WHERE THE GLASS IS WRITTEN (2026-12-28): on <html>, for every piece of it - and that restyles the whole page, 50 ms a step of a dial on a phone. Under a finger it is written on the
+   open window alone (lgUnder): what the eye is on follows every percent, the page behind it takes the value over in a pause and as the dial is let go */
+const LG_DIALS = ["--lgk", "--lgb", "--lgs", "--lgsb", "--lgn", "--lgt", "--lgd", "--lgh", "--lgsh", "--lgln", "--lgdk"];
+var _lgWin;
+function lgVars(){ return (_lgWin && _lgWin.isConnected ? _lgWin : document.documentElement).style; }
+function lgUnder(win, apply){                                        // apply(v, save) -> what lgsBind takes: while it moves, as it is let go
+  let t = 0, last = 0;
+  const whole = save => { clearTimeout(t); t = 0; apply(last, save); for(const k of LG_DIALS) win.style.removeProperty(k); };
+  return [v => { last = v; _lgWin = win; try{ apply(v, false); }finally{ _lgWin = null; } clearTimeout(t); t = setTimeout(() => whole(false), 450); }, v => { last = v; whole(true); }];
+}
 function applyTint(v, keep){
-  const t = (Number.isFinite(v) ? clamp(v, 0, 100) : 0) / 100, st = document.documentElement.style, s = t.toFixed(3);
+  const t = (Number.isFinite(v) ? clamp(v, 0, 100) : 0) / 100, st = lgVars(), s = t.toFixed(3);
   if(st.getPropertyValue("--lgt") !== s) st.setProperty("--lgt", s);
   if(keep) saveTint(null, v);
 }
@@ -25561,11 +25726,13 @@ function lgxSkin(it, host){
       return tick.apply(this, arguments);
     };
     m.box = function(w, h){
-      const b = lay.apply(this, arguments); if(tall >= 1 || d.axis !== "x") return b;
+      const b = lay.apply(this, arguments); if(!nav && b.w < w){ b.x += (this.x.x - b.x) * .75; b.w = w - (w - b.w) * .25; }   // (a row's word fills its pill: one that brakes grew so narrow that a letter stood outside it)
+      if(tall >= 1 || d.axis !== "x") return b;
       const h0 = d.h.x; b.h = tall * b.h + (1 - tall) * h0 * (1 - low); return b;
     };
   }
   if(go) it.go = function(){ const r = go.apply(this, arguments); if(it.landing > 1.5) it.landing = Math.max(1.5, it.landing * .21); return r; };
+  d._bend = () => bend;
   if(bend >= 0) Object.defineProperty(d.o, "smear", { enumerable: true, configurable: true, set: v => { bend = v; }, get: () => {
     const k = d.up ? d.up.x : 1, w = (1 - tall) * Math.min(1, low / .09), f = ky < 1 ? ky * ky * 2 / (kx + ky) : 1; return bend * (f * (1 - w) + 1.9 * w) * (k > .01 && k < 1 ? Math.min(1, 3 * k) / k : 1); } });
   // the counts of the tabs as they stand, over the glass: made as the drop lifts, seen where the drop is
@@ -25578,7 +25745,8 @@ function lgxSkin(it, host){
   };
   d.onframe = function(box, k, pad){
     if(was) was.call(this, box, k, pad);
-    if(this.now){ kx = box.w / this.now.W; ky = box.h / this.now.H; }
+    const q = this._gl || this.now; if(q){ kx = box.w / q.W; ky = box.h / q.H; }
+    if(this._gl) return;                                             // (the card draws it: lgxGlSkin)
     const s = sk.style;
     if(k < .02){ if(up){ up = false; s.opacity = "0"; if(sh) sh.style.clipPath = ""; if(over){ over.remove(); over = null; } } return; }
     if(!up){ W = host.offsetWidth; if(nav) counts(); }
@@ -25587,8 +25755,308 @@ function lgxSkin(it, host){
     s.borderRadius = box.rx.toFixed(1) + "px/" + box.ry.toFixed(1) + "px"; s.opacity = Math.min(1, k).toFixed(3);
     if(sh) sh.style.clipPath = ctHole(box.x + .5, box.y + .5, box.w - 1, box.h - 1, W, 64);
   };
+  return typeof lgxGlSkin === "function" && !(host.dataset && host.dataset.lgxBare) ? lgxGlSkin(it, host) : it;   // (buttons with bodies of their own, «Период»: as before)
+}
+/* THE LIFTED DROP IS ONE PICTURE OF THE GRAPHICS CARD, ON A THREAD OF ITS OWN (user 2026-12-28: «все равно нету схождения и лагает она как зайти
+   в игру»). Until now the browser put it together out of a dozen layers, and every frame anew: the labels cut out under it, the bar's outline and
+   its plate opened, six blurred shades laid again, the letters sent through a filter of seven readings - 20 ms of a phone's processor and 40 of its
+   graphics card a frame, and before its first flight a second or two of lenses and prints. And it flew while the page was being built: a tab's
+   screen and the market's save hold the page for 50-150 ms, half of the flight. Now one canvas over the bar (WebGL 2) draws all of it while it is
+   up - the outline, the plate's colour and its light, the labels, the pill and the drop, by the same formulas and the same numbers -, and a worker
+   moves it by the library's own springs: the page only says where to and up or down. The layers themselves step back once, when the first picture
+   is there, and come back once, as the drop lies. The page behind it is bent by one lens of theirs, under a finger that holds it. Where there is no
+   worker or no WebGL 2 in it, or the card takes it back, everything is drawn as before. */
+const LGX_GLSL = `#version 300 es
+precision highp float;precision highp int;
+uniform sampler2D T;                       // the labels: the row as it stands, then every icon, caption and count by itself, in the drop's colour
+uniform vec4 V,B,X,D,E,Z,C,M,P,K,O,Y;      // the canvas; the bar; the drop, its size; its bend; how much it magnifies; the plate's colour; what is mixed in; the pill; the dials; the light of the plate and of the drop
+uniform vec4 Q[8],U[8],W[8],G[8],A[8],S[12],J[12];uniform float L[8];uniform vec2 F;uniform ivec3 N;   // the tabs: where they are, where in the picture, how large; their counts; the shades; the borders between the tabs
+out vec4 o;
+const vec3 INK=vec3(20.,28.,40.)/255.,R[8]=vec3[8](vec3(.36,0.,0.),vec3(.3,.04,0.),vec3(.2,.2,0.),vec3(.1,.26,.04),vec3(.04,.26,.1),vec3(0.,.2,.2),vec3(0.,.04,.3),vec3(0.,0.,.36));
+vec4 over(vec4 a,vec4 b){return b+a*(1.-b.a);}
+float box(vec2 p,vec2 h,float r,out vec2 n){vec2 q=abs(p)-h+r,s=vec2(p.x<0.?-1.:1.,p.y<0.?-1.:1.);   // how deep inside; n: the way out
+  if(q.x>0.&&q.y>0.){float l=length(q)+1e-5;n=s*q/l;return r-l;}if(q.x>q.y){n=vec2(s.x,0.);return r-q.x;}n=vec2(0.,s.y);return r-q.y;}
+float soft(float d,float b){float s=sqrt(b*b*.25+.09/(V.x*V.x));return 1./(1.+exp(clamp(1.7*d/s,-40.,40.)));}
+float snell(float h,float a,float depth,float gap){float s=a/sqrt(1.+a*a)/1.5,b=s/sqrt(1.-s*s);return(h*depth+gap)*(a-b)/(1.+a*b);}
+float letters(float d){if(d>=12.5)return 0.;float u=1.-max(d,.5)/12.5,h=sqrt(1.-u*u);return min(13.,snell(h,u/h*.32,4.,23.5));}
+float page(float d){if(d>=14.)return 0.;float t=3.14159*clamp(d/14.,0.,1.);return snell(1.15+.15*cos(t),-.4712*sin(t)*E.w/14.,E.w,22.);}
+vec4 light(float d,float ny,float shine,float glow,float rim,float shade,float back,float side){if(d<-1.)return vec4(0);   // the lit line of an edge, its soft light and the hairline round it (their boxLight)
+  float lit=(ny<0.?1.:back)*pow(abs(ny),1.6),w=0.,b=shade*exp(-(d+.2)*(d+.2)/.3025);
+  if(d>-.5){float e=(d/rim-.75)/.62,h=max(0.,d-.8)/2.8,l=min(1.,shine)*exp(-e*e)*(side+(1.-side)*lit),g=min(1.,glow)*exp(-h*h)*lit;w=(l+g-l*g)*min(1.,d+.5);}return vec4(vec3(w),w+b*(1.-w));}
+vec4 cell(vec2 l,vec2 h,vec2 at,float s){return texture(T,(at+clamp(l,-h,h)*s)/F);}
+vec4 ink(vec2 q,int i){return q.y<M.z?cell((q-Q[i].xy-vec2(0,Z.z*D.w))/(1.+(Z.x-1.)*D.w),W[i].xy,U[i].xy,V.x*Z.x):cell((q-Q[i].zw-vec2(0,Z.w*D.w))/(1.+(Z.y-1.)*D.w),W[i].zw,U[i].zw,V.x*Z.y);}
+float deep(vec2 p){vec2 n;float d=box((p-X.xy)/X.zw,D.xy,D.z,n);return d/length(n/X.zw);}
+vec4 glass(vec2 p,float d,vec2 n,float px){float k=D.w;vec4 c=vec4(0);vec2 m;
+  if(B.w>.5){vec2 q=p-n*page(d)*k*X.zw;float e=box(q-B.xy*.5,B.xy*.5,B.z,m),i=clamp(e*V.x+.5,0.,1.);   // the plate as the drop shows it: its edge is drawn in along the rim
+    c=over(over(C*M.y*i,vec4(M.x*i)),light(e,m.y,O.x,O.y,O.z,O.w*.4,Y.x,Y.y));}
+  c=over(c,P);
+  float t=p.y-(X.y-D.y*X.w),b=2.*D.y*X.w-t;vec4 a=vec4(.03);
+  if(K.w<.5){vec4 hi=vec4(.5*K.y),lo=vec4(INK,1.)*.008*K.x;a=b<6.2?mix(vec4(.16*K.y),lo,b/6.2):b<7.2?mix(lo,hi,b-6.2):hi*clamp((34.-b)/18.,0.,1.);
+    a=over(a,vec4(INK,1.)*.055*K.x*(t<6.?clamp((t-1.8)/4.2,0.,1.):clamp(7.-t,0.,1.)));}
+  for(int j=N.y;j<N.z;j++)a=over(a,J[j]*soft(deep(p-S[j].xy)-S[j].w,S[j].z));
+  c=over(c,a*k);
+  float r=d-1.,e=smoothstep(-.2,1.3,r);                                       // the letters: drawn out along the rim, their colours part there
+  if(e>0.){float w=smoothstep(0.,1.,clamp((1.-r/12.5)/.35,0.,1.)),x=p.x-n.x*letters(r)*E.x;int i=0;for(int j=1;j<N.x;j++)if(x>L[j])i=j;
+    vec4 s=w<1.?ink(p,i):vec4(0);
+    if(w>0.){float melt=clamp(E.x-.95,0.,1.),q=1.05+1.1*melt;vec3 g=vec3(0);vec2 side=vec2(-n.y,n.x);float f=1.-smoothstep(0.,1.,clamp((r/6.25-.68)/.32,0.,1.)),bow=abs(n.x)>1e-4&&abs(n.y)>1e-4?max(1.,D.z-d):1e6;   // eight readings, each a little aside: thin letters go soft and pale there, an icon keeps its colour - as in the film
+      for(int j=0;j<8;j++){float a=float(j)/3.5-1.,z=letters(r+a*.5/V.x),h=.85*a;
+        vec4 v=ink(p+(-n*z*(1.+.2*h)+side*h*1.5*E.y*f*clamp(1.-z/bow,-2.,2.))*E.x+q*sqrt((float((j*3)&7)+.5)/8.)*vec2(cos(2.4*float(j)),sin(2.4*float(j))),i);
+        g+=R[j]*(E.z>.5?v.rgb:v.a-v.rgb);}
+      float l=max(g.r,max(g.g,g.b));s=mix(s,(E.z>.5?vec4(g,l):vec4(l-g,l))*(1.-.15*melt),w);}
+    c=over(c,s*e);}
+  c=over(c,light(d,n.y,Y.z,0.,Y.w,0.,1.,0.)*k);
+  for(int j=0;j<N.x;j++)if(G[j].z>0.){vec2 l=(p-G[j].xy)/(1.+.07*k);if(abs(l.x)<G[j].z&&abs(l.y)<G[j].w)c=over(c,cell(l,G[j].zw,A[j].xy,V.x));}   // the counts: unbent, over the glass
+  return c;}
+void main(){vec2 p=vec2(gl_FragCoord.x,V.w-gl_FragCoord.y)/V.x+V.yz,n,m,u;float d=box((p-X.xy)/X.zw,D.xy,D.z,n),px=V.x/length(n/X.zw),y=clamp(d*px+.5,0.,1.);vec4 c=vec4(0);
+  if(y<1.){float e=box(p-B.xy*.5,B.xy*.5,B.z,m),i=clamp(e*V.x+.5,0.,1.);
+    if(i<1.){for(int j=N.y-1;j>=0;j--)c=over(c,J[j]*soft(-box(p-S[j].xy-B.xy*.5,B.xy*.5+S[j].w,B.z+S[j].w,u),S[j].z));c*=1.-i;}
+    if(B.w>.5)c=over(over(over(c,C*i),vec4(M.x*i)),light(e,m.y,O.x,O.y,O.z,O.w,Y.x,Y.y));
+    c=over(c,texture(T,(p-V.yz)*V.x/F));}
+  if(y>0.)c=mix(c,glass(p,d,n,px),y);o=c;}`;
+/* What the worker runs: this function's own text, so it names nothing outside itself. The springs and the water are the library's (Spring, Water, with our line of
+   numbers), the low flight of a tap and the full height under a hand are lgxSkin's: tests/drop-card.test.mjs flies both side by side. The page keeps its own count of
+   the same flight, for its tabs to know where they are; when it is held up, this one is not. post: what it tells the page. */
+function lgxCard(post, GLSL){
+  const WATER = { lag: .1, pull: 258, long: .12, flat: .5, short: .27, tall: .26, skin: 14.5, calm: .95, tail: 1.2, land: .875, keep: .5, size: 130 };
+  const spring = () => ({ x: 0, to: 0, v: 0 }), s = { x: spring(), y: spring(), ex: spring(), ey: spring(), w: spring(), h: spring(), up: spring(), give: spring() }, near = (a, e) => Math.abs(a.x - a.to) < e && Math.abs(a.v) < e * 20;
+  const step = (a, dt, speed, damp) => { const z = Math.min(damp, .9999), k = z * speed, w = speed * Math.sqrt(1 - z * z), d = a.x - a.to, b = (a.v + k * d) / w, e = Math.exp(-k * dt), c = Math.cos(w * dt), n = Math.sin(w * dt); a.x = a.to + e * (d * c + b * n); a.v = e * ((b * w - d * k) * c - (d * w + b * k) * n); };
+  const ease = (dt, t) => 1 - Math.exp(-dt / t), now = () => performance.now();
+  let cv = null, G = null, gl = null, u = null, o = null, on = false, raf = 0, last = 0, told = 0, id = 0, land = 0, press = 0, since = 0, r = 0, hand = null, v = 0, v1 = 0, v2 = 0, wx = 0, wy = 0, ox = 0, oy = 0, tall = 0, low = 0, to = null, way = 0;
+  const calm = () => { s.ex.x = s.ex.to = s.ex.v = s.ey.x = s.ey.to = s.ey.v = 0; ox = s.x.x; oy = s.y.x; hand = null; v = v1 = v2 = wx = wy = 0; };
+  const ready = (gl, u) => {
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); for(const [k, w] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, w);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.uniform1i(u.T, 0); gl.uniform4f(u.V, 1, 0, 0, 1); gl.uniform4f(u.X, 4, 4, 1, 1); gl.uniform4f(u.D, 3, 3, 3, 1); gl.uniform2f(u.F, 1, 1);
+  };
+  const tick = dt => {
+    const c = WATER;
+    if(press && (press > 1 || now() - since > 140)) tall = Math.min(1, tall + (1.01 - tall) * (1 - Math.exp(-dt * 14))); else if(!press && s.up.x < .02) tall = 0;
+    if(s.x.to !== to){ to = s.x.to; way = Math.abs(s.x.x - to); }
+    const p = way > 8 ? 1 - Math.min(1, Math.abs(s.x.x - to) / way) : 1, flat = way > 8 ? .09 * Math.min(1.7, Math.sqrt(way / 58)) * Math.min(1, p / .22) * Math.min(1, (1 - p) / .1) : 0;
+    low += (flat - low) * (1 - Math.exp(-dt * 45));
+    step(s.x, dt, o.speed, c.land); step(s.y, dt, o.speed, c.land);
+    const vx = (s.x.x - ox) / dt, vy = (s.y.x - oy) / dt; v = Math.hypot(vx, vy); ox = s.x.x; oy = s.y.x;
+    if(hand){ const f = ease(dt, .03); hand.x += (vx - hand.x) * f; hand.y += (vy - hand.y) * f; }
+    if(v > 30 * o.scale){ const f = ease(dt, .024); wx += (vx / v - wx) * f; wy += (vy / v - wy) * f; }
+    v1 += (v - v1) * ease(dt, c.lag); v2 += (v1 - v2) * ease(dt, c.lag);
+    const k = Math.tanh((v1 - v2) / (c.pull * o.scale)) * o.stretch, along = k * (k > 0 ? c.long : c.short), across = -k * (k > 0 ? c.flat : c.tall), n2 = wx * wx + wy * wy, q = n2 ? wx * wx / n2 : 1;
+    s.ex.to = along * q + across * (1 - q); s.ey.to = along * (1 - q) + across * q; step(s.ex, dt, c.skin, c.calm); step(s.ey, dt, c.skin, c.calm);
+    step(s.w, dt, o.speed, 1); step(s.h, dt, o.speed, 1); step(s.up, dt, 24, 1); if(s.give.to) step(s.give, dt, 45, 1); else step(s.give, dt, 14.4, .355);
+    if(land && !press && Math.hypot(s.x.x - s.x.to, s.y.x - s.y.to) <= land){ land = 0; s.up.to = 0; }
+    return !press && !s.up.to && near(s.x, .05) && near(s.y, .05) && near(s.ex, 2e-3) && near(s.ey, 2e-3) && v2 < 12 && near(s.w, .05) && near(s.h, .05) && near(s.up, 2e-3);
+  };
+  // what it fills now, and the numbers of its picture
+  const where = () => {
+    const up = Math.max(0, s.up.x), k = Math.min(1, up), gy = s.h.to * o.grow, gx = gy * o.wide, W = s.w.to + 2 * gx, H = s.h.to + 2 * gy, size = WATER.size * o.scale, w0 = s.w.x + gx * 2 * up, h0 = s.h.x + gy * 2 * up;
+    let w = w0 + s.ex.x * Math.min(w0, size); if(o.row && w < w0) w = w0 - (w0 - w) * .25;
+    const h1 = h0 + s.ey.x * Math.min(h0, size), x = s.x.x - wx * (w - w0) * WATER.tail / 2, y = s.y.x - wy * (h1 - h0) * WATER.tail / 2, h = tall >= 1 || o.axis !== "x" ? h1 : tall * h1 + (1 - tall) * s.h.x * (1 - low);
+    const kx = w / W, ky = h / H, melt = (1 - tall) * Math.min(1, low / .09), f = ky < 1 ? ky * ky * 2 / (kx + ky) : 1;
+    return { x, y, w, h, kx, ky, W, H, R: Math.min(r + gy, W / 2, H / 2), k, pull: o.smear * (f * (1 - melt) + 1.9 * melt) * (up > .01 && up < 1 ? Math.min(1, 3 * up) / up : 1) * k };
+  };
+  const draw = () => {
+    const b = where(), k = b.k, t = Math.min(1, k / .4), p = 1 - k;
+    gl.uniform4f(u.X, b.x, b.y, b.kx, b.ky); gl.uniform4f(u.D, b.W / 2, b.H / 2, b.R, k); gl.uniform4f(u.E, b.pull * (b.kx + b.ky) / 2, o.part, o.night, o.depth);
+    gl.uniform4f(u.M, o.more * Math.max(0, s.give.x), 1 - (1 - o.veil) * t * t * (3 - 2 * t), o.split, 0); gl.uniform4f(u.P, o.pill[0] * p, o.pill[1] * p, o.pill[2] * p, o.pill[3] * p); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if(told !== id){ told = id; post({ up: id }); }
+  };
+  const run = t => { raf = 0; u = G.u; if(!on || !u) return; const dt = last ? Math.max(1e-3, Math.min(.05, (t - last) / 1e3)) : 1 / 60; last = t; const rest = tick(dt); draw(); if(rest) last = 0; else raf = requestAnimationFrame(run); };
+  const wake = () => { if(on && !raf && u && !o.still) raf = requestAnimationFrame(run); };
+  const put = (n, a) => { const l = u[n]; if(n === "N") gl.uniform3iv(l, a); else if(n === "L") gl.uniform1fv(l, a); else if(n === "F") gl.uniform2fv(l, a); else gl.uniform4fv(l, a); };
+  return m => {
+    if(m.k === "init"){ cv = m.c; G = cardGl(cv, GLSL, "TVBXDEZCMPKOYQUWGASJLFN", post, ready); gl = G.gl; return; }
+    u = G && G.u;
+    if(!u) return;
+    if(m.k === "look"){ if(cv.width !== m.w || cv.height !== m.h){ cv.width = m.w; cv.height = m.h; gl.viewport(0, 0, m.w, m.h); } if(m.pic) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, m.pic); for(const n in m.u) put(n, m.u[n]); if(o && m.o) Object.assign(o, m.o); if(on) wake(); }
+    else if(m.k === "up"){
+      if(!(m.keep && on)){ for(const n in m.s) [s[n].x, s[n].to, s[n].v] = m.s[n]; s.give.x = s.give.to = s.give.v = 0; calm(); tall = low = way = 0; to = null; last = 0; }
+      o = m.o; r = m.r; id = m.id; land = m.land || 0; press = m.p; since = now() - m.age; on = true; draw(); wake();
+    }
+    else if(!on) return;
+    else if(m.k === "aim"){
+      if(m.hand){ hand = hand || { x: 0, y: 0 }; s.x.x += m.x - s.x.to; s.y.x += m.y - s.y.to; } else if(hand){ s.x.v += hand.x * WATER.keep; s.y.v += hand.y * WATER.keep; hand = null; }
+      s.x.to = m.x; s.y.to = m.y; s.w.to = m.w; s.h.to = m.h; if(m.r !== undefined) r = m.r; press = m.p; wake();
+    }
+    else if(m.k === "lift"){ s.up.to = m.on ? 1 : 0; wake(); }
+    else if(m.k === "land"){ land = m.v; if(m.p !== undefined){ if(m.p && !press) since = now() - m.age; press = m.p; } wake(); }
+    else if(m.k === "give"){ if(s.give.to !== +m.on){ s.give.to = +m.on; if(m.hard) s.give.v -= 16; wake(); } }
+    else if(m.k === "jump"){ for(const n of ["x", "y", "w", "h"]){ s[n].x = s[n].to; s[n].v = 0; } calm(); wake(); }
+    else if(m.k === "step"){ let q = 0; for(let i = 0; i < m.n; i++) q = tick(m.dt); draw(); const b = where(); post({ at: [b.x, b.y, b.w, b.h, s.up.x, b.pull, tall, low, q ? 1 : 0] }); }   // (a film is compared frame by frame, o.still: the clock is the test's)
+    else if(m.k === "down"){ on = false; if(raf){ cancelAnimationFrame(raf); raf = 0; } }
+  };
+}
+var _lgxGl, _lgxGl2;                                                 // (var: read by lgxNavApply, which may run before this line)
+// the drop's cards: the tab bar's, made as the library is on its way, and one for the rows (the sub-tabs, the quick picks), made with the first of them
+function lgxGl(row){ return row ? _lgxGl2 || (_lgxGl2 = cardMake(lgxCard, LGX_GLSL)) : _lgxGl || (_lgxGl = cardMake(lgxCard, LGX_GLSL)); }
+const lgxShades = s => ((s || "").match(/(?:rgba?|color)\([^)]*\)[^,]*/g) || []).map(v => ({ c: cardInk(v), v: (v.slice(v.indexOf(")") + 1).match(/-?[\d.]+(?=px)/g) || []).map(Number), inset: /inset/.test(v) })).filter(o => o.c[3] > 0);
+/* The canvas laid on this bar, pixel on pixel of the screen, and the labels as they stand printed for it: the whole row in its own colours, and every icon and
+   caption once more in the chosen colour, as large as they get under the drop. Printed again only when something in them changed. -> what the card is told, null: the bar has no size */
+const LGX_GL = { room: 14, icon: 1.17, word: 1.1, up: -.9, down: 1.2 };   // (px round the bar; the film's 1.17 for an icon and 1.11 for its caption, and where they go)
+const LGX_GL_ROW = { room: 14, icon: 1.13, word: 1.13, up: 0, down: 0 };  // (a row's word grows about its own middle, as the library has it)
+function lgxGlLay(g, it, host, box){
+  const Z = host.classList.contains("bottomnav") ? LGX_GL : LGX_GL_ROW, w = host.offsetWidth, h = host.offsetHeight, q = host.getBoundingClientRect(), H = document.documentElement.dataset, tabs = it.items;
+  if(!w || !h || !q.width || !tabs.length || tabs.length > 8) return null;   // (the picture has room for eight)
+  const f = parseFloat(host.style.scale) || 1, z = q.width / w / f, R = devicePixelRatio || 1, s = z * R, m = Z.room, ax = (q.left + q.width / 2 - w * z / 2 - m * z) * R, ay = (q.bottom - h * z - m * z) * R;
+  const x0 = -m + (Math.round(ax) - ax) / s, y0 = -m + (Math.round(ay) - ay) / s, cw = Math.ceil((w + 2 * m) * s), ch = Math.ceil((h + 2 * m) * s), st = getComputedStyle(host), css = e => e ? getComputedStyle(e) : {}, num = (n, d) => { const v = parseFloat(st.getPropertyValue(n)); return v >= 0 ? v : d; };
+  const d = it.drop, pane = it.bar, bad = host.classList.contains("pnl-loss"), idle = st.getPropertyValue("--lg-idle") || st.color, on = st.getPropertyValue("--lg-accent") || idle, loss = st.getPropertyValue("--nav-loss") || on, u = {}, out = { k: "look", w: cw, h: ch, u };
+  if(g.c.parentNode !== box) box.append(g.c);
+  const at = "translate(" + x0.toFixed(4) + "px," + y0.toFixed(4) + "px)"; if(box._at !== at + cw + ch){ box._at = at + cw + ch; Object.assign(box.style, { transform: at, width: (cw / s).toFixed(4) + "px", height: (ch / s).toFixed(4) + "px" }); }   // (a transform: left and top are rounded to a pixel as it is painted)
+  const key = [cw, ch, s, x0, y0].map(v => v.toFixed(3)).join() + [_fitGen, H.theme, H.tone, bad, idle, on, loss].join() + tabs.map(t => [t.x, t.y, t.w].map(v => v.toFixed(1)).join() + t.el.innerHTML).join("|");
+  if(g.key !== key || g.of !== host){
+    g.of = host;
+    const rel = e => { const b = e.getBoundingClientRect(); return { x: (b.left - q.left) / z / f, y: (b.top - q.top) / z / f, w: b.width / z / f, h: b.height / z / f }; }, snap = b => { b.x = Math.round(b.x * R) / R; b.y = Math.round(b.y * R) / R; return b; };   // (an icon is painted on whole pixels, before the bar's own scale)
+    const T = tabs.map(t => { const v = t.el.querySelector("svg"), p = t.el.querySelector(".navpill"), W = document.createTreeWalker(t.el, 4), words = [], red = bad && t.el.dataset.nav === "positions";
+      for(let n; (n = W.nextNode());) if(n.data.trim() && !(p && p.contains(n))) words.push(lgxGlWord(n, rel));
+      const fr = Z === LGX_GL_ROW ? [...t.el.querySelectorAll("span,b,i,em")].filter(e => !(p && p.contains(e))).map(e => lgxGlFrame(e, rel)).filter(Boolean) : [], all = [...words, ...fr.map(o => ({ x: o.x - o.line, y: o.y - o.line, w: o.w + 2 * o.line, h: o.h + 2 * o.line }))];
+      const l = Math.min(...all.map(o => o.x)), r = Math.max(...all.map(o => o.x + o.w)), y = Math.min(...all.map(o => o.y)), b = Math.max(...all.map(o => o.y + o.h));
+      return { v, i: v && snap(rel(v)), words, fr, c: words.length ? { x: l, y, w: r - l, h: b - y } : null, p: p && rel(p), pe: p, pw: p ? [...p.childNodes].filter(n => n.nodeType === 3 && n.data.trim()).map(n => lgxGlWord(n, rel)) : [], ink: red ? loss : on, red, line: Z === LGX_GL_ROW ? lgxGlLine(t.el, rel) : null }; });
+    // the picture: the row on top, the pieces under it, each with a clear pixel round it and as far off the grid of pixels as it will lie on the screen
+    let px = 2, py = ch + 2, row = 0; const put = (o, k, dy) => { const pad = 1.5, W = Math.ceil((o.w + 2 * pad) * s * k) + 3, h1 = Math.ceil((o.h + 2 * pad) * s * k) + 3; if(px + W > cw){ px = 2; py += row; row = 0; } const cx = o.x + o.w / 2, cy = o.y + o.h / 2, fr = v => v - Math.floor(v);
+      const r = { x: px + Math.floor(W / 2) + fr((cx - x0) * s), y: py + Math.floor(h1 / 2) + fr((cy + dy - y0) * s), hx: o.w / 2 + pad - .5, hy: o.h / 2 + pad - .5, cx, cy, k: s * k }; px += W + 1; row = Math.max(row, h1 + 1); return r; };
+    const cells = T.map(t => ({ i: t.i && put(t.i, Z.icon, Z.up), c: t.c && put(t.c, Z.word, Z.down), p: t.p && put(t.p, 1, 0) }));
+    const a = new OffscreenCanvas(cw, py + row + 2), x = a.getContext("2d", { willReadFrequently: true }), to = c => x.setTransform(c.k, 0, 0, c.k, c.x - c.cx * c.k, c.y - c.cy * c.k), whole = { k: s, x: -x0 * s, y: -y0 * s, cx: 0, cy: 0 };
+    const word = (o, ink) => { x.font = o.font(R); const m1 = x.measureText(o.s), A = m1.fontBoundingBoxAscent / R, B = m1.fontBoundingBoxDescent / R, y = o.y + (o.h - A - B) / 2 + A; x.font = o.font(1); try{ x.letterSpacing = o.gap; }catch(e){} x.fillStyle = ink || o.ink;
+      if(o.each) for(const c of o.each) x.fillText(c.s, c.x + (c.w - x.measureText(c.s).width) / 2, y); else x.fillText(o.s, o.x, y); };
+    const text = (t, ink) => { for(const o of t.words) word(o, ink); for(const o of t.fr){ x.strokeStyle = o.own || ink; x.lineWidth = o.line; x.beginPath(); x.roundRect(o.x, o.y, o.w, o.h, o.r); x.stroke(); } };
+    const count = (t, c) => { x.fillStyle = c; x.beginPath(); x.roundRect(t.p.x, t.p.y, t.p.w, t.p.h, Math.min(t.p.h / 2, parseFloat(css(t.pe).borderTopLeftRadius) || 0)); x.fill(); for(const o of t.pw) word(o); };
+    T.forEach((t, i) => { const c = cells[i], own = t.p && css(t.pe).backgroundColor, l = t.line; to(whole); if(l){ x.globalAlpha = l.a; x.fillStyle = l.c; x.fillRect(l.x, l.y, l.w, l.h); x.globalAlpha = 1; }
+      if(t.i) lgxGlIcon(x, t.v, t.i, idle); to(whole); text(t, idle); if(t.p) count(t, own);
+      if(t.i){ to(c.i); lgxGlIcon(x, t.v, t.i, t.ink); } if(t.c){ to(c.c); text(t, t.ink); } if(t.p){ to(c.p); count(t, t.red ? loss : own); } });
+    out.pic = a.transferToImageBitmap();
+    const four = fn => { const r = new Float32Array(32); T.forEach((t, i) => r.set(fn(cells[i]), i * 4)); return r; }, two = (o, a, b, d) => o ? [o[a], o[b]] : d;
+    u.Q = four(c => [...two(c.i, "cx", "cy", [0, -1e3]), ...two(c.c, "cx", "cy", [0, -1e3])]); u.U = four(c => [...two(c.i, "x", "y", [0, 0]), ...two(c.c, "x", "y", [0, 0])]); u.W = four(c => [...two(c.i, "hx", "hy", [0, 0]), ...two(c.c, "hx", "hy", [0, 0])]);
+    u.G = four(c => c.p ? [c.p.cx, c.p.cy, c.p.hx, c.p.hy] : [0, 0, 0, 0]); u.A = four(c => c.p ? [c.p.x, c.p.y, 0, 0] : [0, 0, 0, 0]);
+    const l = o => Math.min(...[o.i, o.c].filter(Boolean).map(v => v.x)), r = o => Math.max(...[o.i, o.c, o.p].filter(Boolean).map(v => v.x + v.w)); u.L = new Float32Array(8); T.forEach((t, i) => { u.L[i] = i ? (r(T[i - 1]) + l(t)) / 2 : -1e3; });
+    g.split = T.some(t => t.i) ? Math.min(...T.map(t => t.c ? t.c.y - 1.5 : 1e3)) : -1e3; u.F = [cw, py + row + 2]; u.V = [s, x0, y0, ch]; g.key = key;
+  }
+  // the plate, the shades and the dials as they are now
+  const sh = lgxShades(css(host.querySelector(":scope > .nav-shadow")).boxShadow).filter(o => !o.inset).slice(0, 4), ins = lgxShades(css(host.querySelector(":scope > .lgx-shade")).boxShadow).filter(o => o.inset).slice(0, 8).reverse(), p = pane && pane.o, o = d.o;
+  u.S = new Float32Array(48); u.J = new Float32Array(48); [...sh, ...ins].forEach((o, i) => { u.S.set([0, 1, 2, 3].map(j => o.v[j] || 0), i * 4); u.J.set(o.c, i * 4); }); u.N = [tabs.length, sh.length, sh.length + ins.length];
+  u.B = [w, h, Math.min(h / 2, parseFloat(st.borderTopLeftRadius) || 0), p ? 1 : 0]; u.C = p ? cardInk(css(pane.tint).backgroundColor) : [0, 0, 0, 0]; u.O = p ? [p.shine, p.glow, Math.max(.05, p.rim), p.shade] : [0, 0, 1, 0]; u.Y = [p ? p.back : 1, p ? p.side : 0, o.shine, Math.max(.05, o.rim)];
+  u.K = [num("--lgdk", 1), num("--lgh", 1), num("--lgln", 1), H.theme === "dark" ? 1 : 0]; u.Z = [Z.icon, Z.word, Z.up, Z.down];
+  out.o = { row: Z === LGX_GL_ROW, speed: o.speed, stretch: o.stretch, scale: o.scale, grow: o.grow, wide: o.wide, veil: o.veil, depth: o.depth, axis: d.axis, smear: d._bend ? d._bend() : o.smear, part: Math.min(2, o.rainbow / 1.1), night: it.night ? 1 : 0, split: g.split, more: pane ? parseFloat(pane.tint.style.getPropertyValue("--lg-more")) || 0 : 0, pill: cardInk(css(d.rest).backgroundColor) };
+  return out;
+}
+// the hairline before a button of a row (its ::before): the first colour its background names
+function lgxGlLine(el, rel){
+  const c = getComputedStyle(el, "::before"), n = k => parseFloat(c[k]); if(!c || c.content === "none" || c.content === "normal" || c.position !== "absolute" || !(n("opacity") > 0) || !(n("width") > 0) || n("width") > 3 || !(n("height") > 0)) return null;
+  const ink = c.backgroundColor && !/, 0\)$|^transparent$/.test(c.backgroundColor) ? c.backgroundColor : (/(?:rgba?|color)\([^)]*[^0)]\)/.exec(c.backgroundImage || "") || [])[0], b = rel(el);
+  return ink ? { x: b.x + (n("left") || 0), y: b.y + (n("top") || 0), w: n("width"), h: n("height"), c: ink, a: n("opacity") } : null;
+}
+// the frame of a count that stands in a word's line (.cnt)
+function lgxGlFrame(e, rel){
+  const c = getComputedStyle(e), w = parseFloat(c.borderTopWidth) || 0; if(!(w > 0) || c.borderTopStyle === "none" || !e.offsetWidth) return null;
+  const b = rel(e); return { x: b.x + w / 2, y: b.y + w / 2, w: b.w - w, h: b.h - w, r: Math.max(0, (parseFloat(c.borderTopLeftRadius) || 0) - w / 2), line: w, own: c.borderTopColor === c.color ? null : c.borderTopColor };
+}
+// a word as it stands: what it says, where, in which letters (font(k): k times as large - its height over the line is a whole number of the screen's pixels, and is asked for in them)
+function lgxGlWord(n, rel){
+  const r = document.createRange(), c = getComputedStyle(n.parentElement), s = n.data, c0 = c.fontStyle + " " + c.fontWeight + " ", c1 = c.fontSize, c2 = "px " + c.fontFamily; r.setStart(n, s.length - s.trimStart().length); r.setEnd(n, s.trimEnd().length);
+  const o = rel(r), each = /tabular/.test(c.fontVariantNumeric) && /\d/.test(s) ? [...s].map((t, i) => { if(!t.trim()) return null; r.setStart(n, i); r.setEnd(n, i + 1); return Object.assign(rel(r), { s: t }); }).filter(Boolean) : null;   // (figures of one width: a canvas has no word for them, so each stands in the middle of its place)
+  return Object.assign(o, { each, s: c.textTransform === "uppercase" ? s.trim().toUpperCase() : s.trim().replace(/\s+/g, " "), font: k => c0 + parseFloat(c1) * k + c2, gap: c.letterSpacing === "normal" ? "0px" : c.letterSpacing, ink: c.color });
+}
+// an icon's own shapes, what is drawn in the current colour in this ink
+function lgxGlIcon(x, svg, at, ink){
+  const base = x.getTransform();
+  for(const e of svg.querySelectorAll("path,rect,circle,ellipse,line,polyline,polygon")){
+    const c = getComputedStyle(e), m = e.getCTM(), v = n => e[n].baseVal.value, p = e.localName === "path" ? new Path2D(e.getAttribute("d")) : new Path2D(), col = s => s === c.color ? ink : s;
+    if(e.localName === "rect") p.roundRect(v("x"), v("y"), v("width"), v("height"), v("rx") || v("ry") || 0); else if(e.localName === "circle") p.arc(v("cx"), v("cy"), v("r"), 0, 7); else if(e.localName === "ellipse") p.ellipse(v("cx"), v("cy"), v("rx"), v("ry"), 0, 0, 7);
+    else if(e.localName === "line"){ p.moveTo(v("x1"), v("y1")); p.lineTo(v("x2"), v("y2")); } else if(e.points){ for(const q of e.points) p.lineTo(q.x, q.y); if(e.localName === "polygon") p.closePath(); }
+    x.setTransform(base); x.translate(at.x, at.y); if(m) x.transform(m.a, m.b, m.c, m.d, m.e, m.f);
+    if(c.fill !== "none"){ x.fillStyle = col(c.fill); x.fill(p, c.fillRule); }
+    if(c.stroke !== "none"){ x.strokeStyle = col(c.stroke); x.lineWidth = parseFloat(c.strokeWidth) || 1; x.lineCap = c.strokeLinecap; x.lineJoin = c.strokeLinejoin; x.stroke(p); }
+  }
+}
+/* A TAP WHOSE DROP IS DRAWN ON THE PAGE'S OWN THREAD: building the screen holds that thread for 50-150 ms, and the drop stood still half way. The click is kept until the drop is
+   as good as there, a tenth of a second at most, and made again; another touch on the row meanwhile takes its place */
+const LGX_FLY_MS = 90;
+function lgxFlown(it, host, up){
+  let t = 0, own = false, way = 0; const drop = () => { if(t){ cancelAnimationFrame(t); t = 0; } };
+  host.addEventListener("pointerdown", e => { drop(); const b = e.target.closest && e.target.closest("button"), q = b && it.items.find(q => q.el === b); way = q ? Math.abs(q.x + q.w / 2 - it.drop.m.x.x) : 0; }, { capture: true, passive: true });
+  host.addEventListener("click", e => {
+    const b = !own && e.isTrusted && !e.defaultPrevented && up() && e.target.closest && e.target.closest("button"), i = b ? it.items.findIndex(q => q.el === b) : -1; if(i < 0) return;
+    if(it.on !== i) it.go(i);
+    const a = it.drop.left, near = Math.max(3, way * .07); if(a < near) return;   // (there already: at once)
+    e.stopImmediatePropagation(); e.preventDefault(); drop(); const at = performance.now();
+    const wait = () => { t = 0; if(!b.isConnected) return; if(!it.dead && it.drop.left >= near && performance.now() - at < LGX_FLY_MS){ t = requestAnimationFrame(wait); return; } own = true; try{ b.click(); }finally{ own = false; } }; t = requestAnimationFrame(wait);
+  }, true);
+}
+function lgxGlSkin(it, host){
+  const d = it && it.drop; if(!d || d._glSkin || d.way !== "live" || typeof it.live !== "function" || typeof it.settle !== "function") return it;
+  d._glSkin = true;
+  const own = { draw: d.draw, lensFor: d.lensFor, warm: d.warm, aim: d.aim, lift: d.lift, jump: d.jump, frame: it.frame, live: it.live, settle: it.settle, print: it.print, refresh: it.refresh, go: it.go, grab: it.grab, release: it.release, destroy: it.destroy }, give = it.give, row = !host.classList.contains("bottomnav"), card = () => lgxGl(row), may = () => card().ok !== false;
+  const box = document.createElement("lg-layer"), n3 = a => [a.x, a.to, a.v]; box.className = "lgx-gl"; box.setAttribute("aria-hidden", "true"); host.append(box);   // (one of their layers by name: they do not take it for a change of the row)
+  let up = false, bad = false, seen = 0, at = 0, soon = 0, idle = false, idleT = 0, here = null, wide = 0;
+  const tell = m => { if(up) card().send(m); }, press = () => it.p && it.p.on ? it.p.moved ? 2 : 1 : 0, age = () => it.p && it.p.trail && it.p.trail[0] ? Math.max(0, performance.now() - it.p.trail[0][0]) : 0;
+  /* the lens for the page behind it: theirs, the one that is there, moved and drawn to the drop's size; its map and its filter stay as they are.
+     Under a hand that holds or carries the drop; a tapped one is home in a sixth of a second */
+  const lens = b => { const s = d.now, e = d.el.style, v = d.bent, t = performance.now(), hold = b && press() && (press() > 1 || age() > 140); seen += ((hold ? 1 : 0) - seen) * (1 - Math.exp(-Math.min(50, t - at) / (hold ? 90 : 60))); at = t; if(!s || !v) return;
+    if(!b || seen < .02){ if(d._lens){ d._lens = false; e.display = "none"; v.style.opacity = ""; if(d.pane) d.pane.view.style.clipPath = ""; } if(!b) seen = 0; return; }
+    if(!d._lens){ d._lens = true; e.display = "block"; const way = s.lens ? s.lens.url : "", of = way + d.o.rainbow; if(d._lensOf !== of && s.lens){ d._lensOf = of; s.lens.strength(1); s.lens.part(d.o.rainbow * d.o.scale * s.z); d.k = d.hue = -1; if(d.pane) v.style.backdropFilter = v.style.webkitBackdropFilter = way; } }
+    e.transform = "translate(" + (b.x + b.w / 2 - s.W / 2).toFixed(2) + "px," + (b.y + b.h / 2 - s.H / 2).toFixed(2) + "px) scale(" + (b.w / s.W).toFixed(4) + "," + (b.h / s.H).toFixed(4) + ")"; v.style.opacity = Math.min(1, seen * Math.max(0, d.up.x)).toFixed(3);
+    if(d.pane){ const q = 1 + (1 - Math.min(1, seen * 1.4)) * b.h / 2; d.pane.view.style.clipPath = b.w > 2 * q + 1 && b.h > 2 * q + 1 ? ctHole(b.x + q, b.y + q, b.w - 2 * q, b.h - 2 * q, wide, 64) : ""; } };   // (the plate opens under it: what lies behind is seen in the drop itself, as before)
+  const look = keep => { const g = card(), m = lgxGlLay(g, it, host, box); if(!m) return null; if(!keep) delete m.o; g.send(m, m.pic ? [m.pic] : []); return m; };
+  // ahead of the first touch: the labels printed for the card in an idle moment (a refresh, the fonts, a new count), so that a finger waits for nothing
+  // (not while another row's drop is up on the same card)
+  const ready = () => { clearTimeout(soon); soon = setTimeout(() => { const f = () => { if(it.dead || up || !host.isConnected || !card().ok || it.p || d.busy) return; if(card().lost) return ready(); try{ look(); }catch(e){} }; if(window.requestIdleCallback) requestIdleCallback(f, { timeout: 900 }); else f(); }, 180); };
+  const shown = () => { delete host.dataset.lgxWait; if(here){ delete here.dataset.lgxHere; here = null; } };
+  const end = (lost, taken) => { if(!up) return; const g = card(); g.send({ k: "down" }); up = false; d._gl = null; g.lost = g.up = null; lens(null); idle = false; shown(); delete host.dataset.lgxGl;
+    if(taken){ d.up.x = d.up.to = d.up.v = 0; own.jump.call(d); own.settle.call(it); return; }   // (another row's drop needs the card: this one, all but landed, lies down)
+    if(lost){ d.look = null; d.k = d.hue = -1; if(host.dataset.lgLive === ""){ own.print.call(it); d.printed(true); } } if(d.placed) own.draw.call(d); };
+  const begin = () => {
+    const g = card(); if(g.ok === false || !d.placed) return false;
+    let m; try{ if(g.lost) g.lost(true); m = look(true); }catch(e){ console.warn("drop", e); g.ok = false; } if(!m) return false;
+    const id = ++g.id, keep = !!g.mid && performance.now() - g.mid < 500, now = keep && g.shown; g.mid = 0; if(!now) g.shown = false; up = true; wide = m.u.B[0]; bad = host.classList.contains("pnl-loss"); d._gl = { W: 1, H: 1 }; seen = 0; at = performance.now();
+    g.lost = taken => end(true, taken === true); g.up = n => { if(n === id && up){ g.shown = true; shown(); host.dataset.lgxGl = ""; } };   // (its first picture is there: the layers and the canvas change places in one frame)
+    if(now) host.dataset.lgxGl = "";                                // (a bar made anew in the middle of a flight: the picture is there already)
+    else { const c = d.m.x.x, cy = d.m.y.x; here = it.items.reduce((a, t) => { const f = Math.hypot(t.x + t.w / 2 - c, t.y + t.h / 2 - cy); return !a || f < a[0] ? [f, t.el] : a; }, null)[1]; here.dataset.lgxHere = ""; host.dataset.lgxWait = ""; }
+    g.send({ k: "up", id, keep, s: { x: n3(d.m.x), y: n3(d.m.y), ex: n3(d.m.ex), ey: n3(d.m.ey), w: n3(d.w), h: n3(d.h), up: n3(d.up) }, r: d.radius === undefined ? 1e3 : d.radius, o: m.o, land: it.landing || 0, p: press(), age: age() });
+    return true;
+  };
+  // the same flight counted here, for the tabs (where it is, when it has landed) and for the lens
+  d.draw = function(){
+    if(!up) return own.draw.apply(this, arguments);
+    const { m, w, h, o } = this, a = Math.max(0, this.up.x), k = Math.min(1, a), n = this.gain, W = w.to + 2 * n.x, H = h.to + 2 * n.y, R = Math.min((this.radius === undefined ? 1e3 : this.radius) + n.y, W / 2, H / 2), b = m.box(w.x + n.x * 2 * a, h.x + n.y * 2 * a, o.scale);
+    const r = { x: b.x - b.w / 2, y: b.y - b.h / 2, w: b.w, h: b.h, rx: R * b.w / W, ry: R * b.h / H }; this._gl.W = W; this._gl.H = H; this.box = r;
+    if(host.classList.contains("pnl-loss") !== bad){ bad = !bad; try{ look(true); }catch(e){} }
+    if(this.onframe) this.onframe(r, k, 0);
+    lens(r);
+  };
+  d.aim = function(q, radius, inHand){ const res = own.aim.apply(this, arguments); tell({ k: "aim", x: this.m.x.to, y: this.m.y.to, w: this.w.to, h: this.h.to, r: this.radius, hand: !!inHand, p: press() }); return res; };
+  d.lift = function(on){ const res = own.lift.apply(this, arguments); tell({ k: "lift", on: !!this.up.to }); return res; };
+  d.jump = function(){ const res = own.jump.apply(this, arguments); tell({ k: "jump" }); return res; };
+  it.go = function(){ const res = own.go.apply(it, arguments); tell({ k: "land", v: it.landing || 0, p: press(), age: age() }); return res; };
+  it.grab = function(){ const res = own.grab.apply(it, arguments); tell({ k: "land", v: it.landing || 0, p: press(), age: age() }); return res; };
+  it.release = function(){ tell({ k: "land", v: it.landing || 0, p: 0 }); return own.release.apply(it, arguments); };
+  // the library's own preparations are for its layers: a lens for every width, the labels printed once more. One lens will do, and no print
+  d.lensFor = function(w, h, r, now){ if(may()){ const s = this.now && Math.abs(this.now.H - (h + this.gainOf(h).y * 2)) < 2.1 ? this.now : null; if(s){ this.lying = null; return s; } } return own.lensFor.apply(this, arguments); };
+  d.warm = function(){ if(may()){ clearTimeout(this.later); if(this._lgxDue) this._lgxDue.clear(); return; } return own.warm.apply(this, arguments); };
+  let live = false;
+  it.print = function(){ if(up || (may() && !live)) return; return own.print.apply(this, arguments); };
+  it.live = function(){ if(host.dataset.lgLive !== "" && !it.dead && !up) begin(); idle = false; live = true; try{ return own.live.apply(this, arguments); }finally{ live = false; } };
+  it.settle = function(){ const res = own.settle.apply(this, arguments); if(up && host.dataset.lgLive !== "") end(); return res; };
+  it.refresh = function(){ const res = own.refresh.apply(this, arguments); ready(); return res; };
+  it.frame = function(){ if(!up) return own.frame.apply(this, arguments); if(host.dataset.lgLive === "" && it.landing && !(it.p && it.p.on) && d.left <= it.landing){ it.landing = 0; it.land(); } };
+  it.destroy = function(){ clearTimeout(soon); clearTimeout(idleT); if(up){ const g = card(), t = g.mid = performance.now(); up = false; d._gl = null; g.lost = g.up = null; setTimeout(() => { if(g.mid === t){ g.mid = 0; g.send({ k: "down" }); } }, 600); } return own.destroy.apply(this, arguments); };
+  /* A row in a page lifts its drop a moment after the touch (it may be a scroll), a short tap only at its click - and the click builds the page, 50-150 ms in which nothing the page
+     does is seen. So the card takes the row over as the finger comes down, the drop lying as it lay, and gives it back when nothing came of it */
+  if(row){
+    const off = () => { clearTimeout(idleT); if(idle && up) end(); }, later = ms => { clearTimeout(idleT); idleT = setTimeout(off, ms); };
+    host.addEventListener("pointerdown", e => { if(e.button > 0 || up || it.dead || !(it.on >= 0) || host.dataset.lgLive !== undefined || card().ok !== true || (d.busy && d.up.x > .02)) return; if(begin()){ idle = true; later(900); } }, { capture: true, passive: true });
+    host.addEventListener("pointerup", () => { if(idle) later(260); }, { capture: true, passive: true }); host.addEventListener("pointercancel", () => { if(idle) off(); }, { capture: true, passive: true });
+    // the drop sets off before the button's own handler builds the page, not after it (the library hears the click last)
+    host.addEventListener("click", e => { if(e.defaultPrevented || !up || it.dead) return; const i = it.items.findIndex(t => t.el.contains(e.target)); if(i >= 0 && i !== it.on) it.go(i); }, true);
+  }
+  if(card().here) lgxFlown(it, host, () => up);
+  // the bar swells under a finger; that its plate gets lighter with it is in the card's picture: a style of two layers less a frame
+  if(give){ const to = give.to; give.tabs = { el: it.el, way: it.way, bar: { tint: { style: { setProperty(){} } } }, drop: { o: d.o, washes: [], set held(v){ d.held = v; } } }; give.to = function(on, hard){ tell({ k: "give", on: !!on, hard: !!hard }); return to.apply(this, arguments); }; }
+  { const g = card(); if(g.ok === null) g.made = ready; else ready(); }
   return it;
 }
+/* The cards ahead of the first finger. The bar's with the page itself where a worker makes it; on the page's own thread (cardHere) with the bar, and the others one by one in idle moments
+   after the opening: each is a context of the graphics card, 20-50 ms of a phone */
+if(lgNewOn() && !cardHere()) lgxGl();
+setTimeout(() => {
+  const jobs = [() => { if(lgxRowsOn()) lgxGl(true); }, () => ctCards(1), () => ctCards(2)], next = () => { const f = jobs.shift(); if(!f) return; try{ f(); }catch(e){} idle(); };
+  const idle = () => { if(window.requestIdleCallback) requestIdleCallback(next, { timeout: 4000 }); else setTimeout(next, 200); }; idle();
+}, 2600);
 function lgxNavApply(){
   const bar = lgxNavOn() ? document.querySelector("#app > .bottomnav.lgx-drop") : null;
   // a bar rebuilt (a new count, the language, the theme) or gone: their tabs leave with it - its observers and its listeners
@@ -25681,7 +26149,8 @@ function lgxRowNone(row){
   it.on = -1; it.go(-1);
 }
 // a dial on the move reaches the drop once it pauses (a new drop map on every step of a slider would stall it)
-function lgxNavSoon(){ clearTimeout(_lgxT); _lgxT = setTimeout(() => { _lgxT = 0; lgxNavApply(); }, 120); }
+// (…nor under a finger that rests on the dial: a new lens is 60-120 ms of a phone, and the bar lies behind the window)
+function lgxNavSoon(){ clearTimeout(_lgxT); const on = () => { if(typeof handBusy === "function" && handBusy()){ _lgxT = setTimeout(on, 200); return; } _lgxT = 0; lgxNavApply(); }; _lgxT = setTimeout(on, 120); }
 /* OUR HANDS ON A BAR WITH THEIR DROP: their tabs carry the drop under the finger and open the tab it is let go on (a click);
    the click is ours as on our own bar - the tab you are on does nothing unless it shows something of its own (an
    instrument, the calendar), a new one ticks - and a pull up from the middle opens the account card, the drop going home. */
@@ -25968,7 +26437,7 @@ function lgFrameCost(now){
 function lgLite(){ return LG_LOW || performance.now()<lgBusyUntil; }
 const LG_SOFT = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 function lgUiApply(hard){
-  const st = document.documentElement.style;
+  const st = lgVars();
   for(const k of ["depth", "light", "shadow", "refract", "line", "dark"]) LG_UI[k] = lgNumber(k, LG_UI[k]);
   st.setProperty("--lgd", LG_UI.depth.toFixed(2));
   st.setProperty("--lgh", LG_UI.light.toFixed(2));
@@ -26131,7 +26600,7 @@ function lgReflow(){
 addEventListener("resize", () => { clearTimeout(_lgRz); _lgRz = setTimeout(lgReflow, 180); }, { passive: true });
 addEventListener("orientationchange", () => { clearTimeout(_lgRz); _lgRz = setTimeout(lgReflow, 320); }, { passive: true });
 function applyClarity(v, keep){
-  const q = lgq(v), st = document.documentElement.style;
+  const q = lgq(v), st = lgVars();
   st.setProperty("--lgk", q.k.toFixed(3)); st.setProperty("--lgb", q.b.toFixed(3)); st.setProperty("--lgs", q.s.toFixed(3));
   st.setProperty("--lgsb", q.sb.toFixed(3)); st.setProperty("--lgn", q.n.toFixed(3));
   LGQ = q; lgScaleAll(); lgRefresh();
@@ -28878,11 +29347,12 @@ function xcPushState(force, calm){
       });
   };
   if(force){ go(); return; }
-  if(calm !== true){ clearTimeout(XC._pushT); XC._pushT = setTimeout(go, 3500); }
+  let held = 0; const free = () => { if(typeof handBusy === "function" && handBusy() && Math.abs(Date.now() - (held = held || Date.now())) < 8000){ clearTimeout(XC._pushT); XC._pushT = setTimeout(free, 150); return; } go(); };   // (not under a finger)
+  if(calm !== true){ clearTimeout(XC._pushT); XC._pushT = setTimeout(free, 3500); }
   // the 3.5 s debounce gets starved during continuous trading: a flush at the latest then (the lease itself is renewed by
   // the live beats, xcStartLivePublish)
   const wait = calm === true && XC._watch === false ? XC_CALM_MS : 8000, due = Date.now() + wait;
-  if(!XC._pushMax || due < XC._pushDue){ clearTimeout(XC._pushMax); XC._pushDue = due; XC._pushMax = setTimeout(go, wait); }
+  if(!XC._pushMax || due < XC._pushDue){ clearTimeout(XC._pushMax); XC._pushDue = due; XC._pushMax = setTimeout(free, wait); }
 }
 /* Reliable save on the way out. visibilitychange->hidden already fired an async
    force-push; this is the belt-and-suspenders path for real page teardown.

@@ -105,7 +105,7 @@ test('the slider: taken as it lies, called from afar, whole steps once a frame, 
   el.onpointerdown(ev(100 + 3 + 50)); assert.equal(el._v, 25, 'pressed far from it: it comes'); el.onpointerup(ev(100 + 3 + 50, 'pointerup')); W.run(1500); const key = k => el.onkeydown({ key: k, preventDefault() {} }); key('ArrowRight'); assert.equal(el._v, 30); key('Home'); assert.equal(el._v, 0); key('End'); key('PageDown'); assert.equal(el._v, 90); assert.deepEqual(kept.slice(-4), [30, 0, 100, 90]); W.run(1500); el._put(10); assert.equal(el.vars.get('--v'), '0.1000'); assert.equal(W.F.live.size, 0);
   // «Тиков в секунду»: 0.1 … 20 in steps of 0.1
   const t = new El('lgs'); t.put(new El('lgs-knob')); let tps = 0; W.F.lgsBind(t, (2 - .1) * 10, () => {}, n => { tps = (n + 1) / 10; }, 199); assert.equal(t._v, 19); t.onkeydown({ key: 'End', preventDefault() {} }); assert.equal(tps, 20); t.onkeydown({ key: 'Home', preventDefault() {} }); assert.equal(tps, .1);
-  assert.match(html, /lgsBind\(sld, \(S\.market\.ticksPerSecond - \.1\) \* 10, n => apply\(\(n \+ 1\) \/ 10\), n => apply\(\(n \+ 1\) \/ 10\), 199, 1\)/); { let v = 0; W.F.lgsBind(t, 9, () => {}, n => { v = n; }, 199, 1); t.onkeydown({ key: 'ArrowRight', preventDefault() {} }); assert.equal(v, 10, 'a key moves it by 0.1'); W.run(1500); }
+  assert.match(html, /lgsBind\(sld, \(S\.market\.ticksPerSecond - \.1\) \* 10, n => apply\(\(n \+ 1\) \/ 10, true\), n => apply\(\(n \+ 1\) \/ 10\), 199, 1\)/); { let v = 0; W.F.lgsBind(t, 9, () => {}, n => { v = n; }, 199, 1); t.onkeydown({ key: 'ArrowRight', preventDefault() {} }); assert.equal(v, 10, 'a key moves it by 0.1'); W.run(1500); }
 });
 
 test('a page scroll that begins on a slider is the page\'s; long frames do not shake the pill off the screen', () => {
