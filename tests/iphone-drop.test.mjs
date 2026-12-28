@@ -46,7 +46,7 @@ test('its look and its flight are the film\'s: shades, sizes, no ring, no wings,
   assert.ok(css.includes(':root[data-glass="on"] :is(.bottomnav.lgx-drop,.lgx-row)>.lg-drop::after{box-shadow:none}')); assert.match(css, /\.lg-ink \.navpill\{visibility:hidden!important\}/); assert.match(html, /\.bottomnav\{--nav-rest:rgba\(16,24,40,calc\(\.04 \* var\(--lgdk,1\)\)\)/);
   assert.match(lib, /\n    hue = 0;  \/\/ XAUCORE: /); assert.match(lib, /\nglass = \(scale, most\) => \(\{ bezel: Math\.min\(12\.5 \* scale, most\)[^\n]*XAUCORE/);
   // 55 px of pill and 5.9 more on either side: 66.8 high; a tapped tab's drop: critically damped, 28 rad/s - the film has 50 % at ~60 ms, 80 % at 90-130, home at ~170
-  const o = cut('function lgxNavOpts(){', '\n}\n'); assert.match(o, /grow: n\(\.107 \* LG_UI\.depth\), wide: 1\.25,/); near(55 * (1 + 2 * .107), 66.8, .1); assert.match(o, /shade: 0, [^\n]*speed: 28,/);
+  const o = cut('function lgxNavOpts(row = false){', '\n}\n'); assert.match(o, /grow: n\(\.107 \* LG_UI\.depth\), wide: 1\.25,/); near(55 * (1 + 2 * .107), 66.8, .1); assert.match(o, /shade: 0, [^\n]*speed: 28,/);
   const at = t => 1 - (1 + 28 * t) * Math.exp(-28 * t); near(at(.06), .5, .02); assert.ok(at(.09) > .7 && at(.13) > .85 && at(.17) > .94);
 });
 
@@ -84,4 +84,98 @@ test('sent by a tap it flies low, the letters melt under it, it is glass until i
   const h = world(); h.it.p = { on: true, trail: [[now]] }; h.d.m.aim(55, 0, false); h.d.up.to = 1; h.run(120); assert.ok(h.d.box.h < 56); h.run(700); near(h.d.box.h, 66.8, .6); near(h.d.pull, 1, .02); h.it.p = null; h.d.up.to = 0; h.run(900); near(h.d.box.h, 55, .3); h.d.m.aim(0, 0, false); h.d.up.to = 1; h.run(70); assert.ok(h.d.box.h < 53, 'low again: ' + h.d.box.h);
   // one that goes with the finger stands up at once
   const g = world(); g.it.p = { on: true, moved: true, trail: [[now]] }; g.d.up.to = 1; g.run(260); assert.ok(g.d.box.h > 63.5, 'in the hand: ' + g.d.box.h);
+});
+
+// 28 Dec clip, 7–9 s: the finger travels well above the rail without letting
+// go. A separate short, straight flick from the middle opens the account.
+test('every session keeps the lifted drop through a turn or hold, but can still flick up', () => {
+  const fn = n => cut('function ' + n + '(', '\n}\n') + '\n}\n';
+  let cards = 0, cancels = 0;
+  const ev = {}, bar = {
+    querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, width: 390 }),
+    addEventListener(name, f) { ev[name] = f; }
+  };
+  const c = vm.createContext({
+    _xcOwner: true, ownerPreview: () => ({ revision: 1 }), _navByDrop: 0,
+    performance: { now: () => 700 }, window: { dispatchEvent() { cancels++; } },
+    PointerEvent: class {}, openNavCard() { cards++; }
+  });
+  vm.runInContext(fn('lgxNavBind'), c);
+  c.lgxNavBind(bar);
+  const send = (type, x, dy, ms, id = 1) => ev['pointer' + type]({ pointerId: id, button: 0, timeStamp: ms, clientX: x, clientY: 820 - dy });
+  const start = () => send('down', 195, 0, 0);
+  start(); send('move', 196, 40, 200); send('move', 99, 102, 320); send('up', 99, 102, 380);
+  start(); send('move', 172, 2, 18); send('move', 194, 77, 95); send('cancel', 194, 77, 105);
+  start(); send('move', 195, 53, 20, 2); send('cancel', 195, 0, 50); send('move', 195, 83, 80);
+  assert.equal(cards, 0);
+  start(); send('move', 195, 38, 65); send('move', 195, 64, 80);
+  assert.equal(cards, 1); assert.equal(cancels, 1);
+  for (const state of [null, false]) {
+    c._xcOwner = state;
+    c.ownerPreview = () => null;
+    const n = cards;
+    start(); send('move', 198, 55, 240); send('up', 198, 55, 280);
+    start(); send('move', 221, 3, 40); send('move', 198, 78, 80); send('up', 198, 78, 90);
+    assert.equal(cards, n, 'a hold or sideways drag stays with the public lens');
+    start(); send('move', 195, 40, 70);
+    assert.equal(cards, n + 1, 'a quick flick still opens the account');
+  }
+  assert.equal(cancels, 3);
+});
+
+test('the mobile canvas compresses on a sweep, rounds on braking, and lands cleanly at 60 or 120 Hz', () => {
+  const fn = n => cut('function ' + n + '(', '\n}\n') + '\n}\n';
+  const run = hz => {
+    let t = 0, out;
+    const gl = new Proxy({}, { get: () => () => {} });
+    const c = vm.createContext({ performance: { now: () => t }, cardGl: () => ({ gl, u: {} }) });
+    vm.runInContext(fn('lgxFilmBox') + fn('lgxCard'), c);
+    const send = c.lgxCard(m => { if (m.at) out = m.at; }, '', c.lgxFilmBox);
+    const z = v => [v, v, 0];
+    send({ k: 'init', c: {} });
+    send({ k: 'up', id: 1, r: 29.5, age: 350, p: 2, o: {
+      rail: 384, speed: 28, stretch: 1, scale: 1, grow: .107, wide: 1.25,
+      axis: 'x', smear: 1, still: true, pill: [0, 0, 0, 0], veil: .85
+    }, s: { x: z(96), y: z(32), w: z(84), h: z(59), ex: z(0), ey: z(0), up: z(1) } });
+    const tick = () => { t += 1000 / hz; send({ k: 'step', dt: 1 / hz, n: 1 }); return out; };
+    const go = (x, hand) => send({ k: 'aim', x, y: 32, w: 84, h: 59, hand, p: hand ? 2 : 0 });
+    for (let i = 0; i < hz / 2; i++) tick();
+    const hold = out, move = [], brake = [];
+    for (let i = 1; i <= hz / 3; i++) { go(96 + 240 * i / hz, true); move.push(tick()); }
+    for (let i = 0; i < hz / 2; i++) brake.push(tick());
+    const H = a => a[3], min = Math.min(...move.map(H)), max = Math.max(...brake.map(H));
+    near(H(hold) / 64, 1.168, .005);
+    near(hold[2], 92, .5);
+    assert.ok(min < 67 && min > 65 && max > H(hold) && max < 78, [min, max]);
+    assert.ok(move.every(a => a[1] === 32 && a[5] > .75));
+    assert.ok(Math.max(...move.map(a => a[2])) > hold[2] + 10);
+    go(175, false); send({ k: 'land', v: 1.5, p: 0 });
+    for (let i = 0; i < hz; i++) tick();
+    near(out[0], 175, .01); near(out[2], 84, .01); near(out[3], 59, .01);
+    assert.ok(out[4] < .001);
+    return [min, max, Math.max(...move.map(a => a[2])), move.at(-1)[0]];
+  };
+  const a = run(60), b = run(120);
+  a.forEach((n, i) => near(n, b[i], .9, 'frame rate independent'));
+});
+
+test('the held navigation lens uses the outer margin and stays on the canvas even at maximum depth', () => {
+  const shape = vm.runInNewContext('(' + cut('function lgxFilmBox(', '\n}\n') + '\n})');
+  const box = (x, w, h) => ({ x, w, h });
+  const held = (x, grow = .107) => {
+    const h = 59 + 118 * grow, w = 84 + 118 * grow * 1.25;
+    return shape(box(x, w, h), x, w, h, 384, 1, 1, 0, grow);
+  };
+  const left = held(44.5), right = held(384 - 44.5), middle = held(192);
+  near(left.x + right.x, 384, .001);
+  near(left.w, right.w, .001);
+  near(left.h, middle.h, .001);
+  assert.ok(left.w > middle.w + 8 && left.x < 44.5);
+  assert.ok(left.x - left.w / 2 >= -9.5 && right.x + right.w / 2 <= 393.5);
+  const still = held(192, 0);
+  near(still.w, 84, .001); near(still.h, 59, .001);
+  const sunk = shape(box(178, 107, 75), 192, 84, 59, 384, 1, 0, 1);
+  near(sunk.x, 192, .001); near(sunk.w, 84, .001); near(sunk.h, 59, .001);
+  const peak = shape(box(192, 110, 107), 192, 115.565, 84.252, 384, 1, 1, 1, .214);
+  assert.ok(peak.h > middle.h && peak.h <= 89);
 });
