@@ -3828,7 +3828,7 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 .lgx-count>.navpill{right:auto;transform-origin:50% 50%}
 .bottomnav.pnl-loss>.lgx-count>.navpill[data-of="positions"]{background:var(--nav-loss)}
 /* while the graphics card draws the lifted drop (lgxGlSkin) the layers it draws instead step back: they keep their place and take the finger as before */
-[data-lgx-gl]>:is(.nav-neutral,.nav-shadow,.lg-pill,.lgx-shade),.lgx-row[data-lgx-gl]>button,[data-lgx-gl]>.lg-pane>:is(.lg-tint,.lg-light){opacity:0!important}
+[data-lgx-gl]>:is(.nav-neutral,.nav-shadow,.lg-pill,.lgx-shade,.lg-ink,.lg-top,.lg-veil,.lgx-count),.lgx-row[data-lgx-gl]>button,[data-lgx-gl]>.lg-pane>:is(.lg-tint,.lg-light){opacity:0!important}
 .lgx-gl{position:absolute;left:0;top:0;z-index:3;visibility:hidden;border-radius:0!important;transform-origin:0 0}
 [data-lgx-gl]>.lgx-gl{visibility:visible}
 /* (until its first picture is there the tab the pill lies on keeps its colour: the library has already put it out) */
@@ -3836,6 +3836,9 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 .bottomnav.pnl-loss[data-lgx-wait] button[data-nav="positions"][data-lgx-here]{color:var(--nav-loss)!important}
 .bottomnav.pnl-loss[data-lgx-wait] button[data-nav="positions"][data-lgx-here] .navpill{background:var(--nav-loss)}
 .lgx-gl>canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+/* a row in a window of glass: a glass inside a glass has nothing behind it to bend (the browser gives it the window alone, and that is empty) - the drop's lens drew that
+   nothing as a grey block with notched corners round «0.10» and «+10 000» while the finger stayed on them (2026-12-28). The drop itself is drawn as everywhere */
+:root[data-glass="on"]:not([data-lgoff~="sheets"]) .modal .mq-track.lgx-row>.lg-drop{display:none!important}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss:not([data-lg-live=""]) button[data-nav="positions"][data-lg-on]{color:var(--nav-loss)!important}
 :root[data-glass="on"]:not([data-lgoff~="nav"]) .bottomnav.lgx-drop.pnl-loss:not([data-lg-live=""]) button[data-nav="positions"][data-lg-on] .navpill{background:var(--nav-loss)}
 </style>
@@ -25798,7 +25801,7 @@ vec4 glass(vec2 p,float d,vec2 n,float px){float k=D.w;vec4 c=vec4(0);vec2 m;
   float r=d-1.,e=smoothstep(-.2,1.3,r);                                       // the letters: drawn out along the rim, their colours part there
   if(e>0.){float w=smoothstep(0.,1.,clamp((1.-r/12.5)/.35,0.,1.)),x=p.x-n.x*letters(r)*E.x;int i=0;for(int j=1;j<N.x;j++)if(x>L[j])i=j;
     vec4 s=w<1.?ink(p,i):vec4(0);
-    if(w>0.){float melt=clamp(E.x-.95,0.,1.),q=1.05+1.1*melt;vec3 g=vec3(0);vec2 side=vec2(-n.y,n.x);float f=1.-smoothstep(0.,1.,clamp((r/6.25-.68)/.32,0.,1.)),bow=abs(n.x)>1e-4&&abs(n.y)>1e-4?max(1.,D.z-d):1e6;   // eight readings, each a little aside: thin letters go soft and pale there, an icon keeps its colour - as in the film
+    if(w>0.){float melt=clamp(E.x-.95,0.,1.),q=(1.05+1.1*melt)*min(1.,E.x*2.);vec3 g=vec3(0);vec2 side=vec2(-n.y,n.x);float f=1.-smoothstep(0.,1.,clamp((r/6.25-.68)/.32,0.,1.)),bow=abs(n.x)>1e-4&&abs(n.y)>1e-4?max(1.,D.z-d):1e6;   // eight readings, each a little aside: thin letters go soft and pale there, an icon keeps its colour - as in the film; lying down not at all
       for(int j=0;j<8;j++){float a=float(j)/3.5-1.,z=letters(r+a*.5/V.x),h=.85*a;
         vec4 v=ink(p+(-n*z*(1.+.2*h)+side*h*1.5*E.y*f*clamp(1.-z/bow,-2.,2.))*E.x+q*sqrt((float((j*3)&7)+.5)/8.)*vec2(cos(2.4*float(j)),sin(2.4*float(j))),i);
         g+=R[j]*(E.z>.5?v.rgb:v.a-v.rgb);}
@@ -25899,27 +25902,35 @@ function lgxGlLay(g, it, host, box){
   const d = it.drop, pane = it.bar, bad = host.classList.contains("pnl-loss"), idle = st.getPropertyValue("--lg-idle") || st.color, on = st.getPropertyValue("--lg-accent") || idle, loss = st.getPropertyValue("--nav-loss") || on, u = {}, out = { k: "look", w: cw, h: ch, u };
   if(g.c.parentNode !== box) box.append(g.c);
   const at = "translate(" + x0.toFixed(4) + "px," + y0.toFixed(4) + "px)"; if(box._at !== at + cw + ch){ box._at = at + cw + ch; Object.assign(box.style, { transform: at, width: (cw / s).toFixed(4) + "px", height: (ch / s).toFixed(4) + "px" }); }   // (a transform: left and top are rounded to a pixel as it is painted)
-  const key = [cw, ch, s, x0, y0].map(v => v.toFixed(3)).join() + [_fitGen, H.theme, H.tone, bad, idle, on, loss].join() + tabs.map(t => [t.x, t.y, t.w].map(v => v.toFixed(1)).join() + t.el.innerHTML).join("|");
+  const key = [cw, ch, s, x0, y0].map(v => v.toFixed(3)).join() + [_fitGen, H.theme, H.tone, bad, idle, on, loss, _lgxTab].join() + tabs.map(t => [t.x, t.y, t.w].map(v => v.toFixed(1)).join() + t.el.innerHTML).join("|");
   if(g.key !== key || g.of !== host){
     g.of = host;
     const rel = e => { const b = e.getBoundingClientRect(); return { x: (b.left - q.left) / z / f, y: (b.top - q.top) / z / f, w: b.width / z / f, h: b.height / z / f }; }, snap = b => { b.x = Math.round(b.x * R) / R; b.y = Math.round(b.y * R) / R; return b; };   // (an icon is painted on whole pixels, before the bar's own scale)
-    const T = tabs.map(t => { const v = t.el.querySelector("svg"), p = t.el.querySelector(".navpill"), W = document.createTreeWalker(t.el, 4), words = [], red = bad && t.el.dataset.nav === "positions";
-      for(let n; (n = W.nextNode());) if(n.data.trim() && !(p && p.contains(n))) words.push(lgxGlWord(n, rel));
-      const fr = Z === LGX_GL_ROW ? [...t.el.querySelectorAll("span,b,i,em")].filter(e => !(p && p.contains(e))).map(e => lgxGlFrame(e, rel)).filter(Boolean) : [], all = [...words, ...fr.map(o => ({ x: o.x - o.line, y: o.y - o.line, w: o.w + 2 * o.line, h: o.h + 2 * o.line }))];
+    // (a hidden count keeps its «0» in the page and has the screen's corner for a place: it pulled the middle of its tab away, and the word grew down and aside, 2026-12-28)
+    const there = o => o && o.w > 0 && o.h > 0 && o.x < w + m && o.x + o.w > -m && o.y < h + m && o.y + o.h > -m ? o : null, pick = e => e && there(rel(e)) && getComputedStyle(e).visibility === "visible" ? e : null, spell = n => there(lgxGlWord(n, rel));
+    const T = tabs.map(t => { const v = pick(t.el.querySelector("svg")), p = pick(t.el.querySelector(".navpill")), W = document.createTreeWalker(t.el, 4), words = [], red = bad && t.el.dataset.nav === "positions";
+      for(let n, o; (n = W.nextNode());) if(n.data.trim() && !(p && p.contains(n)) && (o = spell(n))) words.push(o);
+      // (a word too long for its button ends in the same three points)
+      { const c = getComputedStyle(t.el), b = rel(t.el), end = b.x + b.w - (parseFloat(c.paddingRight) || 0), o = words[words.length - 1]; if(o && c.textOverflow === "ellipsis" && c.overflowX !== "visible" && o.x + o.w > end + .7){ o.max = end - o.x; o.w = o.max; } }
+      const fr = Z === LGX_GL_ROW ? [...t.el.querySelectorAll("span,b,i,em")].filter(e => !(p && p.contains(e))).map(e => pick(e) && lgxGlFrame(e, rel)).filter(Boolean) : [], all = [...words, ...fr.map(o => ({ x: o.x - o.line, y: o.y - o.line, w: o.w + 2 * o.line, h: o.h + 2 * o.line }))];
       const l = Math.min(...all.map(o => o.x)), r = Math.max(...all.map(o => o.x + o.w)), y = Math.min(...all.map(o => o.y)), b = Math.max(...all.map(o => o.y + o.h));
-      return { v, i: v && snap(rel(v)), words, fr, c: words.length ? { x: l, y, w: r - l, h: b - y } : null, p: p && rel(p), pe: p, pw: p ? [...p.childNodes].filter(n => n.nodeType === 3 && n.data.trim()).map(n => lgxGlWord(n, rel)) : [], ink: red ? loss : on, red, line: Z === LGX_GL_ROW ? lgxGlLine(t.el, rel) : null }; });
+      return { v, i: v && snap(rel(v)), words, fr, c: all.length ? { x: l, y, w: r - l, h: b - y } : null, p: p && rel(p), pe: p, pw: p ? [...p.childNodes].filter(n => n.nodeType === 3 && n.data.trim()).map(spell).filter(Boolean) : [], ink: red ? loss : on, red, line: Z === LGX_GL_ROW ? lgxGlLine(t.el, rel) : null }; });
     // the picture: the row on top, the pieces under it, each with a clear pixel round it and as far off the grid of pixels as it will lie on the screen
     let px = 2, py = ch + 2, row = 0; const put = (o, k, dy) => { const pad = 1.5, W = Math.ceil((o.w + 2 * pad) * s * k) + 3, h1 = Math.ceil((o.h + 2 * pad) * s * k) + 3; if(px + W > cw){ px = 2; py += row; row = 0; } const cx = o.x + o.w / 2, cy = o.y + o.h / 2, fr = v => v - Math.floor(v);
-      const r = { x: px + Math.floor(W / 2) + fr((cx - x0) * s), y: py + Math.floor(h1 / 2) + fr((cy + dy - y0) * s), hx: o.w / 2 + pad - .5, hy: o.h / 2 + pad - .5, cx, cy, k: s * k }; px += W + 1; row = Math.max(row, h1 + 1); return r; };
+      const r = { x: px + Math.floor(W / 2) + fr((cx - x0) * s), y: py + Math.floor(h1 / 2) + fr((cy + dy - y0) * s), hx: o.w / 2 + pad - .5, hy: o.h / 2 + pad - .5, cx, cy, k: s * k, own: [px, py, W, h1] }; px += W + 1; row = Math.max(row, h1 + 1); return r; };
     const cells = T.map(t => ({ i: t.i && put(t.i, Z.icon, Z.up), c: t.c && put(t.c, Z.word, Z.down), p: t.p && put(t.p, 1, 0) }));
-    const a = new OffscreenCanvas(cw, py + row + 2), x = a.getContext("2d", { willReadFrequently: true }), to = c => x.setTransform(c.k, 0, 0, c.k, c.x - c.cx * c.k, c.y - c.cy * c.k), whole = { k: s, x: -x0 * s, y: -y0 * s, cx: 0, cy: 0 };
+    const a = new OffscreenCanvas(cw, py + row + 2), x = a.getContext("2d", { willReadFrequently: true }), to = c => x.setTransform(c.k, 0, 0, c.k, c.x - c.cx * c.k, c.y - c.cy * c.k), whole = { k: s, x: -x0 * s, y: -y0 * s, cx: 0, cy: 0, own: [0, 0, cw, ch] };
+    const inside = (c, draw) => { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.beginPath(); x.rect(...c.own); x.clip(); to(c); draw(); x.restore(); };   // (nothing runs over into its neighbour)
     const word = (o, ink) => { x.font = o.font(R); const m1 = x.measureText(o.s), A = m1.fontBoundingBoxAscent / R, B = m1.fontBoundingBoxDescent / R, y = o.y + (o.h - A - B) / 2 + A; x.font = o.font(1); try{ x.letterSpacing = o.gap; }catch(e){} x.fillStyle = ink || o.ink;
+      if(o.max){ if(o.tab) x.font = o.tab(1); let t = o.s; while(t.length > 1 && x.measureText(t + "\u2026").width > o.max) t = t.slice(0, -1); x.fillText(t + "\u2026", o.x, y); return; }
+      if(o.tab){ x.font = o.tab(1); if(Math.abs(x.measureText(o.s).width - o.w) < .02 * o.w + .3){ x.fillText(o.s, o.x, y); return; } x.font = o.font(1); }
       if(o.each) for(const c of o.each) x.fillText(c.s, c.x + (c.w - x.measureText(c.s).width) / 2, y); else x.fillText(o.s, o.x, y); };
     const text = (t, ink) => { for(const o of t.words) word(o, ink); for(const o of t.fr){ x.strokeStyle = o.own || ink; x.lineWidth = o.line; x.beginPath(); x.roundRect(o.x, o.y, o.w, o.h, o.r); x.stroke(); } };
     const count = (t, c) => { x.fillStyle = c; x.beginPath(); x.roundRect(t.p.x, t.p.y, t.p.w, t.p.h, Math.min(t.p.h / 2, parseFloat(css(t.pe).borderTopLeftRadius) || 0)); x.fill(); for(const o of t.pw) word(o); };
-    T.forEach((t, i) => { const c = cells[i], own = t.p && css(t.pe).backgroundColor, l = t.line; to(whole); if(l){ x.globalAlpha = l.a; x.fillStyle = l.c; x.fillRect(l.x, l.y, l.w, l.h); x.globalAlpha = 1; }
-      if(t.i) lgxGlIcon(x, t.v, t.i, idle); to(whole); text(t, idle); if(t.p) count(t, own);
-      if(t.i){ to(c.i); lgxGlIcon(x, t.v, t.i, t.ink); } if(t.c){ to(c.c); text(t, t.ink); } if(t.p){ to(c.p); count(t, t.red ? loss : own); } });
+    // (in a loss the count of the open tab is red at rest, and blue again as the drop leaves it: the row is printed as it stands without the drop, whichever tab is open at the moment)
+    T.forEach((t, i) => { const c = cells[i], own = t.p && (t.red && st.getPropertyValue("--blue") || css(t.pe).backgroundColor), l = t.line;
+      inside(whole, () => { if(l){ x.save(); if(l.cut){ x.beginPath(); x.roundRect(...l.cut); x.clip(); } x.globalAlpha = l.a; x.fillStyle = l.c; x.fillRect(l.x, l.y, l.w, l.h); x.restore(); } if(t.i) lgxGlIcon(x, t.v, t.i, idle); to(whole); text(t, idle); if(t.p) count(t, own); });
+      if(t.i) inside(c.i, () => lgxGlIcon(x, t.v, t.i, t.ink)); if(t.c) inside(c.c, () => text(t, t.ink)); if(t.p) inside(c.p, () => count(t, t.red ? loss : own)); });
     out.pic = a.transferToImageBitmap();
     const four = fn => { const r = new Float32Array(32); T.forEach((t, i) => r.set(fn(cells[i]), i * 4)); return r; }, two = (o, a, b, d) => o ? [o[a], o[b]] : d;
     u.Q = four(c => [...two(c.i, "cx", "cy", [0, -1e3]), ...two(c.c, "cx", "cy", [0, -1e3])]); u.U = four(c => [...two(c.i, "x", "y", [0, 0]), ...two(c.c, "x", "y", [0, 0])]); u.W = four(c => [...two(c.i, "hx", "hy", [0, 0]), ...two(c.c, "hx", "hy", [0, 0])]);
@@ -25939,18 +25950,27 @@ function lgxGlLay(g, it, host, box){
 function lgxGlLine(el, rel){
   const c = getComputedStyle(el, "::before"), n = k => parseFloat(c[k]); if(!c || c.content === "none" || c.content === "normal" || c.position !== "absolute" || !(n("opacity") > 0) || !(n("width") > 0) || n("width") > 3 || !(n("height") > 0)) return null;
   const ink = c.backgroundColor && !/, 0\)$|^transparent$/.test(c.backgroundColor) ? c.backgroundColor : (/(?:rgba?|color)\([^)]*[^0)]\)/.exec(c.backgroundImage || "") || [])[0], b = rel(el);
-  return ink ? { x: b.x + (n("left") || 0), y: b.y + (n("top") || 0), w: n("width"), h: n("height"), c: ink, a: n("opacity") } : null;
+  const o = getComputedStyle(el), cut = o.overflowX !== "visible" ? [b.x, b.y, b.w, b.h, Math.min(b.h / 2, b.w / 2, parseFloat(o.borderTopLeftRadius) || 0)] : null;   // (cut by the button's round corners where it cuts what is in it)
+  return ink ? { x: b.x + (n("left") || 0), y: b.y + (n("top") || 0), w: n("width"), h: n("height"), c: ink, a: n("opacity"), cut } : null;
 }
 // the frame of a count that stands in a word's line (.cnt)
 function lgxGlFrame(e, rel){
   const c = getComputedStyle(e), w = parseFloat(c.borderTopWidth) || 0; if(!(w > 0) || c.borderTopStyle === "none" || !e.offsetWidth) return null;
   const b = rel(e); return { x: b.x + w / 2, y: b.y + w / 2, w: b.w - w, h: b.h - w, r: Math.max(0, (parseFloat(c.borderTopLeftRadius) || 0) - w / 2), line: w, own: c.borderTopColor === c.color ? null : c.borderTopColor };
 }
+/* Figures of one width (tabular-nums): a canvas has no word for them, and Inter's «1» among them is another letter, with a foot. So the same file once more, asked for them from the
+   start; until it is there, or in a browser that does not know how to ask, every figure stands in the middle of its place */
+var _lgxTab;
+function lgxTab(){
+  if(_lgxTab !== undefined) return _lgxTab === true; _lgxTab = false;
+  try{ if("featureSettings" in FontFace.prototype) new FontFace("Inter Tab", "url(/fonts/inter-latin.woff2) format('woff2')", { weight: "300 800", featureSettings: '"tnum" 1' }).load().then(f => { document.fonts.add(f); _lgxTab = true; }).catch(() => {}); }catch(e){}
+  return false;
+}
 // a word as it stands: what it says, where, in which letters (font(k): k times as large - its height over the line is a whole number of the screen's pixels, and is asked for in them)
 function lgxGlWord(n, rel){
   const r = document.createRange(), c = getComputedStyle(n.parentElement), s = n.data, c0 = c.fontStyle + " " + c.fontWeight + " ", c1 = c.fontSize, c2 = "px " + c.fontFamily; r.setStart(n, s.length - s.trimStart().length); r.setEnd(n, s.trimEnd().length);
-  const o = rel(r), each = /tabular/.test(c.fontVariantNumeric) && /\d/.test(s) ? [...s].map((t, i) => { if(!t.trim()) return null; r.setStart(n, i); r.setEnd(n, i + 1); return Object.assign(rel(r), { s: t }); }).filter(Boolean) : null;   // (figures of one width: a canvas has no word for them, so each stands in the middle of its place)
-  return Object.assign(o, { each, s: c.textTransform === "uppercase" ? s.trim().toUpperCase() : s.trim().replace(/\s+/g, " "), font: k => c0 + parseFloat(c1) * k + c2, gap: c.letterSpacing === "normal" ? "0px" : c.letterSpacing, ink: c.color });
+  const o = rel(r); if(!(o.w > 0 && o.h > 0) || c.visibility !== "visible") return null; const each = /tabular/.test(c.fontVariantNumeric) && /\d/.test(s) ? [...s].map((t, i) => { if(!t.trim()) return null; r.setStart(n, i); r.setEnd(n, i + 1); return Object.assign(rel(r), { s: t }); }).filter(Boolean) : null;   // (figures of one width: a canvas has no word for them, so each stands in the middle of its place)
+  return Object.assign(o, { each, tab: each && lgxTab() ? k => c0 + parseFloat(c1) * k + 'px "Inter Tab", ' + c.fontFamily : null, s: c.textTransform === "uppercase" ? s.trim().toUpperCase() : s.trim().replace(/\s+/g, " "), font: k => c0 + parseFloat(c1) * k + c2, gap: c.letterSpacing === "normal" ? "0px" : c.letterSpacing, ink: c.color });
 }
 // an icon's own shapes, what is drawn in the current colour in this ink
 function lgxGlIcon(x, svg, at, ink){
@@ -26030,7 +26050,13 @@ function lgxGlSkin(it, host){
   d.warm = function(){ if(may()){ clearTimeout(this.later); if(this._lgxDue) this._lgxDue.clear(); return; } return own.warm.apply(this, arguments); };
   let live = false;
   it.print = function(){ if(up || (may() && !live)) return; return own.print.apply(this, arguments); };
-  it.live = function(){ if(host.dataset.lgLive !== "" && !it.dead && !up) begin(); idle = false; live = true; try{ return own.live.apply(this, arguments); }finally{ live = false; } };
+  // (a row in which nothing is chosen has no place for its drop yet: it is where the finger is. A drop that once flew the old way has left its print of the labels: it goes)
+  it.live = function(){
+    if(host.dataset.lgLive !== "" && !it.dead && !up){
+      if(!d.placed){ const t = it.items[it.p ? it.p.i : it.on]; if(t) own.aim.call(d, t, it.roundness(t)); }
+      if(begin() && d.inks && d.inks.length){ for(const e of d.inks) e.remove(); d.inks = []; it.ink = null; it.stale = true; }
+    }
+    idle = false; live = true; try{ return own.live.apply(this, arguments); }finally{ live = false; } };
   it.settle = function(){ const res = own.settle.apply(this, arguments); if(up && host.dataset.lgLive !== "") end(); return res; };
   it.refresh = function(){ const res = own.refresh.apply(this, arguments); ready(); return res; };
   it.frame = function(){ if(!up) return own.frame.apply(this, arguments); if(host.dataset.lgLive === "" && it.landing && !(it.p && it.p.on) && d.left <= it.landing){ it.landing = 0; it.land(); } };
@@ -26054,7 +26080,7 @@ function lgxGlSkin(it, host){
    after the opening: each is a context of the graphics card, 20-50 ms of a phone */
 if(lgNewOn() && !cardHere()) lgxGl();
 setTimeout(() => {
-  const jobs = [() => { if(lgxRowsOn()) lgxGl(true); }, () => ctCards(1), () => ctCards(2)], next = () => { const f = jobs.shift(); if(!f) return; try{ f(); }catch(e){} idle(); };
+  const jobs = [() => { if(lgxRowsOn()){ lgxGl(true); lgxTab(); } }, () => ctCards(1), () => ctCards(2)], next = () => { const f = jobs.shift(); if(!f) return; try{ f(); }catch(e){} idle(); };
   const idle = () => { if(window.requestIdleCallback) requestIdleCallback(next, { timeout: 4000 }); else setTimeout(next, 200); }; idle();
 }, 2600);
 function lgxNavApply(){
