@@ -99,7 +99,7 @@ function harness({ uid = 'user-42', follower = false } = {}) {
     openSheet(html) { const m = sheetOf(html); sheets.push(m); ctx.modalEl = m; ctx.document._ids = m.ids; },
     closeModal(now) { closed.push(now === true); ctx.modalEl = null; },
     confirmSheet(o, yes) { sheets.push({ confirm: o, yes }); },
-    lqMenu(key, anchor, o) { menus.push({ key, anchor, o }); },
+    lqMenu(key, anchor, o) { menus.push({ key, anchor, o }); }, lqTick: on => `<i class="lq-ck">${on ? 'V' : ''}</i>`,
     lqMenuClose(key, now, then) { menus.push({ close: key, now, then }); },
     document: { _ids: {}, body: { classList: { toggle() {} } }, getElementById(id) { return this._ids[id] || null; } },
     xcLogoSVG: () => '<svg class="logo"></svg>', mcIc: () => '', mcSoon: () => '', MC_TILE: { copy: '', algo: '', plug: '' }, MC_GEAR: '',
@@ -194,10 +194,12 @@ test('the account menu\'s markup: the small line under the name, the figure besi
   assert.match(btns[1], /role="menuitemradio" aria-checked="true" data-mci="1" class="on two"/);
   assert.match(btns[1], /<span class="mc-pic" aria-hidden="true"><svg/);
   assert.match(btns[1], /<span class="mc-pt"><span class="mc-pl"><span class="mc-pn">&lt;img[^<]*<\/span><b>₴1,000.00<\/b><\/span><small>№\d{7} · Live · UAH<\/small><\/span>/);
-  assert.match(btns[1], /<i class="mc-ck" aria-hidden="true">✓<\/i>/);
-  assert.match(btns[0], /<i class="mc-ck" aria-hidden="true"><\/i>/, 'the tick column is there, empty');
+  assert.match(btns[1], /<i class="mc-ck lq-rt" aria-hidden="true">✓<\/i>/);
+  assert.match(btns[0], /<i class="mc-ck lq-rt" aria-hidden="true"><\/i>/, 'the tick column is there, empty');
+  // in the menu of glass the tick stands before the row, and every row keeps its place for it (2026-12-29)
+  assert.match(btns[1], /class="on two"><i class="lq-ck">V<\/i><span class="mc-pic"/); assert.match(btns[0], /><i class="lq-ck"><\/i><span class="mc-pic"/); assert.equal(html.split('class="lq-ck"').length, 5); assert.equal(M.o.w, 320);
   assert.match(btns[3], /class="off"/);
-  assert.match(btns[2], /role="menuitem" data-mci="3"><span class="mc-pt"><span class="mc-pn">Сведения о счёте<\/span><\/span><b><\/b><\/button>/, 'a plain row as before');
+  assert.match(btns[2], /role="menuitem" data-mci="3"><i class="lq-ck"><\/i><span class="mc-pt"><span class="mc-pn">Сведения о счёте<\/span><\/span><b><\/b><\/button>/, 'a plain row as before');
   // its width, and the pick of an account after the drop is home
   M.o.place(pop, { left: 100, width: 200, top: 120, bottom: 164 });
   assert.equal(pop.style.width, '320px');

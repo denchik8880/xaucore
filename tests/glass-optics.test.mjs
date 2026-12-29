@@ -386,7 +386,7 @@ test('the bar\'s plate bends at its rim, their pane, in their order, measured on
   assert.match(fl, /x: st \? 0 : pad, y: st \? 0 : pad/);
 });
 
-test('our other rows take the tab bar\'s drop; the sliders are ours again, the iPhone\'s (tests/iphone-switch.test.mjs)', () => {
+test('our other rows take the tab bar\'s drop; the sliders are ours again (tests/switch-slider.test.mjs)', () => {
   assert.match(sec('function lgxRowsOn(){', '\n'), /lgxSupported\(\) && lgNewOn\(\) && glassOn\(\);/);
   assert.match(sec('function subGlass(bar){', '\n}\n'), /if\(typeof lgxRowsOn === "function" && lgxRowsOn\(\)\)\{[\s\S]*lgxRow\(bar, "sub:"[\s\S]*return;\n  \}/, 'the sub-tabs: our capsule, their drop');
   assert.match(sec('function quickLens(root){', '\n}\n'), /if\(typeof lgxRowsOn === \"function\" && lgxRowsOn\(\)\)\{ box\.classList\.add\("mq-track"\); if\(feature === "lots"\) mqMarkLots\(\); lgxRow\(box, "mq:" \+ key\); return; \}/, 'every row of quick picks');

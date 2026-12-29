@@ -74,10 +74,22 @@ test('the drop\'s file that failed once is asked for again for everyone, and the
   const cls = new Set(), jobs = []; let ok = false, asked = [];
   const c = vm.createContext({ document: { documentElement: { classList: { add: k => cls.add(k), remove: k => cls.delete(k) } } }, console: { warn() {} }, navigator: { onLine: true }, glassOn: () => true, ownerPreview: () => null, lgxRestoreControls() { c.back = true; },
     setTimeout: (f, ms) => (jobs.push([f, ms]), jobs.length), clearTimeout() {}, imp: async u => { asked.push(u); if (!ok) throw new Error('404'); return { glass: 1 }; } });
-  vm.runInContext('var _lgx = null, _lgxQ = null, _lgxTries = 0, _lgxRetry = 0;\n' + sec('function lgxLoad(){', 'window.addEventListener("online"').replace('import("/vendor', 'imp("/vendor'), c);
+  vm.runInContext('var _lgx = null, _lgxQ = null, _lgxTries = 0, _lgxRetry = 0, _lgxFail = false;\n' + sec('function lgxLoad(){', 'window.addEventListener("online"').replace('import("/vendor', 'imp("/vendor'), c);
   await c.lgxLoad(); assert.ok(cls.has('lgx-none')); assert.equal(jobs.length, 1, 'a player\'s page tries again, not the owner\'s alone');
   ok = true; await jobs.shift()[0](); await tick(); assert.equal(asked.length, 2); assert.match(asked[1], /\?retry=1$/); assert.ok(!cls.has('lgx-none')); assert.equal(c.back, true);
   assert.match(html, /\n:root\.lgx-none\[data-glass="on"\] \.bottomnav\.lgx-drop button\.on\{color:var\(--nav-on\)!important\}/); assert.match(html, /\n:root\.lgx-none\[data-glass="on"\] \.subtabs button\.on\{color:var\(--blue\)!important\}/);
+});
+
+test('the file that failed on the sign-in screen, where there is no glass, is asked for once the account is in; three times at most, and once at a time', async () => {
+  const jobs = [], asked = []; let ok = false, glass = false;
+  const c = vm.createContext({ document: { documentElement: { classList: { add() {}, remove() {} } } }, console: { warn() {} }, navigator: { onLine: true }, glassOn: () => glass, ownerPreview: () => null, lgxRestoreControls() { c.back = (c.back || 0) + 1; },
+    setTimeout: (f, ms) => (jobs.push([f, ms]), jobs.length), clearTimeout() {}, imp: async u => { asked.push(u); if (!ok) throw new Error('reset'); return { glass: 1 }; } });
+  vm.runInContext('var _lgx = null, _lgxQ = null, _lgxTries = 0, _lgxRetry = 0, _lgxFail = false;\n' + sec('function lgxLoad(){', 'window.addEventListener("online"').replace('import("/vendor', 'imp("/vendor'), c);
+  await c.lgxLoad(); await c.lgxLoad(); assert.deepEqual([asked.length, jobs.length], [1, 0], 'no glass yet: nothing is asked for');
+  glass = true; assert.equal(await c.lgxLoad(), null); await c.lgxLoad(); assert.equal(jobs.length, 1, 'signed in: the bar asks, once');
+  await jobs.shift()[0](); await tick(); assert.equal(asked.length, 2); assert.equal(jobs.length, 1, 'still no answer'); await jobs.shift()[0](); await tick(); await jobs.shift()[0](); await tick(); await c.lgxLoad(); assert.deepEqual([asked.length, jobs.length], [4, 0], 'and then it is let be');
+  // (the net is there again: once more, and it is worn at once)
+  ok = true; c.lgxRetrySoon(true); await jobs.shift()[0](); await tick(); assert.equal(c.back, 1); assert.ok(await c.lgxLoad()); await c.lgxLoad(); assert.equal(jobs.length, 0, 'it is there: nobody asks');
 });
 
 test('the calm queue lets go of bars that are not on the page', () => {

@@ -11,7 +11,7 @@ const fn = name => cut(`function ${name}(`, '\n}\n') + '\n}\n';
 const near = (a, b, d, m) => assert.ok(Math.abs(a - b) <= d, `${m || ''} ${a} ~ ${b}`);
 // a card with a pencil that draws nothing: what a worker gets is the function's own text, so nothing of the page is here
 const card = (name, clock) => { const said = [], gl = new Proxy({}, { get: (o, k) => k === 'uniform4f' ? (l, ...v) => { o[l] = v; } : k in o ? o[k] : () => {}, set: (o, k, v) => { o[k] = v; return true; } }), names = new Proxy({}, { get: (_, k) => k });
-  const c = vm.createContext({ performance: { now: () => clock.t }, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, cardGl: () => ({ gl, u: names }), said }); vm.runInContext(fn(name) + (name === 'lgxCard' ? fn('lgxFlow') : '') + `\nthis.on = ${name}(m => said.push(m), '');`, c); c.on({ k: 'init', c: { width: 1, height: 1 } });
+  const c = vm.createContext({ performance: { now: () => clock.t }, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, cardGl: () => ({ gl, u: names }), said }); vm.runInContext(fn(name) + fn(name === 'lgxCard' ? 'lgxFlow' : 'ctFlow') + `\nthis.on = ${name}(m => said.push(m), '');`, c); c.on({ k: 'init', c: { width: 1, height: 1 } });
   return { on: c.on, said, gl, step(n = 1, dt = 1 / 120) { c.on({ k: 'step', n, dt }); return said.at(-1).at; } }; };
 
 test('the card flies as the page counts it: a tap, a finger that holds, carries and lets go, and it lands by itself', () => {
@@ -26,14 +26,15 @@ test('the card flies as the page counts it: a tap, a finger that holds, carries 
   aim(43.5, 77.4); lift(true); run(100); const at = k.said.at(-1).at[0]; k.on({ k: 'up', id: 2, keep: true, s: { x: [0, 0, 0], y: [0, 0, 0], w: [0, 0, 0], h: [0, 0, 0], up: [0, 0, 0] }, since: 0, o, land: 0, p: 0 }); assert.equal(k.said.at(-1).up, 2); near(k.gl.X[0], at, 1e-6, 'no jump');
 });
 
-test('the pill\'s card steps as the page\'s ball does; it is told where to, how tight, and whether it is held', () => {
-  const clock = { t: 0 }, c = vm.createContext({ Math, clamp: (v, a, b) => Math.min(b, Math.max(a, v)) }); vm.runInContext(cut('const CT = { rest:', '\n') + '\n' + fn('ctSpring') + fn('ctBall') + '\nthis.CT = CT; this.ball = ctBall; this.spring = ctSpring;', c);
-  for (const [kind, way, start] of [[0, 24, 20], [1, 330, 3]]) for (const liquid of [true, false]) {
-    const b = c.ball({}, kind ? .4 : 0, liquid), edge = c.spring(0, 300, .62); b.way = way; if (kind) { b.go.tune(900, 1); b.all.push(edge); } const k = card('ctCard', clock), s = a => [a.x, a.to, a.v, a.f, a.b];
-    k.on({ k: 'up', held: 0, s: { go: s(b.go), size: s(b.size), clear: s(b.clear), wave: s(b.wave), edge: s(edge) }, o: { id: 4, w: 9, h: 9, ct: c.CT, kind, W: 64, H: 28, mid: 14, start, way, liquid, still: 1, u: {} } }); assert.equal(k.said.at(-1).up, 4);
-    const tell = () => k.on({ k: 'to', to: b.go.to, f: b.go.f, b: b.go.b, edge: edge.to, held: b.held ? 1 : 0, liquid }), run = n => { for (let i = 0; i < n; i++) { for (let q = 0; q < 4; q++) b.step(1 / 480); const a = k.step(); [b.go.x, b.size.x, b.clear.x, b.wave.x, edge.x].forEach((v, j) => assert.ok(Math.abs(v - a[j]) < 1e-6, `${kind} ${liquid} ${j}: ${v} ${a[j]}`)); if (!kind) assert.equal(a[4], 0); } };
-    b.held = true; tell(); run(20); near(b.size.x, liquid ? 36 : 26, 6); b.go.tune(kind ? 5000 : 2400, 1); b.go.to = 1; if (kind) edge.to = 9; tell(); run(30); b.held = false; b.go.tune(kind ? 900 : 380, kind ? 1 : .8); b.go.to = kind ? .7 : 1; edge.to = 0; tell(); run(200); near(b.size.x, 24, .2); near(b.clear.x, 0, .01); near(k.gl.B[0], start + b.go.to * way, .2, 'and lies where it was let go');
+test('the pill\'s card steps as the page\'s ball does; it is told where to, whose it is, and how long it stays glass', () => {
+  const clock = { t: 0 }, c = vm.createContext({ Math, Object, clamp: (v, a, b) => Math.min(b, Math.max(a, v)) }); vm.runInContext(cut('const CT = { w: 59', '\n') + '\n' + fn('ctFlow') + fn('ctBall') + '\nthis.CT = CT; this.ball = ctBall;', c);
+  for (const kind of [0, 1]) for (const top of [1, .14]) {
+    const b = c.ball({}, kind ? .4 : 0, !!kind); if (kind) { b.o.way = 330; b.s.tail.x = b.s.tail.to = 132; } b.o.top = top; const k = card('ctCard', clock), ask = () => ({ held: b.flow.held, hand: b.flow.hand, stay: b.flow.stay, top: b.o.top }), S = {}; for (const n in b.s) S[n] = [b.s[n].x, b.s[n].to, b.s[n].v]; b.take(0); b.flow.hand = !!kind;
+    k.on({ k: 'up', s: S, ...ask(), o: { id: 4, w: 9, h: 9, ct: c.CT, kind, sh: .06, W: kind ? 367 : 63, H: kind ? 6 : 28, mid: 14, start: b.start, way: b.o.way, trail: b.o.trail, top, still: 1, u: {} } }); assert.equal(k.said.at(-1).up, 4);
+    const tell = () => k.on({ k: 'to', to: b.go.to, tone: b.s.tone.to, edge: b.s.edge.to, ...ask() }), run = n => { for (let i = 0; i < n; i++) { const rest = b.flow.step(1 / 120), a = k.step(), w = b.flow.where(); [w.x, w.w, w.h, w.clear, w.tone, b.s.edge.x, rest ? 1 : 0].forEach((v, j) => assert.ok(Math.abs(v - a[j]) < 1e-6, `${kind} ${top} ${j}: ${v} ${a[j]}`)); } };
+    run(24); near(b.flow.where().h, top < 1 ? 26 : 38.3, 1.4); b.go.to = 1; if (kind) b.s.edge.to = 9; else b.s.tone.to = 1; tell(); run(30); b.go.to = kind ? .7 : 1; b.s.edge.to = 0; b.drop(420); tell(); run(150); const w = b.flow.where(); near(w.h, 24, .1); near(w.clear, 0, .01); near(k.gl.B[0], b.start + b.go.to * b.o.way, .2, 'and lies where it was let go'); assert.equal(k.said.at(-1).at[6], 1, 'at rest'); near(k.gl.C[2], kind ? 1.06 : 0, 1e-9, 'a switch, or a slider and its shadow');
   }
+  assert.equal(html.split('cardMake(ctCard, CT_GLSL, [ctFlow])').length, 2);
 });
 
 test('a card is made in a worker, on the page\'s own thread in the Android app, or not at all; one that gives no word is not waited for', () => {

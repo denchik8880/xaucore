@@ -23,7 +23,10 @@ try{if(localStorage.getItem("xc_glass_v")!==LG_PRESET_VERSION){["xc_glass_clear_
 </script>
 <script>/* apply the saved theme and the liquid-glass mode before first paint — no flash */document.documentElement.dataset.glass="on";try{document.documentElement.dataset.glass=localStorage.getItem("xc_glass")==="off"?"off":"on";var tt=localStorage.getItem("xc_theme");if(tt==="dark"||tt==="aurora")document.documentElement.dataset.theme="dark";if(tt==="aurora")document.documentElement.dataset.tone="aurora";var mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.setAttribute("content",tt==="aurora"?"#142141":tt==="dark"?"#000000":"#eff1f4");var lo=localStorage.getItem("xc_glass_off");if(lo)document.documentElement.dataset.lgoff=lo;var th=tt==="aurora"?"aurora":document.documentElement.dataset.theme==="dark"?"dark":"light";var gc=lgSavedClarity(th);var q=lgq(gc),st=document.documentElement.style;try{var u=JSON.parse(localStorage.getItem("xc_lg_ui")||"null");if(u){var nm=function(v){return lgNumber("depth",v)};st.setProperty("--lgd",nm(u.d).toFixed(2));st.setProperty("--lgh",nm(u.l).toFixed(2));st.setProperty("--lgsh",nm(u.s).toFixed(2));st.setProperty("--lgln",nm(u.ln).toFixed(2));st.setProperty("--lgdk",nm(u.dk).toFixed(2));}}catch(e){}st.setProperty("--lgk",q.k.toFixed(3));st.setProperty("--lgb",q.b.toFixed(3));st.setProperty("--lgs",q.s.toFixed(3));st.setProperty("--lgsb",q.sb.toFixed(3));st.setProperty("--lgn",q.n.toFixed(3));st.setProperty("--lgt",(lgSavedTint(th)/100).toFixed(3));var l=localStorage.getItem("xc_lang");document.documentElement.lang=/^(ru|uk|fr|tr)$/.test(l||"")?l:"en";}catch(e){document.documentElement.lang="en";}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111418'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f5820d' font-family='Arial' font-weight='bold'%3EX%3C/text%3E%3C/svg%3E">
-<script>document.documentElement.classList.add("booting");try{localStorage.removeItem("xc_lgmk");document.documentElement.classList.add("lgnew")}catch(e){}(function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b0d12");})();</script>
+<script>/* MOTION IS ALWAYS THERE (user 2026-12-20: «анимация может пропуститься, то есть сразу открыться, такого не должно быть, она должна всегда работать»). On a phone that asks for reduced motion («Удалить
+   анимации», a battery saver, the developer's scales at nought) the drop jumped from tab to tab, the menus stood there in one frame and the switches snapped: everybody's question about it, ours and the library's, is answered here (2026-12-29) */
+(function(){var mm=window.matchMedia;if(mm)window.matchMedia=function(q){var no=function(){};return /prefers-reduced-motion/.test(q)?{matches:/no-preference/.test(q),media:q,onchange:null,addEventListener:no,removeEventListener:no,addListener:no,removeListener:no}:mm.call(window,q);};})();
+document.documentElement.classList.add("booting");try{localStorage.removeItem("xc_lgmk");document.documentElement.classList.add("lgnew")}catch(e){}(function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b0d12");})();</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <!-- (the tab bar's drop: asked for beside the page, not after its script has run - the opening grinds it, bootWarm) -->
@@ -2356,24 +2359,41 @@ body.amenu-open .wl-logo{opacity:0}
 .pk-drop.idle{visibility:hidden}
 :root[data-glass="on"] .pk .am-it:active,:root[data-glass="on"] .pk button:active{background:none}   /* the drop is the press */
 :root[data-glass="on"] .am-sheet.pk:not(.pk-scroll) .am-grp{touch-action:none}                     /* a slide along the rows is the drop's, not a pan */
-/* A steady material while the menu moves. Only its shell transform and
-   the opacity and counter-transform of the rows vary frame by frame. */
-.lg-pop.lq{padding:0;overflow:hidden;background:transparent!important;background-image:none!important;
-  -webkit-backdrop-filter:blur(calc(9px + 15px * var(--lgsb,1))) saturate(1.4);
-  backdrop-filter:blur(calc(9px + 15px * var(--lgsb,1))) saturate(1.4);
-  box-shadow:0 6px 22px rgba(12,21,38,.12)}
-.lg-pop.lq.lg-lite{backdrop-filter:blur(10px) saturate(1.4);-webkit-backdrop-filter:blur(10px) saturate(1.4)}
+/* A MENU OF GLASS (user 2026-12-29: as onlymoein/liquidglass's, which is iOS 27's). Its glass is a layer of its own, so the shape can run (lqPaint: its place, size and corners, never a scale); the rows lie over it, cut to the
+   same shape; at rest the lens and the light of the rim (lqLens). The numbers of its rows are theirs: 42 px, 17 px, a tick before the one that is chosen */
+.lg-pop.lq{padding:0;overflow:visible;border-radius:33px;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none;touch-action:none;--lq-sh:25 25 35 / calc(.12 * var(--lgsh,1) * var(--lqs,1))}
+:root[data-theme="dark"] .lg-pop.lq{--lq-sh:0 0 0 / calc(.38 * var(--lgsh,1) * var(--lqs,1))}
+.lq-glass,.lq-line,.lq-face{position:absolute;pointer-events:none}
+.lq-glass{left:0;top:0;width:100%;height:100%;border-radius:33px;background-color:var(--lq-tint,transparent);background-image:linear-gradient(color-mix(in srgb,transparent,var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%))) 0 0);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .35),inset 0 -1px 0 rgb(255 255 255 / .25),0 0 0 .5px rgb(0 0 0 / .14),0 12px 40px rgb(var(--lq-sh))}
+/* (a plain edge while its shape runs; at rest the light of the rim comes in its place: one edge at a time) */
+.lq-glass.lit{transition:box-shadow .2s;box-shadow:inset 0 1px 0 rgb(255 255 255 / 0),inset 0 -1px 0 rgb(255 255 255 / 0),0 0 0 .5px rgb(0 0 0 / 0),0 12px 40px rgb(var(--lq-sh))}
+.lq-glass::before{content:"";position:absolute;inset:-1px;border:var(--lq-rk,0) solid transparent;border-image:var(--lq-rim,none);opacity:0}
+.lq-glass.lit::before{opacity:1;transition:opacity .2s}
+.lq-line{z-index:1;overflow:visible;opacity:0;max-width:none;max-height:none}
+.lq-line path{fill:none;stroke:rgb(0 0 0 / .14);stroke-width:1}
+.lq-line path+path{stroke:rgb(255 255 255 / .3);stroke-width:.8}
+.lq-in{position:relative;z-index:2;box-sizing:border-box;width:100%;height:100%;padding:10px 8px;border-radius:33px}
+.lq-in.run,.lq-face{will-change:transform,opacity,filter}
+.lq-in.lq-scroll{overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}
+.lq-face{z-index:3}
+.lq-source{transition:none!important}
+.lq-bare{color:transparent!important;-webkit-text-fill-color:transparent!important}
+.lq-bare>:not(.lg-milk,.lg-sample,.lg-splash,.lq-lens,.lq-depth,.lgx-gl,.lgx-lens){visibility:hidden!important}
+.lg-pop.lq button{min-height:42px;padding:6px 20px;gap:12px;border-radius:21px;font-size:17px;white-space:nowrap}
+.lg-pop.lq button>span:not([class]){flex:1 1 auto;min-width:0;line-height:1.25;white-space:normal;text-wrap:balance}   /* (a long row of a narrow field goes on on a second line) */
+.lg-pop.lq :is(button.on,button.on .mc-pn,button.on b){color:var(--ink);font-weight:inherit}
+.lg-pop.lq button b{font-weight:500}
+.lg-pop.lq .ot-menu-foot{margin:6px 0 0;padding:10px 20px 6px;white-space:normal}
+.lq-ck,.lg-pop.lq .lq-rt{display:none}
+.lg-pop.lq .lq-ck{flex:none;display:block;width:16px;height:14px;margin-right:-2px;font-style:normal}
+.lq-ck svg{display:block;width:14px;height:14px}
+.lg-pop .lq-sep{height:.5px;margin:4px 10px;background:var(--line)}
+.lg-pop.lq .lq-sep{height:1px;margin:10px 16px;background:rgb(0 0 0 / .1)}
+:root[data-theme="dark"] .lg-pop.lq .lq-sep{background:rgb(235 235 245 / .16)}
 :root[data-glass="on"] .modal .sheet.lg-lite.lqa,
 :root[data-glass="on"] .sheet.lg-lite.lg-flowing{
   -webkit-backdrop-filter:blur(11px) saturate(1.4)!important;backdrop-filter:blur(11px) saturate(1.4)!important}
-.lq-source{transition:none!important}
-.lg-pop.lq::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:var(--lqg,1);background:var(--pop-glass,var(--sheet-glass,var(--card)))}
-:root[data-theme="dark"] .lg-pop.lq::before{background-image:linear-gradient(180deg,rgba(255,255,255,calc(.12 * var(--lgs,1))),rgba(255,255,255,calc(.075 * var(--lgs,1))) 40%,rgba(255,255,255,calc(.06 * var(--lgs,1))))}
-.lq-in{position:absolute;left:0;top:0;box-sizing:border-box;z-index:1}
-.lg-pop.lq{touch-action:none}
-.lg-pop.lq::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 1.5px 1px rgba(255,255,255,.4)}
-:root:not([data-theme="dark"]) .lg-pop.lq::after{box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9)}
-.lg-pop .lq-sep{height:.5px;margin:4px 10px;background:var(--line)}
 .lg-pop .lq-n{font-style:normal;font-size:12px;font-weight:600;margin-left:8px;padding:1px 7px;border-radius:9px;background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue-ink)}
 /* «Мой cTrader»'s ▾ (2026-12-15, two accounts): a row per account - its coin, its name over «№… · Live · code», its balance,
    the tick of the one on screen; with two, «Добавить счёт» dimmed */
@@ -2436,51 +2456,38 @@ body.amenu-open .wl-logo{opacity:0}
 /* the «Жидкое стекло» switch in «Ещё» */
 .sw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
 .sw-row .k{font-weight:600}
-/* THE SWITCH AND THE SLIDER, the iPhone's (user 2026-12-25, a video and its file toggle.html: «переделайте у нас ползунки как на видео от айфона»).
-   At rest they are plain CSS: a 64 × 28 track, a white pill of 36 × 24. Under a finger and on its way (class live) every size and place is a
-   spring's, written once a frame (CT, ctPaint). The pill grows half as big again at the touch, its white goes, and what is seen in it is the same track
-   once more, .8 of its size round the pill's middle (.ct-in): that is what a lens shows. The faster it goes, the longer it is. The track
-   itself is cut away under the pill (--cthole), so through it one sees what really lies behind, a card, a sheet of glass, the sky: no
-   painted colour. With the glass off the pill stays white, swells a little inside the track, and nothing of glass is seen. */
-.switch,.lgs{--ct-line:60 80 80;--ct-la:.09;--ct-top:rgba(0,40,20,.5);--ct-bot:rgba(255,255,255,.6);--ct-edge:rgba(0,40,20,.08);--ct-body:rgba(0,0,0,.03);--ct-sh:rgba(0,0,0,.13);
-  -webkit-tap-highlight-color:transparent}
-:root[data-theme="dark"] :is(.switch,.lgs){--ct-line:255 255 255;--ct-la:.2;--ct-top:rgba(255,255,255,.62);--ct-bot:rgba(255,255,255,.3);--ct-edge:rgba(255,255,255,.07);--ct-body:rgba(255,255,255,.06);--ct-sh:rgba(0,0,0,.42)}
-.switch{--sw-on:#34c759;--sw-off:#dcdce1;--ctk:var(--sw-on);position:relative;flex:none;width:64px;height:28px;padding:0;border-radius:99px;background:none;touch-action:pan-y}
-:root[data-theme="dark"] .switch{--sw-on:#30d158;--sw-off:#39393d}
-.switch::before{content:"";position:absolute;inset:0;border-radius:99px;background:var(--sw-off);transition:background-color var(--mo-std)}
-.switch.on::before{background:var(--sw-on)}
+/* THE SWITCH AND THE SLIDER, onlymoein/liquidglass's, that is iOS 27's (user 2026-12-29: «такие же ползунки»; before, since 2026-12-25, after the user's own film of an iPhone).
+   At rest they are plain CSS: a track of 63 x 28 and a white pill of 37 x 24, two pixels in from it; the slider's track is 6 px high from edge to edge and its pill never leaves it. Under a finger and on its way
+   (class live) every size and place is a spring's, written once a frame (CT, ctFlow): the pill lifts into a clear lens, its white goes, and what lies under it is seen as it is. With the glass off it stays white and
+   swells a little inside the track, and nothing of glass is seen. */
+.switch,.lgs{--ct-shade:.16;--ct-lit:.34;-webkit-tap-highlight-color:transparent}
+.switch{--sw-on:#34c759;--sw-off:rgba(59,59,66,.3);position:relative;flex:none;width:63px;height:28px;padding:0;border-radius:99px;background:none;touch-action:pan-y}
+:root[data-theme="dark"] .switch{--sw-on:#30d158;--sw-off:rgba(235,235,245,.3)}
+.switch::before{content:"";position:absolute;inset:0;border-radius:99px;background:linear-gradient(color-mix(in srgb,var(--sw-on) calc(var(--cton,0) * 100%),transparent) 0 0),var(--sw-off)}
+.switch.on:not(.live)::before{background:var(--sw-on)}
 button.switch::after{content:"";position:absolute;inset:-9px -6px}   /* (a finger's worth round it) */
-.switch .knob{position:absolute;left:2px;top:2px;width:36px;height:24px;border-radius:99px;background:#fff;overflow:hidden;box-shadow:0 2px 8px var(--ct-sh);transition:left var(--mo-std)}
-.switch.on .knob{left:26px}
-.lgs{--v:.5;--sl-on:var(--blue);--sl-off:#d9d9de;--ctk:var(--sl-on);--cttint:rgba(0,40,80,.04);position:relative;height:46px;margin:0 15px;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:none;cursor:pointer}
-:root[data-theme="dark"] .lgs{--sl-off:rgba(120,120,128,.38);--cttint:rgba(255,255,255,.05)}
-.lgs-track{position:absolute;left:0;top:50%;width:100%;height:6px;transform:translateY(-50%);border-radius:99px;background:var(--sl-off)}
-.lgs-fill{position:absolute;left:0;top:0;bottom:0;width:calc(6px + (100% - 6px)*var(--v));border-radius:99px;background:var(--sl-on)}
-.lgs-knob{position:absolute;left:calc((100% - 6px)*var(--v) - 15px);top:calc(50% - 12px);width:36px;height:24px;border-radius:99px;background:#fff;overflow:hidden;pointer-events:none;box-shadow:0 2px 8px var(--ct-sh)}
+.switch .knob{position:absolute;left:2px;top:2px;width:37px;height:24px;border-radius:99px;background:#fff;transition:left var(--mo-std)}
+.switch.on .knob{left:24px}
+.lgs{--v:.5;--sl-sh:.06;--sl-ln:0;--sl-on:#0088ff;--sl-off:rgba(0,0,0,.1);position:relative;height:46px;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:none;cursor:pointer}
+:root[data-theme="dark"] .lgs{--sl-on:#0091ff;--sl-off:rgba(255,255,255,.1)}
+.lgs-track{position:absolute;left:0;top:50%;width:100%;height:6px;transform:translateY(-50%);border-radius:99px;background:var(--sl-off);overflow:hidden}
+.lgs-fill{position:absolute;left:0;top:0;bottom:0;width:calc(18.5px + (100% - 37px)*var(--v));border-radius:99px;background:var(--sl-on)}
+.lgs-knob{position:absolute;left:calc((100% - 37px)*var(--v));top:calc(50% - 12px);width:37px;height:24px;border-radius:99px;background:#fff;pointer-events:none;box-shadow:0 0 0 .5px rgb(0 0 0 / var(--sl-ln)),0 3.8px 10px rgb(0 0 0 / calc(var(--sl-sh)*var(--lgsh,1)));transition:box-shadow .2s}
+:root:not([data-glass="on"]) .lgs,.card .lgs{--sl-sh:.13;--sl-ln:.09}   /* (white on a white sheet: its edge has to be seen) */
 .lgs:focus-visible .lgs-knob{outline:3px solid var(--blue);outline-offset:3px}
-/* on the move */
-.switch.live{--cttint:color-mix(in srgb,var(--sw-on) var(--cton),var(--sw-off))}
-.switch.live::before{background:var(--cttint);clip-path:var(--cthole);transition:none}
-.lgs.live .lgs-track{left:var(--ctl);width:var(--cttw);height:var(--ctth);clip-path:var(--cthole)}
-.lgs.live .lgs-fill{width:calc(var(--ctx) + 3px)}
+/* on the move, without a card: the pill's white goes, the track lies under it as it is, and its edge comes: a dark hairline outside, a bright one inside above and below */
+.lgs.live .lgs-track{left:var(--ctl);width:var(--cttw);height:var(--ctth)}
+.lgs.live .lgs-fill{width:var(--ctx)}
 :is(.switch,.lgs).live > :is(.knob,.lgs-knob){left:calc(var(--ctl) + var(--ctx) - var(--ctw)/2);top:calc(50% - var(--cth)/2);width:var(--ctw);height:var(--cth);background:none;transition:none;
-  box-shadow:0 0 0 .75px rgb(var(--ct-line) / calc(var(--ct-la)*var(--ctc))),0 2px 8px var(--ct-sh),0 6px 18px color-mix(in srgb,var(--ctk) var(--ctg),transparent)}
-/* its white paint, gone where it is glass; and the glass's edge: darker above, lighter below, the track's colour run into it */
+  box-shadow:0 0 0 .8px rgb(0 0 0 / calc(var(--ct-shade)*var(--ctc)*var(--lgln,1))),0 calc(6px*var(--ctz)) calc(16px*var(--ctz)) rgb(0 0 0 / calc(.08*var(--ctc)*var(--lgsh,1)))}
 :is(.switch,.lgs).live > :is(.knob,.lgs-knob)::before{content:"";position:absolute;z-index:1;inset:0;border-radius:99px;background:#fff;opacity:calc(1 - var(--ctc))}
-:is(.switch,.lgs).live > :is(.knob,.lgs-knob)::after{content:"";position:absolute;z-index:2;inset:0;border-radius:99px;opacity:var(--ctc);background:var(--ct-body);
-  box-shadow:inset 0 1px 1.5px var(--ct-top),inset 0 -1px 1px var(--ct-bot),inset 0 0 .6px 1.8px var(--cttint),inset 0 4px 5px var(--ct-edge)}
-/* the track in the lens (a picture of it made smaller: the glass itself is never scaled, its size is its own) */
-.ct-in{position:absolute;left:50%;top:50%;border-radius:99px;transform-origin:0 50%}
-.switch .ct-in{width:64px;height:28px;background:var(--cttint);transform:translateY(-50%) scale(.8) translateX(calc(var(--ctx)*-1))}
-.lgs .ct-in{width:var(--cttw);height:var(--ctth);background:var(--sl-off);transform:translateY(-50%) scale(.9) translateX(calc(var(--ctx)*-1))}
-.lgs .ct-in::before{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--ctx) + 3px);border-radius:99px;background:var(--sl-on)}
+:is(.switch,.lgs).live > :is(.knob,.lgs-knob)::after{content:"";position:absolute;inset:0;border-radius:99px;opacity:var(--ctc);
+  box-shadow:inset 0 1px .4px rgb(255 255 255 / calc(var(--ct-lit)*var(--lgh,1))),inset 0 -1px .4px rgb(255 255 255 / calc(var(--ct-lit)*var(--lgh,1)))}
 /* drawn by the graphics card while it moves (ctCard): the plain one is there and takes the finger, unseen */
 .ct-gl{position:absolute;left:0;top:0;z-index:1;pointer-events:none;visibility:hidden;transform-origin:0 0}
 .gl>.ct-gl{visibility:visible}
 .ct-gl>canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 .switch.gl::before,:is(.switch,.lgs).gl>:is(.knob,.lgs-track,.lgs-knob){opacity:0;transition:none}
-/* the corners a hair squarer than a circle's, as Apple's (an older browser passes over the line) */
-.switch::before,.switch .knob,.lgs-knob,.ct-in,:is(.switch,.lgs).live > :is(.knob,.lgs-knob)::before,:is(.switch,.lgs).live > :is(.knob,.lgs-knob)::after{corner-shape:superellipse(1.17)}
 /* ---- the sheets' own scroll indicator (scrollInd): the browser's overlay bar ran straight past their rounded
    corners (user: «ползунок вверх вниз, он выскакивает»); ours keeps to the straight part of the edge ---- */
 :root{--sc-ind:rgba(0,0,0,.32)}
@@ -2683,7 +2690,6 @@ button.switch::after{content:"";position:absolute;inset:-9px -6px}   /* (a finge
 :root[data-glass="on"]:not([data-lgoff~="morph"]) .lot-list.up{transform-origin:50% 100%}
 @keyframes lotReveal{from{opacity:0;transform:scale(.965,.7)}to{opacity:1;transform:none}}
 :root[data-glass="on"]:not([data-lgoff~="morph"]) .lot-list.out{animation:none;opacity:0;transform:scale(.965,.74);transition:opacity .1s,transform .11s}
-@media(prefers-reduced-motion:reduce){.lot-list,.lot-list.out{animation:none!important;transition:none!important;transform:none!important}}
 :root[data-theme="dark"] .lot-list{background:#1f2023;box-shadow:0 8px 24px rgba(0,0,0,.6)}
 .lot-list button{display:block;width:100%;min-height:52px;padding:0 16px;border:0;background:none;color:var(--ink);font-size:16.5px;text-align:left;font-variant-numeric:tabular-nums}
 .lot-list button.on{background:#e6e8ec}
@@ -2898,12 +2904,12 @@ button.switch::after{content:"";position:absolute;inset:-9px -6px}   /* (a finge
 :root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="sheets"]) .sheet{background-image:linear-gradient(180deg,rgba(190,215,255,calc(.1 * var(--lgs,1))),rgba(190,215,255,calc(.062 * var(--lgs,1))) 34%,rgba(170,150,255,calc(.05 * var(--lgs,1))))}
 :root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="sheets"]) .modal.amodal .sheet.am-sheet{background-image:linear-gradient(180deg,rgba(190,215,255,.1),rgba(190,215,255,.062) 34%,rgba(170,150,255,.05))}
 :root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="morph"]) .lg-pop{background-image:linear-gradient(180deg,rgba(190,215,255,calc(.12 * var(--lgs,1))),rgba(190,215,255,calc(.075 * var(--lgs,1))) 40%,rgba(170,150,255,calc(.06 * var(--lgs,1))))}
-:root[data-theme="dark"][data-tone="aurora"] .lg-pop.lq::before{background-image:linear-gradient(180deg,rgba(190,215,255,calc(.12 * var(--lgs,1))),rgba(190,215,255,calc(.075 * var(--lgs,1))) 40%,rgba(170,150,255,calc(.06 * var(--lgs,1))))}
+
 /* was L1518 / L1592 / L1472 / L1268 (theme-agnostic): black drops under popups, liquid menus, the app menu
    (flat), the lot drum — same strength, night-blue. .lg-pop.lq is restated because the .lg-pop line would
    otherwise out-rank it (0,3,0 > 0,2,0). */
 :root[data-tone="aurora"] .lg-pop{box-shadow:0 3px 12px rgba(2,4,30,calc(.09 * var(--shw,1))),var(--lg-body)}
-:root[data-tone="aurora"] .lg-pop.lq{box-shadow:0 3px 12px rgba(2,4,30,calc(.1 * var(--lqg,1))),0 12px 32px rgba(2,4,30,calc(.08 * var(--lqg,1))),inset 0 -2px 6px rgba(4,6,40,calc(.08 * (1 - var(--lqg,1))))}
+:root[data-tone="aurora"] .lg-pop.lq{box-shadow:none}
 :root[data-tone="aurora"] .amodal .sheet.am-sheet{box-shadow:0 0 40px rgba(2,4,30,.35)}
 :root[data-tone="aurora"][data-glass="on"]:not([data-lgoff~="lots"]) .lotwheel{box-shadow:0 -10px 32px rgba(2,4,30,.18),var(--lg-body)}
 
@@ -2939,11 +2945,9 @@ button.switch::after{content:"";position:absolute;inset:-9px -6px}   /* (a finge
 :root[data-theme="dark"][data-tone="aurora"] .btn.dark:not(.sheet-dark *){background:var(--blue);color:#fff}
 
 /* ── SWITCHES AND SLIDERS («Ещё», «Настройки стекла», «Дисперсия», ticket options) ── */
-:root[data-theme="dark"][data-tone="aurora"] .switch{--sw-off:rgba(120,120,128,.36)}
-:root[data-theme="dark"][data-tone="aurora"] :is(.switch,.lgs){--ct-line:190 225 255;--ct-top:rgba(215,240,255,.66);--ct-bot:rgba(190,228,255,.34);--ct-sh:rgba(2,4,30,.45)}
+
 /* was L1396: the sample lens on the «Дисперсия» sheet — black drop, white rim */
 :root[data-theme="dark"][data-tone="aurora"] .disp-lens{background:rgba(170,200,255,.05);box-shadow:inset 0 0 0 1px rgba(170,215,255,.3),inset 0 1px 1px rgba(205,236,255,.42),0 4px 14px rgba(2,4,30,.45)}
-
 
 /* ── HEADER CAPSULES (glass): the black halo round the subtab labels (ОБЗОР / ПОЗИЦИИ / ОРДЕРА / ГРАФИК) and
       the app-bar titles ── */
@@ -7613,7 +7617,6 @@ function volCurveAt(sc, p){
   return 1 + sc.volA*Math.exp(-3.6*p) + sc.volB*Math.exp(-42*Math.pow(p-0.72,2));
 }
 
-
 /* =========================================================================
    FOMC — the Fed's decision and gold's answer to it (user 2026-09-27, the real FOMC of 16 September 2026 on video:
    «нужна такая же логика движения золота как на видео, но не делать 1 в 1, а что бы оно само как-то так считало,
@@ -10292,7 +10295,6 @@ function capFrame(){
       dep: C.dep + (r ? r.dep : 0), wd: C.wd + (r ? r.wd : 0), paid: C.paid + (r ? r.paid : 0), kept: C.kept + (r ? r.kept : 0) },
     ep: C.log[0] ? C.log[0].ts : 0 };
 }
-
 
 /* ---------------- commission ---------------- */
 function commissionFor(volume, price, sym){
@@ -13735,132 +13737,129 @@ function cardInk(s){
   const m = /(rgba?|color)\(([^)]*)\)/.exec(s); if(!m) return [0, 0, 0, 0];
   const n = m[2].match(/-?[\d.]+(?:e-?\d+)?/g).map(Number), k = m[1] === "color" ? 1 : 255, a = n.length > 3 ? n[3] : 1; return [n[0] / k * a, n[1] / k * a, n[2] / k * a, a];
 }
-/* THE MOTION OF THE SWITCH AND THE SLIDER, the iPhone's (user 2026-12-25, the file toggle.html; the look is in the CSS at .switch).
-   One ball for both: four springs - where it is (0 … 1), its height, how clear it is, how far its speed draws it out. It answers the touch, not the
-   click: under a finger, and until it has nearly arrived, it is big and clear; then it is white and small again. At rest there is no loop and
-   no inline style: the class live and the numbers come at the touch and go when it stands still. */
-const CT = { rest: 24, press: 36, flat: 26, wide: 1.5, force: 380, soft: .8, stretch: .15, track: 64, way: 24 };
+/* THE SWITCH AND THE SLIDER ARE onlymoein/liquidglass's (user 2026-12-29: «с этого сайта … сделай такие же ползунки»; MIT, /vendor/onlymoein-liquidglass/): iOS 27's, measured there. A white pill of 37 x 24; under a finger it lifts
+   into a clear lens of 59 x 38, a little past that size and back: nothing is laid over what lies under it, a dark hairline runs round it, a bright one along its top and foot, and in the last pixels of its rim one sees
+   what is further out. It is not rigid: taken along quickly it is drawn out and thinner, stopped it swings back. Let go it stays a lens for .3 s (a slider .24 s) at least, so a tap shows it too, and drops back.
+   One ball for both, on five springs: where it is (go: 0 ... 1), its track's colour (tone), how far it is lifted (lift), the body that trails its place (tail, px), and the pull past a slider's end (edge). At rest there is
+   no loop and no inline style: the class live and the numbers come at the touch and go when it stands still. */
+const CT = { w: 59, h: 38.3, small: .627, track: 63, way: 22, stay: .3, stayS: .24, flat: .14 };
 const ctRubber = (d, max) => max * d / (Math.abs(d) + max * 1.4);  // past the end: the further, the tighter
-function ctSpring(x, force, soft){
-  const s = { x, to: x, v: 0, tune(f, z){ s.f = f; s.b = 2 * z * Math.sqrt(f); },
-    step(dt){ s.v += (s.to - s.x) * s.f * dt; s.x += s.v * dt; s.v -= s.v * s.b * dt; } };   // pulled to its place, moved, braked
-  s.tune(force, soft); s.eps = .01; return s;
-}
-function ctBall(el, x, liquid){
-  const b = { el, liquid, held: false, start: (CT.track - CT.way) / 2, way: CT.way, go: ctSpring(x, CT.force, CT.soft), size: ctSpring(CT.rest, 700, CT.soft), clear: ctSpring(0, 500, 1), wave: ctSpring(0, 330, .34) };
-  b.all = [b.go, b.size, b.clear, b.wave]; b.size.eps = .15;
-  b.step = dt => {
-    const far = b.held || Math.abs(b.go.to - b.go.x) >= .3;       // under a finger, or still on its way
-    b.size.to = !far ? CT.rest : b.liquid ? CT.press : CT.flat; b.clear.to = far && b.liquid ? 1 : 0;
-    b.wave.to = CT.stretch * Math.min(1.2, Math.abs(b.go.v) * b.way / 230);
-    for(const s of b.all) s.step(dt);
+/* how it moves, for the page and for the card alike (the worker is given this text): s - the springs, o: way (px from end to end), trail (how much of the lag the body itself shows), top (how far it lifts: all the way, or
+   with the glass off a hair, and stays white), ct (CT). held: a finger is on it; stay: s it is a lens still; hand: it is where the finger is, without a spring */
+function ctFlow(s, o){
+  const f = { s, o, held: false, stay: 0, hand: false };
+  const run = (a, dt, k, c) => {                                   // a spring's own formula, so no length of a frame shakes it; k: its force, c: its brake
+    const x = a.x - a.to, h = c / 2, q = h * h - k, e = Math.exp(-h * dt);
+    if(Math.abs(q) < 1e-4){ const b = a.v + h * x; a.x = a.to + e * (x + b * dt); a.v = e * (a.v - h * b * dt); }
+    else if(q > 0){ const r = Math.sqrt(q), m = -h + r, n = -h - r, A = (a.v - n * x) / (m - n), B = x - A, p = Math.exp(m * dt), u = Math.exp(n * dt); a.x = a.to + A * p + B * u; a.v = A * m * p + B * n * u; }
+    else { const w = Math.sqrt(-q), C = Math.cos(w * dt), S = Math.sin(w * dt); a.x = a.to + e * (x * C + (a.v + h * x) / w * S); a.v = e * (a.v * C - (h * a.v + k * x) / w * S); }
   };
-  return b;
+  f.step = dt => {
+    if(!f.held) f.stay = Math.max(0, f.stay - dt); const up = f.held || f.stay > 0; s.lift.to = up ? o.top : 0;
+    if(f.hand){ s.go.x = s.go.to; s.go.v = 0; } else run(s.go, dt, 1000, 80);
+    run(s.tone, dt, 300, 35); run(s.lift, dt, up ? 1400 : 520, up ? 46 : 32); s.tail.to = s.go.x * o.way; run(s.tail, dt, 650, 24); run(s.edge, dt, 300, 21.5);
+    const still = (a, e) => { if(Math.abs(a.x - a.to) + Math.abs(a.v) / 60 >= e) return false; a.x = a.to; a.v = 0; return true; }; return [still(s.go, .001), still(s.tone, .004), still(s.lift, .002), still(s.tail, .03), still(s.edge, .05)].every(Boolean) && !up;
+  };
+  f.where = () => { const c = o.ct, lag = s.go.x * o.way - s.tail.x, a = .18 * Math.tanh(Math.abs(lag) / (c.w * 1.2)), z = c.small + (1 - c.small) * s.lift.x; return { x: s.go.x * o.way - lag * o.trail, w: c.w * z * (1 + a), h: c.h * z * (1 - .55 * a), z, clear: o.top < 1 ? 0 : Math.min(1, Math.max(0, s.lift.x)), tone: Math.min(1, Math.max(0, s.tone.x)) }; };
+  return f;
 }
-// the track with the pill cut out of it, a pixel smaller than the pill: the edge of the one lies under the rim of the other
+function ctBall(el, x, slider){
+  const at = x => ({ x, to: x, v: 0 }), way = slider ? 1 : CT.way, o = { way, trail: slider ? .35 : 0, top: 1, ct: CT }, s = { go: at(x), tone: at(slider ? 1 : x), lift: at(0), tail: at(x * way), edge: at(0) };
+  const b = { el, s, o, flow: ctFlow(s, o), go: s.go, kind: slider ? 1 : 0, start: slider ? CT.w * CT.small / 2 : (CT.track - CT.way) / 2, drag: false, stay: slider ? CT.stayS : CT.stay, down: 0 };
+  // a finger takes it; lets go of it: it is a lens for the rest of its time
+  b.take = now => { b.flow.held = true; b.down = now; }; b.drop = now => { if(!b.flow.held) return; b.flow.held = b.flow.hand = false; b.flow.stay = Math.max(b.flow.stay, b.stay - (now - b.down) / 1e3, 1e-3); };
+  Object.defineProperty(b, "held", { get: () => b.flow.held }); return b;
+}
+// a track with a pill cut out of it (the bar's own outline under the library's drop: lgxSkin)
 function ctHole(x, y, w, h, W, H = 28){
   const r = Math.max(0, Math.min(w, h) / 2), f = n => n.toFixed(2);
   return `path(evenodd,"M-30 -30H${f(W + 30)}V${H + 32}H-30ZM${f(x + r)} ${f(y)}H${f(x + w - r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + w - r)} ${f(y + h)}H${f(x + r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + r)} ${f(y)}Z")`;
 }
-const ctPill = (x, y, w, h) => ctHole(x, y, w, h, 0, 0).replace(/^path\(evenodd,"M-30[^Z]*Z/, 'path("');   // (the pill alone)
-const CT_VARS = ["--ctw", "--cth", "--ctx", "--ctl", "--cttw", "--ctth", "--ctc", "--ctg", "--cton", "--cthole"];
-// one frame: at - the pill's middle on its track, left - how far the track's own start has been pulled, W and H - the track
-function ctPaint(b, at, left, W, H){
-  const st = b.el.style, e = b.wave.x, w = b.size.x * CT.wide * (1 + e), h = b.size.x / (1 + e), c = clamp(b.clear.x, 0, 1), put = (k, v) => st.setProperty(k, v);
-  put("--ctw", w.toFixed(2) + "px"); put("--cth", h.toFixed(2) + "px"); put("--ctx", at.toFixed(2) + "px"); put("--ctl", left.toFixed(2) + "px");
-  put("--cttw", W.toFixed(2) + "px"); put("--ctth", H.toFixed(2) + "px"); put("--ctc", c.toFixed(3)); put("--ctg", (c * 14).toFixed(2) + "%");
-  put("--cton", (clamp(b.go.x, 0, 1) * 100).toFixed(1) + "%");
-  put("--cthole", c < .01 ? "none" : ctHole(at - w / 2 + 1, H / 2 - h / 2 + 1, w - 2, h - 2, W));
+const CT_VARS = ["--ctw", "--cth", "--ctx", "--ctl", "--cttw", "--ctth", "--ctc", "--cton", "--ctz"];
+// one frame without a card: q - where it is (ctFlow), left - how far the track's own start has been pulled, W and H - the track
+function ctPaint(b, q, left, W, H){
+  const st = b.el.style, put = (k, v) => st.setProperty(k, v), px = v => v.toFixed(2) + "px";
+  put("--ctw", px(q.w)); put("--cth", px(q.h)); put("--ctx", px(q.at)); put("--ctl", px(left)); put("--cttw", px(W)); put("--ctth", px(H)); put("--ctc", q.clear.toFixed(3)); put("--cton", q.tone.toFixed(3)); put("--ctz", q.z.toFixed(3));
 }
-/* THE PILL ON THE MOVE IS A CARD'S PICTURE (2026-12-28). The same springs (ctBall: their numbers go along), the same layers in the same order as the CSS at .switch.live: the
-   track with the hole, the shadows outside the pill, in it the track once more round its middle, the white that goes, the edge of the glass. At rest the plain CSS is there, under a
-   finger and on the way the canvas: they change places in one frame, when its first picture is ready. */
+// where the track of a slider pulled past its end lies: its start, its width, its height
+const ctPull = (x, W, H) => { const l = Math.min(x, x * .3), r = Math.max(x, x * .3); return [l, W + r - l, H - Math.abs(x) / 7]; };
+/* THE PILL ON THE MOVE IS A CARD'S PICTURE (2026-12-28): the track and the pill over it, drawn by ctFlow's numbers; at rest the plain CSS is there. They change places in one frame, when the first picture is ready.
+   How the rim bends is theirs: the light goes through a rounded edge of glass 4.6 px wide and 8 deep (Snell's law, 1.5), so the last pixels show the track from up to ten further out; past its own box what is seen turns
+   back, and that is the thin line of the track's colour along its top and foot. */
 const CT_GLSL = `#version 300 es
 precision highp float;
-uniform vec4 V,A,B,C,I,F,T,Y,U,W,E,S,R;     // the canvas; the track: its start, width, height, middle; the pill: its middle, width, height, how clear; the end of the fill, how small the lens shows it, a switch or a slider, how far on; the colours: on, off, tint, body, the edge above and below, its shade, the shadow, the line round it
+uniform vec4 V,A,B,C,I,F,K;                 // the canvas; the track: its start, width, height, middle; the pill: its middle, width, height, how clear; the end of the fill, its scale, a switch (0) or a slider (1 and the shadow it lies with), the colour's part; the colours on and off; the dials: its shadow, its dark line, its light, its bend
 out vec4 o;
 vec4 over(vec4 a,vec4 b){return b+a*(1.-b.a);}
-float cap(vec2 p,vec2 h,float n){float r=min(h.x,h.y);vec2 q=abs(p)-h+r;if(q.x>0.&&q.y>0.){vec2 a=q/r;float l=pow(pow(a.x,n)+pow(a.y,n),1./n)+1e-5;return(1.-l)*r/length(pow(a/l,vec2(n-1.)));}return r-max(q.x,q.y);}float cap(vec2 p,vec2 h){return cap(p,h,2.25);}   // how deep inside; the corners a hair squarer than a circle's (corner-shape 1.17)
-float soft(float d,float b){float s=sqrt(b*b*.25+.09/(V.x*V.x));return 1./(1.+exp(clamp(1.7*d/s,-40.,40.)));}
+float cap(vec2 p,vec2 h){float r=min(h.x,h.y);vec2 q=abs(p)-h+r;return r-length(max(q,0.))-min(max(q.x,q.y),0.);}   // how deep inside
+vec2 way(vec2 p,vec2 h){vec2 q=max(abs(p)-h+min(h.x,h.y),0.);float l=length(q);vec2 e=abs(p)-h;return (l>0.?q/l:e.x>e.y?vec2(1.,0.):vec2(0.,1.))*vec2(p.x<0.?-1.:1.,p.y<0.?-1.:1.);}   // and the way out
 float in_(float d){return clamp(d*V.x+.5,0.,1.);}
-vec4 track(vec2 q,float k){vec2 h=A.yz*.5;float n=C.z>.5&&k==1.?2.:2.25,a=clamp(cap(q-vec2(h.x,0.),h,n)*V.x*k+.5,0.,1.);if(C.z<.5)return mix(F,I,C.w)*a;   // the track, q from its start; k: how small it is shown
-  return over(F*a,I*clamp(cap(q-vec2(C.x*.5,0.),vec2(max(C.x,1e-3),A.z)*.5,n)*V.x*k+.5,0.,1.)*a);}
-void main(){vec2 p=vec2(gl_FragCoord.x,V.w-gl_FragCoord.y)/V.x+V.yz,q=p-vec2(A.x+B.x,A.w),h=B.yz*.5;float d=cap(q,h),i=in_(d);vec4 c=vec4(0),tint=C.z<.5?mix(F,I,C.w):T;
-  if(i<1.){c=track(p-vec2(A.x,A.w),1.)*(B.w<.01?1.:1.-in_(cap(q,h-1.)));
-    vec4 s=I*(.14*B.w)*soft(-cap(q-vec2(0.,6.),h),18.);s=over(s,S*soft(-cap(q-vec2(0.,2.),h),8.));s=over(s,R*B.w*in_(d+.75));c=over(c,s*(1.-i));}
-  if(i>0.){vec4 a=track(vec2(B.x+q.x/C.y,q.y/C.y),C.y);a=over(a,vec4(1.-B.w));
-    vec4 g=W;g=over(g,E*soft(cap(q-vec2(0.,4.),h),5.));g=over(g,tint*soft(d-1.8,.6));g=over(g,U*soft(cap(q+vec2(0.,1.),h),1.));g=over(g,Y*soft(cap(q-vec2(0.,1.),h),1.5));a=over(a,g*B.w);c=mix(c,a,i);}
+float soft(float d,float b){float s=b*.5;return 1./(1.+exp(clamp(1.7*d/s,-40.,40.)));}
+vec4 track(vec2 q){vec2 h=A.yz*.5;float a=in_(cap(q-vec2(A.x+h.x,0.),h));vec4 c=F*a;if(C.z<.5)return over(c,I*C.w*a);float w=max(C.x-A.x,1e-3)*.5;return over(c,I*in_(cap(q-vec2(A.x+w,0.),vec2(w,h.y)))*a);}
+vec2 fold(vec2 q,vec2 h){return mix(q,sign(q)*(2.*h-abs(q)),step(h,abs(q)));}
+void main(){vec2 p=vec2(gl_FragCoord.x,V.w-gl_FragCoord.y)/V.x+V.yz-vec2(0.,A.w),m=vec2(B.x,0.),q=p-m,h=B.yz*.5;float d=cap(q,h),i=in_(d),z=C.y;vec4 c=vec4(0.);
+  if(i<1.){c=track(p);c=over(c,vec4(0.,0.,0.,(C.z<.5?.08*B.w:mix(C.z-1.,.08,B.w))*K.x*soft(-cap(q-vec2(0.,6.*z),h),16.*z)));c=over(c,vec4(0.,0.,0.,.27*K.y*B.w*clamp(1.+d/(.8*z),0.,1.)));}
+  if(i>0.){vec2 n=way(q,h);float t=clamp(d/(4.6*z),.001,1.),s=pow(1.-pow(1.-t,4.),.25),a=atan(pow(1.-t,3.)/(s*s*s)),b=t<1.?tan(a-asin(sin(a)/1.5))*(8.+4.6*s)*z*K.w:0.;
+    vec4 g=track(m+fold(q+n*b,h));if(b>.05){g.r=track(m+fold(q+n*b*1.035,h)).r;g.b=track(m+fold(q+n*b*.965,h)).b;g.a=max(g.a,max(g.r,g.b));}
+    float l=n.y*n.y*clamp(1.1-d/z,0.,1.)*.34*K.z,e=n.x*n.x*clamp(1.-d/(1.6*z),0.,1.)*.1*K.y;g=over(g,vec4(0.,0.,0.,e*B.w));g=over(g,vec4(min(1.,l*B.w)));g=over(g,vec4(1.-B.w));c=mix(c,g,i);}
   o=c;}`;
 function ctCard(post, GLSL){
-  const spring = () => ({ x: 0, to: 0, v: 0, f: 0, b: 0 }), step = (s, dt) => { s.v += (s.to - s.x) * s.f * dt; s.x += s.v * dt; s.v -= s.v * s.b * dt; };
-  let cv = null, G = null, o = null, s = null, held = 0, on = false, raf = 0, last = 0, told = 0;
-  // one step: ctBall's, the sizes the page's (CT)
-  const tick = dt => {
-    const c = o.ct; for(let i = 0, n = Math.max(4, Math.ceil(dt / .008)); i < n; i++){
-      const far = held || Math.abs(s.go.to - s.go.x) >= .3;
-      s.size.to = !far ? c.rest : o.liquid ? c.press : c.flat; s.clear.to = far && o.liquid ? 1 : 0; s.wave.to = c.stretch * Math.min(1.2, Math.abs(s.go.v) * o.way / 230);
-      for(const k in s) step(s[k], dt / n);
-    }
-    return !held && Object.values(s).every(a => Math.abs(a.to - a.x) + Math.abs(a.v) / 60 < 2e-3);
-  };
+  let cv = null, G = null, o = null, f = null, on = false, raf = 0, last = 0, told = 0;
   const draw = () => {
-    const { gl, u } = G, e = s.wave.x, w = s.size.x * o.ct.wide * (1 + e), h = s.size.x / (1 + e), c = Math.min(1, Math.max(0, s.clear.x)), x = o.liquid ? s.edge.x : 0, l = Math.min(x, x * .3), r = Math.max(x, x * .3), at = o.start + s.go.x * o.way + x - l;
-    gl.uniform4f(u.A, l, o.W + r - l, o.kind ? o.H - Math.abs(x) / 7 : o.H, o.mid); gl.uniform4f(u.B, at, w, h, c); gl.uniform4f(u.C, at + 3, o.kind ? .9 : .8, o.kind, Math.min(1, Math.max(0, s.go.x))); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const { gl, u } = G, q = f.where(), e = f.s.edge.x, l = Math.min(e, e * .3), r = Math.max(e, e * .3), at = o.start + q.x + e;
+    gl.uniform4f(u.A, l, o.W + r - l, o.H - Math.abs(e) / 7, o.mid); gl.uniform4f(u.B, at, q.w, q.h, q.clear); gl.uniform4f(u.C, at, q.z, o.kind ? 1 + o.sh : 0, q.tone); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if(told !== o.id){ told = o.id; post({ up: o.id }); }
   };
-  const run = t => { raf = 0; if(!on || !G.u) return; const dt = last ? Math.min(.05, Math.max(0, (t - last) / 1e3)) : 1 / 60; last = t; const rest = tick(dt); draw(); if(rest) last = 0; else raf = requestAnimationFrame(run); };
-  const wake = () => { if(on && !raf && G.u && !o.still) raf = requestAnimationFrame(run); };
+  const run = t => { raf = 0; if(!on || !G.u) return; const rest = f.step(last ? Math.min(.05, Math.max(0, (t - last) / 1e3)) : 1 / 60); last = t; draw(); if(rest) last = 0; else raf = requestAnimationFrame(run); };
+  const wake = () => { if(on && !raf && G.u && !o.still) raf = requestAnimationFrame(run); }, ask = m => { f.held = m.held; f.hand = m.hand; f.stay = Math.max(f.stay, m.stay); f.o.top = m.top; };
   return m => {
-    if(m.k === "init"){ cv = m.c; G = cardGl(cv, GLSL, "VABCIFTYUWESR", post, (gl, u) => { gl.uniform4f(u.V, 1, 0, 0, 1); gl.uniform4f(u.A, 0, 9, 4, 2); gl.uniform4f(u.B, 3, 4, 4, .5); }); return; }
+    if(m.k === "init"){ cv = m.c; G = cardGl(cv, GLSL, "VABCIFK", post, (gl, u) => { gl.uniform4f(u.V, 1, 0, 0, 1); gl.uniform4f(u.A, 0, 9, 4, 2); gl.uniform4f(u.B, 3, 4, 4, .5); gl.uniform4f(u.C, 3, 1, 0, .5); gl.uniform4f(u.K, 1, 1, 1, 1); }); return; }
     const u = G && G.u, gl = G && G.gl; if(!u) return;
     if(m.k === "up"){
-      o = m.o; s = {}; for(const n in m.s){ s[n] = spring(); [s[n].x, s[n].to, s[n].v, s[n].f, s[n].b] = m.s[n]; } held = m.held; on = true; last = 0;
+      o = m.o; const s = {}; for(const n in m.s){ s[n] = {}; [s[n].x, s[n].to, s[n].v] = m.s[n]; } f = ctFlow(s, o); ask(m); on = true; last = 0;
       if(cv.width !== o.w || cv.height !== o.h){ cv.width = o.w; cv.height = o.h; gl.viewport(0, 0, o.w, o.h); } for(const n in o.u) gl.uniform4fv(u[n], o.u[n]); draw(); wake();
     }
     else if(!on) return;
-    else if(m.k === "to"){ s.go.to = m.to; s.go.f = m.f; s.go.b = m.b; if(s.edge) s.edge.to = m.edge; held = m.held; o.liquid = m.liquid; wake(); }
-    else if(m.k === "step"){ for(let i = 0; i < m.n; i++) tick(m.dt); draw(); post({ at: [s.go.x, s.size.x, s.clear.x, s.wave.x, s.edge.x] }); }   // (o.still: the test's clock)
+    else if(m.k === "to"){ f.s.go.to = m.to; f.s.tone.to = m.tone; f.s.edge.to = m.edge; f.stay = 0; ask(m); wake(); }
+    else if(m.k === "step"){ let q = 0; for(let i = 0; i < m.n; i++) q = f.step(m.dt); draw(); const w = f.where(); post({ at: [w.x, w.w, w.h, w.clear, w.tone, f.s.edge.x, q ? 1 : 0] }); }   // (o.still: the test's clock)
     else if(m.k === "down"){ on = false; if(raf){ cancelAnimationFrame(raf); raf = 0; } }
   };
 }
 // two of them: a second switch may be tapped while the first one is still settling; a third one, and everything until they are ready, is drawn by the page as before
 const _ctCards = [];
-function ctCards(n = 2){ while(_ctCards.length < n) _ctCards.push(cardMake(ctCard, CT_GLSL)); return _ctCards; }
+function ctCards(n = 2){ while(_ctCards.length < n) _ctCards.push(cardMake(ctCard, CT_GLSL, [ctFlow])); return _ctCards; }
+const ctAsk = b => ({ held: b.flow.held, hand: b.flow.hand, stay: b.flow.stay, top: b.o.top });
 function ctCardOn(b){
-  if(MO.soft || typeof cardMake !== "function") return false;
+  if(typeof cardMake !== "function") return false;
   const g = ctCards().find(g => g.ok && !g.of), el = b.el; if(!g) return false;
   const w = el.offsetWidth, h = el.offsetHeight, q = el.getBoundingClientRect(); if(!w || !h || !q.width) return false;
   const z = q.width / w, R = devicePixelRatio || 1, s = z * R, m = 28, slider = b.kind === 1, hh = slider ? 46 : 28, fit = v => (Math.round(v * R) / R), x0 = (fit(q.left - m * z) - q.left) / z, y0 = (fit(q.top + q.height / 2 - (hh / 2 + m) * z) - q.top) / z;
-  const st = getComputedStyle(el), v = n => cardInk(st.getPropertyValue(n)), line = st.getPropertyValue("--ct-line").trim().split(/\s+/).map(Number), la = parseFloat(st.getPropertyValue("--ct-la")) || 0, cw = Math.ceil((w + 2 * m) * s), ch = Math.ceil((hh + 2 * m) * s);
+  const st = getComputedStyle(el), v = n => cardInk(st.getPropertyValue(n)), cw = Math.ceil((w + 2 * m) * s), ch = Math.ceil((hh + 2 * m) * s);
   const box = g.box || (g.box = document.createElement("i")); box.className = "ct-gl"; box.setAttribute("aria-hidden", "true"); if(g.c.parentNode !== box) box.append(g.c);
   box.style.cssText = "transform:translate(" + x0.toFixed(4) + "px," + y0.toFixed(4) + "px);width:" + (cw / s).toFixed(4) + "px;height:" + (ch / s).toFixed(4) + "px"; el.append(box);
-  const id = ++g.id, n = a => [a.x, a.to, a.v, a.f, a.b], on = v(slider ? "--sl-on" : "--sw-on");
+  const id = ++g.id, S = {}; for(const n in b.s) S[n] = [b.s[n].x, b.s[n].to, b.s[n].v];
   g.of = b; b.card = g; b.told = "";
   g.lost = () => { ctCardOff(b); if(_ctLive.has(b)) ctDress(b); }; g.up = k => { if(k === id && g.of === b){ b.el.classList.add("gl"); } };
-  g.send({ k: "up", s: { go: n(b.go), size: n(b.size), clear: n(b.clear), wave: n(b.wave), edge: n(b.edge || { x: 0, to: 0, v: 0, f: 300, b: 1 }) }, held: b.held ? 1 : 0, o: { id, w: cw, h: ch, ct: CT, kind: slider ? 1 : 0, W: slider ? w : CT.track, H: slider ? 6 : 28, mid: h / 2, start: b.start, way: b.way, liquid: !!b.liquid,
-    u: { V: [s, x0, y0, ch], I: on, F: v(slider ? "--sl-off" : "--sw-off"), T: v("--cttint"), Y: v("--ct-top"), U: v("--ct-bot"), W: v("--ct-body"), E: v("--ct-edge"), S: v("--ct-sh"), R: [...line.map(c => c / 255 * la), la] } } });
+  g.send({ k: "up", s: S, ...ctAsk(b), o: { id, w: cw, h: ch, ct: CT, kind: slider ? 1 : 0, sh: slider ? parseFloat(st.getPropertyValue("--sl-sh")) || 0 : 0, W: slider ? w : CT.track, H: slider ? 6 : 28, mid: h / 2, start: b.start, way: b.o.way, trail: b.o.trail, top: b.o.top,
+    u: { V: [s, x0, y0, ch], I: v(slider ? "--sl-on" : "--sw-on"), F: v(slider ? "--sl-off" : "--sw-off"), K: [LG_UI.shadow, LG_UI.line, LG_UI.light, Math.min(1.5, LG_UI.refract)] } } });
   return true;
 }
 function ctCardOff(b){ const g = b.card; if(!g) return; b.card = null; g.of = g.lost = g.up = null; g.send({ k: "down" }); b.el.classList.remove("gl"); if(g.box) g.box.remove(); }
 // what the hand and the class ask of it, told when it changes
 function ctTell(b){
-  const g = b.card, m = { k: "to", to: b.go.to, f: b.go.f, b: b.go.b, edge: b.edge ? b.edge.to : 0, held: b.held ? 1 : 0, liquid: !!b.liquid }, key = m.to + "," + m.f + "," + m.edge + "," + m.held + m.liquid;
-  if(key !== b.told){ b.told = key; g.send(m); }
+  const g = b.card, f = b.flow, key = [b.s.go.to, b.s.tone.to, b.s.edge.to, f.held, f.hand, b.o.top].join();
+  if(key !== b.told){ b.told = key; g.send({ k: "to", to: b.s.go.to, tone: b.s.tone.to, edge: b.s.edge.to, ...ctAsk(b) }); }
   if(g.box && g.box.parentNode !== b.el){ b.el.append(g.box); if(g.ok) b.el.classList.add("gl"); }   // (the page was drawn again under it: twin)
 }
 const _ctLive = new Set(); let _ctRaf = 0, _ctT = 0;
-function ctDress(b){
-  if(b.card) return;                                               // (a card draws it: ctTell hangs it on)
-  const k = b.el.querySelector(".knob, .lgs-knob"); if(k && !k.querySelector(".ct-in")) k.insertAdjacentHTML("beforeend", '<i class="ct-in"></i>');
-  b.paint(); b.el.classList.add("live");
-}
+function ctDress(b){ if(b.card) return; b.paint(); b.el.classList.add("live"); }   // (a card draws it: ctTell hangs it on)
 function ctWake(b){
   if(!_ctLive.has(b)){ _ctLive.add(b); if(typeof ctCardOn !== "function" || !ctCardOn(b)) ctDress(b); }
   if(!_ctRaf){ _ctT = performance.now(); _ctRaf = requestAnimationFrame(ctTick); }
 }
 function ctEnd(b){
-  _ctLive.delete(b); b.held = false; if(b.home) b.home(); if(b.card) ctCardOff(b);
-  b.el.classList.remove("live"); b.el.querySelectorAll(".ct-in").forEach(i => i.remove()); for(const v of CT_VARS) b.el.style.removeProperty(v);
+  _ctLive.delete(b); b.flow.held = b.flow.hand = false; b.flow.stay = 0; if(b.home) b.home(); if(b.card) ctCardOff(b);
+  b.el.classList.remove("live"); for(const v of CT_VARS) b.el.style.removeProperty(v);
   if(b.done) b.done();
 }
 function ctTick(now){
@@ -13869,10 +13868,8 @@ function ctTick(now){
   for(const b of [..._ctLive]) try{
     if(!b.el.isConnected && !(b.twin && b.twin())){ ctEnd(b); continue; }
     if(b.follow) b.follow();
-    if(MO.soft && !b.held) for(const s of b.all){ if(s === b.size || s === b.clear || s === b.wave) s.to = s === b.size ? CT.rest : 0; s.x = s.to; s.v = 0; }   // (less motion asked for: it is simply there)
-    else for(let i = 0, n = Math.max(4, Math.ceil(dt / .008)); i < n; i++) b.step(dt / n);   // (small steps, 8 ms at most: no spring shakes, on a slow frame neither)
-    if(b.near && !b.held && b.clear.x < .06 && Math.abs(b.go.to - b.go.x) < .04) b.near();
-    if(!b.held && b.all.every(s => Math.abs(s.to - s.x) + Math.abs(s.v) / 60 < s.eps)) ctEnd(b); else if(b.card) ctTell(b); else b.paint();
+    const rest = b.flow.step(dt), s = b.s; if(b.near && !b.flow.held && s.lift.x < .06 && Math.abs(s.go.to - s.go.x) < .04) b.near();
+    if(rest) ctEnd(b); else if(b.card) ctTell(b); else b.paint();
   }catch(e){ console.warn("switch", e); ctEnd(b); }
   if(_ctLive.size && !_ctRaf) _ctRaf = requestAnimationFrame(ctTick);
 }
@@ -13893,15 +13890,15 @@ function swBall(sw){
   let b = sw._ct; const isOn = () => b.el.classList.contains("on");
   if(!b || !_ctLive.has(b)){
     b = sw._ct = ctBall(sw, sw.classList.contains("on") ? 1 : 0, false); b.key = swKey(sw);
-    b.follow = () => { if(!b.drag) b.go.to = isOn() ? 1 : 0; };
-    b.paint = () => ctPaint(b, b.start + b.go.x * b.way, 0, CT.track, 28);
+    b.follow = () => { if(!b.drag) b.go.to = b.s.tone.to = isOn() ? 1 : 0; };
+    b.paint = () => { const q = b.flow.where(); q.at = b.start + q.x; ctPaint(b, q, 0, CT.track, 28); };
     b.near = b.done = () => { if(b.el._busy) swSettled(b.el); };
     b.twin = () => {
       const el = b.key ? document.querySelector(".switch" + b.key) : null, was = b.el; if(!el || el === was) return false;
       el._ct = b; el._busy = was._busy; el._after = was._after; el._swF = was._swF; was._busy = false; was._after = null; b.el = el; ctDress(b); return true;
     };
   }
-  b.liquid = swLiquid(sw); sw._busy = true;
+  b.o.top = swLiquid(sw) ? 1 : CT.flat; sw._busy = true;
   clearTimeout(sw._swF); sw._swF = setTimeout(() => { if(!b.held) swSettled(b.el); }, 1200);   // (no frames - the app put away: what was switched is kept all the same)
   return b;
 }
@@ -13909,20 +13906,20 @@ document.addEventListener("pointerdown", e => {
   const sw = e.button > 0 ? null : e.target.closest && e.target.closest(".switch");
   if(!sw) return;
   if(_sw && _sw.b.el !== sw) swEnd({ pointerId: _sw.id }, false);  // (a second finger on another switch: the first one is let go, not left a lens for good)
-  const b = swBall(sw); b.held = true;
-  _sw = { b, id: e.pointerId, x0: e.clientX, from: b.go.x, on: sw.classList.contains("on"), moved: false, far: 0 };
+  const b = swBall(sw); b.take(performance.now());
+  _sw = { b, id: e.pointerId, x0: e.clientX, from: b.go.to, on: sw.classList.contains("on"), moved: false, far: 0 };
   ctWake(b);
 }, { capture: true, passive: true });
 document.addEventListener("pointermove", e => {
   const P = _sw; if(!P || e.pointerId !== P.id) return;
   const d = e.clientX - P.x0; P.far = Math.max(P.far, Math.abs(d));
-  if(!P.moved && Math.abs(d) > 3){ P.moved = P.b.drag = true; P.b.go.tune(2400, 1); }                // close after the finger
-  if(P.moved){ const v = P.from + d / CT.way, c = clamp(v, 0, 1); P.b.go.to = c + ctRubber(v - c, .16); }
+  if(!P.moved && Math.abs(d) > 3) P.moved = P.b.drag = true;
+  if(P.moved){ const v = P.from + d / CT.way, c = clamp(v, 0, 1); P.b.go.to = c + ctRubber(v - c, .16); P.b.s.tone.to = v > .5 ? 1 : 0; }
 }, { capture: true, passive: true });
 const swEnd = (e, go) => {
   const P = _sw; if(!P || e.pointerId !== P.id) return;
   _sw = null;
-  const b = P.b; b.held = b.drag = false; b.go.tune(CT.force, CT.soft);
+  const b = P.b; b.drag = false; b.drop(performance.now());
   clearTimeout(b.el._swF); b.el._swF = setTimeout(() => swSettled(b.el), 1200);
   if(!P.moved) return;                                             // (a tap: the browser's own click turns it)
   _swSkip = performance.now(); _swRow = b.el.closest(".ot-ck");    // the browser's click after a drag is not a tap (let go beside the switch it lands on the row)
@@ -13936,7 +13933,7 @@ document.addEventListener("click", e => {
   const t = e.target.closest ? e.target : null, sw = t && t.closest(".switch");
   if((sw || (_swRow && t && t.closest(".ot-ck") === _swRow)) && e.isTrusted && performance.now() - _swSkip < 400){ e.stopImmediatePropagation(); e.preventDefault(); return; }
   const it = sw || (t && t.closest(".ot-ck") ? t.closest(".ot-ck").querySelector(".switch") : null);
-  if(it) ctWake(swBall(it));                                       // (before the page turns it: the ball starts from where it was)
+  if(it){ const b = swBall(it); if(!b.flow.held) b.flow.stay = Math.max(b.flow.stay, _ctLive.has(b) ? 0 : b.stay); ctWake(b); }   // (before the page turns it: the ball starts from where it was; turned by its row or a key it lifts for the trip too)
 }, true);
 // the button that opens a sheet morphs into it (glassOn("morph")): noted on its tap, used by openSheet
 const MORPH_SEL = '[data-act="newticket"], [data-act="lotpick"], [data-act="appmenu"]';
@@ -14370,7 +14367,7 @@ function morphClose(m){
     () => { morphShow(m); m.remove(); }, lifted ? null : () => btn.classList.remove("lg-hid"));
   return true;
 }
-// Geometry and content share the spring phase, including a reversal.
+// the springs of the windows that flow out of their button (lgFlow)
 const LQ27 = { open: { k: 289, z: .76 }, close: { k: 324, z: .86 } };   // (the traces' size runs from the tap itself: no lag)
 const lqS = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -14381,106 +14378,194 @@ function lqStep(t, w, z){
   const wd = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * t);
   return 1 - e * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t));
 }
-// A form field remains in place. Its list unfolds from the adjacent edge.
-// A toolbar icon becomes the menu itself. Keep the final layout throughout
-// the gesture and compensate the scale of the rows so type stays legible.
-function lqDraw(pop){
-  const Q=pop._lq, {A,F,dn,keep}=Q, p=clamp(Q.p,0,1);
-  const width=1-(1-p)*(1-p), height=p*(1.16-.16*p);
-  const sx=1-(1-Q.sx)*(1-width), sy=1-(1-Q.sy)*(1-height);
-  const left=keep ? (A.l+A.w/2-F.l-F.w*sx/2)*(1-width) : (A.l-F.l)*(1-width);
-  const edge=dn ? A.t+A.h : A.t;
-  const top=keep ? (edge-(dn?F.t:F.t+F.h))*(1-height)+(dn?0:F.h*(1-sy)) : (A.t-F.t)*(1-height);
-  pop.style.transform="translate3d("+left.toFixed(2)+"px,"+top.toFixed(2)+"px,0) scale("+sx.toFixed(4)+","+sy.toFixed(4)+")";
-  pop.style.opacity=lqS(0,keep ? .22 : .18,p).toFixed(3);
-  const content=Q.inner.style, ink=lqS(.025,keep ? .32 : .48,p);
-  content.opacity=ink.toFixed(3);
-  const size=.955+.045*ink, dy=(dn?-1:1)*(1-ink)*4;
-  content.transform="translateY("+dy.toFixed(2)+"px) scale("+(size/sx).toFixed(4)+","+(size/sy).toFixed(4)+")";
-  if(Q.anc) lqAncPut(Q);
+/* HOW A MENU OPENS AND CLOSES (user 2026-12-29, https://github.com/onlymoein/liquidglass: «сделай такие же … открытие вкладок», «вкладки это где менять тф язык и похожие по ним»). The way of its Menu (MIT,
+   /vendor/onlymoein-liquidglass/), whose tables were read there off iOS 27, one row a frame at 60 frames a second: the button's writing goes, the button gathers into a drop, the drop falls a little and swells into the
+   list, past its size and back, and the rows come up out of a blur as it does. Going back the list draws itself together, runs into its button, and the last of it hangs from the button as a drop and is
+   taken up, while the button springs out to its own width. The menu lies over its button, as on iOS: it is the button that has become it.
+   A row: how wide and how tall it is and where its middle is, from the button (0) to the menu (1) - below nought the button gathers in -; how large the rows are written; how round it is (1: as round as it can be). */
+const LQ_OPEN = [[0, 0, 0, .7, 1], [-.43, 0, .01, .7, 1], [-1.28, .04, .15, .7, 1], [-1.48, .435, .73, .75, 1], [-1.22, .53, .88, .85, 1], [-.97, .6, 1, .95, 1], [-.52, .73, 1.2, 1.08, 1], [-.14, .81, 1.33, 1.19, 1],
+  [.21, .88, 1.4, 1.25, .92], [.45, .91, 1.4, 1.27, .83], [.66, .95, 1.365, 1.28, .75], [.8, .97, 1.31, 1.25, .66], [.93, .99, 1.25, 1.2, .58], [1.03, 1.01, 1.2, 1.16, .49], [1.07, 1.02, 1.14, 1.12, .41], [1.1, 1.02, 1.087, 1.09, .32],
+  [1.1, 1.02, 1.052, 1.06, .24], [1.1, 1.02, 1.035, 1.04, .15], [1.07, 1.02, 1.017, 1.03, .1], [1.07, 1.02, 1, 1.02, .05], [1.07, 1.01, .99, 1.01, .02], [1.03, 1.01, .99, 1, 0], [1.02, 1.01, .99, 1, 0], [1.01, 1, .99, 1, 0], [1, 1, 1, 1, 0]];
+const LQ_SHUT = [[1, 1, 1, 1, 0], [.86, .98, 1.226, 1, .2], [.64, .94, 1.41, .98, .5], [.33, .9, 1.44, .95, .75], [-.02, .86, 1.365, .92, 1], [-.38, .81, 1.21, .9, 1], [-.72, .74, 1.02, .88, 1], [-1.05, .66, .82, .86, 1], [-1.34, .57, .63, .84, 1], [-1.59, .49, .47, .82, 1]];
+// then the drop that hangs from the button: its width of the button's, how far it hangs of the menu's height; the button: its width, how far it is kicked away from the menu, px
+const LQ_TAIL = [[.41, .35, .61, -3], [.35, .25, .69, -5], [.31, .165, .76, -6], [.28, .096, .81, -7], [.23, .035, .865, -7], [.18, 0, .9, -6], [0, 0, .93, -6], [0, 0, .96, -5], [0, 0, .98, -5], [0, 0, .99, -4], [0, 0, 1, -4], [0, 0, 1.01, -3],
+  [0, 0, 1.016, -2], [0, 0, 1.02, -2], [0, 0, 1.02, -1], [0, 0, 1.016, -1], [0, 0, 1.016, -1], [0, 0, 1.01, 0], [0, 0, 1.008, 0], [0, 0, 1.004, 0], [0, 0, 1, 0]];
+const LQ_WARM = 40, LQ_GONE = 6;                                   // ms in which the glass takes the button's place before it moves; the row of the tail in which the button is whole again and the menu is gone
+const lqLim = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const lqRow = (T, at) => { const i = Math.min(Math.floor(at), T.length - 1), a = T[i], b = T[Math.min(i + 1, T.length - 1)], k = at - Math.floor(at); return a.map((v, n) => v + (b[n] - v) * k); };
+const lqNear = (T, h) => T.reduce((best, r, i) => Math.abs(r[1] - h) < Math.abs(T[best][1] - h) ? i : best, 0);   // (turned round in the middle, it goes on from the row nearest in height)
+/* the glass at a row, in the menu's own px. A: the button, F: the menu (where they are on the screen), R: the menu's corner. It was measured on a button of 192 x 52 and a menu of 250 x 167; a menu taller than that is one of
+   that height first (grown: 0), and a button smaller than that swells into a drop of the measured proportions (ball: 1): taken as they stand, the numbers drew «м1» out into a stick, and a drop is round */
+function lqBlob(q, A, F, R, grown = 1, ball = 0){
+  const [w, h, c, zoom, round] = q, low = Math.min(F.h, .668 * F.w), tall = low + (F.h - low) * grown, size = (a, fw, fh) => [w < 0 ? a.w * (1 + .302 * w) : w > 1 ? fw * (1 + .232 * (w - 1)) : a.w + (fw - a.w) * w, h > 1 ? fh * (1 + .69 * (h - 1)) : a.h + (fh - a.h) * h];
+  const s = size(A, F.w, tall), m = size({ w: 192, h: 52 }, 250, 167), H = s[1], like = H * F.w / tall * (m[0] / m[1]) / (250 / 167); let W = Math.max(A.h * .8, s[0]); if(like > W) W += (like - W) * ball;
+  const hx = A.l - F.l + A.w / 2, hy = A.t - F.t + A.h / 2, my = hy <= F.h / 2 ? tall / 2 : F.h - tall / 2, y = hy + (my - hy) * c, x = hx + (F.w / 2 - hx) * lqLim(w) - W / 2, full = Math.min(1, R / (Math.min(F.w, F.h) / 2));
+  return { x: W < F.w ? Math.min(Math.max(x, Math.min(-12, A.l - F.l)), Math.max(F.w + 12, A.l - F.l + A.w) - W) : x, y: y - H / 2, w: W, h: H, r: (full + (1 - full) * round) * Math.min(W, H) / 2, zoom, mid: y };
+}
+/* the button with the drop that hangs from it, one outline: they are one glass on iOS, the drop's sides run into the button's edge (there a drop with square shoulders was laid under it, and for five frames the
+   joint was seen). w, h, r: the button; d: half the drop's width, n: how far it hangs; up: it hangs over it, the menu was above */
+function lqTailPath(w, h, r, d, n, up){
+  const c = w / 2, H = h + n, f = v => v.toFixed(2), P = (x, y) => f(x) + " " + f(up ? H - y : y), s = up ? 0 : 1, arc = (a, x, y) => `A${f(a)} ${f(a)} 0 0 ${s} ${P(x, y)}`; r = Math.min(r, w / 2, h / 2);
+  if(n < .5 || d < 1) return `M${P(r, 0)}L${P(w - r, 0)}${arc(r, w, r)}L${P(w, h - r)}${arc(r, w - r, h)}L${P(r, h)}${arc(r, 0, h - r)}L${P(0, r)}${arc(r, r, 0)}Z`;
+  const k = Math.min(c - 1, d + Math.min(26, 6 + n * .9)), foot = x => x <= c - r ? h : h - r + Math.sqrt(Math.max(0, r * r - (x - c + r) ** 2)), y0 = foot(k), m = Math.min(n * .5, k - d + 4), b = Math.min(d, n - m), side = k <= c - r;   // (where the neck leaves the button's edge, how far down it is a neck, how round its end is)
+  return `M${P(r, 0)}L${P(w - r, 0)}${arc(r, w, r)}L${P(w, h - r)}` + (side ? arc(r, w - r, h) + `L${P(c + k, h)}` : arc(r, c + k, y0))
+    + `C${P(c + d + (k - d) * .35, Math.max(y0, h - (h - y0) * .3))} ${P(c + d, h + m * .15)} ${P(c + d, h + m)}L${P(c + d, h + n - b)}` + `A${f(d)} ${f(b)} 0 0 ${s} ${P(c, h + n)}A${f(d)} ${f(b)} 0 0 ${s} ${P(c - d, h + n - b)}`
+    + `L${P(c - d, h + m)}C${P(c - d, h + m * .15)} ${P(c - d - (k - d) * .35, Math.max(y0, h - (h - y0) * .3))} ${P(c - k, y0)}` + (side ? `L${P(r, h)}${arc(r, 0, h - r)}` : arc(r, 0, h - r)) + `L${P(0, r)}${arc(r, r, 0)}Z`;
+}
+/* THE BUTTON'S WRITING, once more, for the few frames in which the glass is the button and the button itself is not there: its words and pictures as they stand, without the plate. Every style is its own
+   (the rules that make it hang on the place it stands in) */
+const LQ_FACE = "display,position,left,top,right,bottom,width,height,min-width,min-height,max-width,box-sizing,margin,padding,flex,flex-direction,flex-wrap,align-items,align-self,justify-content,gap,grid-template-columns,place-items,float,vertical-align,font-family,font-size,font-weight,font-style,font-feature-settings,font-variant-numeric,letter-spacing,line-height,text-box-trim,text-box-edge,color,text-align,white-space,overflow,text-overflow,text-transform,text-shadow,opacity,visibility,transform,transform-origin,border-width,border-style,border-color,border-radius,background-color,background-image,background-size,background-position,fill,stroke,stroke-width,z-index".split(",");
+function lqFace(el){
+  el.classList.remove("lq-bare"); const c = el.cloneNode(true), from = [el, ...el.querySelectorAll("*")], to = [c, ...c.querySelectorAll("*")], svg = e => e.namespaceURI === "http://www.w3.org/2000/svg", out = [];
+  from.forEach((e, i) => {
+    const d = to[i]; if(i && (e.matches(".lg-milk,.lg-sample,.lg-splash,.lq-lens,.lq-depth,.lgx-gl,.lgx-lens,[hidden]") || (e.parentNode && out.includes(e.parentNode)))){ out.push(e); return; }
+    const q = getComputedStyle(e); let css = "transition:none;animation:none;"; for(const p of LQ_FACE) css += p + ":" + q.getPropertyValue(p) + ";";
+    for(const a of [...d.attributes]) if(a.name !== "style" && !(svg(e) && !/^(class|id|data-)/.test(a.name))) d.removeAttribute(a.name);
+    d.setAttribute("style", css);
+  });
+  from.forEach((e, i) => { if(out.includes(e) && to[i].parentNode) to[i].remove(); });
+  Object.assign(c.style, { position: "absolute", inset: "0", margin: "0", width: "100%", height: "100%", minWidth: "0", maxWidth: "none", boxSizing: "border-box", backgroundColor: "transparent", backgroundImage: "none", borderColor: "transparent", opacity: "1", visibility: "visible", transform: "none", textShadow: "none" });
+  const f = document.createElement("div"); f.className = "lq-face"; f.inert = true; f.setAttribute("aria-hidden", "true"); f.append(c); return f;
+}
+/* WHERE IT LIES: over its button, as on iOS - from the button's top edge down, or, when there is no room below, from its foot up -, on the button's middle or lined up with the edge of the screen it is nearer to,
+   eight pixels from the screen's edges at least; as wide as its longest row, 250 at least, never narrower than the button. Taller than the room there is, it scrolls */
+function lqPlace(pop, a, o = {}){
+  const E = 8, vw = innerWidth, vh = innerHeight, st = pop.style; Object.assign(st, { left: "0px", top: "0px", width: o.w ? Math.min(o.w, vw - 2 * E) + "px" : "max-content", height: "auto", minWidth: Math.min(vw - 2 * E, Math.max(250, a.width)) + "px", maxWidth: vw - 2 * E + "px" });
+  const r = pop.getBoundingClientRect(), W = Math.ceil(r.width), H = r.height, m = a.left + a.width / 2, x = a.width >= W - 1 || m > vw * .36 && m < vw * .64 ? m - W / 2 : m < vw / 2 ? a.left : a.left + a.width - W;
+  const below = vh - E - Math.max(a.top, E), above = Math.min(a.top + a.height, vh - E) - E, down = H <= below || below >= above, h = Math.min(H, Math.max(0, down ? below : above));
+  const F = { l: clamp(x, E, vw - E - W), t: down ? Math.max(a.top, E) : Math.min(a.top + a.height, vh - E) - h, w: W, h: h }; Object.assign(st, { left: F.l + "px", top: F.t + "px", width: F.w + "px", height: F.h + "px", minWidth: "", maxWidth: "" }); F.more = H > h + 1; return F;
+}
+/* ALL THAT IS READ OF ITS BUTTON, before a line is written: a read after a write makes the browser count the whole page again, 20 ms of a phone each time. Its own size about its own middle (a press has it a hair
+   smaller); flat: a row of a list or a field, not a round button */
+function lqButton(el){
+  const r = el.getBoundingClientRect(), v = getComputedStyle(el).borderTopLeftRadius, own = (a, b) => a && Math.abs(a - b) >= 1 ? a : b, w = own(el.offsetWidth, r.width), h = own(el.offsetHeight, r.height), ra = Math.min(v.endsWith("%") ? h / 2 : parseFloat(v) || 0, w / 2, h / 2), flat = ra < .4 * h && w > 4 * h;
+  return { l: r.left + (r.width - w) / 2, t: r.top + (r.height - h) / 2, w, h, ra: flat ? Math.max(ra, 18) : ra, flat };
+}
+function lqInit(pop, a, o){
+  const inner = document.createElement("div"), glass = document.createElement("div"), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); inner.className = "lq-in"; while(pop.firstChild) inner.append(pop.firstChild);
+  glass.className = "lq-glass"; svg.setAttribute("class", "lq-line"); for(const e of [glass, svg]) e.setAttribute("aria-hidden", "true"); svg.innerHTML = "<path/><path/>"; pop.append(glass, svg, inner); pop.classList.add("lq"); const lite = lgLite(); pop.classList.toggle("lg-lite", lite);
+  const F = lqPlace(pop, { left: a.l, top: a.t, width: a.w, height: a.h }, o); if(F.more) inner.classList.add("lq-scroll");
+  pop._lq = { F, inner, glass, svg, face: null, lite, p: 0, at: 0, goal: -1, warm: 0, back: 0, gen: 0, R: Math.min(33, F.w / 2, F.h / 2) }; lqAnchor(pop, a); lqSkin(pop);
+}
+// where its button is; write: its writing is taken (for a menu that opens, in its first frame: the tap has enough to do)
+function lqAnchor(pop, a, write){
+  const Q = pop._lq, F = Q.F; if((!a.w || !a.h) && Q.A) return;
+  Q.A = a; Q.dn = F.t + F.h / 2 >= a.t + a.h / 2; Q.ra = a.ra; Q.flat = a.flat; if(write){ if(Q.face) Q.face.remove(); pop.append(Q.face = write); }
+  if(Q.face) Object.assign(Q.face.style, { left: (a.l - F.l).toFixed(2) + "px", top: (a.t - F.t).toFixed(2) + "px", width: a.w + "px", height: a.h + "px" });
+}
+// the menu as it is at this moment
+function lqPaint(Q){
+  const { A, F, goal, at } = Q, g = Q.glass.style, c = Q.inner.style, f = Q.face ? Q.face.style : {}, px = v => v.toFixed(2) + "px", ax = A.l - F.l, ay = A.t - F.t;
+  const blob = (b, ink, soft, face, on, shade) => {
+    const mx = F.w / 2, my = F.h / 2, by = (b.mid - my) * .45;     // (the rows ride lower than the glass)
+    g.left = px(b.x); g.top = px(b.y); g.width = px(b.w); g.height = px(b.h); g.borderRadius = px(b.r); g.clipPath = ""; g.opacity = on.toFixed(3); g.setProperty("--lqs", shade.toFixed(3)); Q.svg.style.opacity = "0";
+    c.opacity = ink.toFixed(3); c.transform = `translateY(${px(by)}) scale(${b.zoom.toFixed(4)})`; c.filter = `blur(${px(Q.lite ? 0 : soft)})`;
+    c.clipPath = `inset(${px(my + (b.y - my - by) / b.zoom)} ${px(F.w - mx - (b.x + b.w - mx) / b.zoom)} ${px(F.h - my - (b.y + b.h - my - by) / b.zoom)} ${px(mx + (b.x - mx) / b.zoom)} round ${px(b.r / b.zoom)})`;
+    f.opacity = face.toFixed(3); f.filter = `blur(${px(4 * (1 - face))})`;   // (whole from the first frame: the glass and the button change places under it, its writing does not pale)
+    f.transform = ""; f.clipPath = `inset(${px(b.y - ay)} ${px(ax + A.w - b.x - b.w)} ${px(ay + A.h - b.y - b.h)} ${px(b.x - ax)} round ${px(b.r)})`;
+  };
+  if(goal === 1){
+    const b = lqBlob(lqRow(LQ_OPEN, at), A, F, Q.R, lqLim((at - 3) / 8), lqLim((at - 1) / 2)), k = lqLim(at); b.r = Q.ra + (b.r - Q.ra) * k; Q.p = lqLim(at / (LQ_OPEN.length - 1));
+    return blob(b, lqLim((at - 1) / 6), 5 * lqLim(1 - (at - 2) / 14), lqLim(1 - at / 2.5), Q.warm, lqLim(at / 5));
+  }
+  if(at < LQ_SHUT.length){ const b = lqBlob(lqRow(LQ_SHUT, at), A, F, Q.R, 1 - lqLim((at - 1) / 6), 1 - lqLim((at - 6) / 4)); Q.p = lqLim(1 - at / LQ_SHUT.length); return blob(b, lqLim(1 - at / 4), 4 * lqLim(at / 4), lqLim((at - 5) / 3), 1, lqLim((9 - at) / 4)); }
+  // the last of it: the button is there again, a drop hangs from it and is taken up; then the button's own glass comes through
+  const i = at - LQ_SHUT.length, [d, n, sx, dy] = lqRow(LQ_TAIL, i), w = A.w * sx, hang = n * Math.max(0, Math.min(F.h, .668 * F.w) - A.h), y = ay + (Q.dn ? dy : -dy), on = 1 - lqLim((i - 3) / (LQ_GONE - 3)), r = Math.min(w, A.h) / 2, path = lqTailPath(w, A.h, r + (Math.min(Q.ra, r) - r) * lqLim(i / 4), Math.min(d * A.w / 2, 12 + hang / 2), hang, !Q.dn), x = ax + (A.w - w) / 2;
+  Q.p = 0; g.left = px(x); g.top = px(Q.dn ? y : y - hang); g.width = px(w); g.height = px(A.h + hang); g.borderRadius = "0"; g.clipPath = `path("${path}")`; g.opacity = on.toFixed(3); g.setProperty("--lqs", "0");
+  const s = Q.svg; Object.assign(s.style, { left: px(x), top: g.top, width: px(w), height: g.height, opacity: on.toFixed(3) }); for(const p of s.children) p.setAttribute("d", path);
+  c.opacity = "0"; f.opacity = on.toFixed(3); f.filter = "blur(0px)"; f.clipPath = Q.flat ? `inset(0 ${px((A.w - w) / 2)} round ${px(Math.min(Q.ra, r))})` : ""; f.transform = `translateY(${px(y - ay)})` + (Q.flat ? "" : ` scaleX(${sx.toFixed(4)})`);
+  if(Q.anc){ Q.back = i; Q.anc.classList.remove("lg-hid"); lqKick(Q.anc, Q); }
 }
 function lqRest(pop){
-  const Q=pop._lq;
-  pop.style.removeProperty("transform"); pop.style.removeProperty("opacity");
-  pop.style.removeProperty("will-change");
-  Q.inner.style.removeProperty("transform"); Q.inner.style.removeProperty("opacity");
-  if(Q.anc){ Q.anc.style.removeProperty("opacity"); Q.anc.classList.add("lg-hid"); }
+  const Q = pop._lq; Q.glass.classList.remove("run"); Q.p = 1;
+  for(const k of ["left", "top", "width", "height", "border-radius", "clip-path", "opacity", "--lqs"]) Q.glass.style.removeProperty(k); for(const k of ["opacity", "transform", "filter", "clip-path"]) Q.inner.style.removeProperty(k); Q.svg.style.opacity = "0"; if(Q.face){ Q.face.remove(); Q.face = null; } Q.inner.classList.remove("run");
+  if(Q.anc) Q.anc.classList.add("lg-hid"); lqLens(pop);
 }
-function lqInit(pop,anchor,keep){
-  const r=pop.getBoundingClientRect(), cs=getComputedStyle(pop);
-  const inner=document.createElement("div"); inner.className="lq-in";
-  inner.style.padding=cs.padding;
-  const F={l:r.left,t:r.top,w:Math.max(1,r.width),h:Math.max(1,r.height)};
-  while(pop.firstChild) inner.appendChild(pop.firstChild);
-  pop.appendChild(inner); pop.classList.add("lq"); pop.classList.toggle("lg-lite",lgLite());
-  pop.style.transformOrigin="0 0";
-  pop.style.left=F.l+"px"; pop.style.top=F.t+"px";
-  pop.style.width=inner.style.width=F.w+"px";
-  pop.style.height=inner.style.height=F.h+"px";
-  pop._lq={F,inner,p:0,gen:0,keep:!!keep};
-  lqAnchor(pop,anchor);
+/* THE BUTTON COMES BACK out of the drop: narrow, kicked away from the menu, then out to its width and a hair past it (a row of a list and a field are not squeezed: the glass parts to both sides and uncovers them).
+   While the menu is there it goes with it, frame by frame (lqPaint); after that on a count of its own: what a pick does may draw the page again in the middle of it, and the new button goes on from there (lqRecoilOn) */
+function lqKick(el, Q){
+  const [, , sx, dy] = lqRow(LQ_TAIL, Q.back), on = lqLim((Q.back - 2) / 3), st = el.style; el._rcg = el._rcg || 1; st.translate = "0px " + (Q.dn ? dy : -dy).toFixed(2) + "px"; if(on < 1) st.opacity = on.toFixed(3); else st.removeProperty("opacity");
+  if(!Q.flat) st.scale = sx.toFixed(4) + " 1"; else if(sx < 1) st.clipPath = `inset(0 ${((1 - sx) * 50).toFixed(2)}% round ${Q.ra.toFixed(1)}px)`; else st.removeProperty("clip-path");
 }
-function lqAnchor(pop,anchor){
-  const Q=pop._lq, a=anchor.getBoundingClientRect(), F=Q.F;
-  if((!a.width || !a.height) && Q.A) return;
-  Q.A={l:a.left,t:a.top,w:a.width,h:a.height};
-  Q.dn=F.t+F.h/2>=a.top+a.height/2;
-  Q.sx=Q.keep ? clamp(a.width/F.w,.84,.97) : clamp(a.width/F.w,.08,1.3);
-  Q.sy=Q.keep ? clamp(18/F.h,.06,.24) : clamp(a.height/F.h,.06,1);
-  Q.inner.style.transformOrigin=Q.dn?"50% 0":"50% 100%";
-}
-// the button answers the drop landing in it: kicked away from the menu, squashed, a wide one splashing its width
 function lqRecoil(el, Q){
-  if(!el || !el.isConnected) return;
-  // not a chart pill: it is one half of the liquid pair «XAUUSD + м1», which is drawn from where its halves rest - a pill
-  // kicked and squashed while the pair joins again drew a pinched neck and a second rim (user 2026-11-28)
-  if(el.matches && el.matches(".chpill")) return;
-  const A = Q.A, F = Q.F, ay = A.t + A.h / 2, fy = F.t + F.h / 2, dir = fy >= ay ? -1 : 1;
-  const room = dir < 0 ? A.t - 2 : (innerHeight || 800) - (A.t + A.h) - 2;
-  const amp = Math.max(0, Math.min(dir < 0 ? 3.5 : 6, room));
-  const dist = Math.hypot(F.l + F.w / 2 - A.l - A.w / 2, fy - ay), depth = .025 + .015 * dist / (dist + 75);
-  const wide = A.w > A.h * 1.15, r0 = A.h / A.w, t0 = Q.tc, gen = el._rcg = (el._rcg || 0) + 1;
-  const step = now => {
-    if(el._rcg !== gen) return;
-    const t = (now - t0) / 1000;
-    if(t >= .56 || !el.isConnected){ el.style.removeProperty("translate"); el.style.removeProperty("scale"); return; }
-    const pu = (lqStep(t, 17, .7) - lqStep(t, 18, 1)) / .139711, sq = 1 - depth * pu;
-    const sx = wide ? r0 + (1 - r0) * lqStep(t, 13, .795) : 1;
-    el.style.translate = "0px " + (dir * amp * pu).toFixed(2) + "px";
-    el.style.scale = (sx * sq).toFixed(4) + " " + sq.toFixed(4);
-    moAdd(step);
-  };
-  moAdd(step);
+  if(!el || !el.isConnected) return; const gen = el._rcg = (el._rcg || 0) + 1, end = LQ_TAIL.length - 1; let last = 0;
+  const step = now => { if(el._rcg !== gen) return; Q.back = Math.min(end, Q.back + Math.min(34, last ? Math.max(0, now - last) : 0) * .06); last = now; if(Q.back >= end || !el.isConnected){ lqRecoilStop(el); return; } lqKick(el, Q); moAdd(step); };
+  lqKick(el, Q); moAdd(step);
 }
-function lqRecoilStop(el){ if(!el || !el._rcg) return; el._rcg++; el.style.removeProperty("translate"); el.style.removeProperty("scale"); }
-// a spring from wherever it is; turned round, it starts from the shape on screen
-// Progress is the only clock for shape, rows and the originating control.
-// Direction changes start at the last painted pose. A missed frame catches
-// up using the spring's elapsed time, without extending the animation.
+function lqRecoilStop(el){ if(!el || !el._rcg) return; el._rcg++; for(const k of ["translate", "scale", "opacity", "clip-path"]) el.style.removeProperty(k); }
+// to the menu (open) or back to its button; turned round in the middle it goes on from where it is
 function lqRun(pop, open, done){
-  const Q=pop._lq; if(!Q) return;
-  const gen=++Q.gen, start=performance.now(), from=Q.p, to=open?1:0;
-  Q.still=false; Q.closing=!open;
-  if(open){ if(Q.anc) lqRecoilStop(Q.anc); }
-  else { Q.tc=start; if(Q.anc && !Q.keep && !MO.soft) lqRecoil(Q.anc,Q); }
-  const finish=()=>{
-    Q.p=to; Q.still=true;
-    if(open) lqRest(pop);
-    if(done) done();
+  const Q = pop._lq; if(!Q) return; const gen = ++Q.gen, goal = open ? 1 : 0, was = Q.goal, T = open ? LQ_OPEN : LQ_SHUT, end = open ? LQ_OPEN.length - 1 : LQ_SHUT.length + LQ_GONE;
+  Q.closing = !open; lqLens(pop, true);
+  // (sent back before it had left the button: only the button's own spring is left to do)
+  if(was !== -1 && was !== goal) Q.at = open ? Q.at >= LQ_SHUT.length ? 0 : lqNear(T, lqRow(LQ_SHUT, Q.at)[1]) : Q.at >= LQ_OPEN.length - 1 ? 0 : Q.at < 2.6 ? LQ_SHUT.length + 3 : lqNear(T, lqRow(LQ_OPEN, Q.at)[1]); else if(was === -1) Q.at = 0;
+  Q.goal = goal; Q.back = 0; if(open){ if(Q.anc) lqRecoilStop(Q.anc); if(was !== -1) Q.warm = 1; } else { Q.warm = 1; if(Q.anc) Q.anc.classList.remove("lq-bare"); }
+  Q.glass.classList.add("run"); Q.inner.classList.add("run"); lgOpening(open ? 440 : 280); let last = 0;
+  const step = now => {
+    if(gen !== Q.gen || !pop.isConnected) return; const dt = last ? Math.max(0, now - last) : 0; last = now; if(!Q.face && Q.anc) lqAnchor(pop, Q.A, lqFace(Q.anc));
+    // (a glass takes a moment to be on the screen when it is first shown: it takes the button's place, then it moves; a held-up frame does not skip its shape)
+    if(Q.warm < 1) Q.warm = Math.min(1, Q.warm + dt / LQ_WARM); else Q.at = Math.min(end, Q.at + Math.min(34, dt) * .06);
+    if(Q.at >= end){ if(open) lqRest(pop); if(done) done(); return; }
+    lqPaint(Q); lqAncPut(Q); moAdd(step);
   };
-  if(MO.soft || Math.abs(from-to)<.001){ finish(); return; }
-  const span=open ? .32 : .25, rate=open?22:27;
-  pop.style.willChange="transform,opacity";
-  lgOpening(open?320:250);
-  const step=now=>{
-    if(gen!==Q.gen || !pop.isConnected) return;
-    const elapsed=Math.max(0,(now-start)/1000);
-    const progress=lqStep(elapsed,rate,.87);
-    if(elapsed>=span || progress>=.999){ finish(); return; }
-    Q.p=from+(to-from)*progress;
-    lqDraw(pop); moAdd(step);
+  lqPaint(Q); lqAncPut(Q); moAdd(step);
+}
+// its button, while the glass has its place: out as the glass comes over it (its writing at once: the glass shows that, and twice would be bold), back out of the drop (lqRecoil)
+function lqAncPut(Q){
+  const el = Q.anc, o = !el || Q.goal === -1 || Q.goal === 0 && Q.at >= LQ_SHUT.length ? null : Q.goal === 1 ? 1 - Q.warm : 0; if(o === null) return;
+  el.classList.toggle("lq-bare", Q.goal === 1 && !!Q.face && o >= .002); el.classList.toggle("lg-hid", o < .002); if(o < .002 || o > .998) el.style.removeProperty("opacity"); else el.style.opacity = o.toFixed(3);
+}
+/* WHAT IT IS MADE OF, their numbers for a large pane of regular glass, fitted there to iOS 27: what lies behind, blurred by 15 px, brought together to its light half and its colours twice as strong; by night by a curve
+   (a dark page comes up a little, a bright one is held down). «Прозрачность» clears it or tints it, as their one dial does - but never so far that the rows cannot be read over a chart -, «Затемнение» lies over it */
+const LQ_NIGHT = [.125, .231, .325, .4, .459, .494, .506, .502, .475];
+function lqMat(){
+  const D = document.documentElement.dataset, night = D.theme === "dark", aur = D.tone === "aurora", c = 1 - Math.sqrt(Math.max(0, LGQ.n - .008) / .75), clear = .6 * lqLim((c - .85) / .15), solid = lqLim((.85 - c) / .85), n = v => +v.toFixed(3);
+  // (Safari bends and curves nothing behind an element: there their second best by night, the plain filters)
+  if(night && !LG_LENS) return { night, aur, curve: null, blur: n(15.3 - 7 * clear), tone: `contrast(${n(.66 + .08 * clear)}) brightness(${n(.83 + .2 * clear)}) saturate(1.7)`, tint: `rgb(${aur ? "36 39 62" : "30 30 32"} / ${n(.25 + .7 * solid)})` };
+  const curve = !night ? null : (aur ? [.82, .87, .98] : [1, 1, 1.02]).map(k => LQ_NIGHT.map((v, i) => n(Math.min(1, (v + (.125 + .955 * i / 8 - v) * clear) * k)).toString()).join(" "));
+  return { night, aur, curve, blur: n(15.3 - 7 * clear), tone: night ? `saturate(${n((aur ? 1.08 : 1.25) - .1 * clear)})` : `contrast(${n(.307 + .486 * clear)}) brightness(${n(1.554 - .349 * clear)}) saturate(${n(2.081 - .964 * clear)})`, tint: solid ? (night ? aur ? "rgb(36 39 62 / " : "rgb(30 30 32 / " : "rgb(247 247 249 / ") + n(.95 * solid) + ")" : "transparent" };
+}
+const _lqDefs = new Map();                                         // the filters by what they are for
+function lqFilter(key, make){
+  let f = _lqDefs.get(key); if(f && f.el.isConnected){ _lqDefs.delete(key); _lqDefs.set(key, f); return f.url; }
+  f = make(); _lqDefs.set(key, f); if(_lqDefs.size > 14){ const [k, old] = _lqDefs.entries().next().value; old.el.remove(); _lqDefs.delete(k); } return f.url;
+}
+const lqCurve = (e, from, to, m) => { const t = lgxNode("feComponentTransfer", { in: from, result: to }, e); ["R", "G", "B"].forEach((c, i) => lgxNode("feFunc" + c, { type: "table", tableValues: m.curve[i] }, t)); };
+function lqSkin(pop){
+  const Q = pop._lq, m = Q.mat = lqMat(), blur = Q.lite ? Math.min(10, m.blur) : m.blur;
+  const curve = m.curve ? " " + lqFilter("night " + m.curve.join("|"), () => { const f = lgxFilter(1, 1); for(const k in { x: 0, y: 0 }) f.el.setAttribute(k, "0%"); f.el.setAttribute("width", "100%"); f.el.setAttribute("height", "100%"); f.el.setAttribute("filterUnits", "objectBoundingBox"); f.el.setAttribute("primitiveUnits", "userSpaceOnUse"); lqCurve(f.el, "SourceGraphic", "night", m); return f; }) : "";
+  Q.plain = `blur(${blur}px)${curve} ${m.tone}`; Q.glass.style.setProperty("--lq-tint", m.tint); lqWear(Q, Q.plain);
+}
+const lqWear = (Q, v) => { Q.glass.style.webkitBackdropFilter = Q.glass.style.backdropFilter = v; };
+/* AT REST ITS RIM BENDS: at the very edge one sees what lies a third of its height further in (48 px at most), twelve pixels in nothing is bent any more. Ground in an idle moment once it stands, kept for the next time;
+   and the light on its rim, drawn once for a corner: a bright line above and below, a thin dark one outside its sides, a breath of shade inside */
+function lqLens(pop, off){
+  const Q = pop._lq; clearTimeout(Q.soon); if(off){ Q.glass.classList.remove("lit"); if(Q.lens){ Q.lens = false; lqWear(Q, Q.plain); } return; }
+  const go = () => {
+    if(Q.goal !== 1 || !pop.isConnected || Q.glass.classList.contains("run")) return; const rim = lqRim(Q.R, Q.mat.night); Q.glass.style.setProperty("--lq-rim", rim[0]); Q.glass.style.setProperty("--lq-rk", rim[1] + "px"); Q.glass.classList.add("lit"); const bend = glassOn("refract") ? Math.min(1.5, LG_UI.refract) : 0; if(Q.lite || !bend || !LG_LENS) return;
+    const { F, R, mat: m } = Q, W = Math.round(F.w), H = Math.round(F.h), deep = 12, far = Math.min(Math.min(W, H) * .33, 48);
+    Q.lens = true; lqWear(Q, lqFilter(["lens", W, H, R, bend, m.blur, m.curve].join(), () => {
+      const f = lgxFilter(W, H), e = f.el, way = lgxMap(W, H, (x, y, v) => { const qx = Math.abs(x) - W / 2 + R, qy = Math.abs(y) - H / 2 + R; if(qx < R - deep && qy < R - deep && (qx < 0 || qy < 0)){ v.x = v.y = 0; return; }
+        const ox = Math.max(qx, 0), oy = Math.max(qy, 0), l = Math.hypot(ox, oy), d = Math.max(0, R - l - Math.min(Math.max(qx, qy), 0)), k = d < deep ? -far * (1 - d / deep) * bend : 0; v.x = k * (l ? ox / l : qx > qy ? 1 : 0) * Math.sign(x); v.y = k * (l ? oy / l : qx > qy ? 0 : 1) * Math.sign(y); });
+      lgxNode("feImage", { x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none", href: way.href, result: "way" }, e); lgxNode("feGaussianBlur", { in: "SourceGraphic", stdDeviation: m.blur, result: "fog0" }, e); lgxNode("feFuncA", { type: "linear", slope: 0, intercept: 1 }, lgxNode("feComponentTransfer", { in: "fog0", result: "fog" }, e));
+      lgxNode("feDisplacementMap", { in: "fog", in2: "way", scale: way.scale, xChannelSelector: "R", yChannelSelector: "G", result: "bent" }, e); lgxNode("feGaussianBlur", { in: "bent", stdDeviation: .4, result: "face" }, e); if(m.curve) lqCurve(e, "face", "night", m); return f; }) + " " + m.tone);
   };
-  lqDraw(pop); moAdd(step);
+  Q.soon = setTimeout(() => { if(window.requestIdleCallback) requestIdleCallback(go, { timeout: 300 }); else go(); }, 30);
+}
+const _lqRims = new Map();
+function lqRim(R, night){
+  const k = Math.min(3, Math.max(1, devicePixelRatio || 1)), K = Math.ceil(Math.max(R, 16)) + 2, key = [R, night, k, LG_UI.line, LG_UI.light, LG_UI.dark].join(); let v = _lqRims.get(key); if(v) return v;
+  const n = Math.round((2 * K + 2) * k), c = document.createElement("canvas"); c.width = c.height = n; const x = c.getContext("2d"), im = x.createImageData(n, n), q = im.data, half = K, U = k > 2 ? 1 : 2;
+  for(let j = 0; j < n; j++) for(let i = 0; i < n; i++){
+    let A = 0, B = 0; for(let u = 0; u < U * U; u++){                // (its lines are thinner than a pixel of a plain screen)
+      const px = (i + (u % U + .5) / U) / k - 1 - half, py = (j + (Math.floor(u / U) + .5) / U) / k - 1 - half, qx = Math.abs(px) - half + R, qy = Math.abs(py) - half + R, ox = Math.max(qx, 0), oy = Math.max(qy, 0), l = Math.hypot(ox, oy), d = R - l - Math.min(Math.max(qx, qy), 0); if(d > 15 || d < -1) continue;
+      const nx = (l ? ox / l : qx > qy ? 1 : 0) ** 2, ny = 1 - nx, line = Math.max(0, .39 - .29 * d); let light = 0, dark = 0;
+      if(d >= 0){ light = ny * (line + (py < 0 && d > 1 ? .05 * Math.max(0, 1 - (d - 1) / 2.5) : 0)) * LG_UI.light; dark = ((py < 0 ? ny * .02 * Math.max(0, 1 - Math.abs(d - 9) / 5) : 0) + nx * .02 * lqLim((15 - d) / 5)) * LG_UI.dark; } else dark = (nx * .75 + ny * .2) * lqLim(1 + d / .75) * LG_UI.line;
+      light = lqLim(light); dark = lqLim(dark); const a = light + dark - light * dark; A += a; if(a > 0) B += light / (light + dark) * a;
+    }
+    const o = (j * n + i) * 4; q[o] = q[o + 1] = q[o + 2] = A ? Math.round(255 * B / A) : 255; q[o + 3] = Math.round(255 * A / (U * U));
+  }
+  x.putImageData(im, 0, 0); v = [`url(${c.toDataURL()}) ${Math.round((K + 1) * k) - 1} fill / ${K + 1}px / 0 stretch`, K + 1]; _lqRims.set(key, v); if(_lqRims.size > 6) _lqRims.delete(_lqRims.keys().next().value); return v;
 }
 /* the menus themselves: one controller for all of them. Three reviewers read it independently (2026-09-25) and every
    rule below answers one of their cases:
@@ -14489,7 +14574,7 @@ function lqRun(pop, open, done){
    - it is turned round on its way back only by its own button, and with its writing built again: turned round as it
      was, it offered the timeframe or the language just left - and the ticket's two fields, one key between them,
      could hand the trigger's list to the instrument's field;
-   - a tap on the drop while it is still pouring out (it covers its button then) closes it;
+   - a tap on it while it is still pouring out picks nothing: it lies over its button, and the second tap of a double-tap would take whatever row came up under the finger;
    - its button toggles it, Enter as well; the keyboard's focus goes into it and back to the button;
    - a render that rebuilds the button hides the new one while the menu is out or on its way back, and the way back
      aims at it; a button gone altogether (the screen changed) takes its menu with it at once;
@@ -14501,7 +14586,7 @@ function lqCatcher(key){
   const c = document.createElement("div"); c.className = "lg-pop-catch";
   c.addEventListener("pointerdown", e => {
     e.preventDefault();
-    c._down = performance.now();
+    c._down = performance.now(); c._clicked = false;
     const M = _lqM[key]; if(!M) return;
     if(M.closing){                                                 // on its way back: its own button turns it round,
       const h = lqHome(M), r = h && h.getBoundingClientRect();     // anything else is swallowed
@@ -14510,43 +14595,28 @@ function lqCatcher(key){
     }
     lqMenuClose(key);
   });
+  c.addEventListener("click", () => { c._clicked = true; });
   return c;
 }
 // the catcher goes when its menu has gone - but not before the click of a tap that has only just landed on it
 function lqDropCatcher(c){
   if(!c || !c.isConnected) return;
-  if(performance.now() - (c._down || -1e9) < 450){ const rm = () => c.remove(); c.addEventListener("click", rm, { once: true }); setTimeout(rm, 450); }
+  if(!c._clicked && performance.now() - (c._down || -1e9) < 450){ const rm = () => c.remove(); c.addEventListener("click", rm, { once: true }); setTimeout(rm, 450); }
   else c.remove();
 }
-// the button melts into its drop over ~90 ms instead of vanishing in one frame (a hard swap read as a twitch); the
-// melt gives up the moment the menu is going back or its button has been replaced, so it can never leave one hidden
-/* THE BUTTON UNDER THE DROP goes out as the drop comes up over it and comes back as the drop sinks into it - on the
-   drop's own progress, not on a clock (user video 2026-09-26, «XAUUSD ▾»: «оно как-то рывком пропадает»). A 90 ms
-   fade on a clock was still half done when the drop slid down off the button toward the menu, so the title showed
-   again for a few frames and then went at once; on the way back a 200 ms fade-in was a third done when the drop
-   had gone. Now it is gone by the time the drop starts to leave it (p .14, the drop still over it), and whole
-   again the moment the drop is gone (the drop is removed at p .03). */
+// its button has become it: out of sight while it is there (lqAncPut), and its press is over (user 2026-11-23, phone: an empty grey capsule stayed where «м1» was under the open timeframe menu). The finger's release
+// lands on the menu's catch layer, so the pill's press never ended, and its pair with «XAUUSD» kept drawing their one liquid body round a pill that was gone. A button rebuilt meanwhile takes the old one's place
 function lqAnc(Q, el){
-  if(Q.anc && Q.anc !== el){ Q.anc.classList.remove("lq-source"); Q.anc.style.removeProperty("opacity"); if(!Q.anc.isConnected) Q.anc.classList.remove("lg-hid"); }
+  if(Q.anc && Q.anc !== el){ Q.anc.classList.remove("lq-source", "lq-bare"); Q.anc.style.removeProperty("opacity"); if(!Q.anc.isConnected) Q.anc.classList.remove("lg-hid"); }
   Q.anc = el || null; if(el) el.classList.add("lq-source");
-  // THE BUTTON BECOMES THE MENU, so its press is over (user 2026-11-23, phone: an empty grey capsule stayed where «м1» was
-  // under the open timeframe menu). The finger's release lands on the menu's catch layer, so the pill's press never
-  // ended: it stayed .pressing, and its pair with «XAUUSD» kept drawing their one liquid body round a pill that was gone.
-  // The press is let go here and the pair parted; the pill comes back from the menu as a plain button.
   if(el && typeof glassCancel === "function") glassCancel(el);
   if(el && el._lqg){ const G = el._lqg; lqgClear(G); _lqg.delete(G); }
-  // a button rebuilt while the drop goes back into it takes over its recoil; one the drop leaves again lets go of it
-  if(el && Q.closing && !Q.keep && !MO.soft) lqRecoil(el, Q); else lqRecoilStop(el);
+  if(el && Q.goal === 0 && Q.at >= LQ_SHUT.length) lqKick(el, Q); else lqRecoilStop(el);    // (it goes on with the old one's spring)
   lqAncPut(Q);
 }
-function lqAncPut(Q, now){
-  const el = Q.anc; if(!el) return;
-  const opacity=1-lqS(.03,.19,Q.p);
-  el.classList.toggle("lg-hid",opacity<.002);
-  if(opacity<.002 || opacity>.998) el.style.removeProperty("opacity");
-  else el.style.opacity=opacity.toFixed(3);
-}
-const lqSame = (M, el) => !!el && (M.anchor === el || (!M.keep && !!M.sel && el.matches(M.sel)));
+const lqSame = (M, el) => !!el && (M.anchor === el || (!!M.sel && el.matches(M.sel)));
+// is it the keyboard (or a reader of the screen) that works the page, not a finger? To move its place counts the page's layout: under a finger that waits till the menu stands
+const lqKeys = () => { try{ return !!document.activeElement && document.activeElement.matches(":focus-visible"); }catch(e){ return true; } };
 function lqFocus(M){                                               // the keyboard goes into the menu if it was on its button
   const a = document.activeElement;
   if(a && a !== document.body && (a === M.anchor || a.contains(M.anchor) || M.anchor.contains(a))){
@@ -14569,10 +14639,7 @@ function lqMenu(key, anchor, o){
     const tmp = document.createElement("div"); o.build(tmp);      // its writing as it is now: the pick that sent it
     M0.pop._lq.inner.replaceChildren(...tmp.childNodes);          // back may have changed what is ticked
     M0.pop.style.pointerEvents = "";
-
-    if(!M0.keep) lqAnc(M0.pop._lq, anchor);
-    lqAnchor(M0.pop, anchor);
-
+    lqAnchor(M0.pop, lqButton(anchor)); lqAnc(M0.pop._lq, anchor);
     lqRun(M0.pop, true);
     lqFocus(M0);
     return M0;
@@ -14582,16 +14649,14 @@ function lqMenu(key, anchor, o){
   const catcher = lqCatcher(key), pop = document.createElement("div");
   pop.className = "lg-pop" + (o.cls ? " " + o.cls : ""); pop.setAttribute("role", "menu");
   o.build(pop);
-  document.body.append(catcher, pop);
-  o.place(pop, anchor.getBoundingClientRect());
-  pop.classList.add("shown");
-  // keep: a form field the menu pours out of stays where it is (hidden, it left a hole in the form)
-  const M = _lqM[key] = { key, pop, catcher, anchor, sel: o.sel || null, closing: false, keep: !!o.keep, o };
-  // A second tap on the originating control goes to the catcher.
-  if(glassOn("morph")){ lqInit(pop,anchor,M.keep); if(!M.keep) lqAnc(pop._lq,anchor); lqRun(pop,true); }
-  // The selection drop takes over once the menu is large enough.
-  pickDrop(pop._lq ? pop._lq.inner : pop, "button", () => _lqM[key] === M && !M.closing && (!pop._lq || pop._lq.p > .5));
-  lqFocus(M);
+  const a = glassOn("morph") ? lqButton(anchor) : null; document.body.append(catcher, pop);
+  const M = _lqM[key] = { key, pop, catcher, anchor, sel: o.sel || null, closing: false, o }, ready = () => _lqM[key] === M && !M.closing && (!pop._lq || pop._lq.p > .6);
+  if(a){ pop.classList.add("shown"); lqInit(pop, a, o); }
+  else { o.place(pop, anchor.getBoundingClientRect()); pop.classList.add("shown"); }                 // (no glass, or its openings turned off: a plain list beside its button)
+  // the rows answer once they can be read (and the finger's highlight with them)
+  pop.addEventListener("click", e => { if(!ready()){ e.stopPropagation(); e.preventDefault(); } }, true);
+  pickDrop(a ? pop._lq.inner : pop, "button", ready, a ? !!pop._lq.F.more : null); if(a){ lqAnc(pop._lq, anchor); lqRun(pop, true, () => { if(_lqM[key] === M && !M.closing) lqFocus(M); }); }
+  if(!a || lqKeys()) lqFocus(M);
   return M;
 }
 // the button the menu goes back to: the same one, or the one render() put in its place
@@ -14608,7 +14673,7 @@ function lqHome(M){
 function lqThen(M){ const t = M.then; M.then = null; if(t) setTimeout(() => { for(const f of t) f(); lqRecoilOn(M); }, 0); }
 // a pick that re-rendered the button: the new one carries on the recoil the old one began, at the same moment of it
 function lqRecoilOn(M){
-  const Q = M.pop && M.pop._lq; if(MO.soft || !Q || M.keep || !M.sel || !Q.tc || performance.now() - Q.tc > 540) return;
+  const Q = M.pop && M.pop._lq; if(!Q || !M.sel || !(Q.back > 0) || Q.back >= LQ_TAIL.length - 1) return;
   const el = [...document.querySelectorAll(M.sel)].find(e => e.isConnected && e.getClientRects().length > 0);
   if(el && el !== M.anchor) lqRecoil(el, Q);
 }
@@ -14624,32 +14689,29 @@ function lqMenuClose(key, now, then){
       const unfinished=e.classList.contains("lg-hid") || !!e.style.opacity;
       e.classList.remove("lg-hid"); e.style.removeProperty("opacity");
       if(unfinished && e.isConnected && e.classList.contains("lq-source")) void getComputedStyle(e).opacity;
-      e.classList.remove("lq-source");
+      e.classList.remove("lq-source", "lq-bare");
     }
     if(M.pop._lq) M.pop._lq.anc = null;
   };
-  const kill = () => { if(_lqM[key] === M) delete _lqM[key]; M.pop.remove(); lqDropCatcher(M.catcher); unhide(); lqThen(M); };
+  const kill = () => { const Q = M.pop._lq, el = Q && Q.anc; if(_lqM[key] === M) delete _lqM[key]; if(el) lqFocusBack(M, el); M.pop.remove(); lqDropCatcher(M.catcher); unhide(); if(el && M.closing && Q.back > 0) lqRecoil(el, Q); lqThen(M); };
   if(M.closing){ if(now === true) kill(); return; }
-  const home = lqHome(M);
-  lqFocusBack(M, home);
-  if(now === true || !glassOn("morph") || !M.pop._lq || !home){ kill(); return; }
-  M.closing = true; M.anchor = home;
+  const home = lqHome(M), plain = now === true || !glassOn("morph") || !M.pop._lq || !home; if(plain || lqKeys()) lqFocusBack(M, home); if(plain){ kill(); return; }
+  M.closing = true; M.anchor = home; lqAnchor(M.pop, lqButton(home), lqFace(home));
   M.pop.style.pointerEvents = "none";                              // a tap on it falls to the catcher, which swallows it
-  lqAnchor(M.pop, home);
-  if(!M.keep) lqAnc(M.pop._lq, home);                             // it comes back under the drop as the drop sinks into it
+  lqAnc(M.pop._lq, home);
   // Scroll and render handlers keep the anchor current without reading layout on each frame.
   lqRun(M.pop, false, kill);
 }
 // after a render: a button rebuilt while its menu is out (or on its way back) stays hidden, and the way back aims at it
 function lqRehide(){
   for(const k in _lqM){
-    const M = _lqM[k]; if(M.keep || !M.sel || !M.pop._lq) continue;
+    const M = _lqM[k]; if(!M.sel || !M.pop._lq) continue;
     const el = [...document.querySelectorAll(M.sel)].find(e => e.isConnected && e.getClientRects().length > 0);
     if(!el){ if(!M.closing) lqMenuClose(k, true); continue; }      // its button is gone (the screen changed): so is it
     if(el === M.anchor) continue;
     M.anchor = el;
     lqAnc(M.pop._lq, el);                                          // the new one at the same stage as the old one was
-    if(M.closing) lqAnchor(M.pop, el);
+    if(M.closing) lqAnchor(M.pop, lqButton(el), lqFace(el));
   }
 }
 document.addEventListener("keydown", e => {
@@ -14661,19 +14723,21 @@ document.addEventListener("keydown", e => {
 document.addEventListener("scroll", e => {
   for(const k in _lqM){
     const M = _lqM[k]; if(e.target && e.target.nodeType === 1 && M.pop.contains(e.target)) continue;
-    if(!M.closing) lqMenuClose(k); else { const h = lqHome(M); if(h && M.pop._lq){ lqAnchor(M.pop, h); if(!M.keep && h !== M.pop._lq.anc) lqAnc(M.pop._lq, h); } }
+    if(!M.closing) lqMenuClose(k); else { const h = lqHome(M); if(h && M.pop._lq){ lqAnchor(M.pop, lqButton(h)); if(h !== M.pop._lq.anc) lqAnc(M.pop._lq, h); } }
   }
 }, { capture: true, passive: true });
 // a turn - a new width - closes them at once; a keyboard or a toolbar sliding in or out changes only the height
 let _lqW = innerWidth;
 addEventListener("resize", () => { if(Math.abs(innerWidth - _lqW) < 2) return; _lqW = innerWidth; for(const k in _lqM) lqMenuClose(k, true); }, { passive: true });
+// the tick before the row that is chosen, and its place before those that are not (the menus of glass; the flat ones have theirs at the end of the row: .lq-rt)
+const lqTick = on => `<i class="lq-ck" aria-hidden="true">${on ? `<svg viewBox="0 0 14 14" fill="none" stroke="currentColor"><path d="m2.75 7.25 2.75 2.75 5.75-6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ""}</i>`;
 // «м1» on the chart: its timeframes pour out of the pill
 const tfPill = () => document.querySelector('.chpill[data-act="charttf"]');
 function openTFPop(pill){
   lqMenu("tf", pill, { sel: '.chpill[data-act="charttf"]',
     build: pop => {
-      pop.innerHTML = TF_ORDER.map(tf => `<button type="button" role="menuitem" data-tfpick="${tf}" class="${S.ui.chartTF === tf ? "on" : ""}"><span>${L(TF_NAME[tf])}</span><b>${perLabel(tf)}</b></button>`).join("")
-        + `<button type="button" role="menuitem" data-tfall class="${TF_ORDER.includes(S.ui.chartTF) ? "" : "on"}"><span>${L("Все периоды")}</span><b>${TF_ORDER.includes(S.ui.chartTF) ? "›" : perLabel(S.ui.chartTF)}</b></button>`;
+      pop.innerHTML = TF_ORDER.map(tf => `<button type="button" role="menuitem" data-tfpick="${tf}" class="${S.ui.chartTF === tf ? "on" : ""}">${lqTick(S.ui.chartTF === tf)}<span>${L(TF_NAME[tf])}</span><b>${perLabel(tf)}</b></button>`).join("")
+        + `<button type="button" role="menuitem" data-tfall class="${TF_ORDER.includes(S.ui.chartTF) ? "" : "on"}">${lqTick(!TF_ORDER.includes(S.ui.chartTF))}<span>${L("Все периоды")}</span><b>${TF_ORDER.includes(S.ui.chartTF) ? "›" : perLabel(S.ui.chartTF)}</b></button>`;
       pop.querySelectorAll("[data-tfpick]").forEach(b => b.onclick = () => { const tf = b.dataset.tfpick; closeTFPop(false, () => setChartTF(tf)); });
       pop.querySelector("[data-tfall]").onclick = () => closeTFPop(false, () => openPeriods(S.ui.chartTF, setChartTF));
     },
@@ -14685,16 +14749,14 @@ function openTFPop(pill){
     } });
 }
 function closeTFPop(now, then){ lqMenuClose("tf", now, then); }
-// «Ещё» → «Язык»: the languages pour out of the one on show
-// it pours out of the whole row, «Язык … Русский ›», and gathers back into it (user 2026-09-26: «на всю плашку как
-// надо»; poured out of the word alone it came back as a blob over «Русский» - «накладывается как будто на текст»).
-// A row of a settings list stays where it is while its menu is out (keep), as the ticket's fields do
+// «Ещё» → «Язык»: the languages. The whole row, «Язык … Русский ›», becomes the menu and comes back out of it (user 2026-09-26: «на всю плашку как
+// надо»; poured out of the word alone it came back as a blob over «Русский» - «накладывается как будто на текст»)
 function openLangMenu(row){
   const v = row && row.querySelector(".v");
   if(!v) return openLangSheet();
-  lqMenu("lang", row, { sel: '[data-act="langpick"]', keep: true,
+  lqMenu("lang", row, { sel: '[data-act="langpick"]',
     build: pop => {
-      pop.innerHTML = LANGS.map(k => `<button type="button" role="menuitemradio" aria-checked="${LANG === k}" data-langpick="${k}" class="${LANG === k ? "on" : ""}"><span>${langName(k)}</span><b>${LANG === k ? "✓" : ""}</b></button>`).join("");
+      pop.innerHTML = LANGS.map(k => `<button type="button" role="menuitemradio" aria-checked="${LANG === k}" data-langpick="${k}" class="${LANG === k ? "on" : ""}">${lqTick(LANG === k)}<span>${langName(k)}</span><b class="lq-rt">${LANG === k ? "✓" : ""}</b></button>`).join("");
       // the new language once the drop is back in its row: a whole page laid out again in the tap cost the drop its frames
       pop.querySelectorAll("[data-langpick]").forEach(b => b.onclick = () => { const k = b.dataset.langpick; lqMenuClose("lang", false, () => { if(k !== LANG) setLang(k); }); });
     },
@@ -14711,8 +14773,8 @@ function openSymMenu(ttl){
   lqMenu("sym", ttl, { sel: '.appbar .ttl[data-act="symmenu"]',
     build: pop => {
       const cur = curSym();
-      pop.innerHTML = SYMS.map(k => `<button type="button" role="menuitemradio" aria-checked="${cur === k}" data-symgo="${k}" class="${cur === k ? "on" : ""}"><span>${k}${xauOpenCount(k) ? `<i class="lq-n">${xauOpenCount(k)}</i>` : ""}</span><b>${cur === k ? "✓" : ""}</b></button>`).join("")
-        + `<div class="lq-sep" role="separator"></div><button type="button" role="menuitem" data-symgo="new"><span>${L("Новый ордер")}</span><b aria-hidden="true">+</b></button>`;
+      pop.innerHTML = SYMS.map(k => `<button type="button" role="menuitemradio" aria-checked="${cur === k}" data-symgo="${k}" class="${cur === k ? "on" : ""}">${lqTick(cur === k)}<span>${k}${xauOpenCount(k) ? `<i class="lq-n">${xauOpenCount(k)}</i>` : ""}</span><b class="lq-rt">${cur === k ? "✓" : ""}</b></button>`).join("")
+        + `<div class="lq-sep" role="separator"></div><button type="button" role="menuitem" data-symgo="new">${lqTick()}<span>${L("Новый ордер")}</span><b aria-hidden="true">+</b></button>`;
       pop.querySelectorAll("[data-symgo]").forEach(b => b.onclick = () => {
         const k = b.dataset.symgo;
         if(k === "new"){ lqMenuClose("sym", true); openTicket(); return; }
@@ -15201,17 +15263,16 @@ function openDispSheet(){
     openDispSheet();
   };
 }
-/* THE SLIDER, the iPhone's (user 2026-12-25): the switch's ball on a long track (CT). A press on the pill takes it as it lies, a press beside it brings it
+/* THE SLIDER: the switch's ball on a long track (CT). A press on the pill takes it as it lies, a press beside it brings it
    there; past an end the track is drawn out like rubber and gets thinner. 0 … N whole steps (100: percents); onInput(v) while it moves,
    once a frame at most and only when the step changes, onDone(v) when it is let go. Arrows (key steps each) / Home / End work too. el._put(v) sets it from outside.
    A finger beside the pill is waited for a tenth of a second: it may be a page scroll that begins here - the browser takes that one (pan-y) and nothing has moved. */
 function lgsBind(el, v0, onInput, onDone, N = 100, key = N / 20){
   if(!el) return;
   if(el._ct && _ctLive.has(el._ct)) ctEnd(el._ct);
-  const b = el._ct = ctBall(el, clamp(v0 / N, 0, 1), true), edge = ctSpring(0, 300, .62); edge.eps = .2;
-  b.go.tune(900, 1); b.start = 3; b.all.push(edge); b.edge = edge; b.kind = 1;
+  const b = el._ct = ctBall(el, clamp(v0 / N, 0, 1), true), edge = b.s.edge;
   let P = null, W = 0, told = null, free = 0;
-  const fit = () => { W = el.clientWidth; b.way = Math.max(1, W - 6); b.liquid = glassOn(); };       // read at the touch, never on a move
+  const fit = () => { W = el.clientWidth; b.o.way = Math.max(1, W - 2 * b.start); b.o.top = glassOn() ? 1 : CT.flat; if(!_ctLive.has(b)) b.s.tail.x = b.s.tail.to = b.go.x * b.o.way; };   // read at the touch, never on a move
   b.home = () => el.style.setProperty("--v", b.go.to.toFixed(4));  // (where the plain one lies: under a card's picture written once, at the end)
   const set = v => {
     b.go.to = clamp(v, 0, 1); if(!b.card) b.home();
@@ -15228,24 +15289,23 @@ function lgsBind(el, v0, onInput, onDone, N = 100, key = N / 20){
   const take = () => {                                             // the finger has the pill from here on
     if(!P || P.on) return;
     clearTimeout(P.t); P.on = true; if(P.jump != null) set(P.jump);
-    P.from = b.go.to; b.held = true; b.go.tune(5000, 1); ctWake(b); tell();
+    P.from = b.go.to; b.take(performance.now()); b.flow.hand = P.jump == null; ctWake(b); tell();
   };
   b.follow = () => {
     if(!P || !P.on) return; if(P.x === P.seen) return tell();
-    P.seen = P.x; const v = P.from + (P.x - P.x0) / b.way; set(v); edge.to = ctRubber((v - b.go.to) * b.way, 14); tell();
+    P.seen = P.x; const v = P.from + (P.x - P.x0) / b.o.way; set(v); if(P.jump != null && Math.abs(b.go.x - b.go.to) * b.o.way < 3) P.jump = null; b.flow.hand = P.jump == null; edge.to = ctRubber((v - b.go.to) * b.o.way, 14); tell();   // (called from afar it comes on its spring, then it is the finger's)
   };
   b.paint = () => {
-    const o = b.liquid ? edge.x : 0, left = Math.min(o, o * .3), right = Math.max(o, o * .3);
-    ctPaint(b, b.start + b.go.x * b.way + o - left, left, W + right - left, 6 - Math.abs(o) / 7);
+    const q = b.flow.where(), x = b.o.top < 1 ? 0 : edge.x, [l, w, h] = ctPull(x, W, 6); q.at = b.start + q.x + x - l; ctPaint(b, q, l, w, h);
   };
   b.done = () => { if(P){ const q = P; P = null; clearTimeout(q.t); onDone(el._v); } };               // (the sheet closed by «Back» under the finger: what it was brought to is kept)
-  el._put = v => { if(P) return; set(v / N); told = el._v; if(!_ctLive.has(b)) b.go.x = b.go.to; };
+  el._put = v => { if(P) return; set(v / N); told = el._v; if(!_ctLive.has(b)){ b.go.x = b.go.to; b.go.v = 0; } };
   el.onpointerdown = e => {
     if(e.button > 0 || P) return;
     fit(); const x = e.clientX - el.getBoundingClientRect().left;
     try{ el.setPointerCapture(e.pointerId); }catch(_){}
     P = { id: e.pointerId, x0: e.clientX, x: e.clientX, seen: e.clientX, from: b.go.to, was: el._v, jump: null, on: false, t: 0 };
-    if(Math.abs(x - b.start - b.go.x * b.way) > 34) P.jump = (x - b.start) / b.way;                 // beside the pill: it comes by itself
+    if(Math.abs(x - b.start - b.go.x * b.o.way) > 34) P.jump = (x - b.start) / b.o.way;             // beside the pill: it comes by itself
     if(P.jump != null && e.pointerType === "touch") P.t = setTimeout(take, 110); else take();
   };
   el.onpointermove = e => { if(P && e.pointerId === P.id){ P.x = e.clientX; if(!P.on && Math.abs(P.x - P.x0) > 4) take(); } };   // the frame loop moves it
@@ -15254,10 +15314,10 @@ function lgsBind(el, v0, onInput, onDone, N = 100, key = N / 20){
     clearTimeout(P.t);
     if(e.type === "pointerup"){ P.x = e.clientX; take(); }
     else if(Math.abs(P.x - P.x0) < 12){                             // the browser took the finger for a page scroll: as it was
-      const q = P, on = q.on; P = null; b.held = false; edge.to = 0; b.go.tune(900, 1); if(!on) return;
+      const q = P, on = q.on; P = null; b.drop(performance.now()); edge.to = 0; if(!on) return;
       set(q.was / N); ctWake(b); tell(); onDone(el._v); return;
     }
-    b.follow(); P = null; b.held = false; edge.to = 0; b.go.tune(900, 1);
+    b.follow(); P = null; b.drop(performance.now()); edge.to = 0;
     try{ if(el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId); }catch(_){}
     onDone(el._v);
   };
@@ -15267,7 +15327,7 @@ function lgsBind(el, v0, onInput, onDone, N = 100, key = N / 20){
     let v = null;
     if(d) v = el._v + Math.round(d); else if(e.key === "Home") v = 0; else if(e.key === "End") v = N;
     if(v == null || P) return;
-    e.preventDefault(); fit(); set(v / N); told = el._v; ctWake(b); onDone(el._v);
+    e.preventDefault(); fit(); set(v / N); told = el._v; if(!b.flow.held) b.flow.stay = b.stay; ctWake(b); onDone(el._v);
   };
 }
 /* the switch to / from liquid glass re-draws every surface at once — a view transition cross-fades the whole screen
@@ -17557,17 +17617,18 @@ function mcMenu(key, anchor, items, w){
   // out of the whole column - circle and caption - it drained back into a box the circle sat in, and the circle was
   // already whole while the drop was still shrinking round it. The caption stays where it is, as on iOS.
   const act = anchor.dataset.act, ic = anchor.querySelector(".mc-act-ic") || anchor;
-  lqMenu(key, ic, { sel: `[data-act="${act}"]` + (ic === anchor ? "" : " .mc-act-ic"), cls: "mc-pop",
+  const ticks = items.some(it => it.ck != null);
+  lqMenu(key, ic, { sel: `[data-act="${act}"]` + (ic === anchor ? "" : " .mc-act-ic"), cls: "mc-pop", w: ticks ? w : 0,
     build: pop => {
       pop.innerHTML = items.map((it, i) => {
         if(it === "-") return `<div class="lq-sep" role="separator"></div>`;
         const cls = [it.on ? "on" : "", it.off ? "off" : "", it.s ? "two" : ""].filter(Boolean).join(" ");
         const role = it.ck == null ? `role="menuitem"` : `role="menuitemradio" aria-checked="${!!it.ck}"`;
         // (with a small line: the figure beside the name, the small line under both - the name keeps the width)
-        return `<button type="button" ${role} data-mci="${i}"${cls ? ` class="${cls}"` : ""}>${it.ic ? `<span class="mc-pic" aria-hidden="true">${it.ic}</span>` : ""}`
+        return `<button type="button" ${role} data-mci="${i}"${cls ? ` class="${cls}"` : ""}>${ticks ? lqTick(it.ck) : ""}${it.ic ? `<span class="mc-pic" aria-hidden="true">${it.ic}</span>` : ""}`
           + (it.s ? `<span class="mc-pt"><span class="mc-pl"><span class="mc-pn">${it.t}</span><b>${it.b || ""}</b></span><small>${it.s}</small></span>`
             : `<span class="mc-pt"><span class="mc-pn">${it.t}</span></span><b>${it.b || ""}</b>`)
-          + `${it.ck == null ? "" : `<i class="mc-ck" aria-hidden="true">${it.ck ? "✓" : ""}</i>`}</button>`;
+          + `${it.ck == null ? "" : `<i class="mc-ck lq-rt" aria-hidden="true">${it.ck ? "✓" : ""}</i>`}</button>`;
       }).join("");
       pop.querySelectorAll("[data-mci]").forEach(b => b.onclick = () => {
         const it = items[+b.dataset.mci];
@@ -17742,7 +17803,7 @@ function mcBind(root, act){
   act("mcnews", mcNewsSheet);
   act("mchelp", () => aboutModal());
   act("mctg", () => openOut("https://t.me/" + OWNER_TG));
-  act("mcacct", e => mcMenu("mcacct", e.currentTarget, mcAcctItems(), 320));
+  act("mcacct", e => mcMenu("mcacct", e.currentTarget, mcAcctItems(), glassOn("morph") ? 356 : 320));
   act("mcmore", e => mcMenu("mcmore", e.currentTarget, [
     { t: L("Статистика торговли"), go: () => nav("stats") },
     { t: L("Сведения о счёте"), later: true, go: openAccInfo },   // (its sheet once the drop is home, as the ▾'s: mcAcctItems)
@@ -19555,8 +19616,8 @@ function tfWarm(){
   _idle(() => {
     if(_lqM.tf || !document.body) return;
     const w = document.createElement("div"); w.className = "lg-pop"; w.setAttribute("aria-hidden", "true");
-    w.style.cssText = "visibility:hidden;pointer-events:none;left:0;top:0;width:220px";
-    w.innerHTML = TF_ORDER.map(tf => `<button type="button" tabindex="-1" class="${S.ui.chartTF === tf ? "on" : ""}"><span>${L(TF_NAME[tf])}</span><b>${perLabel(tf)}</b></button>`).join("");
+    w.style.cssText = "visibility:hidden;pointer-events:none;left:0;top:0;width:250px"; w.classList.add("lq"); lqRim(33, lqMat().night);
+    w.innerHTML = TF_ORDER.map(tf => `<button type="button" tabindex="-1" class="${S.ui.chartTF === tf ? "on" : ""}">${lqTick(S.ui.chartTF === tf)}<span>${L(TF_NAME[tf])}</span><b>${perLabel(tf)}</b></button>`).join("");
     document.body.append(w); void w.offsetHeight; w.remove();
   });
 }
@@ -21761,13 +21822,13 @@ function mqFrame(now){
    divided back out by it so they come out round on screen. */
 const _pk = new Set();
 let _pkRaf = 0;
-function pickDrop(host, rowSel, ready){
+function pickDrop(host, rowSel, ready, scrolls){
   if(!host || !glassOn()) return;
   if(host._pk){ host._pk.ready = ready; return; }
   const s = host._pk = { host, rowSel, ready, lens: null, t: 0, f: 0, tf: 0, top: 0, bot: 0, x: 0, w: 0, vt: 0, vb: 0, vx: 0, vw: 0,
                          tt: 0, tb: 0, tx: 0, tw: 0, th: 1, rad: 14, cur: null, drag: null, hold: false };
   host.classList.add("pk");
-  host.classList.toggle("pk-scroll", host.scrollHeight > host.clientHeight + 2);   // a list that scrolls keeps its pan
+  host.classList.toggle("pk-scroll", scrolls == null ? host.scrollHeight > host.clientHeight + 2 : scrolls);   // a list that scrolls keeps its pan (known already: nothing is measured again)
   host.addEventListener("pointerdown", e => pkDown(s, e));
   host.addEventListener("pointermove", e => pkMove(s, e));
   host.addEventListener("pointerup", e => pkUp(s, e, true));
@@ -23261,11 +23322,11 @@ function otWheel(){
 /* the ▼ menus (instrument, trigger): cTrader's dropdown under the field; with glass a glass menu grows out of it */
 function otMenu(anchor, items, cur, pick, foot){
   const G = OT && OT.G;
-  const html = items.map(([v, t]) => `<button type="button" role="menuitemradio" aria-checked="${v === cur}" data-v="${v}" class="${v === cur ? "on" : ""}"><span>${t}</span>${v === cur ? OT_TICK : ""}</button>`).join("")
+  const html = items.map(([v, t]) => `<button type="button" role="menuitemradio" aria-checked="${v === cur}" data-v="${v}" class="${v === cur ? "on" : ""}">${lqTick(v === cur)}<span>${t}</span>${v === cur ? `<b class="lq-rt">${OT_TICK}</b>` : ""}</button>`).join("")
     + (foot ? `<div class="ot-menu-foot">${foot}</div>` : "");
-  if(G){                                                           // the glass ticket: its field pours out into the menu
+  if(G){                                                           // the glass ticket: its field becomes the menu
     if(_otMenu) otMenuClose(true);
-    lqMenu("otm", anchor, { cls: "ot-menu", keep: true,
+    lqMenu("otm", anchor, { cls: "ot-menu",
       build: pop => {
         pop.innerHTML = html;
         for(const b of pop.querySelectorAll("[data-v]")) b.onclick = () => {
@@ -25334,15 +25395,16 @@ function calmRun(){
   if(window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 1500 }); else run();
 }
 var _lgx = null, _lgxQ = null, _lgxT = 0, _lgxBar = null;
-var _lgxTries = 0, _lgxRetry = 0;
+var _lgxTries = 0, _lgxRetry = 0, _lgxFail = false;
 function lgxLoad(){
-  if(_lgxQ) return _lgxQ;
+  // (it failed while there was no glass to wear it - the sign-in screen -: nobody asked again once the account was in, and the whole session went without the drop, 2026-12-29)
+  if(_lgxQ){ if(_lgxFail) lgxRetrySoon(); return _lgxQ; }
   // Browsers remember a rejected import by URL. A bounded new URL is essential on recovery.
   const load = import("/vendor/liquid-glass/liquid-glass.js" + (_lgxTries ? "?retry=" + _lgxTries : ""));
   return _lgxQ = load.then(m => { document.documentElement.classList.remove("lgx-none"); return (_lgx = m); }).catch(e => {
     console.warn("liquid-glass", e);
     document.documentElement.classList.add("lgx-none");             // (the chosen tab is marked by its ink meanwhile: the CSS)
-    lgxRetrySoon();
+    _lgxFail = true; lgxRetrySoon();
     return null;
   });
 }
@@ -25355,7 +25417,7 @@ function lgxRetrySoon(online){
     _lgxRetry = 0;
     if(_lgx || navigator.onLine === false) return;
     if(!await _lgxQ && !_lgx && (online || _lgxTries < 3)){
-      _lgxQ = null; _lgxTries++;
+      _lgxQ = null; _lgxFail = false; _lgxTries++;
       if(await lgxLoad()) lgxRestoreControls();
     }
   }, online ? 60 : [750, 2000, 6000][_lgxTries]);
