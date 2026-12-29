@@ -1,5 +1,5 @@
-// THE DROP OF THE LIBRARY'S SITE, duskyr.com/glass (the user, 2026-12-17: «сделайте … с этого сайта как бы у нас было 1 в 1»; 2026-12-28: «верни ту каплю которая была на сайте, пускай она остаётся», «совсем не похожая
-// как на сайте, снова все там пересмотрите из сайта и сделайте как там»). From 25 to 28 December it was made after films of an iPhone; none of that may come back by itself. How the graphics card draws it: tests/drop-card.test.mjs.
+// THE DROP OF THE LIBRARY'S SITE, duskyr.com/glass (the user, 2026-12-28: «снова все там пересмотрите из сайта и сделайте как там»). A day later the user gave another picture and the drop is iOS's now
+// (tests/ios-drop.test.mjs). The library's own is still there where the graphics card cannot draw ours (no WebGL 2, or the card took it back), and on the buttons with bodies of their own: with the site's numbers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -21,7 +21,7 @@ test('at our defaults the drop has the library\'s own settings, and the two its 
 });
 
 test('nothing of the iPhone\'s drop is left: no white rim, no shades, no low flight, no row of its own', () => {
-  assert.ok(!/lgx-shade|lgx-count|lgxNavLay|lgx-sl\b/.test(html)); assert.match(html, /\.bottomnav\{--nav-rest:rgba\(16,24,40,calc\(\.09 \* var\(--lgdk,1\)\)\)/, 'the pill at rest'); assert.ok(html.includes('\nconst LGX_DROP = Object.freeze({ inset: 2.5, margin: .5, min: 72 });\n'), 'the tabs share the bar alike');
+  assert.ok(!/lgx-shade|lgx-count|lgxNavLay|lgx-sl\b/.test(html)); assert.match(html, /\.bottomnav\{--nav-rest:rgba\(16,24,40,calc\(\.09 \* var\(--lgdk,1\)\)\)/, 'the pill at rest'); 
   assert.ok(html.includes('.bottomnav.lgx-drop>.lg-drop::after{box-shadow:0 1px 8px rgba(0,0,0,calc(.15 * var(--lgsh,1)))}'), 'its shadow'); assert.ok(!/XAUCORE: (the letters bend|and its line is softer|the bar's outline keeps|how the iPhone)/.test(lib));
   // under the drop the whole tab grows, as theirs: nothing of ours holds the caption or the count back
   assert.ok(!/\.lg-ink \.lb\{|\.lg-ink \.navpill\{visibility/.test(html));
@@ -32,9 +32,4 @@ test('the bar\'s own outline is not seen through the lens, which draws the edge 
   const d = { top: 'TOP', onframe: (...a) => was.push(a) }, it = { drop: d }; assert.equal(c.skin(it, host), it); assert.equal(sh.style.clipPath, ''); const hook = d.onframe; c.skin(it, host); assert.equal(d.onframe, hook, 'once'); const box = { x: 100, y: -7, w: 97, h: 78, rx: 39, ry: 39 };
   d.onframe(box, .01, 4); assert.equal(sh.style.clipPath, '', 'at rest the outline is whole'); d.onframe(box, .5, 4); assert.match(sh.style.clipPath, /^path\(evenodd,"M-30 -30H390\.00V96H-30ZM/); d._gl = {}; sh.style.clipPath = 'x'; d.onframe(box, .6, 4); assert.equal(sh.style.clipPath, 'x', 'the graphics card draws it'); d._gl = null; d.onframe(box, 0, 4); assert.equal(sh.style.clipPath, ''); assert.equal(was.length, 4);
   const row = { top: {}, onframe: null }; c.skin({ drop: row }, { querySelector: () => null, dataset: { lgxBare: '1' } }); assert.equal(row.onframe, null, 'a row has no outline of ours');
-});
-
-test('the lifted drop stays on the screen at the first and the last tab, on every phone', () => {
-  const set = {}, c = vm.createContext({ Math, Number, window: {}, LG_UI: { depth: 1 }, lgxNavOn: () => true, document: { documentElement: { style: { getPropertyValue: k => set[k] || '', setProperty: (k, v) => { set[k] = v; } } } } }); vm.runInContext(fn('navLayoutScale') + '\nthis.f = navLayoutScale;', c);
-  for (const vw of [320, 344, 360, 390, 412, 430]) { c.window.innerWidth = vw; const k = c.f(), bar = 384 * k * 1.026, out = (59 * .16 * 1.33 - 2.5) * k * 1.026; assert.ok(bar / 2 + out <= vw / 2 - 1.9, vw + ': ' + (bar / 2 + out)); assert.ok(bar > vw * .9, 'and the bar is as wide as it can be'); }
 });

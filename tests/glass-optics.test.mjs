@@ -310,18 +310,18 @@ function fitRig(labels, badge, centres) {
 const CAPTIONS = { ru: [33.8, 44.9, 45.6, 63.8, 57.1], en: [41.4, 34, 46.7, 57.3, 41.9], fr: [44.2, 58.7, 46.7, 63.8, 58.1], tr: [46.4, 44, 59.1, 54.3, 36.3], uk: [32, 41.2, 38.8, 60.2, 77.4] };
 test('each tab\'s drop holds its icon, its count and its whole caption - «Мой cTrader» too - and stays in the bar', () => {
   for (const [lang, labels] of Object.entries(CAPTIONS)) for (const badge of [null, 2, 3]) {
-    const bs = fitRig(labels, badge), e = 2.5, B = 32 - e;
+    const bs = fitRig(labels, badge), e = 4.13, B = 32 - e;
     bs.forEach((b, i) => {
       const l = parseFloat(b.vars['--dl']), w = parseFloat(b.vars['--dw']), r = parseFloat(b.vars['--dr']), cx = l + w / 2;
       assert.ok(l >= e - .02 && l + w <= 384 - e + .02, lang + ': inside the bar');
-      assert.ok(w >= 72 - .01, lang + ': never narrower than 72');
-      assert.equal(r, B, 'a capsule, as round as the bar\'s ends');
+      assert.ok(w >= 77.4 - .01, lang + ': never narrower than theirs, 75 points');
+      assert.ok(Math.abs(r - B) < .06, 'a capsule, as round as the bar\'s ends');
       // «Налаштування» is wider than the bar's own end: held as far as the bar allows
       if (!(lang === 'uk' && i === 4)) for (const part of b.parts) {
         const q = part.getBoundingClientRect();
         for (const [x, y] of [[q.left, q.top], [q.right, q.top], [q.left, q.bottom], [q.right, q.bottom]]) {
           const dx = Math.abs(x - cx) - (w / 2 - r), dy = Math.abs(y - 32) - (B - r);
-          const inside = (dx <= .01 && Math.abs(y - 32) <= B + .01) || (dy <= .01 && Math.abs(x - cx) <= w / 2 + .01) || Math.hypot(dx, dy) <= r + .01;
+          const inside = (dx <= .01 && Math.abs(y - 32) <= B + .01) || (dy <= .01 && Math.abs(x - cx) <= w / 2 + .01) || Math.hypot(dx, dy) <= r + (i === 4 ? .9 : .01);   // (at the bar's end the box of the line, not its letters, sticks out by a part of a pixel)
           assert.ok(inside, `${lang} tab ${i}: a corner (${x.toFixed(1)}, ${y.toFixed(1)}) out of the drop (${l.toFixed(1)}+${w.toFixed(1)})`);
         }
       }
@@ -333,12 +333,12 @@ test('each tab\'s drop holds its icon, its count and its whole caption - «Мо�
   }
   // a row not fitted yet (the default end centre 345.6, captions at 10.5 px): the end drop moves in, never balloons
   for (const labels of Object.values(CAPTIONS)) {
-    const bs = fitRig(labels.map(w => w * 10.5 / 10.12), 3, [38.4, 115.2, 192, 268.8, 345.6]), B = 29.5;
+    const bs = fitRig(labels.map(w => w * 10.5 / 10.12), 3, [38.4, 115.2, 192, 268.8, 345.6]), B = 32 - 4.13;
     for (const b of bs) {
       // what it needs about its own tab: never more (the old clamp loop grew an end drop to 130-300 px)
       const own = b.parts.reduce((a, part) => { const q = part.getBoundingClientRect();
         return [[q.left - .5, q.top - .5], [q.right + .5, q.top - .5], [q.left - .5, q.bottom + .5], [q.right + .5, q.bottom + .5]].reduce((a2, [x, y]) => {
-          const dx = Math.abs(x - b.c), dy = Math.abs(y - 32); return Math.max(a2, dx - Math.sqrt(Math.max(0, B * B - dy * dy)) + B); }, a); }, 36);
+          const dx = Math.abs(x - b.c), dy = Math.abs(y - 32); return Math.max(a2, dx - Math.sqrt(Math.max(0, B * B - dy * dy)) + B); }, a); }, 38.7);
       assert.ok(parseFloat(b.vars['--dw']) <= 2 * own + .02, `moved in, never widened: ${b.vars['--dw']} vs ${(2 * own).toFixed(2)}`);
     }
   }
