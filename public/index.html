@@ -615,81 +615,28 @@ body.trade-locked .ctp-lot input{pointer-events:none;opacity:.5}
 :root[data-glass="on"]:not([data-lgoff~="chart"]) .chpills.goo .chpill::before,:root[data-glass="on"]:not([data-lgoff~="chart"]) .chpills.goo .chpill::after{display:none}
 :root[data-glass="on"]:not([data-lgoff~="chart"]) .chartbox:not(.sub) .chpill{touch-action:none}
 .chpill svg{display:block}
-/* Adjacent capsules share one glass surface with a continuous outer rim. */
-.lq-neck,.lq-edge{display:none}
-.lq-neck::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--lg-sheen) 0%,transparent 48%,var(--lg-foot) 100%);opacity:var(--lqw,0)}
-:root[data-glass="on"] .lq-neck{display:block;position:absolute;pointer-events:none;clip-path:var(--np,inset(50%));
-  background:var(--cap-glass);
-  -webkit-backdrop-filter:blur(1px) saturate(1.35) brightness(1.03);backdrop-filter:blur(1px) saturate(1.35) brightness(1.03)}
-:root[data-glass="on"] .chartbox>.lq-neck{z-index:4}
-:root[data-glass="on"] .chartbox .lq-on>:is(.lq-depth,.lg-milk,.lq-lens,.lg-sample){
-  -webkit-mask-image:var(--lc-cut);mask-image:var(--lc-cut);
-  -webkit-mask-composite:source-in;mask-composite:intersect}
-:root[data-glass="on"] .lq-edge{display:block;position:absolute;overflow:visible;pointer-events:none;z-index:7;max-width:none;max-height:none}   /* (every svg is max-width:100% - of the 40 px zoom column here: the outline was drawn squeezed) */
-/* A single hairline follows the outer silhouette. Only the inner bevel
-   catches the light. Both use the same theme and line dial as single pills. */
-.lq-edge .lq-line,.lq-edge .lq-glint{fill:none;stroke-linejoin:round}
-.lq-edge .lq-line{stroke:var(--lg-line);stroke-width:1.1;stroke-opacity:.75}
-.lq-edge .lq-glint{stroke-width:2;stroke-opacity:.84}
-.lq-edge .s1{stop-color:var(--lg-rim)}
-.lq-edge .s0{stop-color:var(--lg-rim);stop-opacity:.58}
-.lq-edge .s2{stop-color:var(--lg-rim2)}
-/* Keep the native elevation and inner shading on each exposed side.
-   The fade is local to a touching end, including both ends of a middle pill.
-   Extra room outside the button keeps its soft shadow intact. */
-.lq-depth{position:absolute;inset:-20px;pointer-events:none;z-index:-1;border-radius:inherit;--lc-pad:20px}
-.lq-depth::before{content:"";position:absolute;inset:20px;border-radius:inherit;box-shadow:var(--lc-shadow)}
+/* TWO PIECES OF GLASS THAT ARE ONE (lqgDraw): the body under both, cut to their common outline, frame by frame; over it their light by the graphics card, or, without one, a tint and a line; the pieces keep their writing alone */
+.lq-neck,.lq-edge,.mt-card{display:none}
+:root[data-glass="on"] :is(.lq-neck,.lq-edge,.mt-card){display:block;position:absolute;pointer-events:none;max-width:none;max-height:none}
+:root[data-glass="on"] .lq-neck{clip-path:var(--np,inset(50%))}
+:root[data-glass="on"] .lq-neck.plain{background:linear-gradient(180deg,var(--lg-sheen) 0%,transparent 48%,var(--lg-foot) 100%),linear-gradient(var(--cap-glass),var(--cap-glass))}
+:root[data-glass="on"] .chartbox>:is(.lq-neck,.lq-edge,.mt-card){z-index:4}
+.lq-edge{overflow:visible}
+.lq-edge path{fill:none;stroke:var(--lg-line);stroke-width:1.4;stroke-linejoin:round}
+.lq-edge .lq-glint{stroke:var(--lg-rim);stroke-width:1;stroke-opacity:.6}
 .appbar .ttl.lq-on:not(.run){overflow:visible}
-.lq-vert{--lc-axis:to bottom}
-.lq-prev{--lc-start:transparent}
-.lq-next{--lc-end:transparent}
-.lq-on>:is(.lq-depth,.lg-milk,.lq-lens,.lg-sample){
-  --lc-inner:calc(var(--lc-pad,0px) + var(--lc-r)*.65);
-  --lc-outer:calc(var(--lc-pad,0px) + var(--lc-r));
-  --lc-mask:linear-gradient(var(--lc-axis,to right),var(--lc-start,#000) var(--lc-inner),#000 var(--lc-outer),
-    #000 calc(100% - var(--lc-outer)),var(--lc-end,#000) calc(100% - var(--lc-inner)));
-  -webkit-mask-image:var(--lc-mask);mask-image:var(--lc-mask)}
-/* Avoid changing the pressed control's brightness at the join threshold. */
-:root[data-glass="on"] .wl-search.pressing{filter:none}
+:root[data-glass="on"] .wl-search.pressing{filter:none}            /* (the pressed one keeps its brightness as it joins) */
 :root[data-glass="on"] .lq-on::before,:root[data-glass="on"] .lq-on::after{opacity:0!important}
-:root[data-glass="on"] .lq-on{background:transparent!important;box-shadow:none!important}
-.lq-lens{position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none}
-/* The unpressed neighbour must also contain its own lens. Suppress any
-   fading native rim beneath the union, including the bright header tint. */
+:root[data-glass="on"] .lq-on{background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root[data-glass="on"] .lq-on>:is(.lg-milk,.lg-sample){visibility:hidden}
+:root[data-glass="on"] :is(.lq-on,.lq-off),:root[data-glass="on"] :is(.lq-on,.lq-off)::before,:root[data-glass="on"] :is(.lq-on,.lq-off)::after{transition:none!important}
 :root[data-glass="on"] :is(.wl-logo,.wl-search,.ab-bal,.wl-tool,.iconbtn,.ttl,.ot-st,.lw-bar button).lq-on{
-  position:relative;isolation:isolate;transition:none!important;filter:none!important;appearance:none;border-color:transparent!important}
-:root[data-glass="on"] .lq-on>.lg-sample{opacity:calc(var(--sample,1) * (1 - var(--lqw,0)))!important}
+  position:relative;isolation:isolate;filter:none!important;appearance:none;border-color:transparent!important}
 :root[data-glass="on"] :is(.ot-steps,.lw-bar){position:relative}
-:root[data-glass="on"] .lq-on>.lq-lens{border-radius:inherit;pointer-events:none}
 :root[data-glass="on"]:not([data-lgoff~="chart"]) .mini-tools button,
 :root[data-glass="on"]:not([data-lgoff~="headers"]) :is(.wl-tool,.appbar .iconbtn,.appbar .ttl[data-act]){touch-action:pan-y pinch-zoom}
-:root[data-glass="on"] .lq-on{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-:root[data-glass="on"] .lq-on.lq-joined>.lq-lens{visibility:hidden}
-/* THE OWNER'S JOIN IS ONE BODY (2026-12-20/21, the final review against the user's iOS video 806a34ec). The pressed member's
-   own light (.lg-milk: its sheen and its inset rim) faded out only across the last part of its facing end, so joined, its
-   rim arc and its lit disc stood inside the one glass as a second boundary, and while the pair reached for each other its
-   rim ran ~1 px inside the drawn-out outline: a double rim. Here it clears the whole facing end cap (from r in, where the
-   outline of the joint takes over, fading in across another half radius), as the facing end draws out. Its own fade
-   (--lc-start-m / --lc-end-m, lqgDraw: the square of the rim's) hands the light over sooner than the rim and shadow do -
-   the light is the brightest line of the three. One gradient for the facing side alone: the four-stop mask's stops cross
-   on a circle (2r wide) into a hard edge, and two layers intersected leaked a 1 px line round the cleared end (Chromium,
-   the pressed pill moved by a fraction of a px). The finger's light is the joint's own (.lq-spot); the chart's members
-   keep their round cuts (--lc-cut). Measured on the logo / search / balance, dark and Aurora at DPR 3 (luma levels): the
-   pressed glass's own rim beside the outline 58-64 → ≤8 (the outline alone reads 4-9), its rim inside the joined body
-   22-24 → ≤3; light as it was. */
-:root.lgnew[data-glass="on"] :is(.wl-topbar,.appbar,.mini-tools,.ot-steps,.lw-bar) .pressing.lq-on>.lg-milk{
-  --lc-inner:calc(var(--lc-pad,0px) + var(--lc-r));--lc-outer:calc(var(--lc-pad,0px) + var(--lc-r)*1.5)}
-:root.lgnew[data-glass="on"] :is(.wl-topbar,.appbar,.mini-tools,.ot-steps,.lw-bar) .pressing.lq-on.lq-prev:not(.lq-next)>.lg-milk{
-  -webkit-mask-image:linear-gradient(var(--lc-axis,to right),var(--lc-start-m,var(--lc-start,#000)) var(--lc-inner),#000 var(--lc-outer));
-  mask-image:linear-gradient(var(--lc-axis,to right),var(--lc-start-m,var(--lc-start,#000)) var(--lc-inner),#000 var(--lc-outer))}
-:root.lgnew[data-glass="on"] :is(.wl-topbar,.appbar,.mini-tools,.ot-steps,.lw-bar) .pressing.lq-on.lq-next:not(.lq-prev)>.lg-milk{
-  -webkit-mask-image:linear-gradient(var(--lc-axis,to right),#000 calc(100% - var(--lc-outer)),var(--lc-end-m,var(--lc-end,#000)) calc(100% - var(--lc-inner)));
-  mask-image:linear-gradient(var(--lc-axis,to right),#000 calc(100% - var(--lc-outer)),var(--lc-end-m,var(--lc-end,#000)) calc(100% - var(--lc-inner)))}
-:root.lgnew[data-glass="on"] :is(.wl-topbar,.appbar,.mini-tools,.ot-steps,.lw-bar) .pressing.lq-on.lq-prev.lq-next>.lg-milk{
-  -webkit-mask-image:linear-gradient(var(--lc-axis,to right),var(--lc-start-m,var(--lc-start,#000)) min(var(--lc-inner),50%),#000 min(var(--lc-outer),50%),
-    #000 max(calc(100% - var(--lc-outer)),50%),var(--lc-end-m,var(--lc-end,#000)) max(calc(100% - var(--lc-inner)),50%));
-  mask-image:linear-gradient(var(--lc-axis,to right),var(--lc-start-m,var(--lc-start,#000)) min(var(--lc-inner),50%),#000 min(var(--lc-outer),50%),
-    #000 max(calc(100% - var(--lc-outer)),50%),var(--lc-end-m,var(--lc-end,#000)) max(calc(100% - var(--lc-inner)),50%))}
+:root[data-glass="on"] .card.minichart{overflow:visible}           /* (its two buttons join over the chart: in a box that cuts round corners the browser does not cut their one body - so the picture is rounded itself) */
+:root[data-glass="on"] .card.minichart #miniCanvas{border-radius:15px 15px 0 0}
 /* (the same review, the chart's trade bar: «Продать» / «Купить» are halves of ONE capsule. A pressed half's lit face moves
    and sinks inside it - the bar itself stays, for the tap areas and the colours - and the face's own inset rim drew a
    second capsule 2-8 px inside the bar's rim. The owner's face is light alone: no rim of its own, its edges feathered so
@@ -2046,13 +1993,6 @@ html.route-wallet{background:#0c0a08}
   box-shadow:inset 0 1.5px 1px rgba(255,255,255,calc(var(--mc) * 1.6)),inset 0 -1px 1px rgba(255,255,255,var(--mc)),
     inset 1px 0 1px rgba(255,255,255,var(--mc)),inset -1px 0 1px rgba(255,255,255,var(--mc))}
 :root[data-glass="on"] .pressing.lg-quiet>.lg-milk{box-shadow:none;background:radial-gradient(var(--mr) circle at var(--mx) var(--my),rgba(255,255,255,var(--mc)),transparent)}
-/* The illumination follows the entire moving shape. Only the rim and the
-   little inset reflection are cut at a contact, never the finger's light. */
-.lq-spot{-webkit-mask-composite:source-in;mask-composite:intersect;position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(ellipse var(--nr) var(--nh) at var(--nx) var(--ny),rgba(255,255,255,var(--nmc)),transparent 76%)}
-:root[data-glass="on"] .pressing.lq-on>.lg-milk{
-  --lc-inner:0px;--lc-outer:calc(var(--lc-r)*1.5);
-  background:linear-gradient(var(--ma),rgba(255,255,255,calc(var(--mc) * .84)),transparent 25% 72%,rgba(255,255,255,calc(var(--mc) * .46)))}
 :root[data-glass="on"] .pressing>.lg-sample{
   position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;z-index:-2}
 :root[data-glass="on"]:not([data-lgoff~="chart"]) :is(.chzoom button,.chset){touch-action:none}
@@ -2379,7 +2319,7 @@ body.amenu-open .wl-logo{opacity:0}
 .lq-face{z-index:3}
 .lq-source{transition:none!important}
 .lq-bare{color:transparent!important;-webkit-text-fill-color:transparent!important}
-.lq-bare>:not(.lg-milk,.lg-sample,.lg-splash,.lq-lens,.lq-depth,.lgx-gl,.lgx-lens){visibility:hidden!important}
+.lq-bare>:not(.lg-milk,.lg-sample,.lg-splash,.lgx-gl,.lgx-lens){visibility:hidden!important}
 .lg-pop.lq button{min-height:42px;padding:6px 20px;gap:12px;border-radius:21px;font-size:17px;white-space:nowrap}
 .lg-pop.lq button>span:not([class]){flex:1 1 auto;min-width:0;line-height:1.25;white-space:normal;text-wrap:balance}   /* (a long row of a narrow field goes on on a second line) */
 .lg-pop.lq :is(button.on,button.on .mc-pn,button.on b){color:var(--ink);font-weight:inherit}
@@ -13714,8 +13654,8 @@ function cardHere(){
   let v = null; try{ v = localStorage.getItem("xc_card"); }catch(e){}
   return v === "worker" ? false : v === "page" || /; wv\)|\bXAUCOREApp\//.test(navigator.userAgent) || typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" || !HTMLCanvasElement.prototype.transferControlToOffscreen;
 }
-function cardMake(engine, GLSL, uses = []){
-  const g = { ok: false, key: "", id: 0, send(){}, here: cardHere() }, lost = () => { g.ok = false; g.key = ""; if(g.lost) g.lost(); if(g.gone) g.gone(); };
+function cardMake(engine, GLSL, uses = [], here = cardHere()){
+  const g = { ok: false, key: "", id: 0, send(){}, here }, lost = () => { g.ok = false; g.key = ""; if(g.lost) g.lost(); if(g.gone) g.gone(); };
   const heard = m => { if(m.ok === true){ g.ok = true; g.key = ""; if(g.made) g.made(); } else if(m.ok === false){ if(m.why) console.warn("card", m.why); lost(); } else if(m.up && g.up) g.up(m.up); else if(m.at && g.at) g.at(m.at); };
   try{
     if(typeof OffscreenCanvas === "undefined") return g;             // (the labels are printed on one)
@@ -14418,7 +14358,7 @@ const LQ_FACE = "display,position,left,top,right,bottom,width,height,min-width,m
 function lqFace(el){
   el.classList.remove("lq-bare"); const c = el.cloneNode(true), from = [el, ...el.querySelectorAll("*")], to = [c, ...c.querySelectorAll("*")], svg = e => e.namespaceURI === "http://www.w3.org/2000/svg", out = [];
   from.forEach((e, i) => {
-    const d = to[i]; if(i && (e.matches(".lg-milk,.lg-sample,.lg-splash,.lq-lens,.lq-depth,.lgx-gl,.lgx-lens,[hidden]") || (e.parentNode && out.includes(e.parentNode)))){ out.push(e); return; }
+    const d = to[i]; if(i && (e.matches(".lg-milk,.lg-sample,.lg-splash,.lgx-gl,.lgx-lens,[hidden]") || (e.parentNode && out.includes(e.parentNode)))){ out.push(e); return; }
     const q = getComputedStyle(e); let css = "transition:none;animation:none;"; for(const p of LQ_FACE) css += p + ":" + q.getPropertyValue(p) + ";";
     for(const a of [...d.attributes]) if(a.name !== "style" && !(svg(e) && !/^(class|id|data-)/.test(a.name))) d.removeAttribute(a.name);
     d.setAttribute("style", css);
@@ -14653,8 +14593,9 @@ function lqMenu(key, anchor, o){
   const M = _lqM[key] = { key, pop, catcher, anchor, sel: o.sel || null, closing: false, o }, ready = () => _lqM[key] === M && !M.closing && (!pop._lq || pop._lq.p > .6);
   if(a){ pop.classList.add("shown"); lqInit(pop, a, o); }
   else { o.place(pop, anchor.getBoundingClientRect()); pop.classList.add("shown"); }                 // (no glass, or its openings turned off: a plain list beside its button)
-  // the rows answer once they can be read (and the finger's highlight with them)
-  pop.addEventListener("click", e => { if(!ready()){ e.stopPropagation(); e.preventDefault(); } }, true);
+  // the rows answer once they can be read (and the finger's highlight with them). The second tap of a double one falls on the row that has come over the button by then («Все периоды» over «м1»): it picks nothing
+  const born = performance.now(), twice = e => a && e.detail > 0 && performance.now() - born < 450 && Math.abs(e.clientX - a.l - a.w / 2) <= a.w / 2 + 8 && Math.abs(e.clientY - a.t - a.h / 2) <= a.h / 2 + 8;
+  pop.addEventListener("click", e => { if(!ready() || twice(e)){ e.stopPropagation(); e.preventDefault(); } }, true);
   pickDrop(a ? pop._lq.inner : pop, "button", ready, a ? !!pop._lq.F.more : null); if(a){ lqAnc(pop._lq, anchor); lqRun(pop, true, () => { if(_lqM[key] === M && !M.closing) lqFocus(M); }); }
   if(!a || lqKeys()) lqFocus(M);
   return M;
@@ -26161,7 +26102,7 @@ function lgxGlSkin(it, host){
    after the opening: each is a context of the graphics card, 20-50 ms of a phone */
 if(lgNewOn() && !cardHere()) lgxGl();
 setTimeout(() => {
-  const jobs = [() => { if(lgxRowsOn()){ lgxGl(true); lgxTab(); } }, () => ctCards(1), () => ctCards(2)], next = () => { const f = jobs.shift(); if(!f) return; try{ f(); }catch(e){} idle(); };
+  const jobs = [() => { if(lgxRowsOn()){ lgxGl(true); lgxTab(); } }, () => ctCards(1), () => ctCards(2), () => mtCards()], next = () => { const f = jobs.shift(); if(!f) return; try{ f(); }catch(e){} idle(); };
   const idle = () => { if(window.requestIdleCallback) requestIdleCallback(next, { timeout: 4000 }); else setTimeout(next, 200); }; idle();
 }, 2600);
 function lgxNavApply(){
@@ -26775,7 +26716,7 @@ const LG_PULL = { k: 56 ** 2, z: .91 }, LG_RETURN = { k: 24 ** 2, z: .67 };
    - touched, the glass does not swell: it SINKS ~8 % (137 → 126 px of the video) in ~0.12 s and lights up a little;
    - dragged, it hangs on the finger like a drop on a rubber band: it lags (~0.1 s) and reaches its whole pull (~15 % of its
      size, 20 px of 137) only when the finger is about a button away; drawn out ~5 % along the pull, ~2 % thinner across it;
-   - near its neighbour it reaches out to it and the two run together through a neck (lqgApproach);
+   - near its neighbour it reaches out to it and the two run together through a neck (2026-12-29: MT, lqgDraw);
    - let go, it springs back PAST its size (+2-3 % at 0.2 s) and rests by ~0.35 s; its icon rides with the glass.
    The springs below are that motion; the sizes are glassKind's. Everyone else keeps the press above. */
 const LG_NU_PRESS = { k: 26 ** 2, z: .9 }, LG_NU_RELEASE = { k: 17 ** 2, z: .42 };
@@ -26830,7 +26771,8 @@ function glassAim(g, x, y){
   if(g.nu){
     // one rubber band toward the finger, its length eased by tanh: no lean where it was touched, as filmed
     const dx = x - g.x0, dy = y - g.y0, d = Math.hypot(dx, dy), k = d > .5 ? Math.tanh(d / g.reach) / d : 1 / g.reach;
-    g.tx = g.Lx * dx * k; g.ty = g.Ly * dy * k;
+    let far = 0; if(g.near && d > .5) for(const q of g.near){ const c = (dx * q.x + dy * q.y) / d; if(c > 0) far = Math.max(far, c * c * q.far); }   // (towards a neighbour it goes all the way to it: MT)
+    g.tx = (g.Lx + far) * dx * k; g.ty = (g.Ly + far) * dy * k;
   }else if(g.still){ g.tx = g.ty = 0; }
   else{
     g.tx = g.calm ? 0 : g.Lx * Math.tanh((x - g.x0) / (2.25 * g.Lx)) + (fx - .5) * 2;
@@ -26911,7 +26853,7 @@ function glassFrame(now){
     st.setProperty("--lx", g.fx.toFixed(1) + "px"); st.setProperty("--ly", g.fy.toFixed(1) + "px");
     st.setProperty("--la", (.07 * g.m).toFixed(3)); st.setProperty("--pk", g.m.toFixed(3));
     glassMilk(b, g);
-    if(g.sample && !b.classList.contains("lq-joined")) glassPaintSample(g, sx, sy);
+    if(g.sample && !b.classList.contains("lq-on")) glassPaintSample(g, sx, sy);
     if(b._lqg) b._lqg.dirty = true;
   }
   lqgFlush();
@@ -27035,7 +26977,7 @@ function glassReset(){
 }
 window.addEventListener("blur", glassReset);
 document.addEventListener("visibilitychange", () => { if(document.hidden) glassReset(); });
-// Members share one local coordinate system and one glass material. Each
+// The controls that can join (MT). Each
 // control retains its original hit target. The coloured trade sides, chart
 // gestures and tracks with their own drop stay independent.
 const LQG_SCOPES = [
@@ -27076,213 +27018,198 @@ function watchHeaderGlass(box, wide){                               // wide: an 
   });
   for(const el of panes) watch.observe(el);
 }
+/* TWO PIECES OF GLASS THAT COME CLOSE ARE ONE, as in github.com/shayann07/liquidglass's clip-melt.mp4 (user 2026-12-29: «слияние стекла с этого видео и сайта … сейчас у нас какая-то хрень»; Apache-2.0,
+   /vendor/shayann07-liquidglass/). One figure for both: how far a point lies from each piece, and of those distances the SMOOTH least. So the facing ends draw out to each other, a neck grows between them and they
+   run into one body, all of it one formula and nothing animated. On the clip two pieces reach for each other over .98 of the smaller one's radius; ours stand closer than that at rest and have to stay two, so
+   here the reach grows as the pressed one leaves its place (mtReach), and dragged to its neighbour it goes all the way to it (g.near, glassAim).
+   While they are one neither draws a glass of its own. The body (.lq-neck) is the page behind the whole figure, coloured as theirs and bent along their rims (mtLens); over it everything else a glass of ours has - its
+   tint, sheen, rim, shadows, the light under the finger - is drawn by the graphics card along the one outline (mtCard), by the very numbers of the pieces' own styles (mtSkin): as they join nothing is seen to
+   change. Where there is no card the page draws the tint and the outline */
+const MT = { k: .98, from: .06, to: .5, max: 4, most: 12, sink: .04, in: .15 };
+// how far a point is out of a piece, and the way out of it: a box with round corners b { cx, cy, hw, hh, r } pressed by sx, sy
+function mtOne(b, x, y, o){
+  const u = (x - b.cx) / b.sx, v = (y - b.cy) / b.sy, ax = Math.abs(u) - b.hw + b.r, ay = Math.abs(v) - b.hh + b.r; let d, gx, gy;
+  if(ax > 0 && ay > 0){ d = Math.hypot(ax, ay); gx = ax / d; gy = ay / d; } else if(ax > ay){ d = ax; gx = 1; gy = 0; } else { d = ay; gx = 0; gy = 1; }
+  gx = (u < 0 ? -gx : gx) / b.sx; gy = (v < 0 ? -gy : gy) / b.sy; const l = Math.hypot(gx, gy); o.d = (d - b.r) / l; o.x = gx / l; o.y = gy / l; return o;
+}
+// ... and out of the figure of several, L [{ b, k }]: each joins those before it within its reach k. o.i: the piece it is nearest to
+const _mtE = {};
+function mtField(L, x, y, o){
+  mtOne(L[0].b, x, y, o); o.i = 0; let w = 1;
+  for(let i = 1; i < L.length; i++){
+    const e = mtOne(L[i].b, x, y, _mtE), k = L[i].k, h = k > 0 ? clamp(.5 + .5 * (e.d - o.d) / k, 0, 1) : o.d <= e.d ? 1 : 0;
+    o.d = e.d + (o.d - e.d) * h - k * h * (1 - h); o.x = e.x + (o.x - e.x) * h; o.y = e.y + (o.y - e.y) * h; w *= h; if(1 - h > w){ o.i = i; w = 1 - h; }
+  }
+  return o;
+}
+// the free way between two pieces
+function mtGap(a, b){
+  const x = Math.max(0, Math.abs(b.cx - a.cx) - (a.hw - a.r) * a.sx - (b.hw - b.r) * b.sx), y = Math.max(0, Math.abs(b.cy - a.cy) - (a.hh - a.r) * a.sy - (b.hh - b.r) * b.sy), D = Math.hypot(x, y) || 1e-3;
+  return D - a.r * Math.hypot(x * a.sx, y * a.sy) / D - b.r * Math.hypot(x * b.sx, y * b.sy) / D;
+}
+// how far they reach for each other: as far as the way between them (which changes nothing yet) from the first movement on, and on to the clip's own. They touch when it is twice the way;
+// by a hair they never do (the outline could not tell one from two there): a hair short of it they have touched
+const mtReach = (gap, rest, r) => { const q = (rest - gap) / rest; if(q <= MT.from) return 0; const k = gap + (Math.max(gap, MT.k * r) - gap) * lqS(MT.from, MT.to, q); return Math.abs(k - 2 * gap) < .15 ? 2 * gap + .15 : k; };
+/* the outline, as a path: from the far side of a piece along the line of no distance, a few pixels at a time (as many as it does not turn in), until it is back; the pieces it went round are done with */
+function mtPath(L){
+  const o = {}, done = new Set(), f = n => n.toFixed(2); let out = "";
+  const land = p => { for(let i = 0; i < 3; i++){ mtField(L, p.x, p.y, o); const s = o.d / Math.max(.05, o.x * o.x + o.y * o.y); p.x -= o.x * s; p.y -= o.y * s; if(Math.abs(o.d) < .01) break; } mtField(L, p.x, p.y, o); const l = Math.hypot(o.x, o.y) || 1; p.nx = o.x / l; p.ny = o.y / l; p.i = o.i; return p; };
+  for(let n = 0; n < L.length; n++){
+    if(done.has(n)) continue; done.add(n);
+    const b = L[n].b; let ax = 0, ay = 0; for(const q of L) if(q.b !== b){ const x = b.cx - q.b.cx, y = b.cy - q.b.cy, l = Math.hypot(x, y) || 1; ax += x / l; ay += y / l; } if(Math.hypot(ax, ay) < .2){ ax = 0; ay = -1; }
+    const l = Math.hypot(ax, ay); let p = land({ x: b.cx + (Math.sign(Math.round(ax / l * 2)) * (b.hw - b.r) + ax / l * b.r) * b.sx, y: b.cy + ay / l * b.hh * b.sy }), h = 3; const a = p; out += "M" + f(p.x) + " " + f(p.y);
+    for(let s = 0; s < 400; s++){
+      let q = land({ x: p.x - p.ny * h, y: p.y + p.nx * h, }); for(let t = 0; t < 6 && q.nx * p.nx + q.ny * p.ny < .955 && h > .08; t++){ h /= 2; q = land({ x: p.x - p.ny * h, y: p.y + p.nx * h }); }
+      done.add(q.i); const near = s > 2 && Math.hypot(q.x - a.x, q.y - a.y) <= h * 1.05 && (a.x - p.x) * -p.ny + (a.y - p.y) * p.nx > 0; if(near) q = a;
+      // (a curve through both, along both: where their two directions meet)
+      const c = p.nx * q.ny - p.ny * q.nx, dx = q.x - p.x, dy = q.y - p.y, m = Math.abs(c) > 1e-3 ? (dx * q.nx + dy * q.ny) / c : 0; out += m > 0 && m < 3 * h ? "Q" + f(p.x - p.ny * m) + " " + f(p.y + p.nx * m) + " " + f(q.x) + " " + f(q.y) : "L" + f(q.x) + " " + f(q.y);
+      if(near) break; const u = q.nx * p.nx + q.ny * p.ny; h = Math.min(6, h * (u > .995 ? 2 : u > .98 ? 1.4 : 1)); p = q;
+    }
+    out += "Z";
+  }
+  return out;
+}
+/* what a piece wears, read once: its shadows as the browser has worked them out (first the topmost), its tint, the sheen and the spot of light on it (::before), its lit rim (::after). An ink: 0..1, times its cover */
+const mtParts = s => { const a = []; let n = 0, from = 0; for(let i = 0; i < s.length; i++){ const c = s[i]; if(c === "(") n++; else if(c === ")") n--; else if(c === "," && !n){ a.push(s.slice(from, i)); from = i + 1; } } a.push(s.slice(from)); return a.map(x => x.trim()); };
+function mtSkin(el){
+  const c = getComputedStyle(el), b = getComputedStyle(el, "::before"), a = getComputedStyle(el, "::after"), inks = s => (s.match(/(?:rgba?|color)\([^)]*\)/g) || []).map(cardInk), pics = q => q.content === "none" ? [] : mtParts(q.backgroundImage), num = (s, d) => { const v = parseFloat(s); return isFinite(v) ? v : d; };
+  const S = { sh: [], tint: cardInk(c.backgroundColor), lamp: 48, sheen: null, rim: null, behind: (c.backdropFilter || c.webkitBackdropFilter || "").replace("none", "") }, back = mtParts(c.backgroundImage);
+  if(c.boxShadow !== "none") for(const q of mtParts(c.boxShadow)){ const k = cardInk(q), n = (q.replace(/(?:rgba?|color)\([^)]*\)/, "").match(/-?[\d.]+px/g) || []).map(parseFloat); if(n.length > 2 && k[3] > .004 && S.sh.length < MT.most) S.sh.push([k, n[0], n[1], n[2] / 2, n[3] || 0, /inset/.test(q)]); }
+  for(const q of back){ if(/^linear/.test(q) && S.tint[3] < .001) S.tint = inks(q)[0] || S.tint; else if(/^radial/.test(q)) S.lamp = num((/\(([\d.]+)px/.exec(q) || [])[1], 48); }
+  const l = pics(b).find(q => /^linear/.test(q)), r = pics(b).find(q => /^radial/.test(q)), e = pics(a).find(q => /^linear/.test(q));
+  if(l && b.opacity !== "0"){ const k = inks(l), at = r && /at ([\d.]+)% ([\d.]+)%/.exec(r); S.sheen = [k[0], k[k.length - 1], r ? inks(r)[0] : [0, 0, 0, 0], at ? at[1] / 100 : .3, at ? at[2] / 100 : .14]; }
+  if(e && a.opacity !== "0"){ const k = inks(e), t = num((/\(([-\d.]+)deg/.exec(e) || [])[1], 180) * Math.PI / 180; if(k.length > 4) S.rim = [k[0], k[2], k[4], Math.sin(t), Math.cos(t), num((/([\d.]+)%/.exec(e.slice(e.indexOf("%") + 1)) || [])[1], 28) / 100, num(a.paddingTop, 1.5)]; }
+  return S;
+}
+const MT_GLSL = `#version 300 es
+precision highp float;
+uniform vec4 V;uniform float N;             // px of the screen to a px of the page, the canvas' left and top, its height; how many pieces
+uniform vec4 B[4],R[4];                     // a piece: its middle, its half sizes; its radius, how it is pressed, its reach to those before it
+uniform vec4 T[4],E[4],EA[4],EB[4],EC[4],S[4],SA[4],SB[4],SC[4],M[4],K[4];   // its tint; the rim: the light's way, where it ends, its width, and three inks; the sheen: is it there, where the spot is, and three inks; the finger's light: how much, its ink, where, its size, its way
+uniform float L[4];uniform vec4 C[48],O[48];   // the lamp's size; its shadows: ink; where to, how soft (inset: below nought), how much larger
+out vec4 o;
+vec3 one(int i,vec2 p){vec2 q=(p-B[i].xy)/R[i].yz,a=abs(q)-B[i].zw+R[i].x,g;float d;if(a.x>0.&&a.y>0.){d=length(a);g=a/d;}else if(a.x>a.y){d=a.x;g=vec2(1.,0.);}else{d=a.y;g=vec2(0.,1.);}
+  g*=vec2(q.x<0.?-1.:1.,q.y<0.?-1.:1.)/R[i].yz;float l=length(g);return vec3((d-R[i].x)/l,g/l);}
+vec3 field(vec2 p,out vec4 w){vec3 f=one(0,p);w=vec4(1.,0.,0.,0.);for(int i=1;i<4;i++){if(float(i)>=N)break;vec3 e=one(i,p);float k=R[i].w,h=k>0.?clamp(.5+.5*(e.x-f.x)/k,0.,1.):step(f.x,e.x);f=mix(e,f,h);f.x-=k*h*(1.-h);w*=h;w[i]=1.-h;}return f;}
+float ph(float x){return 1./(1.+exp(clamp(-1.702*x,-40.,40.)));}
+float in_(float d){return clamp(.5-d*V.x,0.,1.);}
+float cov(float d,float s,float h){return s<.06?in_(d):clamp(ph(-d/s)+ph((2.*h+d)/s)-1.,0.,1.);}      // how much of a shape softened by s lies here: d out of it, h thick to its middle
+float box(int i,vec2 p,float s,float e){vec2 q=abs(p-B[i].xy),h=max(B[i].zw*R[i].yz+e,0.);return(ph((h.x-q.x)/s)+ph((h.x+q.x)/s)-1.)*(ph((h.y-q.y)/s)+ph((h.y+q.y)/s)-1.);}
+float far(vec2 p,vec3 f,vec2 a){if(dot(a,a)<7.)return f.x-dot(f.yz,a);vec4 w;return field(p-a,w).x;}
+void put(inout vec4 c,vec4 s){c+=s*(1.-c.a);}                                                         // under all that is there already
+float way(vec2 q,vec2 h,vec2 a){return clamp(.5+dot(q,vec2(a.x,-a.y))/(2.*(abs(h.x*a.x)+abs(h.y*a.y))),0.,1.);}
+void main(){
+  vec2 p=vec2(gl_FragCoord.x,V.w-gl_FragCoord.y)/V.x+V.yz;vec4 w,all_=vec4(0.);vec3 f=field(p,w);if(f.x>34.){o=vec4(0.);return;}
+  float in0=in_(f.x);
+  for(int i=0;i<4;i++){
+    if(float(i)>=N||w[i]<.002)continue;
+    vec2 h=B[i].zw,q=(p-B[i].xy)/R[i].yz;float hh=h.y*R[i].z,ci=step(h.x-R[i].x,.5);vec4 a=vec4(0.),b=vec4(0.);   // (ci: a circle - its soft shadows the browser draws a hair smaller)
+    if(in0<1.)for(int j=0;j<12;j++){vec4 k=C[i*12+j],g=O[i*12+j];if(k.a<=0.)break;if(g.z<0.)continue;float v;
+      if(g.z>2.5){v=1.;for(int m=0;m<4;m++){if(float(m)>=N)break;v*=1.-box(m,p-g.xy,g.z,g.w)*(1.-.18*step(B[m].z-R[m].x,.5));}v=1.-v;}else v=cov(far(p,f,g.xy)-g.w+(g.z>.06?.17*ci:0.),g.z,hh+g.w);put(a,k*v);}
+    if(in0>0.){
+      if(E[i].w>0.){float t=way(q,h,E[i].xy),s=E[i].z;vec4 k=t<s?EA[i]*(1.-t/s):t<.5?EB[i]*(t-s)/(.5-s):t<1.-s?EB[i]*(1.-s-t)/(.5-s):EC[i]*(t-1.+s)/s;put(b,k*(1.-in_(f.x+E[i].w)));}
+      if(M[i].x>.001){float mc=M[i].y;vec4 c=vec4(0.),u=vec4(1.);
+        put(c,u*min(1.,1.6*mc)*(1.-cov(f.x-f.z*1.5,.5,hh)));put(c,u*mc*(1.-cov(f.x+f.z,.5,hh)));put(c,u*mc*(1.-cov(f.x-f.y,.5,hh)));put(c,u*mc*(1.-cov(f.x+f.y,.5,hh)));
+        put(c,u*mc*max(0.,1.-length((q+h-M[i].zw)/K[i].xy)/.76));float t=way(q,h,K[i].zw);put(c,u*mc*(t<.25?.84*(1.-t/.25):t>.72?.46*(t-.72)/.28:0.));put(b,c*M[i].x);}
+      if(S[i].x>0.){vec2 t=q/(2.*h)+.5;put(b,SC[i]*max(0.,1.-length((t-S[i].yz)/vec2(.58,.46))/.72));float y=clamp(t.y,0.,1.);put(b,y<.48?SA[i]*(1.-y/.48):SB[i]*(y-.48)/.52);}
+      for(int j=0;j<12;j++){vec4 k=C[i*12+j],g=O[i*12+j];if(k.a<=0.)break;if(g.z>=0.)continue;put(b,k*(1.-cov(far(p,f,g.xy)+g.w,-g.z-.001,hh-g.w)));}
+      if(M[i].x>.001)put(b,vec4(1.)*.07*M[i].x*max(0.,1.-length(q+h-M[i].zw)/L[i]/.72));
+      put(b,T[i]);
+    }
+    all_+=w[i]*(a*(1.-in0)+b*in0);
+  }
+  o=all_;
+}`;
+// the card's end of it: m.L - the pieces { b, k, skin, m (the finger's light) }; m.V - the canvas (its place and size)
+function mtCard(post, GLSL){
+  let cv = null, G = null; const names = ["V", "N", "B", "R", "T", "E", "EA", "EB", "EC", "S", "SA", "SB", "SC", "M", "K", "L", "C", "O"], a4 = {}, Z = [0, 0, 0, 0]; for(const n of names) if(n !== "V" && n !== "N") a4[n] = new Float32Array(n === "L" ? 4 : n === "C" || n === "O" ? 192 : 16);
+  return m => {
+    if(m.k === "init"){ cv = m.c; G = cardGl(cv, GLSL, names, post, (gl, u) => { gl.uniform4f(u.V, 1, 0, 0, 1); gl.uniform1f(u.N, 1); gl.uniform4f(u.B, 0, 0, 2, 2); gl.uniform4f(u.R, 2, 1, 1, 0); }); return; }
+    const u = G && G.u, gl = G && G.gl; if(!u) return;
+    if(m.w && (cv.width !== m.w || cv.height !== m.h)){ cv.width = m.w; cv.height = m.h; gl.viewport(0, 0, m.w, m.h); }
+    m.L.forEach((q, i) => {
+      const b = q.b, s = q.skin, t = q.m, at = (n, v) => a4[n].set(v, i * 4); at("B", [b.cx, b.cy, b.hw, b.hh]); at("R", [b.r, b.sx, b.sy, q.k]); at("T", s.tint); a4.L[i] = s.lamp;
+      const e = s.rim, h = s.sheen, l = q.lit; at("E", e ? [l ? l[0] : e[3], l ? l[1] : e[4], e[5], e[6]] : Z); at("EA", e ? e[0] : Z); at("EB", e ? e[1] : Z); at("EC", e ? e[2] : Z); at("S", h ? [1, l ? l[2] : h[3], l ? l[3] : h[4], 0] : Z); at("SA", h ? h[0] : Z); at("SB", h ? h[1] : Z); at("SC", h ? h[2] : Z);
+      at("M", t ? [t.m, t.ink, t.x, t.y] : Z); at("K", t ? [t.w, t.h, Math.sin(t.a), Math.cos(t.a)] : [1, 1, 0, 1]);
+      for(let j = 0; j < 12; j++){ const g = s.sh[j]; a4.C.set(g ? g[0] : Z, (i * 12 + j) * 4); a4.O.set(g ? [g[1], g[2], g[5] ? -g[3] - .001 : g[3], g[4]] : Z, (i * 12 + j) * 4); }
+    });
+    gl.uniform4f(u.V, m.V[0], m.V[1], m.V[2], m.V[3]); gl.uniform1f(u.N, m.L.length); for(const n in a4) if(n === "L") gl.uniform1fv(u.L, a4.L); else gl.uniform4fv(u[n], a4[n]); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+}
+// (always on the page's own thread: the body's outline and the writing are the page's, and a rim a frame behind them would be seen)
+let _mtCard = null; const mtCards = () => _mtCard || (_mtCard = cardMake(mtCard, MT_GLSL, [], true));
+/* THE BODY'S LENS: the page behind the figure bent along the rims of its pieces, each by its own map, laid where the piece is now (lgoMap, the one its own glass has). Round a contact there is no rim any more, so there
+   the bend melts away (a soft hole in the map). One filter for the group, its pieces changed only when another joins */
+let _mtHole = "";
+function mtHole(){
+  if(_mtHole) return _mtHole; const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = 64; const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "#000"); r.addColorStop(.72, "#000"); r.addColorStop(.86, "rgba(0,0,0,.5)"); r.addColorStop(1, "transparent"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return _mtHole = c.toDataURL();
+}
+function mtLens(G, L){
+  const own = G.members[L[0].i].el._lg || L[0].skin.behind, tail = own.replace(/url\([^)]*\)/, "").trim(), key = L.map(q => q.i + "." + q.at.length).join() + "|" + tail; if(!/url\(/.test(own)) return tail || "none";
+  let F = G.lens; if(!F) F = G.lens = lgxFilter(Math.ceil(G.W), Math.ceil(G.H));
+  if(F.key !== key){
+    F.key = key; F.el.replaceChildren(); F.p = L.map(q => {
+      const m = G.members[q.i], n = q.i, w = Math.max(8, Math.round(m.el.offsetWidth)), h = Math.max(8, Math.round(m.el.offsetHeight)), map = lgoMap("bend", w, h, Math.round(Math.min(m.rad, w / 2, h / 2)), LGO_BUTTON, lgoDensity(), ""), e = F.el, glow = m.el._gs ? 2 : 1;
+      const p = { i: q.i, all: [], base: map.scale * (m.el._gs && m.el._gs.nu ? 32 / 22 : 1) }, add = (t, a, sub = true) => { const x = lgxNode(t, a, e); if(sub) p.all.push(x); return x; };
+      add("feImage", { href: map.parts[0].url, preserveAspectRatio: "none", result: "m" + n }); p.d = add("feDisplacementMap", { in: "SourceGraphic", in2: "m" + n, xChannelSelector: "R", yChannelSelector: "G", result: "d" + n });
+      add("feColorMatrix", { in: "m" + n, type: "matrix", values: "0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 " + lgGlowA(glow) + " 0 0", result: "a" + n }); add("feColorMatrix", { in: "d" + n, type: "matrix", values: LG_GLOW_SAT, result: "b" + n }); add("feComposite", { in: "b" + n, in2: "a" + n, operator: "in", result: "g" + n }); add("feComposite", { in: "g" + n, in2: "d" + n, operator: "over", result: "o" + n });
+      p.holes = q.at.map((_, j) => { const x = add("feImage", { href: mtHole(), preserveAspectRatio: "none", result: "h" + n + j }, false); add("feComposite", { in: "o" + n, in2: "h" + n + j, operator: "out", result: "o" + n }); return x; }); return p;
+    });
+    const mg = lgxNode("feMerge", {}, F.el); for(const n of ["SourceGraphic", ...L.map(q => "o" + q.i)]) lgxNode("feMergeNode", { in: n }, mg);
+  }
+  F.p.forEach((p, j) => {
+    const q = L[j], b = q.b, w = 2 * b.hw * b.sx, h = 2 * b.hh * b.sy, a = { x: b.cx - w / 2, y: b.cy - h / 2, width: w, height: h }; for(const k in a){ const v = a[k].toFixed(2); for(const e of p.all) e.setAttribute(k, v); }
+    p.d.setAttribute("scale", (p.base * Math.min(1.5, LG_UI.refract) * (b.sx + b.sy) / 2).toFixed(2)); p.holes.forEach((e, n) => { const c = q.at[n] || q.at[0], r = c.r; for(const [k, v] of [["x", c.x - r], ["y", c.y - r], ["width", 2 * r], ["height", 2 * r]]) e.setAttribute(k, v.toFixed(2)); });
+  });
+  return F.url + " " + tail;
+}
 function lqgStart(b){
   const box = b.closest(LQG_BOX);
   if(!box || !glassOn("drops")) return;
   const chart=box.matches(".chartbox");
   const selector = LQG_SCOPES.find(s => box.matches(s[0]))[1];
   if(!b.matches(selector)) return;
-  if(box._lqg && box._lqg.members.some(m => m.el === b)){ box._lqg.dirty = true; return; }
+  if(box._lqg && box._lqg.members.some(m => m.el === b)){ box._lqg.dirty = true; lqgNear(box._lqg, b); return; }
   const members = [...box.querySelectorAll(selector)].filter(e => e.closest(LQG_BOX) === box &&
     !e.matches(":disabled, [aria-disabled=true], [hidden]") && e.getClientRects().length && glassOn(lgFeat(e)));
   if(members.length < 2) return;
-  const rest = members.map(el => ({el, r: el._gs?.r || el.getBoundingClientRect()}));
+  const rest = members.map(el => { const r = el._gs?.r || el.getBoundingClientRect(), w = r.width, h = r.height; return { el, r, b: { cx: r.left + w / 2, cy: r.top + h / 2, hw: w / 2, hh: h / 2, r: Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2), sx: 1, sy: 1 } }; });
   const pairs = [];
   for(let i=0; i<rest.length; i++) for(let j=i+1; j<rest.length; j++){
-    const a=rest[i].r, c=rest[j].r;
-    const gx=Math.max(a.left,c.left)-Math.min(a.right,c.right), gy=Math.max(a.top,c.top)-Math.min(a.bottom,c.bottom);
-    const horizontal = gx >= gy, gap = Math.max(gx,gy);
-    const aligned = horizontal ? -gy > .65*Math.min(a.height,c.height) : -gx > .65*Math.min(a.width,c.width);
-    if((aligned || chart) && gap>=0 && gap<=16) pairs.push({i,j,gap:Math.max(1,gap),horizontal});
+    const gap = mtGap(rest[i].b, rest[j].b); if(gap >= 0 && gap <= 16) pairs.push({ i, j, gap: Math.max(1, gap) });
   }
-  const used = new Set(pairs.flatMap(p => [p.i, p.j]));
-  if(!used.has(members.indexOf(b))) return;
-  let G = box._lqg;
-  if(G){ lqgClear(G); _lqg.delete(G); }
-  // the layer: the involved buttons' box and room for their swell and pull (set once, here)
-  const inv = [...used].map(i => rest[i].r), pad = 28, br = box.getBoundingClientRect();
+  const used = [...new Set(pairs.flatMap(p => [p.i, p.j]))].sort((p, q) => p - q), map = new Map(used.map((i, n) => [i, n]));
+  if(!used.includes(members.indexOf(b))) return;
+  if(box._lqg){ lqgClear(box._lqg); _lqg.delete(box._lqg); }
+  // the layer: the involved buttons' box and room for their swell, their pull and their shadows (set once, here)
+  const inv = used.map(i => rest[i].r), pad = 32, br = box.getBoundingClientRect();
   const L = Math.min(...inv.map(r => r.left)) - pad, T = Math.min(...inv.map(r => r.top)) - pad;
   const W = Math.max(...inv.map(r => r.right)) + pad - L, H = Math.max(...inv.map(r => r.bottom)) + pad - T;
-  const idx = [...used].sort((a, b) => pairs[0].horizontal ? rest[a].r.left-rest[b].r.left : rest[a].r.top-rest[b].r.top), map = new Map(idx.map((i, n) => [i, n]));   // document order = the order they are painted in
-  const geo = idx.map(i => { const r = rest[i].r, cs = getComputedStyle(rest[i].el), rad = parseFloat(cs.borderTopLeftRadius) || 0;
-    return { el:rest[i].el, shadow:cs.boxShadow, cx:r.left+r.width/2-L, cy:r.top+r.height/2-T, w:r.width, h:r.height, rad:Math.min(rad,r.width/2,r.height/2) }; });
-  const NS = "http://www.w3.org/2000/svg", n = ++_lqgN;
-  const layer = document.createElement("i"); layer.className = "lq-neck"; layer.setAttribute("aria-hidden", "true");
-  // Keep the same small colour and blur pass on every device. The lite
-  // mode still skips displacement, but dropping brightness here tinted the join.
-  const edge = document.createElementNS(NS, "svg"); edge.setAttribute("class", "lq-edge"); edge.setAttribute("aria-hidden", "true");
-  edge.innerHTML = `<defs>
-    <path id="lqShape${n}"/>
-    <clipPath id="lqInside${n}"><use href="#lqShape${n}"/></clipPath>
-    <linearGradient id="lqR${n}"><stop class="s1"/><stop offset=".38" class="s0"/><stop offset=".68" class="s0"/><stop offset="1" class="s2"/></linearGradient>
-  </defs>
-  <use href="#lqShape${n}" class="lq-line"/>
-  <use href="#lqShape${n}" class="lq-glint" clip-path="url(#lqInside${n})" stroke="url(#lqR${n})"/>`;
+  const geo = used.map(i => { const { el, r, b } = rest[i]; return { el, cx: b.cx - L, cy: b.cy - T, w: r.width, h: r.height, rad: b.r }; });
+  // (inside a box with round corners that cuts off what is in it - a window - the browser does not cut a backdrop to a path: there the body stays out, its ground is even)
+  let bare = false; for(let e = box; e && e !== document.body && !bare; e = e.parentElement){ const q = getComputedStyle(e); bare = q.overflowY !== "visible" && parseFloat(q.borderTopLeftRadius) > 0; }
+  const layer = document.createElement("i"); layer.className = "lq-neck"; layer.setAttribute("aria-hidden", "true"); layer.style.visibility = "hidden";
   const ox = br.left + box.clientLeft, oy = br.top + box.clientTop;
-  for(const e of [layer, edge]){ const st = e.style; for(const [k, v] of [["left", L - ox], ["top", T - oy], ["width", W], ["height", H]]) st.setProperty(k, v.toFixed(2) + "px", "important"); }
-  edge.setAttribute("viewBox", "0 0 " + W.toFixed(2) + " " + H.toFixed(2));
-  // The gradient spans the outline, excluding the layer's transparent padding.
-  const la = (parseFloat(getComputedStyle(b.closest(LIT_SEL) || b).getPropertyValue("--lit-a")) || 151) * Math.PI / 180;
-  const gx = Math.sin(la) * .5, gy = -Math.cos(la) * .5;
-  const gr = edge.querySelector("linearGradient");
-  for(const [k, v] of Object.entries({ x1:.5-gx, y1:.5-gy, x2:.5+gx, y2:.5+gy })) gr.setAttribute(k, v.toFixed(3));
-  box.prepend(layer); box.append(edge);                            // the drop's body under the buttons, its rim over them
-  G = box._lqg = { box, members: geo, pairs: pairs.map(p => ({ a: map.get(p.i), b: map.get(p.j), gap: p.gap, horizontal: p.horizontal })), layer, edge, W, H,
-    chart,hair:edge.querySelector("path"),dirty:true,nu:!!b._gs?.nu };
+  for(const [k, v] of [["left", L - ox], ["top", T - oy], ["width", W], ["height", H]]) layer.style.setProperty(k, v.toFixed(2) + "px", "important");
+  box.prepend(layer);                                              // the body lies under the buttons, and their light over it (lqgCard)
+  const G = box._lqg = { box, members: geo, layer, W, H, L, T, ox, oy, chart, bare, dirty: true, pairs: pairs.map(p => ({ a: map.get(p.i), b: map.get(p.j), gap: p.gap })) };
   for(const m of geo) m.el._lqg = G;
-  layer.style.visibility = edge.style.visibility = "hidden";
-  _lqg.add(G);
+  _lqg.add(G); lqgNear(G, b);
 }
-// The body lies below both labels. The line and the bevel share one path.
-function lqgTake(member){
-  const el=member.el;
-  el.classList.add("lq-on");
-  const l = el._lqLens = document.createElement("i"); l.className = "lq-lens"; l.setAttribute("aria-hidden", "true");
-  const depth=document.createElement("i");
-  depth.className="lq-depth"; depth.setAttribute("aria-hidden","true");
-  if(!el._lqg.chart && !el._lqg.pairs[0].horizontal) el.classList.add("lq-vert");
-  el.style.setProperty("--lc-r",member.rad+"px");
-  // A bare icon (e.g. the positions tool) borrows the other end's rim.
-  const donor=member.shadow==="none" ? el._lqg.members.find(m=>m.shadow!=="none") : member;
-  depth.style.setProperty("--lc-shadow",donor?.shadow || "var(--lg-ring),var(--lg-lift1),var(--lg-body)");
-  l.depth=depth;
-  el.prepend(l,depth);
-  lqgLens(el);
+// who stands beside the pressed one, which way and how far: dragged there it goes on until they touch (glassAim). What both wear is read now, before anything of it changes
+function lqgNear(G, el){
+  const g = el._gs, n = G.members.findIndex(m => m.el === el); if(!g || n < 0) return; g.near = [];
+  for(const p of G.pairs){
+    if(p.a !== n && p.b !== n) continue; const a = G.members[n], b = G.members[p.a === n ? p.b : p.a], x = Math.max(0, Math.abs(b.cx - a.cx) - a.w / 2 + a.rad - b.w / 2 + b.rad) * Math.sign(b.cx - a.cx), y = Math.max(0, Math.abs(b.cy - a.cy) - a.h / 2 + a.rad - b.h / 2 + b.rad) * Math.sign(b.cy - a.cy), D = Math.hypot(x, y); if(!D) continue;
+    for(const m of [a, b]) if(!m.skin && !m.on) m.skin = mtSkin(m.el);
+    if(g.nu) g.near.push({ x: x / D, y: y / D, far: Math.max(0, p.gap + MT.sink * Math.min(g.w, g.h) + MT.in * Math.min(a.rad, b.rad) - Math.min(g.Lx, g.Ly)) });
+  }
 }
-function lqgLens(el){                                              // the button's lens, on its child: only the bend
-  const f = el._gs?.lite ? "none" : ((el._lg || "").match(/url\([^)]*\)/) || ["none"])[0];
-  if(el._lqLens._f !== f){ el._lqLens._f = f; el._lqLens.style.backdropFilter = f; el._lqLens.style.webkitBackdropFilter = f; }
-  if(el.style.backdropFilter !== "none"){ el.style.backdropFilter = "none"; el.style.webkitBackdropFilter = "none"; }
-}
-function lqgGive(el){
-  if(!el._lqLens) return;
-  el.classList.remove("lq-on","lq-joined","lq-prev","lq-next","lq-vert");
-  el.style.removeProperty("--lqw"); el.style.removeProperty("--lc-r"); el.style.removeProperty("--lc-cut");
-  el.style.removeProperty("--lc-start"); el.style.removeProperty("--lc-end");
-  el.style.removeProperty("--lc-start-m"); el.style.removeProperty("--lc-end-m");
-  el._lqLens.depth.remove(); el._lqLens.remove(); el._lqLens = null;
-  if(el._lg){ el.style.backdropFilter = el._lg; el.style.webkitBackdropFilter = el._lg; } else { el.style.removeProperty("backdrop-filter"); el.style.removeProperty("-webkit-backdrop-filter"); }
-}
-// a button's box this frame: its rest box, swollen and pulled by its press
+// a button's box this frame: its rest box, pressed and pulled
 function lqgBox(m){
   const g=m.el._gs, st=m.el.style;
   const sx=(g?.sx||1)*(parseFloat(st.getPropertyValue("--jsx"))||1), sy=(g?.sy||1)*(parseFloat(st.getPropertyValue("--jsy"))||1);
   return {cx:m.cx+(g?.ox||0), cy:m.cy+(g?.oy||0), hw:m.w/2, hh:m.h/2, r:m.rad, sx, sy};
-}
-// A resting finger can swell a long capsule several pixels. Wait for a
-// short actual gap, then bring the facing ends together before opening a neck.
-function lqgApproach(pair, gap, radius, nu){
-  if(nu){
-    /* the owner's, as filmed: the pulled glass REACHES OUT for its neighbour from a fifth of its size away (both facing ends
-       draw out a little), the two run together through a thin neck well before they touch, and the neck fills out to ~half
-       their height as they close (a wide waist, as on the video - a short bridge between two arcs is a pinched V).
-       reach: never at rest (the pair's own gap). By the neck the native rims and lenses have handed over to the one body. */
-    const reach=Math.min(.6*radius, .92*pair.gap);
-    if(reach<.4 || gap>=reach) return null;
-    const pull=.45*(reach-gap), left=gap-2*pull, touch=.3*reach, on=(touch+.9*reach)/1.9;   // (on: where the neck starts)
-    const t=Math.sqrt(lqS(0,1,(touch-left)/(1.3*touch))), hand=lqS(0,1,(reach-gap)/(reach-on));
-    // (drawn out while apart, taken back into the neck as it fills: joined, the ends lie on the glass's own rims again)
-    return {t, draw:lqS(0,1,(reach-gap)/(.3*reach)), pull:pull*(1-t)*(1-t), weight:hand, soft:1};
-  }
-  const reach=Math.min(4.8, radius*.32, pair.gap*.46);
-  if(reach<.4 || gap>=reach) return null;
-  const touch=reach*.38, draw=lqS(0,1,(reach-gap)/(reach-touch));
-  const t=Math.sqrt(lqS(0,1,(touch-gap)/(touch+Math.min(3.2,radius*.19))));
-  return {t, draw, pull:touch*.5*draw*(1-t)*(1-t), weight:lqS(0,1,1-gap/reach)};
-}
-// Trace one capsule chain with its true elliptical ends. Each joint costs
-// two tangent curves per side, independent of the number of screen pixels.
-function lqgContour(boxes, links, horizontal){
-  const point = horizontal ? (x,y) => x.toFixed(2)+" "+y.toFixed(2) : (x,y) => y.toFixed(2)+" "+x.toFixed(2);
-  const row = boxes.map(b => horizontal
-    ? {x:b.cx,y:b.cy,w:b.hw*b.sx,h:b.hh*b.sy,rx:b.r*b.sx,ry:b.r*b.sy}
-    : {x:b.cy,y:b.cx,w:b.hh*b.sy,h:b.hw*b.sx,rx:b.r*b.sy,ry:b.r*b.sx});
-  const arc = (a,x,y) => "A"+point(a.rx,a.ry)+(horizontal ? " 0 0 1 " : " 0 0 0 ")+point(x,y);
-  for(let i=0;i<row.length-1;i++){
-    const p=links[i];
-    if(!p) continue;
-    // Extend only the two facing ends. The outer ends stay anchored.
-    const a=row[i], b=row[i+1], half=p.pull/2;
-    a.x+=half; a.w+=half; b.x-=half; b.w+=half;
-  }
-  let d = "";
-  for(let first=0; first<row.length; first++){
-    if(!links[first] && !links[first-1]) continue;
-    let last=first;
-    while(links[last]?.t>0) last++;
-    const start=row[first];
-    d+="M"+point(start.x-start.w+start.rx,start.y-start.h);
-    for(const dir of [1,-1]){
-      for(let j=dir===1?first:last; ;j+=dir){
-        const a=row[j], ax=a.x+dir*(a.w-a.rx);
-        d+="L"+point(ax,a.y-dir*a.h);
-        if(j===(dir===1?last:first)){
-          d+=arc(a,a.x+dir*a.w,a.y-dir*(a.h-a.ry));
-          if(a.h>a.ry) d+="L"+point(a.x+dir*a.w,a.y+dir*(a.h-a.ry));
-          d+=arc(a,ax,a.y+dir*a.h);
-          break;
-        }
-        const b=row[j+dir], bx=b.x-dir*(b.w-b.rx);
-        const lk=links[Math.min(j,j+dir)], t=lk.t;
-        const half=Math.min(a.h,b.h), neck=half*(lk.soft ? .1+.55*t : .04+.726*t);
-        if(lk.soft){                                               // (the owner's: one round fillet, lqgFillet)
-          const f=lqgFillet(ax,a.y,a.rx,a.ry,bx,b.y,b.rx,b.ry,neck);
-          d+=arc(a,f[0],f[1]);
-          d+="A"+point(f[4],f[4])+(horizontal ? " 0 0 0 " : " 0 0 1 ")+point(f[2],f[3]);
-          d+=arc(b,bx,b.y-dir*b.h);
-          continue;
-        }
-        // A diagonal drag should not fold the short side of the neck back
-        // on itself. Keep both tangent starts above/below the waist.
-        const rise=Math.min(.98,(Math.abs(a.y-b.y)*.5+neck+.3)/half);
-        const sn=Math.min(Math.cos(.18+1.04*t),Math.sqrt(1-rise*rise),.994*Math.abs(bx-ax)/Math.max(.001,a.rx+b.rx));
-        const cs=Math.sqrt(1-sn*sn), x1=ax+dir*a.rx*sn, x2=bx-dir*b.rx*sn;
-        const y1=a.y-dir*(a.h-a.ry+a.ry*cs), y2=b.y-dir*(b.h-b.ry+b.ry*cs);
-        const cx=(x1+x2)/2, cy=(a.y+b.y)/2-dir*neck;
-        const dx=(x2-x1)*.235;
-        // Limit handle length along the ellipse tangent. Clamping just
-        // the rise makes a corner at the first and last sliver of contact.
-        const tangent=(s,x,y,side)=>{
-          const vx=cs*s.rx, vy=sn*s.ry;
-          const k=Math.min(Math.abs(dx)/Math.max(.001,vx), Math.max(.35,Math.abs(cy-y)*.78)/Math.max(.001,vy));
-          return point(x+side*vx*k,y+dir*vy*k);
-        };
-        d+=arc(a,x1,y1);
-        d+="C"+tangent(a,x1,y1,dir)+" "+point(cx-dx,cy)+" "+point(cx,cy);
-        d+="C"+point(cx+dx,cy)+" "+tangent(b,x2,y2,-dir)+" "+point(x2,y2);
-        d+=arc(b,bx,b.y-dir*b.h);
-      }
-    }
-    d+="Z"; first=last;
-  }
-  return d;
-}
-/* THE OWNER'S NECK (2026-12-20): the round fillet that touches both facing ends and leaves a waist n from the line between
-   their centres - the liquid bridge of the user's iOS video, wide and smooth where two short curves made a pinched V.
-   Its radius by bisection: the waist grows with it, from two drops apart to a straight hull. In the outline's own
-   coordinates (x along the chain); the side it runs along is the one to the left of a → b. → [x1, y1, x2, y2, R] */
-function lqgFillet(ax, ay, arx, ary, bx, by, brx, bry, n){
-  const ra=(arx+ary)/2, rb=(brx+bry)/2, D=Math.max(.001,Math.hypot(bx-ax,by-ay));
-  const ux=(bx-ax)/D, uy=(by-ay)/D, vx=uy, vy=-ux;
-  let lo=Math.max(.01,(D-ra-rb)/2+.001), hi=Math.max(4*lo,40*Math.max(ra,rb)), R=lo, s=0, h=0;
-  const waist=r=>{ const a1=ra+r, b1=rb+r; s=(D*D+a1*a1-b1*b1)/(2*D); h=Math.sqrt(Math.max(0,a1*a1-s*s)); return h-r; };
-  if(waist(lo)<n) for(let i=0;i<30;i++){ R=(lo+hi)/2; if(waist(R)<n) lo=R; else hi=R; }
-  waist(R);
-  const fx=ax+ux*s+vx*h, fy=ay+uy*s+vy*h, a1=ra+R, b1=rb+R;
-  return [ax+arx*(fx-ax)/a1, ay+ary*(fy-ay)/a1, bx+brx*(fx-bx)/b1, by+bry*(fy-by)/b1, R];
-}
-// A joint owns only the two facing ends. Mirror the member's fade in
-// layer coordinates, including its press scale. No layout reads here.
-function lqgMask(B, links, horizontal){
-  const px=x=>x.toFixed(2)+"px", bands=[];
-  for(let i=0; i<links.length-1; i++){
-    if(!links[i]) continue;
-    const a=B[i], b=B[i+1];
-    const at = (o,dir,k) => horizontal ? o.cx + dir*(o.hw-k*o.r)*o.sx : o.cy + dir*(o.hh-k*o.r)*o.sy;
-    const rim="rgba(0,0,0,"+links[i].draw.toFixed(3)+")";
-    bands.push("linear-gradient(to "+(horizontal?"right":"bottom")+",transparent "+px(at(a,1,1))+","+rim+" "+px(at(a,1,.65))+","+rim+" "+px(at(b,-1,.65))+",transparent "+px(at(b,-1,1))+")");
-  }
-  return bands.join(",");
 }
 // The chart may shift its pills away from a price label during a hold.
 // Reuse the existing spring positions instead of reading layout on each tick.
@@ -27295,198 +27222,56 @@ function lqgChartMove(G,slide,shift,trim){
   }
   G.dirty=true; glassKick();
 }
-// A chart has adjacent controls along both axes. Measure a capsule by
-// distance around its unscaled perimeter, starting at its top-left tangent.
-// The two straight runs may be zero (a circle). Keep the press ellipse.
-function lqgPill(b){
-  const r=b.r, run=2*Math.max(0,b.hw-r), arc=Math.PI*r, half=run+arc;
-  return {...b,run,half,len:2*half,lo:b.cx-run*b.sx/2,hi:b.cx+run*b.sx/2,ports:[]};
+// a piece that has joined gives its own glass away and keeps its writing; back alone it has it again at once (its own fades would show it bare for a moment)
+function lqgWear(m, on){
+  const el = m.el; m.on = on; el.classList.toggle("lq-on", on);
+  if(on){ el.classList.remove("lq-off"); return; }
+  el.classList.add("lq-off"); setTimeout(() => { if(!m.on) el.classList.remove("lq-off"); }, 80);
 }
-function lqgPoint(b,s){
-  const u=((s%b.len)+b.len)%b.len, dir=u<b.half?1:-1;
-  const q=dir>0?u:u-b.half, a=clamp((q-b.run)/b.r,0,Math.PI);
-  const sn=Math.sin(a)*dir, cs=Math.cos(a)*dir;
-  return {x:b.cx+(dir*(Math.min(q,b.run)-b.run/2)+b.r*sn)*b.sx, y:b.cy-b.r*cs*b.sy,
-          tx:cs*b.sx,ty:sn*b.sy};
+// the light under the finger, as the button's own (glassMilk, .lg-milk)
+const lqgLamp = g => !g || !(g.m > .001) ? null : { m: g.m, ink: g.mc * LG_UI.light, x: g.fx, y: g.fy, w: g.R, h: Math.round(g.h * 1.05), a: g.angle * Math.PI / 180 };
+// where the light stands on a piece now (litWrite)
+const lqgLit = el => { const s = el.style, a = parseFloat(s.getPropertyValue("--lit-a")) * Math.PI / 180, x = parseFloat(s.getPropertyValue("--lit-x")) / 100, y = parseFloat(s.getPropertyValue("--lit-y")) / 100; return isFinite(a + x + y) ? [Math.sin(a), Math.cos(a), x, y] : null; };
+// what the pieces wear while they are one, by the graphics card; false: there is none, and the page draws it
+function lqgCard(G, L){
+  const c = mtCards(); if(!c.ok){ if(G.card) lqgCardOff(G); return false; }
+  if(c.of !== G){ if(c.of) lqgCardOff(c.of); c.of = G; G.card = c; c.c.className = "mt-card"; c.c.setAttribute("aria-hidden", "true"); G.layer.after(c.c); c.lost = () => { lqgCardOff(G); G.dirty = true; glassKick(); }; }
+  const R = devicePixelRatio || 1, x = Math.floor(G.L * R) / R, y = Math.floor(G.T * R) / R, w = Math.ceil((G.W + 1) * R), h = Math.ceil((G.H + 1) * R), key = [x, y, w, h].join();
+  if(G.at !== key){ G.at = key; for(const [k, v] of [["left", x - G.ox], ["top", y - G.oy], ["width", w / R], ["height", h / R]]) c.c.style.setProperty(k, v.toFixed(4) + "px", "important"); }
+  c.c.style.visibility = "visible"; c.send({ k: "draw", w, h, V: [R, x - G.L, y - G.T, h], L }); return true;
 }
-// Project the closest point on the centre line onto the actual rim.
-function lqgPort(b,x,dx,dy){
-  let s;
-  if(!dx) s=dy<0 ? (x-b.lo)/b.sx : b.half+(b.hi-x)/b.sx;
-  else s=(dx>0 ? b.run : b.half+b.run) + b.r*Math.atan2(Math.abs(dx)/b.sx,(dx>0?-dy:dy)/b.sy);
-  return {b,s,...lqgPoint(b,s)};
-}
-const lqgXY=(x,y)=>x.toFixed(2)+" "+y.toFixed(2);
-function lqgOutside(b,from,to){
-  let d="";
-  // Between two cuts retain the exact straights and ellipse arcs.
-  for(let i=0;i<6 && from<to-.0001;i++){
-    const base=Math.floor((from+.0001)/b.half)*b.half;
-    const straight=from<base+b.run-.0001;
-    from=Math.min(to,base+(straight?b.run:b.half));
-    const p=lqgPoint(b,from);
-    d+=(straight?"L":"A"+lqgXY(b.r*b.sx,b.r*b.sy)+" 0 0 1 ")+lqgXY(p.x,p.y);
-  }
-  return d;
-}
-function lqgChart(G,B,wOf){
-  const pills=B.map(lqgPill), ports=[], bands=[];
-  for(const pair of G.pairs){
-    const i=pair.a,j=pair.b, a=pills[i],b=pills[j], el=G.members[i].el, other=G.members[j].el;
-    if(!_glass.has(el) && !_glass.has(other)) continue;
-    if(!el.isConnected || !other.isConnected || el.matches(".lg-hid,.chlast:not(.on)") ||
-       other.matches(".lg-hid,.chlast:not(.on)")) continue;
-    const left=Math.max(a.lo,b.lo),right=Math.min(a.hi,b.hi);
-    const mid=(left+right)/2, ax=clamp(mid,a.lo,a.hi),bx=clamp(mid,b.lo,b.hi);
-    const dx=bx-ax,dy=b.cy-a.cy,len=Math.hypot(dx,dy);
-    if(len<.01) continue;
-    const p=lqgPort(a,ax,dx,dy),q=lqgPort(b,bx,-dx,-dy);
-    const gap=((q.x-p.x)*dx+(q.y-p.y)*dy)/len;
-    const r=Math.min(a.r,b.r),reach=Math.min(.65*r,.68*pair.gap);
-    if(gap>=reach || reach<.5) continue;
-    const t=Math.sqrt(lqS(0,1,(reach-gap)/(reach+3)));
-    // (the owner's shallower pull: the lenses hand over to the one body within the first quarter of the reach, as the neck forms)
-    const w=G.nu ? lqS(0,1,(reach-gap)/(.25*reach)) : lqS(0,1,1-Math.max(0,gap)/reach);
-    wOf[i]=Math.max(wOf[i],w); wOf[j]=Math.max(wOf[j],w);
-    p.peer=q; q.peer=p;
-    p.size=q.size=r*(.035+1.08*t);
-    a.ports.push(p); b.ports.push(q); ports.push(p,q);
-    // A local fade replaces only the rim at this contact, even on a long
-    // instrument pill that can meet more than one button along its top.
-    const cx=(p.x+q.x)/2,cy=(p.y+q.y)/2;
-    bands.push("radial-gradient(circle at "+cx.toFixed(2)+"px "+cy.toFixed(2)+"px,#000 "+(1.07*r).toFixed(2)+"px,transparent "+(1.42*r).toFixed(2)+"px)");
-  }
-  for(const b of pills){
-    const list=b.ports.sort((p,q)=>p.s-q.s);
-    for(let j=0;j<list.length;j++){
-      const p=list[j],q=list[(j+1)%list.length];
-      const span=q.s-p.s+(j+1===list.length?b.len:0);
-      // The two cuts on a corner button must never pass one another.
-      const k=Math.min(1,.97*span/(p.size+q.size));
-      p.out=p.s+p.size*k;
-      q.into=q.s-q.size*k;
-      p.next=q; p.wrap=j+1===list.length;
-    }
-  }
-  // Walk each connected outline. Cross to a neighbour on a tangent
-  // cubic, then follow its exposed rim to the next contact.
-  let d="";
-  for(const start of ports){
-    if(start.used) continue;
-    let p=start;
-    do{
-      const q=p.peer,u=lqgPoint(p.b,p.into),v=lqgPoint(q.b,q.out);
-      const h=Math.min(.55*Math.hypot(v.x-u.x,v.y-u.y),.56*p.size);
-      if(p===start) d+="M"+lqgXY(u.x,u.y);
-      d+="C"+lqgXY(u.x+u.tx*h,u.y+u.ty*h)+" "+lqgXY(v.x-v.tx*h,v.y-v.ty*h)+" "+lqgXY(v.x,v.y);
-      d+=lqgOutside(q.b,q.out,q.next.into+(q.wrap?q.b.len:0));
-      p.used=true; p=q.next;
-    }while(!p.used);
-    d+="Z";
-  }
-  return {d,mask:bands.join(","),pills};
-}
-function lqgCut(el,b){
-  const mask=b.ports.map(p=>{
-    const dx=((p.x-b.cx)/b.sx).toFixed(2),dy=((p.y-b.cy)/b.sy).toFixed(2);
-    const r=Math.min(b.r,p.peer.b.r);
-    return "radial-gradient(circle at calc(50% + "+dx+"px) calc(50% + "+dy+"px),transparent "+(1.05*r).toFixed(2)+"px,#000 "+(1.4*r).toFixed(2)+"px)";
-  }).join(",");
-  if(el.style.getPropertyValue("--lc-cut")!==mask) el.style.setProperty("--lc-cut",mask);
-}
-// The normal press uses button-local coordinates. Map the same ellipse to
-// the shared clip, including the actual stretch and finger translation.
-// Extend the light past a facing end only as the gap closes.
-function lqgLight(G, m, b, weight){
-  const g = m.el._gs;
-  if(!weight || !g || g.m < .001){
-    if(m.spot){ m.spot.remove(); m.spot = null; }
-    return;
-  }
-  if(!m.spot){
-    m.spot = document.createElement("i");
-    m.spot.className = "lq-spot";
-    m.spot.style.setProperty("--nmc","calc("+g.mc+" * var(--lgh,1))");
-    G.layer.appendChild(m.spot);
-  }
-  const st=m.spot.style, px=n=>n.toFixed(2)+"px";
-  const rx=b.hw*b.sx, ry=b.hh*b.sy;
-  const x=b.cx+rx*(2*g.fx/g.w-1), y=b.cy+ry*(2*g.fy/g.h-1);
-  const w=g.R*b.sx, h=Math.round(g.h*1.05)*b.sy;
-  st.setProperty("--nx",px(x)); st.setProperty("--ny",px(y));
-  st.setProperty("--nr",px(w)); st.setProperty("--nh",px(h));
-  st.opacity=g.m.toFixed(3);
-  // Start with the light confined to this face. By contact the falloff
-  // lies beyond the lit area, so no seam is visible inside the bridge.
-  const fade=(dir,c,r,spread)=>{
-    const a=c-r, z=c+r, k=spread*weight;
-    return "linear-gradient(to "+dir+",transparent "+px(a-k)+",#000 "+px(a)+",#000 "+px(z)+",transparent "+px(z+k)+")";
-  };
-  const mask = weight >= .999 ? "none" : fade("right",b.cx,rx,w)+","+fade("bottom",b.cy,ry,h);
-  if(st._spill!==mask){ st._spill=mask; st.webkitMaskImage=st.maskImage=mask; }
-}
+function lqgCardOff(G){ const c = G.card; if(!c) return; G.card = null; G.at = ""; if(c.of === G){ c.of = null; c.lost = null; c.c.remove(); } }
 function lqgDraw(G){
   G.dirty = false;
-  const B = G.members.map(lqgBox), wOf = B.map(()=>0), links = B.map(()=>0);
-  const group=G.chart ? lqgChart(G,B,wOf) : null;
-  let active=!!group?.d;
-  if(!group) for(const p of G.pairs){
-    const a=G.members[p.a].el, b=G.members[p.b].el;
-    if(!_glass.has(a) && !_glass.has(b)) continue;
-    const A=B[p.a], C=B[p.b];
-    const gap=p.horizontal ? Math.abs(A.cx-C.cx)-A.hw*A.sx-C.hw*C.sx
-                           : Math.abs(A.cy-C.cy)-A.hh*A.sy-C.hh*C.sy;
-    const link=lqgApproach(p,gap,Math.min(A.r,C.r),G.nu);
-    if(!link) continue;
-    links[Math.min(p.a,p.b)]=link;
-    wOf[p.a]=Math.max(wOf[p.a],link.weight);
-    wOf[p.b]=Math.max(wOf[p.b],link.weight);
-    active=true;
+  const B = G.members.map(lqgBox), out = m => !m.el.isConnected || m.el.matches(".lg-hid,.chlast:not(.on)"), links = [], L = [], at = new Map();
+  for(const p of G.pairs){
+    const a = G.members[p.a], b = G.members[p.b], A = B[p.a], C = B[p.b]; if(!_glass.has(a.el) && !_glass.has(b.el) || out(a) || out(b)) continue;
+    const k = mtReach(mtGap(A, C), p.gap, Math.min(A.r, C.r)); if(k > 0) links.push({ p, k });
   }
-  G.members.forEach((m,i)=>{
-    if(!wOf[i] && m.el._lqLens) lqgGive(m.el);
-    lqgLight(G,m,B[i],wOf[i]);
-  });
-  if(!active){ G.layer.style.visibility=G.edge.style.visibility="hidden"; return; }
-  G.layer.style.visibility=G.edge.style.visibility="visible";
-  const d=group ? group.d : lqgContour(B,links,G.pairs[0].horizontal);
-  G.layer.style.setProperty("--lqw", Math.max(...wOf).toFixed(3));
-  G.members.forEach((M, i) => {
-    if(!wOf[i]) return;
-    const el = M.el;
-    if(el._lqLens && (!el._lqLens.isConnected || !el._lqLens.depth.isConnected)) lqgGive(el);
-    if(!el._lqLens) lqgTake(M); else lqgLens(el);
-    if(group) lqgCut(el,group.pills[i]);
-    else{
-      // Cross-fade the native rim into its replacement as each end pulls.
-      // (the owner's, prop + "-m": the pressed glass's own light leaves its facing end as the square of that - by half way
-      // a quarter of it is left, never a lit band beside the outline drawing out; the owner's milk rules read it)
-      const side = (link,cls,prop) => {
-        el.classList.toggle(cls,!!link);
-        if(!link || link.draw===1){ el.style.removeProperty(prop); if(G.nu) el.style.removeProperty(prop+"-m"); return; }
-        el.style.setProperty(prop,"rgba(0,0,0,"+(1-link.draw).toFixed(3)+")");
-        if(G.nu) el.style.setProperty(prop+"-m","rgba(0,0,0,"+((1-link.draw)*(1-link.draw)).toFixed(3)+")");
-      };
-      side(links[i-1],"lq-prev","--lc-start");
-      side(links[i],"lq-next","--lc-end");
-    }
-    const w = wOf[i].toFixed(3);
-    el.classList.toggle("lq-joined",wOf[i]>.999);
-    if(el.style.getPropertyValue("--lqw") !== w) el.style.setProperty("--lqw", w);
-    if(el._lqLens.style.opacity !== String(+(1 - wOf[i]).toFixed(3))) el._lqLens.style.opacity = String(+(1 - wOf[i]).toFixed(3));
-  });
-  const clip = d ? 'path("' + d + '")' : "inset(50%)";
-  if(G.layer._np !== clip){ G.layer._np = clip; G.layer.style.setProperty("--np", clip); }
-  if(G.hair._d!==d){
-    G.hair._d=d; G.hair.setAttribute("d",d);
-    const mask=group ? group.mask : lqgMask(B,links,G.pairs[0].horizontal);
-    G.edge.style.maskImage=mask;
-    G.edge.style.webkitMaskImage=mask;
+  // the one the most of them hang on first, then those that hang on what is there already
+  const put = (i, k) => { const q = at.get(i); if(q) q.k = Math.max(q.k, L[0] === q ? 0 : k); else if(L.length < MT.max){ const m = G.members[i], n = { i, b: B[i], k: L.length ? k : 0, at: [], skin: m.skin || (m.skin = mtSkin(m.el)), lit: lqgLit(m.el), m: lqgLamp(m.el._gs) }; at.set(i, n); L.push(n); } };
+  links.sort((a, b) => b.k - a.k);
+  for(let left = links; left.length;){
+    const q = left.find(l => at.has(l.p.a) || at.has(l.p.b)) || left[0]; left = left.filter(l => l !== q); const a = at.has(q.p.a) || !at.has(q.p.b) && _glass.has(G.members[q.p.a].el) ? q.p.a : q.p.b, b = a === q.p.a ? q.p.b : q.p.a; put(a, 0); put(b, q.k);
+    const A = B[a], C = B[b], dx = Math.sign(C.cx - A.cx) * Math.max(0, Math.abs(C.cx - A.cx) - (A.hw - A.r) * A.sx - (C.hw - C.r) * C.sx), dy = Math.sign(C.cy - A.cy) * Math.max(0, Math.abs(C.cy - A.cy) - (A.hh - A.r) * A.sy - (C.hh - C.r) * C.sy), D = Math.hypot(dx, dy) || 1, g = mtGap(A, C) / 2, r = 1.5 * Math.min(A.r, C.r);
+    // where they meet: half way between the two rims (a long pill is met where the other stands)
+    const s = C.r * Math.hypot(dx * C.sx, dy * C.sy) / D + g, lo = Math.max(A.cx - (A.hw - A.r) * A.sx, C.cx - (C.hw - C.r) * C.sx), hi = Math.min(A.cx + (A.hw - A.r) * A.sx, C.cx + (C.hw - C.r) * C.sx), x0 = dx ? C.cx - Math.sign(dx) * (C.hw - C.r) * C.sx : (lo + hi) / 2, c = { x: x0 - dx / D * s, y: C.cy - Math.sign(dy) * (C.hh - C.r) * C.sy - dy / D * s, r };
+    for(const i of [a, b]) if(at.has(i)) at.get(i).at.push(c);
   }
+  if(!L.length){ G.members.forEach(m => { if(m.on) lqgWear(m, false); }); if(G.shown){ G.shown = false; G.layer.style.visibility = "hidden"; lqgCardOff(G); if(G.edge) G.edge.style.visibility = "hidden"; } return; }
+  const d = mtPath(L), clip = 'path("' + d + '")', lens = G.bare ? "none" : mtLens(G, L), st = G.layer.style, card = lqgCard(G, L);
+  if(G.np !== clip){ G.np = clip; st.setProperty("--np", clip); } if(G.bf !== lens){ G.bf = lens; st.backdropFilter = lens; st.webkitBackdropFilter = lens; }
+  G.layer.classList.toggle("plain", !card); lqgEdge(G, card ? "" : d); G.shown = true; st.visibility = "visible"; G.members.forEach((m, i) => { if(!!m.on !== at.has(i)) lqgWear(m, at.has(i)); });
+}
+// without a card: a hairline and a line of light along the outline
+function lqgEdge(G, d){
+  if(!d){ if(G.edge) G.edge.style.visibility = "hidden"; return; }
+  if(!G.edge){ const e = G.edge = lgxNode("svg", { class: "lq-edge", "aria-hidden": "true" }); lgxNode("path", { class: "lq-hair" }, e); lgxNode("path", { class: "lq-glint" }, e); for(const k of ["left", "top", "width", "height"]) e.style.setProperty(k, G.layer.style.getPropertyValue(k), "important"); G.layer.after(e); }
+  G.edge.style.visibility = "visible"; for(const p of G.edge.children) p.setAttribute("d", d);
 }
 function lqgClear(G){
-  G.layer.remove(); G.edge.remove();
-  G.members.forEach(M => { lqgGive(M.el); if(M.el._lqg === G) M.el._lqg = null; });
+  lqgCardOff(G); G.layer.remove(); if(G.edge) G.edge.remove(); if(G.lens){ G.lens.el.remove(); G.lens = null; }
+  G.members.forEach(m => { if(m.on) lqgWear(m, false); if(m.el._lqg === G) m.el._lqg = null; });
   if(G.box._lqg === G) G.box._lqg = null;
 }
 function lqgFlush(){

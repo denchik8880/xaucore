@@ -1,5 +1,5 @@
 // The owner's press on glass (html.lgnew, 2026-12-20), as filmed on the user's iOS 26 video: the glass sinks under the finger,
-// hangs on it like a drop on a rubber band, reaches out for its neighbour through a round neck and springs back past its size.
+// hangs on it like a drop on a rubber band and springs back past its size (how it joins its neighbour: tests/glass-melt.test.mjs).
 // The real functions run in a small model of the page; everyone else's press must stay exactly as it was.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -133,57 +133,6 @@ test("«Мой cTrader»'s big plates light up but stay where they are; calm and
   assert.equal(s.g.nu, false);
 });
 
-test("a join: the owner's approach reaches out and hands over to one body by its neck; everyone else's is unchanged", () => {
-  const ctx = {};
-  vm.createContext(ctx);
-  vm.runInContext([section("const lqS = ", "\n"), "const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));", fn("lqgApproach"), "this.A = lqgApproach;"].join("\n"), ctx);
-  const pair = { gap: 10 };
-  assert.equal(ctx.A(pair, 11, 21, true), null, "never at rest");
-  const far = ctx.A(pair, 7.9, 21, true), out = ctx.A(pair, 6.3, 21, true), close = ctx.A(pair, 4.5, 21, true);
-  assert.ok(far && far.t === 0 && far.weight > 0 && far.weight < .4 && far.pull > 0, "reaching out, no neck yet: " + JSON.stringify(far));
-  // as on the video, the facing ends draw out toward each other (one outline, the members' ends handed over) before a neck
-  assert.ok(out.t === 0 && out.draw === 1 && out.pull > 1.2 && out.weight < 1, "drawn out, still apart: " + JSON.stringify(out));
-  assert.ok(close.t > .4 && close.t < .9 && close.weight === 1 && close.draw === 1 && close.soft === 1, "a neck, one body: " + JSON.stringify(close));
-  assert.ok(close.pull < .1 * out.pull, "the drawn-out ends go back into the neck (no second rim inside the joined glass)");
-  // everyone else's: the Codex values
-  assert.equal(ctx.A(pair, 5, 21), null);
-  const old = ctx.A(pair, 1, 21);
-  assert.deepEqual(Object.keys(old).sort(), ["draw", "pull", "t", "weight"]);
-  assert.ok(Math.abs(old.weight - .8788) < 1e-3 && old.t > 0, JSON.stringify(old));
-});
-
-test("the owner's neck is a round fillet touching both ends with the waist it was asked for", () => {
-  const ctx = {};
-  vm.createContext(ctx);
-  vm.runInContext(fn("lqgFillet") + "\nthis.F = lqgFillet;", ctx);
-  for(const [gap, n] of [[4, 2], [2.4, 9], [0, 9], [-3, 9], [6, 12]]){
-    const r = 19, D = 2 * r + gap, [x1, y1, x2, y2, R] = ctx.F(0, 0, r, r, D, 0, r, r, n);
-    // the fillet's centre is R + r from both ends' centres, above the line between them
-    const fx = D / 2, fy = -Math.sqrt((r + R) ** 2 - (D / 2) ** 2);
-    assert.ok(Math.abs(Math.hypot(x1, y1) - r) < 1e-6 && Math.abs(Math.hypot(x2 - D, y2) - r) < 1e-6, "on both ends");
-    assert.ok(Math.abs(Math.hypot(x1 - fx, y1 - fy) - R) < 1e-6 && Math.abs(Math.hypot(x2 - fx, y2 - fy) - R) < 1e-6, "tangent to the fillet");
-    assert.ok(Math.abs((-fy - R) - n) < 1e-4 || (gap < 0 && R < .02), "the waist: " + (-fy - R) + " for " + n);
-    assert.ok(y1 < 0 && y2 < 0 && Math.abs(x1 + x2 - D) < 1e-6, "symmetric, on the top side");
-  }
-  // the outline's other side (right to left) runs below the line
-  const [, y1b] = ctx.F(40, 0, 19, 19, 0, 0, 19, 19, 9);
-  assert.ok(y1b > 0);
-});
-
-test("an outline with the owner's link draws the fillet (one loop, no corner commands); without it, the old bridge", () => {
-  const ctx = {};
-  vm.createContext(ctx);
-  vm.runInContext([fn("lqgFillet"), fn("lqgContour"), "this.C = lqgContour;"].join("\n"), ctx);
-  const box = (cx) => ({ cx, cy: 22, hw: 21, hh: 21, r: 21, sx: .95, sy: .9 });
-  const soft = ctx.C([box(21), box(66)], [{ t: .6, pull: .8, soft: 1 }, 0], true);
-  assert.equal((soft.match(/M/g) || []).length, 1);
-  assert.ok(!/NaN/.test(soft) && soft.endsWith("Z"));
-  assert.equal((soft.match(/C/g) || []).length, 0, "no cubic bridge");
-  assert.ok((soft.match(/ 0 0 0 /g) || []).length === 2, "two concave fillet arcs");
-  const old = ctx.C([box(21), box(66)], [{ t: .6, pull: .8 }, 0], true);
-  assert.equal((old.match(/C/g) || []).length, 4, "everyone else's: two cubic halves a side");
-});
-
 test("the owner's glass keeps the finger whichever way it goes (no browser pan takes it), only under html.lgnew", () => {
   const rules = css.match(/:root\.lgnew\[data-glass="on"\][^{]*\{touch-action:[^}]*\}/g) || [];
   const none = rules.find(r => r.endsWith("{touch-action:none}")), pany = rules.find(r => r.includes("touch-action:pan-y pinch-zoom"));
@@ -203,53 +152,9 @@ test("the owner's glass keeps the finger whichever way it goes (no browser pan t
   assert.ok(css.includes(':root[data-glass="on"]:not([data-lgoff~="tradebar"]) :is(.cht,.cht-lot){touch-action:pan-y pinch-zoom}'));
 });
 
-// The final review (2026-12-20/21, dark and Aurora): joined glass showed a SECOND RIM - the pressed member's own light (.lg-milk:
-// its inset rim and lit disc) inside the one body, and beside the drawn-out outline while the pair reached out; the trade
-// bar's pressed half drew its own capsule inside the bar. The owner's light leaves the facing end; everyone else's as before.
-test("the owner's joined glass is one body: the pressed light leaves its facing end, the trade bar's half has no rim of its own", () => {
-  const owner = css.match(/:root\.lgnew\[data-glass="on"\] :is\(\.wl-topbar,\.appbar,\.mini-tools,\.ot-steps,\.lw-bar\) \.pressing\.lq-on[^{]*>\.lg-milk\{[^}]*\}/g) || [];
-  assert.equal(owner.length, 4, "the stops, and one mask per facing side (start / end / both)");
-  assert.ok(owner[0].includes("--lc-inner:calc(var(--lc-pad,0px) + var(--lc-r));--lc-outer:calc(var(--lc-pad,0px) + var(--lc-r)*1.5)"),
-    "clear from the end to the cap's centre, back to full across another half radius");
-  for(const r of owner.slice(1)){
-    assert.ok(/var\(--lc-(start|end)-m,var\(--lc-(start|end),#000\)\)/.test(r), "its own (faster) fade, the rim's as the fallback: " + r.slice(0, 120));
-    assert.equal((r.match(/-webkit-mask-image:/g) || []).length, 1); assert.equal((r.match(/(^|[;{])\s*mask-image:/g) || []).length, 1);
-  }
-  assert.ok(owner[1].includes(".lq-prev:not(.lq-next)") && !owner[1].includes("--lc-end"), "a start-side join masks its start alone");
-  assert.ok(owner[2].includes(".lq-next:not(.lq-prev)") && !owner[2].includes("--lc-start"), "an end-side join masks its end alone");
-  assert.ok(owner[3].includes("min(var(--lc-inner),50%)") && owner[3].includes("max(calc(100% - var(--lc-inner)),50%)"), "both sides: each owns its half");
-  // the trade bar's halves (one capsule): the owner's pressed face is light alone, feathered, the bar's rim the only one
+// the trade bar's halves are one capsule: a pressed half's lit face is light alone, feathered, and the bar's rim the only one (2026-12-20/21). How two buttons join: tests/glass-melt.test.mjs
+test("the trade bar's pressed half has no rim of its own", () => {
   const tb = css.match(/:root\.lgnew\[data-glass="on"\] \.chtrade \.cht\.pressing>\.lg-milk\{[^}]*\}/);
   assert.ok(tb && tb[0].includes("box-shadow:none") && tb[0].includes("mask-composite:intersect") && tb[0].includes("-webkit-mask-composite:source-in"), "the trade bar face");
-  // everyone else's: the old rules, untouched
-  assert.ok(css.includes(':root[data-glass="on"] .pressing.lq-on>.lg-milk{\n  --lc-inner:0px;--lc-outer:calc(var(--lc-r)*1.5);'));
   assert.ok(css.includes(':root[data-glass="on"] .cht.pressing>.lg-milk{translate:var(--pdx,0px) var(--pdy,0px);scale:var(--psx,1) var(--psy,1);border-radius:24px}'));
-  assert.ok(css.includes('.lq-on>:is(.lq-depth,.lg-milk,.lq-lens,.lg-sample){\n  --lc-inner:calc(var(--lc-pad,0px) + var(--lc-r)*.65);'));
-});
-
-test("the owner's light hands its facing end over as the square of the rim's fade; everyone else writes no such value", () => {
-  const draw = fn("lqgDraw"), a = draw.indexOf("const side = (link,cls,prop) => {"), b = draw.indexOf("\n      };", a);
-  assert.ok(a > 0 && b > a, "lqgDraw's side()");
-  const make = nu => {
-    const vars = new Map(), cls = new Set();
-    const el = { style: { setProperty: (k, v) => vars.set(k, v), removeProperty: k => vars.delete(k), getPropertyValue: k => vars.get(k) || "" },
-      classList: { toggle: (c, on) => on ? cls.add(c) : cls.delete(c) } };
-    const side = new Function("el", "G", draw.slice(a, b + 9) + "\nreturn side;")(el, { nu });
-    return { el, vars, cls, side };
-  };
-  for(const nu of [true, false]){
-    const t = make(nu);
-    t.side({ draw: .5 }, "lq-next", "--lc-end");
-    assert.equal(t.vars.get("--lc-end"), "rgba(0,0,0,0.500)", "the rim's fade as before");
-    assert.equal(t.vars.get("--lc-end-m"), nu ? "rgba(0,0,0,0.250)" : undefined, nu ? "the owner's light: the square" : "everyone else: none");
-    t.side({ draw: .9 }, "lq-next", "--lc-end");
-    if(nu) assert.equal(t.vars.get("--lc-end-m"), "rgba(0,0,0,0.010)");
-    t.side({ draw: 1 }, "lq-next", "--lc-end");
-    assert.ok(!t.vars.has("--lc-end") && !t.vars.has("--lc-end-m") && t.cls.has("lq-next"), "drawn out: the class's transparent end for both");
-    t.side({ draw: .3 }, "lq-prev", "--lc-start"); t.side(0, "lq-prev", "--lc-start");
-    assert.ok(!t.vars.has("--lc-start") && !t.vars.has("--lc-start-m") && !t.cls.has("lq-prev"), "no link: nothing left");
-  }
-  // let go of the join: lqgGive takes them away with the rest
-  const give = fn("lqgGive");
-  assert.ok(give.includes('el.style.removeProperty("--lc-start-m"); el.style.removeProperty("--lc-end-m");'));
 });
