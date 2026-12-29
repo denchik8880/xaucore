@@ -111,3 +111,13 @@ test('on every phone the lifted drop stays on the screen at the first and the la
   near(fit.inset, 4 * 64 / 62, .01, 'four points in from the bar'); near(fit.min, 75 * 64 / 62, .1, 'and 75 wide');
   for (const vw of [320, 344, 360, 390, 412, 430]) { c.window.innerWidth = vw; const k = c.f(), puff = 1 + o.grow / 384, out = (192 - fit.inset + o.gain / 2) * puff * k; assert.ok(out + .1 <= vw / 2, `${vw}: ${out.toFixed(1)} of ${vw / 2}`); assert.ok(384 * k > vw * .88, 'and the bar is as wide as it was'); }
 });
+
+test('over a grid («Период») it gives the way it flies, up and down as along; a row knows nothing of it', () => {
+  const F = Flow(), ball = x => ({ x, to: x, v: 0 }), mk = free => { const s = { x: ball(57), y: ball(57), w: ball(100), h: ball(100), up: ball(1) }; return [s, F(s, { pt: 1, gain: 16, free })]; }, fly = (free, dx, dy, look) => { const [s, f] = mk(free); f.lift(true); s.x.to += dx; s.y.to += dy; const out = []; for (let i = 0; i < 160; i++) { f.step(1 / 120); out.push(look(f.where(), s)); } return out; };
+  // a square drop: a flight down is a flight along, turned
+  const a = fly(true, 150, 0, w => [w.x, w.y, w.kx, w.ky]), b = fly(true, 0, 150, w => [w.y, w.x, w.ky, w.kx]); a.forEach((v, i) => v.forEach((q, j) => assert.ok(Math.abs(q - b[i][j]) < (j < 2 ? .8 : .02), `${i} ${j}: ${q} ${b[i][j]}`)));
+  const ky = b.map(v => v[2]), kx = b.map(v => v[3]); assert.ok(Math.max(...ky.slice(0, 30)) > 1.05 && Math.min(...kx.slice(0, 30)) < .97, 'setting off it is tall and narrow'); assert.ok(Math.min(...ky.slice(20, 90)) < .97 && Math.max(...kx.slice(20, 90)) > 1.03, 'stopping it is low and wide'); assert.ok(Math.abs(ky.at(-1) - 1) < .002 && Math.abs(b.at(-1)[0] - 207) < .1);
+  const d = fly(true, 150, 150, w => [w.kx, w.ky]); d.forEach(([p, q]) => assert.ok(Math.abs(p - q) < .02, 'on the slant it gives neither way more'));
+  // a row (no `free`): what goes on across it does not count, and nothing is moved up or down
+  const r = fly(false, 150, 0, w => [w.x, w.y, w.kx, w.ky]), q = fly(false, 150, 0, (w, s) => { s.y.to = 57; return [w.x, w.y, w.kx, w.ky]; }); assert.deepEqual(r, q); assert.ok(r.every(v => v[1] === 57)); const across = fly(false, 0, 30, w => [w.kx, w.ky]); assert.ok(across.every(v => v[0] === 1 && v[1] === 1));
+});
