@@ -202,8 +202,7 @@ test('the tab bar is ours with their glass and their drop, and every dial reache
   assert.match(sec('function lgxNavFit(bar){', '\n}\n'), /const tr = navTrackBuild\(bar\.clientWidth, bar\.clientHeight, bs\.map\(b => \{ const l = b\.querySelector\("\.lb"\); return l \? l\.getBoundingClientRect\(\)\.width \/ sc : 0; \}\)\);/);
   const hands = sec('function lgxNavBind(bar){', '\n}\n');
   assert.match(hands, /if\(tb === S\.ui\.tab && !\(tb === "markets" && S\.ui\.marketOpen\) && !\(tb === "more" && S\.ui\.moreView\)\) return;/, 'the tab you are on, as on our bar');
-  assert.match(hands, /Math\.abs\(e\.clientX - \(r\.left \+ r\.width \/ 2\)\) < r\.width \* \.2/, 'pulled up from the middle…');
-  assert.match(hands, /openNavCard\(\);/, '…the account card');
+  assert.ok(!/addEventListener|openNavCard/.test(hands), 'a pull up from its middle opens nothing (user 2026-12-30)');
   // the layers: their drop between our slab and our row; our grey resting pill, our accent, the red «Позиции»
   for (const css of ['.bottomnav.lgx-drop{touch-action:none!important;--glass-accent:var(--nav-on);--glass-pill:var(--nav-rest)}',
     '.bottomnav.lgx-drop .nav-surface{z-index:-1}', '.bottomnav.lgx-drop button>.ic{color:inherit}',

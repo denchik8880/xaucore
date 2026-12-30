@@ -17,7 +17,7 @@ const CODE = sec('function xcSession(){', 'async function xcApi(') + sec('functi
   + sec('function finishBoot(){', '/* THE MARKET OPENS') + sec('function bootMarket(go){', 'function genScreen(p){');
 
 // a device: its storage, a server that answers when told to
-function device({ cache, server, lease = 'mine', look = null, hidden = false }) {
+function device({ cache, server, lease = 'mine', look = null, hidden = false, cover = false }) {
   const store = new Map([['xc_state_U1', cache ? JSON.stringify(cache) : null]].filter(e => e[1])); if (look) store.set('xc_ownlook', JSON.stringify(look));
   const log = { renders: [], puts: [], asked: [], toasts: [], writes: 0, loops: 0, follow: 0, moved: 0 }, open = []; let probe = null;
   const later = make => new Promise((res, rej) => open.push(() => { try { res(make()); } catch (e) { rej(e); } }));
@@ -25,7 +25,7 @@ function device({ cache, server, lease = 'mine', look = null, hidden = false }) 
     console: { warn() {}, error() {} }, JSON, Math, Date, Promise, Set, Map, Object, encodeURIComponent, location: { search: '' }, window: {}, setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1,
     L: x => x, S: null, LS_KEY: 'xc_state_U1', XC: { token: 'T', uid: 'U1', sid: 'a', _session: 0, rev: 0, follower: false, booted: false },
     localStorage: { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => { log.writes++; store.set(k, String(v)); }, removeItem: k => store.delete(k) },
-    document: { hidden, visibilityState: hidden ? 'hidden' : 'visible', getElementById: () => null }, app: () => ({}), toast: (k, m) => log.toasts.push(m),
+    document: { hidden, visibilityState: hidden ? 'hidden' : 'visible', getElementById: () => null, documentElement: { classList: { contains: k => cover && k === 'booting' } } }, app: () => ({}), glassOn: () => false, lgxSupported: () => false, toast: (k, m) => log.toasts.push(m),
     _xcOwner: null, _xcPreview: null, _xcLook: false, _simBusy: null, _loopRunning: false, _rowVer: 0, tradingLocked: () => false,
     calWanted: () => true, calDue: () => false, profBoot() {}, migrateState() {}, normalizeState() {}, authPlain() {}, syncBadge() {}, wireLifecycle() {}, histFlush() {}, histBackfill() {}, DEFAULTS: () => ({ version: 5 }), seedMarket() {},
     anchorClockToReal: () => log.moved, startLoop() { log.loops++; }, xcStartLivePublish() {}, xcReleaseAfterPush() {}, xcBecomeFollower() { log.follow++; ctx.XC.follower = true; ctx.xcSafeRender(); }, xcAdoptServer() {}, stateJSON: () => JSON.stringify(ctx.S),
@@ -37,7 +37,9 @@ function device({ cache, server, lease = 'mine', look = null, hidden = false }) 
       return later(() => { if (p === '/api/me') return { id: 'U1' }; if (server === 'down') throw Object.assign(new Error('off'), { status: 0 });
         const have = +(/have=(\d+)/.exec(p) || [0, 0])[1]; return have === server.rev ? { same: true, state: null, rev: server.rev } : { state: JSON.parse(JSON.stringify(server.state)), rev: server.rev }; }); }
   });
+  if (cover) Object.assign(ctx, { requestAnimationFrame: f => setImmediate(f), setTimeout: (f, ms) => { if (ms === 0) setImmediate(f); return 1; } });
   vm.runInContext(CODE + '\nglobalThis.save = save; globalThis.saveNow = saveNow; globalThis.guardLock = guardLock;', ctx);
+  if (cover) ctx.bootTabs = () => ({ remove() {} });
   const boot = ctx.bootAfterAuth(), tick = () => new Promise(r => setImmediate(r));
   const answer = async () => { for (let k = 0; k < 40; k++) { await tick(); while (open.length) open.shift()(); } await boot; await tick(); };
   return { ctx, log, answer, store };
@@ -82,26 +84,13 @@ test('no early picture without a copy that is surely this account\'s; an idle ac
   const d = device({ cache: copy('mine', 7), server: { rev: 7, state: copy('mine', 7) } }); d.log.moved = 3; await d.answer(); assert.equal(d.log.renders.length, 2);
 });
 
-// («так же виснет при заходе»: the first visit to a tab took three times as long as the next ones)
-test('every tab is opened once behind the opening, the one that was open last; the opening waits for it, and only for it', async () => {
-  const code = sec('const WARM_MS = ', '/* After a successful auth: identify the account');
-  const run = async (tab, over = {}) => {
-    let now = 0; const seen = [], html = new Set(['booting']);
-    const ctx = vm.createContext({ console: { warn() {} }, Promise, Set, Map, performance: { now: () => now }, setTimeout: (f, ms) => setImmediate(f), requestAnimationFrame: f => setImmediate(f), modalEl: null,
-      document: { documentElement: { classList: { contains: k => html.has(k) } } }, app: () => ({ offsetHeight: 1 }), glassOn: () => true, lgxSupported: () => true, lgxLoad: async () => ({}),
-      CALMQ: { jobs: new Map([['sheets', { fn() { seen.push('SHEETS'); } }], ['drop1', { n: 0, fn() { seen.push('lens'); return ++this.n < 9; } }]]) },
-      render() { now += over.cost || 40; seen.push(ctx.S.ui.tab + (ctx.S.ui.tab === 'markets' && ctx.S.ui.marketOpen ? '+' : '')); if (over.fail === ctx.S.ui.tab) throw new Error('x'); }, S: { ui: { tab, marketOpen: !!over.open, moreView: null } } });
-    vm.runInContext(code, ctx); if (over.gone) html.clear(); await ctx.bootWarm(); return { seen: seen.join(' '), ui: { ...ctx.S.ui } };
-  };
-  let r = await run('markets', { open: true }); assert.equal(r.seen, 'positions more prefs markets chart markets+ lens lens lens'); assert.deepEqual(r.ui, { tab: 'markets', marketOpen: true, moreView: null });
-  r = await run('more'); assert.equal(r.seen, 'positions prefs markets chart more lens lens lens'); assert.equal(r.ui.tab, 'more');
-  r = await run('history'); assert.ok(!r.seen.includes('positions')); assert.equal(r.ui.tab, 'history');
-  r = await run('markets', { cost: 300 }); assert.equal(r.seen.split(' ').filter(x => x !== 'lens').join(' '), 'positions more markets', 'a slow phone does what fits');
-  r = await run('markets', { fail: 'more' }); assert.equal(r.ui.tab, 'markets', 'a page that fails is left alone'); assert.ok(r.seen.includes('prefs'));
-  assert.equal((await run('markets', { gone: true })).seen, '', 'nothing once the opening is gone');
-  assert.match(sec('(function bootOpen(){', '})();'), /if\(XC\._warmP\) XC\._warmP\.then\(show, show\); else show\(\);/);
-  assert.equal((sec('async function bootAfterAuth(){', 'async function xcAdoptServer').match(/if\(XC\._warmP\)\{ await XC\._warmP;/g) || []).length, 2, 'the market starts on the tab that is open, not on one being warmed');
-  assert.match(sec('function calmNow(){', '\n}\n'), /now - CALMQ\.hand > 2200/, 'quiet work keeps out of the pauses between taps');
+// (what is drawn behind the opening before the first screen: first-touch.test.mjs)
+test('behind the opening the same: one picture of the own copy, the server\'s answer waits for it, the market starts on it', async () => {
+  const d = device({ cache: copy('mine', 7), server: { rev: 7, state: copy('mine', 7) }, cover: true }); assert.equal(d.log.renders.length, 0, 'the other tabs go first'); const S0 = d.ctx.S;
+  await d.answer(); assert.deepEqual(d.log.renders, ['["mine","markets",true]'], 'once, before the market starts'); assert.equal(d.ctx.S, S0); assert.equal(d.log.loops, 1); assert.equal(d.ctx.XC._drawn, false); assert.equal(d.ctx.XC._warmP, null);
+  const n = device({ cache: copy('old', 7), server: { rev: 9, state: copy('newer', 9, 'more') }, cover: true }); await n.answer(); assert.equal(n.ctx.S.who, 'newer'); assert.match(n.log.renders.at(-1), /^\["newer","markets",/, 'on the screen this device had open'); assert.equal(n.log.loops, 1);
+  const f = device({ cache: copy('old', 7), server: { rev: 9, state: copy('theirs', 9, 'more') }, lease: 'other', cover: true }); await f.answer(); assert.equal(f.ctx.S.who, 'theirs'); assert.equal(f.log.follow, 1); assert.match(f.log.renders.at(-1), /^\["theirs","markets",/);
+  assert.match(sec('function calmNow(){', '\n}\n'), /now - CALMQ\.open > 2200 && now - CALMQ\.hand > 2200/, 'quiet work keeps out of the pauses between taps, and away from the first one');
 });
 
 test('the owner\'s look is there from the first picture, and the market waits for the server to say so', async () => {

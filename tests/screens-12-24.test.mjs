@@ -36,7 +36,7 @@ test('«Назад» comes back to the place in the list one left, the phone\'s 
 });
 
 test('Back on «Восстановление пароля» goes to the sign-in, with the e-mail typed there', () => {
-  let clicked = 0; const c = vm.createContext({ _exitDlg: null, _navCard: null, _lqM: {}, _otMenu: null, _lotList: null, modalEl: null, _chartFull: false, S: null, XC: {}, document: { getElementById: id => id === 'rs-back' ? { click() { clicked++; } } : null, querySelector: () => null } });
+  let clicked = 0; const c = vm.createContext({ _exitDlg: null, _lqM: {}, _otMenu: null, _lotList: null, modalEl: null, _chartFull: false, S: null, XC: {}, document: { getElementById: id => id === 'rs-back' ? { click() { clicked++; } } : null, querySelector: () => null } });
   vm.runInContext(sec('function backStep(){', '\n}\n') + '\n}', c); assert.equal(c.backStep(), true); assert.equal(clicked, 1, 'it left the site before');
   const f = sec('function screenReset(msg, kind){', '\n}\n'); assert.match(f, /back\.onclick = \(\)=>\{[^\n]*_emTyped = m;[^\n]*_authMode = "login";/);
 });
@@ -62,7 +62,7 @@ test('a message of glass that outlives the glass fades flat; what was said of an
   const jobs = [], mk = () => ({ className: '', style: { setProperty() {} }, classList: { add() {} }, appendChild() {}, remove() { this.gone = true; }, offsetWidth: 300, offsetHeight: 40 }), made = [];
   const w = { kids: [], appendChild(t) { this.kids.push(t); }, replaceChildren() { this.kids.length = 0; } }, root = { dataset: { glass: 'on' } }, melted = [];
   const c = vm.createContext({ document: { documentElement: root, getElementById: id => id === 'toasts' ? w : null, createElement: () => { const e = mk(); made.push(e); return e; } }, glassOn: () => true, _sim: null, remoteSaid() {}, remoteRefused() {}, lgGlass() {}, toastMat: (t, inn) => melted.push(inn),
-    requestAnimationFrame() {}, setTimeout: (f, ms) => jobs.push([f, ms]), _lqM: {}, lqMenuClose() {}, otMenuClose() {}, closeLotList() {}, _navCard: null, modalEl: null });
+    requestAnimationFrame() {}, setTimeout: (f, ms) => jobs.push([f, ms]), _lqM: {}, lqMenuClose() {}, otMenuClose() {}, closeLotList() {}, modalEl: null });
   vm.runInContext(sec('function toast(kind, msg, done){', '\n}\n') + '\n}\n' + sec('function uiAllClose(){', '\n}\n') + '\n}', c);
   c.toast('', 'Сохраняем счёт перед выходом…'); root.dataset.glass = 'off'; jobs.shift()[0]();
   assert.deepEqual(melted, [], 'not melted as glass: it swelled over the edges as a black strip'); assert.equal(made[0].style.opacity, '0');

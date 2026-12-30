@@ -9,7 +9,7 @@ function section(start, end) {
   assert.ok(a >= 0 && b > a, `Actual navigation section exists: ${start}`);
   return html.slice(a, b);
 }
-const core = section('const NAV_TABS =', 'let _navCard =');
+const core = section('const NAV_TABS =', '// Measure captions in the preview\'s local');
 const fit = section('function navFit(bar){', 'const NAV_OPTICS =');
 const bind = section('function navBind(bar){', '// a finger lifted outside everything');
 const markup = section('function bottomNav(){', '/* =========================================================================\n   Event binding');
@@ -18,7 +18,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 const PREVIEW_LABELS = [33.8125, 44.875, 45.5625, 42.203125, 21.53125];
 
 function harness({ width = 384, height = 64, labels = [34, 42, 43, 55, 50], viewport = width + 16, dataset } = {}) {
-  const raf = new Map(), counters = { layout: 0, ranges: 0, cards: 0, nav: [] };
+  const raf = new Map(), counters = { layout: 0, ranges: 0, nav: [] };
   let now = 100, nextRaf = 0, currentBar;
   function style() {
     const values = new Map();
@@ -41,7 +41,6 @@ function harness({ width = 384, height = 64, labels = [34, 42, 43, 55, 50], view
       steps: dt => Math.max(1, Math.ceil(dt * 240 - 1e-6)) },
     nav: tab => { counters.nav.push(tab); ctx.S.ui.tab = tab; },
     navLens() {}, navOpticsBind() {}, lgGlass() {}, navLoss: () => false,
-    openNavCard: () => { counters.cards++; },
     document: {
       documentElement: { style: style(), dataset, get clientWidth() { return ctx.window.innerWidth; } },
       fonts: { status: 'loaded' },
@@ -494,7 +493,7 @@ test('every optical letter and icon has the theme accent, with colour restricted
   }
 });
 
-test('pointer cancel returns to the selected tab and the upward middle gesture still opens its card', () => {
+test('pointer cancel returns to the selected tab; a finger pulled up from the middle picks its tab as from anywhere else', () => {
   const { a, bar, counters } = harness();
   bar.onpointerdown({ button: 0, pointerId: 1, clientX: 300, clientY: 500 });
   Object.assign(a.NB, { a: 2.6, b: 3.6 });
@@ -502,7 +501,8 @@ test('pointer cancel returns to the selected tab and the upward middle gesture s
   assert.equal(a.NB.drag, null); assert.equal(a.NB.target, 1); assert.equal(counters.nav.length, 0);
   bar.onpointerdown({ button: 0, pointerId: 2, clientX: 212.5, clientY: 500 });
   bar.onpointermove({ pointerId: 2, clientX: 212.5, clientY: 460 });
-  assert.equal(a.NB.drag, null); assert.equal(counters.cards, 1);
+  assert.ok(a.NB.drag, 'still held'); bar.onpointerup({ pointerId: 2 });
+  assert.equal(a.NB.drag, null); assert.deepEqual(counters.nav, ['positions']);
 });
 
 test('a screen rebuilt mid-gesture keeps its pointer and refreshes the cached rectangle', () => {

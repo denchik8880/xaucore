@@ -34,7 +34,7 @@ test('work ahead waits for the opening to end, runs piece by piece, and stops', 
   assert.equal(at.length, 0, 'nothing under the opening');
   c.opened(); c.run(3000);
   assert.equal(at.length, 3);
-  assert.ok(at[0] >= 3500, 'half a second after it');
+  assert.ok(at[0] >= 5200, 'two seconds after it and more: half a second was just when the first finger comes (2026-12-30)');
   assert.ok(at[1] > at[0] && at[2] > at[1], 'a piece each time, the page free between them');
   assert.equal(c.timers.length, 0, 'the queue sleeps once it is empty');
 });
@@ -43,7 +43,7 @@ test('work ahead waits for the opening to end, runs piece by piece, and stops', 
 test('a finger down holds all of it, and two seconds after it lifts; so do a scroll and a window opening', () => {
   const c = page(), at = [];
   c.opened(); c.run(1); c.calmDo('a', () => { at.push(c.t); return true; });
-  c.run(1500);
+  c.run(3500);
   const n = at.length; assert.ok(n > 3);
   c.down(); const t0 = c.t; c.run(2000); assert.equal(at.length, n, 'never under a finger');
   c.up(); c.run(2150); assert.equal(at.length, n, 'nor right after it, nor before the next tap');
@@ -58,7 +58,7 @@ test('a piece may be asked for later, asked again it takes the first one\'s plac
   c.opened(); c.run(1);
   c.calmDo('later', () => { log.push('old'); }, 2500); c.calmDo('later', () => { log.push('new'); }, 2500);
   c.calmDo('bad', () => { throw new Error('x'); });
-  c.run(2000); assert.deepEqual(log, ['err']);
+  c.run(2480); assert.deepEqual(log, ['err']);
   c.run(1500); assert.deepEqual(log, ['err', 'new']);
   assert.equal(c.Q.jobs.size, 0);
 });

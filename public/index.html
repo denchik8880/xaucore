@@ -29,7 +29,7 @@ try{if(localStorage.getItem("xc_glass_v")!==LG_PRESET_VERSION){["xc_glass_clear_
 document.documentElement.classList.add("booting");try{localStorage.removeItem("xc_lgmk");document.documentElement.classList.add("lgnew")}catch(e){}(function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b0d12");})();</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<!-- (the tab bar's drop: asked for beside the page, not after its script has run - the opening grinds it, bootWarm) -->
+<!-- (the tab bar's drop: asked for beside the page, not after its script has run - the opening needs it, bootDraw) -->
 <link rel="modulepreload" href="/vendor/liquid-glass/liquid-glass.js">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2025,37 +2025,6 @@ html.route-wallet{background:#0c0a08}
 
 :root{--mc:calc(.74 * var(--lgh,1))}
 :root[data-theme="dark"]{--mc:calc(.42 * var(--lgh,1))}
-/* the tab bar OPENS into a card (user: «про 9 секунду … можно ее раскрывать и там что бы еще какая-то информация была
-   написана» — video 1, 9–12 s: the bar grows up into a big glass card with a grabber and shrinks back). Swipe the
-   bar up; a tap beside it, the grabber or a swipe down closes it. It holds the account at a glance, live. */
-body.navcard-open .bottomnav{opacity:0;pointer-events:none}            /* while it grows / shrinks navCardRun cross-fades it inline */
-.nav-card-catch{position:fixed;inset:0;z-index:88}
-.nav-card{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100% - 28px);max-width:500px;z-index:89;
-  box-sizing:border-box;padding:8px 18px 14px;border-radius:28px;overflow:hidden;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;isolation:isolate;
-  background:color-mix(in srgb,var(--nav-glass),var(--sheet-glass,var(--card)) calc(var(--ncp,1) * 100%));-webkit-backdrop-filter:blur(calc(24px * max(.9, var(--lgsb,1)))) saturate(1.4);backdrop-filter:blur(calc(24px * max(.9, var(--lgsb,1)))) saturate(1.4);   /* its figures read even at «Кристалл» */
-  box-shadow:var(--lg-lift3),var(--lg-body);opacity:0}
-.nav-card.shown{opacity:1}
-.nav-card>*{opacity:var(--ncc,1);transform:translateY(calc((1 - var(--ncc,1)) * 10px))}   /* its content rises into place as it grows */
-/* the card opens with a swipe up from the middle of the bar — no handle shows it (user: «убери язычок … пусть люди
-   сами думают как открыть») */
-.nav-card::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
-  background:linear-gradient(var(--lit-a,151deg),var(--lg-rim) 0%,transparent 27%,var(--lg-rimd) 50%,transparent 73%,var(--lg-rim2) 100%);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-.nav-card .grab{display:block;width:40px;height:5px;margin:0 auto 12px;padding:0;border:0;border-radius:3px;background:var(--ink3);opacity:.55}
-.nav-card .nc-sym{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;font-weight:600}
-.nav-card .nc-q{display:flex;gap:10px;margin-top:8px}
-.nav-card .nc-q span{flex:1;padding:7px 10px;border-radius:12px;background:var(--sheet-card,var(--bg));font-size:12px;color:var(--ink2);display:flex;justify-content:space-between;align-items:baseline}
-.nav-card .nc-q b{font-size:15px;font-weight:600}
-.nav-card .nc-q .s b{color:var(--red-ink)}.nav-card .nc-q .b b{color:var(--green-ink)}
-.nav-card .nc-meta{margin-top:8px;font-size:12px;color:var(--ink3);display:flex;justify-content:space-between}
-.nav-card .nc-rows{margin-top:10px;padding-top:6px;border-top:1px solid var(--line)}
-.nav-card .nc-h{margin:2px 0 2px;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3)}
-.nav-card .nc-rows div{display:flex;justify-content:space-between;padding:4px 0;font-size:13.5px}
-.nav-card .nc-rows div span:first-child{color:var(--ink2)}
-.nav-card .nc-rows .pos{color:var(--green-ink)}.nav-card .nc-rows .neg{color:var(--red-ink)}
-.nav-card .nc-cnt{display:flex;gap:8px;margin-top:10px}
-.nav-card .nc-cnt span{flex:1;text-align:center;padding:8px 0;border-radius:12px;background:var(--sheet-card,var(--bg));font-size:13px;color:var(--ink2)}
-.nav-card .nc-cnt b{color:var(--ink);font-weight:600;margin-left:6px}
 /* «Настройки стекла»: one switch per feature */
 .lg-set{margin-top:8px}
 /* the clarity slider, iOS 26 — one to one with the user's video 3 (measured: a 6 px track, a white pill knob 36×24;
@@ -3080,8 +3049,8 @@ button.switch::after{content:"";position:absolute;inset:-9px -6px}   /* (a finge
 @property --lit-a{syntax:"*";inherits:false}
 @property --lit-x{syntax:"*";inherits:false}
 @property --lit-y{syntax:"*";inherits:false}
-:is(.nav-bub,.nav-lens,.chfs,.chzoom button,.chpill,.chlast,.g3d-side,.g3d-face,.g3d-spec,.appbar .ttl,.bignew,.fabnew,.toast,.chartinfo,.appbar .iconbtn,.wl-logo,.sub-lens,.seg-lens,.lw-lens,.mq-lens,.mini-tools button,.sheet .close,.sub-bub,.nav-card,.chtrade)::before,
-:is(.nav-bub,.nav-lens,.chfs,.chzoom button,.chpill,.chlast,.g3d-side,.g3d-face,.g3d-spec,.appbar .ttl,.bignew,.fabnew,.toast,.chartinfo,.appbar .iconbtn,.wl-logo,.sub-lens,.seg-lens,.lw-lens,.mq-lens,.mini-tools button,.sheet .close,.sub-bub,.nav-card,.chtrade)::after{--lit-a:inherit;--lit-x:inherit;--lit-y:inherit}
+:is(.nav-bub,.nav-lens,.chfs,.chzoom button,.chpill,.chlast,.g3d-side,.g3d-face,.g3d-spec,.appbar .ttl,.bignew,.fabnew,.toast,.chartinfo,.appbar .iconbtn,.wl-logo,.sub-lens,.seg-lens,.lw-lens,.mq-lens,.mini-tools button,.sheet .close,.sub-bub,.chtrade)::before,
+:is(.nav-bub,.nav-lens,.chfs,.chzoom button,.chpill,.chlast,.g3d-side,.g3d-face,.g3d-spec,.appbar .ttl,.bignew,.fabnew,.toast,.chartinfo,.appbar .iconbtn,.wl-logo,.sub-lens,.seg-lens,.lw-lens,.mq-lens,.mini-tools button,.sheet .close,.sub-bub,.chtrade)::after{--lit-a:inherit;--lit-x:inherit;--lit-y:inherit}
 #boot{position:fixed;inset:0;z-index:2147483000;background:#0b0d12;
   -webkit-mask:radial-gradient(circle at 50% calc(50% - 22px),transparent calc(var(--bt-r) - 90px),#000 var(--bt-r));
   mask:radial-gradient(circle at 50% calc(50% - 22px),transparent calc(var(--bt-r) - 90px),#000 var(--bt-r))}
@@ -3490,9 +3459,9 @@ body.trade-locked .closepos{opacity:.5;pointer-events:none}
 .sheet.mc-sheet{text-align:center}
 /* …and every other window that opens over that page's green, blue and orange tiles, the card the bar is pulled up into too (2026-12-24: over them
    «Сумма», «Доллар США», the news' dates and figures could not be read, 1.1-1.9 to 1 in the dark theme) */
-:root[data-glass="on"]:not([data-lgoff~="sheets"]) body.on-more :is(.sheet:not(.ot-sheet):not(.sheet-dark):not(.am-sheet),.nav-card){--sheet-glass:color-mix(in srgb,rgba(255,255,255,.88),var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%)));--sheet-card:rgba(255,255,255,.62)}
-:root[data-theme="dark"][data-glass="on"]:not([data-lgoff~="sheets"]) body.on-more :is(.sheet:not(.ot-sheet):not(.sheet-dark):not(.am-sheet),.nav-card){--sheet-glass:color-mix(in srgb,rgba(26,26,29,.9),var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%)));--sheet-card:rgba(255,255,255,.1)}
-:root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="sheets"]) body.on-more :is(.sheet:not(.ot-sheet):not(.sheet-dark):not(.am-sheet),.nav-card){--sheet-glass:color-mix(in srgb,rgba(30,34,60,.9),var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%)))}
+:root[data-glass="on"]:not([data-lgoff~="sheets"]) body.on-more .sheet:not(.ot-sheet):not(.sheet-dark):not(.am-sheet){--sheet-glass:color-mix(in srgb,rgba(255,255,255,.88),var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%)));--sheet-card:rgba(255,255,255,.62)}
+:root[data-theme="dark"][data-glass="on"]:not([data-lgoff~="sheets"]) body.on-more .sheet:not(.ot-sheet):not(.sheet-dark):not(.am-sheet){--sheet-glass:color-mix(in srgb,rgba(26,26,29,.9),var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%)));--sheet-card:rgba(255,255,255,.1)}
+:root[data-theme="dark"][data-tone="aurora"][data-glass="on"]:not([data-lgoff~="sheets"]) body.on-more .sheet:not(.ot-sheet):not(.sheet-dark):not(.am-sheet){--sheet-glass:color-mix(in srgb,rgba(30,34,60,.9),var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%)))}
 /* a read over the colourful card: the pane is denser than the rest (as «О приложении»), still glass */
 :root[data-glass="on"]:not([data-lgoff~="sheets"]) .sheet.mc-sheet{--sheet-glass:color-mix(in srgb,rgba(255,255,255,.88),var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%)));--sheet-card:rgba(255,255,255,.62)}
 :root[data-theme="dark"][data-glass="on"]:not([data-lgoff~="sheets"]) .sheet.mc-sheet{--sheet-glass:color-mix(in srgb,rgba(26,26,29,.9),var(--lg-dim,#000) calc(var(--lgt,0) * var(--lgtm,50%)));--sheet-card:rgba(255,255,255,.1)}
@@ -13636,16 +13605,24 @@ let modalEl = null, OT = null, _otMenu = null, _lotList = null;                 
    worker as their own text and name nothing outside themselves. cardGl: the program made ready -> { gl, u: the places of its numbers }, null: there is none */
 function cardGl(cv, GLSL, names, post, ready){
   const gl = cv.getContext("webgl2", { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true }), g = { gl, u: null }; if(!gl){ post({ ok: false }); return g; }
-  const start = () => {
-    const p = gl.createProgram(), sh = (t, x) => { const a = gl.createShader(t); gl.shaderSource(a, x); gl.compileShader(a); gl.attachShader(p, a); };
-    sh(gl.VERTEX_SHADER, "#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}"); sh(gl.FRAGMENT_SHADER, GLSL); gl.linkProgram(p); made(p, gl.getExtension("KHR_parallel_shader_compile"));
+  // (on the page by the clock: behind the opening its frames are far apart. The bar's program and the rows' are one and the same: made at once it is made twice, the second time after the first it comes out of the
+  // browser's memory, so there they stand in a line. In a worker each is alone)
+  const page = typeof document !== "undefined", soon = f => page ? setTimeout(f, 8) : requestAnimationFrame(f), line = globalThis.cardLine || (globalThis.cardLine = new Map());
+  const next = () => { const L = line.get(GLSL); if(L && L.length) L.shift()(); else line.delete(GLSL); }, begin = () => { try{ make(); }catch(e){ next(); post({ ok: false, why: String(e) }); } };
+  const start = () => { const L = line.get(GLSL); if(L) L.push(begin); else{ line.set(GLSL, []); begin(); } };
+  const make = () => {
+    // (the extension before the program: only then does the browser itself keep an eye on it, and to ask costs nothing. Taken after it, every question went to the graphics process and stood in its queue, 70-220 ms
+    // under the first taps, 2026-12-30. Where there is none, a fence tells when that queue has come to the program)
+    const par = gl.getExtension("KHR_parallel_shader_compile"), p = gl.createProgram(), sh = (t, x) => { const a = gl.createShader(t); gl.shaderSource(a, x); gl.compileShader(a); gl.attachShader(p, a); };
+    sh(gl.VERTEX_SHADER, "#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}"); sh(gl.FRAGMENT_SHADER, GLSL); gl.linkProgram(p); const by = par ? null : gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); soon(() => made(p, par, by));
   };
-  const made = (p, par) => {                                       // (asked for too soon, the answer is waited for: 50-150 ms of a phone)
-    if(gl.isContextLost()) return; if(par && !gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR)) return requestAnimationFrame(() => made(p, par));
-    if(!gl.getProgramParameter(p, gl.LINK_STATUS)) return post({ ok: false, why: gl.getProgramInfoLog(p) + " " + gl.getAttachedShaders(p).map(x => gl.getShaderInfoLog(x)).join(" ") });
+  const made = (p, par, by) => {                                   // (asked for too soon, the answer is waited for: 50-150 ms of a phone)
+    if(gl.isContextLost()) return next(); if(par ? !gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR) : by && gl.getSyncParameter(by, gl.SYNC_STATUS) !== gl.SIGNALED) return soon(() => made(p, par, by));
+    if(!gl.getProgramParameter(p, gl.LINK_STATUS)){ post({ ok: false, why: gl.getProgramInfoLog(p) + " " + gl.getAttachedShaders(p).map(x => gl.getShaderInfoLog(x)).join(" ") }); return next(); }
     gl.useProgram(p); const u = {}; for(const n of names) u[n] = gl.getUniformLocation(p, n);
     gl.viewport(0, 0, cv.width, cv.height); if(ready) ready(gl, u); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);   // (drawn once, unseen: some cards make a program ready only as it is used)
-    g.u = u; requestAnimationFrame(() => { if(g.u === u) post({ ok: true }); });   // (told once a frame of its own has come: a browser that gives a worker none would show nothing of it)
+    g.u = u; if(page) post({ ok: true }); else requestAnimationFrame(() => { if(g.u === u) post({ ok: true }); });   // (a worker tells it once a frame of its own has come: a browser that gives it none would show nothing of it)
+    next();
   };
   if(cv.addEventListener){ cv.addEventListener("webglcontextlost", e => { e.preventDefault(); g.u = null; post({ ok: false }); }); cv.addEventListener("webglcontextrestored", start); }
   start(); return g;
@@ -13768,13 +13745,14 @@ function ctCard(post, GLSL){
     else if(m.k === "down"){ on = false; if(raf){ cancelAnimationFrame(raf); raf = 0; } }
   };
 }
-// two of them: a second switch may be tapped while the first one is still settling; a third one, and everything until they are ready, is drawn by the page as before
+// two of them: a second switch may be tapped while the first one is still settling; a third one, and everything until they are ready, is drawn by the page as before (they are made in a calm moment, never under
+// the finger that would need them: lgxCards)
 const _ctCards = [];
 function ctCards(n = 2){ while(_ctCards.length < n) _ctCards.push(cardMake(ctCard, CT_GLSL, [ctFlow])); return _ctCards; }
 const ctAsk = b => ({ held: b.flow.held, hand: b.flow.hand, stay: b.flow.stay, top: b.o.top });
 function ctCardOn(b){
   if(typeof cardMake !== "function") return false;
-  const g = ctCards().find(g => g.ok && !g.of), el = b.el; if(!g) return false;
+  const g = _ctCards.find(g => g.ok && !g.of), el = b.el; if(!g) return false;
   const w = el.offsetWidth, h = el.offsetHeight, q = el.getBoundingClientRect(); if(!w || !h || !q.width) return false;
   const z = q.width / w, R = devicePixelRatio || 1, s = z * R, m = 28, slider = b.kind === 1, hh = slider ? 46 : 28, fit = v => (Math.round(v * R) / R), x0 = (fit(q.left - m * z) - q.left) / z, y0 = (fit(q.top + q.height / 2 - (hh / 2 + m) * z) - q.top) / z;
   const st = getComputedStyle(el), v = n => cardInk(st.getPropertyValue(n)), cw = Math.ceil((w + 2 * m) * s), ch = Math.ceil((hh + 2 * m) * s);
@@ -14498,7 +14476,7 @@ function lqLens(pop, off){
 const _lqRims = new Map();
 function lqRim(R, night){
   const k = Math.min(3, Math.max(1, devicePixelRatio || 1)), K = Math.ceil(Math.max(R, 16)) + 2, key = [R, night, k, LG_UI.line, LG_UI.light, LG_UI.dark].join(); let v = _lqRims.get(key); if(v) return v;
-  const n = Math.round((2 * K + 2) * k), c = document.createElement("canvas"); c.width = c.height = n; const x = c.getContext("2d"), im = x.createImageData(n, n), q = im.data, half = K, U = k > 2 ? 1 : 2;
+  const n = Math.round((2 * K + 2) * k), c = document.createElement("canvas"); c.width = c.height = n; const x = c.getContext("2d", { willReadFrequently: true }), im = x.createImageData(n, n), q = im.data, half = K, U = k > 2 ? 1 : 2;
   for(let j = 0; j < n; j++) for(let i = 0; i < n; i++){
     let A = 0, B = 0; for(let u = 0; u < U * U; u++){                // (its lines are thinner than a pixel of a plain screen)
       const px = (i + (u % U + .5) / U) / k - 1 - half, py = (j + (Math.floor(u / U) + .5) / U) / k - 1 - half, qx = Math.abs(px) - half + R, qy = Math.abs(py) - half + R, ox = Math.max(qx, 0), oy = Math.max(qy, 0), l = Math.hypot(ox, oy), d = R - l - Math.min(Math.max(qx, qy), 0); if(d > 15 || d < -1) continue;
@@ -15491,7 +15469,7 @@ function thLensMap(){
   if(_thMap) return _thMap;
   const O = NAV_OPTICS, N = TH_MAP, R0 = TH_D * (1 + thLift()) / 2, G = O.gmax;
   const c = document.createElement("canvas"); c.width = N; c.height = N;
-  const g = c.getContext("2d"), img = g.createImageData(N, N), px = img.data;
+  const g = c.getContext("2d", { willReadFrequently: true }), img = g.createImageData(N, N), px = img.data;
   for(let y = 0; y < N; y++) for(let x = 0; x < N; x++){
     // navLensMap's field on the knob's round box (u, v: ±1 at the lifted knob's rim)
     const u = (x + .5 - N / 2) / R0, v = (y + .5 - N / 2) / R0, pull = Math.min(G, Math.pow(Math.hypot(u, v), O.gamma)), i = (y * N + x) * 4;
@@ -15869,13 +15847,14 @@ function sheetWarm(){
   const steps = [() => { one("am-sheet", "amodal", appMenuMarkup()); },
     () => { const keep = OT; try{ OT = otNew(); if(OT.G) one("ot-sheet ot-g", "", otMarkup()); }finally{ OT = keep; } }];
   /* …AND THE OTHER TABS (124, 2026-12-25): the first look at «Графики», «Позиции», «Мой cTrader» and «Настройки» shaped all of their writing and cut the lenses of their buttons in the
-     tap itself - 160-330 ms at a phone's pace, against 50-80 the second time. Each is laid out once, unseen, in a calm moment of its own; its names and acts are left out, nothing is kept */
+     tap itself - 160-330 ms at a phone's pace, against 50-80 the second time. Each is laid out once, unseen, in a calm moment of its own; its names and acts are left out, nothing is kept.
+     (Not when the opening has drawn them all, bootTabs: this is for another language, theme or width, and for a way in without a copy of one's own) */
   const page = html => {
     const d = document.createElement("div"); d.inert = true; d.setAttribute("aria-hidden", "true"); d.style.cssText = `position:fixed;left:0;top:0;width:${vpW()}px;height:100%;overflow:hidden;visibility:hidden;pointer-events:none`;
     d.innerHTML = html.replace(/ (?:id|data-act|data-nav|data-sub|for)="[^"]*"/g, ""); document.body.append(d);
     try{ pageGlass(d); const g = [...d.querySelectorAll(".chfs, .chzoom button, .chpill, .chlast")].map(b => [b, b.offsetWidth, b.offsetHeight]); for(const [b, w, h] of g) if(w) lgGlass(b, w, h); }finally{ d.remove(); lgPrune(); }
   };
-  for(const [t, html] of [["chart", screenChart], ["positions", () => screenTrades("positions")], ["more", screenMore], ["prefs", screenPrefs]]) steps.push(() => { if(S && S.ui && S.ui.tab !== t) page(html()); });
+  if(_tabsDrawn !== k) for(const [t, html] of [["chart", screenChart], ["positions", () => screenTrades("positions")], ["more", screenMore], ["prefs", screenPrefs]]) steps.push(() => { if(S && S.ui && S.ui.tab !== t) page(html()); });
   // (2026-12-22, the first tap: each piece in a calm moment of its own, the tab bar's lenses first - it was all one task of
   // 200-700 ms on a phone, at most 0.8 s after the first screen)
   calmDo("sheets", () => {
@@ -17403,7 +17382,7 @@ function profNeeded(){
 let _nmTyped = { first: "", last: "" };
 function screenName(msg){
   if(!msg && document.getElementById("nmFirst")) return;          // (on screen: render() runs every frame, the fields keep what is typed)
-  document.body.classList.remove("route-wallet", "route-chart", "chart-full", "navcard-open");
+  document.body.classList.remove("route-wallet", "route-chart", "chart-full");
   app().innerHTML = `
     <div class="appbar auth-bar"><div class="ttl"><span class="ttl-run">XAUCORE</span></div><div class="sp"></div></div>
     <div class="wrap" style="max-width:420px;margin:0 auto">
@@ -20611,95 +20590,6 @@ function navBubFrame(now){
   }
   NB.raf = requestAnimationFrame(navBubFrame);
 }
-let _navCard = null;
-function navCardBody(){
-  const bk = B(), c = curOf(bk);                              // (the account on screen: its balance rows with its mark)
-  if(!bk._acc) recalcAccount(bk);
-  const a = bk._acc, fl = a.floating + a.swaps;
-  return `<div class="nc-sym"><span>${curSym()}</span><span class="mono" style="font-size:13px;color:var(--ink3)">${sessL(" · ")}</span></div>
-    <div class="nc-q"><span class="s">${L("Продать")} <b class="mono">${vcx(VQ().bid)}</b></span><span class="b">${L("Купить")} <b class="mono">${vcx(VQ().ask)}</b></span></div>
-    <div class="nc-meta"><span>${L("Спред")} <span class="mono">${vpx(VQ().ask - VQ().bid)}</span></span></div>
-    <div class="nc-rows"><p class="nc-h">${L("Счёт")}</p>
-      <div><span>${L("Баланс")}</span><span class="mono">${accMoney(a.balance, c)}</span></div>
-      <div><span>${L("Средства")}</span><span class="mono">${accMoney(a.equity, c)}</span></div>
-      <div><span>${L("Плавающая П/У")}</span><span class="mono ${Math.abs(fl) < .005 ? "" : fl > 0 ? "pos" : "neg"}">${accNum(fl)}</span></div>
-      <div><span>${L("Маржа")}</span><span class="mono">${accMoney(a.margin, c)}</span></div>
-      <div><span>${L("Свободная маржа")}</span><span class="mono">${accMoney(a.freeMargin, c)}</span></div>
-      <div><span>${L("Уровень маржи")}</span><span class="mono">${isFinite(a.marginLevel) ? fmt(a.marginLevel, 1) + "%" : "—"}</span></div>
-    </div>
-    <div class="nc-cnt"><span>${L("Позиции")}<b>${bk.positions.length}</b></span><span>${L("Ордера")}<b>${bk.pendings.length}</b></span></div>`;
-}
-// the bar grows up into the card (a glass ghost from the bar's shape to the card's), the card's content fades in
-function openNavCard(){
-  const bar = document.querySelector(".bottomnav");
-  if(_navCard || !bar || !glassOn("nav")) return;
-  closeTFPop(true);
-  const catcher = document.createElement("div"); catcher.className = "nav-card-catch";
-  const card = document.createElement("div"); card.className = "nav-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-label", L("Счёт"));
-  card.innerHTML = `<button type="button" class="grab" aria-label="${L("Закрыть")}"></button><div class="nc-body">${navCardBody()}</div>`;
-  document.body.append(catcher, card);
-  const H = card.offsetHeight, h0 = bar.getBoundingClientRect().height;
-  document.body.classList.add("navcard-open");
-  const C = _navCard = { card, catcher, H, h0, h: h0, v: 0, open: true, raf: 0, t: setInterval(() => { const b = card.querySelector(".nc-body"); if(b) b.innerHTML = navCardBody(); }, 500) };
-  card.classList.add("shown");
-  if(glassOn("morph")){ card.style.height = h0 + "px"; card.style.opacity = "0"; bar.style.opacity = "1"; navCardRun(C); }
-  catcher.addEventListener("pointerdown", e => { e.preventDefault(); closeNavCard(true); });
-  card.querySelector(".grab").onclick = () => closeNavCard();
-  // a swipe down from its middle closes it (like the pull-up: only in the middle)
-  card.onpointerdown = e => { const r = card.getBoundingClientRect(); C.id = e.pointerId; C.y0 = Math.abs(e.clientX - (r.left + r.width / 2)) < r.width * .2 ? e.clientY : null; };
-  card.onpointermove = e => { if(C.id === e.pointerId && C.y0 != null && e.clientY - C.y0 > 36){ C.y0 = null; closeNavCard(); } };
-  card.onpointerup = card.onpointercancel = () => { C.y0 = null; };
-}
-// one frame of the grow / shrink: a soft spring on the height (ζ .86 — smooth, a whisker of give), the glass mixing
-// from the bar's (--ncp 0) to the card's, the content (--ncc) coming up over the second half of the way
-function navCardRun(C){
-  cancelAnimationFrame(C.raf);
-  let t = 0;
-  const q = LGQ, b0 = 18 * q.b, b1 = 24 * Math.max(.9, q.sb);
-  const frame = now => {
-    const dt = t ? Math.min(Math.max((now - t) / 1000, 0), 1 / 30) : MO.dt0; t = now;
-    const to = C.open ? C.H : C.h0;
-    C.v = MO.sp(C.v, C.h, to, MO.P.large, dt); C.h += C.v * dt;
-    const p = clamp((C.h - C.h0) / Math.max(1, C.H - C.h0), 0, 1.05);
-    C.card.style.height = C.h.toFixed(1) + "px";
-    C.card.style.setProperty("--ncp", Math.min(1, p).toFixed(3));
-    C.card.style.setProperty("--ncc", clamp((p - .55) / .4, 0, 1).toFixed(3));
-    // the bar dissolves into the glass over its first 0.15 s of growing (and comes back through it over the last
-    // ~third of the way down) — never an empty bar, never a pop
-    if(!C.t0) C.t0 = now;
-    const g = C.open ? clamp((now - C.t0) / 150, 0, 1) : clamp(p / .32, 0, 1), nav = document.querySelector(".bottomnav");
-    C.card.style.opacity = g.toFixed(3);
-    if(nav) nav.style.opacity = (1 - g).toFixed(3);
-    const bl = (b0 + (b1 - b0) * Math.min(1, p)).toFixed(1) + "px";
-    C.card.style.backdropFilter = C.card.style.webkitBackdropFilter = "blur(" + bl + ") saturate(1.4)";
-    if(Math.abs(C.h - to) < (C.open ? .3 : .8) && Math.abs(C.v) < (C.open ? 4 : 12)){
-      C.raf = 0;
-      if(C.open){ for(const p of ["height", "--ncp", "--ncc", "opacity"]) C.card.style.removeProperty(p); C.card.style.backdropFilter = C.card.style.webkitBackdropFilter = ""; if(nav) nav.style.removeProperty("opacity"); }
-      else navCardGone(C);
-      return;
-    }
-    C.raf = requestAnimationFrame(frame);
-  };
-  C.raf = requestAnimationFrame(frame);
-}
-// shrunk to the bar: the bar is already back (the frames faded it in through the card)
-function navCardGone(C){
-  C.card.remove();
-  document.body.classList.remove("navcard-open");
-  const nav = document.querySelector(".bottomnav"); if(nav) nav.style.removeProperty("opacity");
-}
-// …and shrinks back into the bar the same way
-function closeNavCard(outside){
-  const C = _navCard; if(!C) return;
-  _navCard = null;
-  clearInterval(C.t);
-  if(outside){ const rm = () => C.catcher.remove(); C.catcher.addEventListener("click", rm, { once: true }); setTimeout(rm, 700); }   // a tap beside it only closes it
-  else C.catcher.remove();
-  C.card.style.pointerEvents = "none";
-  if(!glassOn("morph") || !document.querySelector(".bottomnav")){ C.card.remove(); document.body.classList.remove("navcard-open"); return; }
-  if(!C.raf){ C.H = C.card.offsetHeight; C.h = C.H; C.v = 0; }         // at rest: its own height (its figures may have grown it); mid-grow: turns round
-  C.open = false; navCardRun(C);
-}
 // Measure captions in the preview's local coordinates, removing screen scale and rail pulse.
 // Text measurement stays outside the animation frame; screen resizing scales the cached composition.
 function navFit(bar){
@@ -20746,7 +20636,7 @@ function navLensMap(gamma){
   const O = NAV_OPTICS, W = O.mapW, H = O.mapH, n = O.mapN, G = O.gmax;
   const hw = (W - 2 * O.mapM) / 2, hh = (H - 2 * O.mapM) / 2;
   const c = document.createElement("canvas"); c.width = W; c.height = H;
-  const g = c.getContext("2d"), img = g.createImageData(W, H), px = img.data;
+  const g = c.getContext("2d", { willReadFrequently: true }), img = g.createImageData(W, H), px = img.data;
   for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
     // u, v: the drop's own box (±1 at its edges); the field's box is a little narrower and taller (fieldX/Y)
     const u = (x + .5 - W / 2) / hw, v = (y + .5 - H / 2) / hh;
@@ -20990,7 +20880,7 @@ function navBind(bar){
     navMarkDeparture(start);
     NB.tapShape = touch && !NB.t && navLightBar() && Math.abs(start - NB.u) > .5 ? performance.now() : 0;
     NB.touchTrip = NB.tapShape ? { from:NB.u, to:start } : null;
-    NB.drag = { id: e.pointerId, u: start, start, pointerU, moved: !touch, t0: performance.now(), lastX: e.clientX, x0: e.clientX, y0: e.clientY, rect: br, mid: Math.abs(e.clientX - (br.left + br.width / 2)) < br.width * .2 };
+    NB.drag = { id: e.pointerId, u: start, start, pointerU, moved: !touch, t0: performance.now(), lastX: e.clientX, x0: e.clientX, y0: e.clientY, rect: br };
     const now = performance.now(); NB.tapAt = now; if(!NB.pulseAt || now - NB.pulseAt >= NAV_MO.pulseMs) NB.pulseAt = now;
     try{ bar.setPointerCapture(e.pointerId); }catch(_){}
     bar.classList.add("dragging");
@@ -20999,12 +20889,6 @@ function navBind(bar){
   bar.onpointermove = e => {
     const d = NB.drag; if(!d || e.pointerId !== d.id) return;
     d.lastX = e.clientX;
-    const dy = d.y0 - e.clientY;
-    if(d.mid && dy > 26 && dy > Math.abs(e.clientX - d.x0) * 1.2){   // pulled up from the MIDDLE: the bar opens into its card, no tab changes (at the sides a drag only picks tabs)
-      NB.drag = null; bar.classList.remove("dragging"); navBubKick();
-      _navByDrop = performance.now();
-      openNavCard(); return;
-    }
     // Thumb taps have a contact offset and small jitter. Only a deliberate horizontal move
     // starts dragging, with that initial offset preserved so the capsule cannot jump sideways.
     if(!d.moved && Math.abs(e.clientX - d.x0) < 6) return;
@@ -22106,7 +21990,7 @@ function bindScreen(){
   // a keyboard / accessibility click still works; a finger goes through the drop (navBind) and its click is skipped
   root.querySelectorAll("[data-nav]").forEach(b=> b.onclick = ()=>{ if(performance.now() - _navByDrop < 600) return; navTo(b.dataset.nav); });
   const navBar = root.querySelector(".bottomnav");
-  if(navBar && navBar.classList.contains("lgx-drop")) lgxNavBind(navBar);   // (their drop: its own gestures and motion; our taps and the pull up)
+  if(navBar && navBar.classList.contains("lgx-drop")) lgxNavBind(navBar);   // (their drop: its own gestures and motion; our taps)
   else if(navBar && navBar._kept) navBubKick(); else navBind(navBar);   // a kept bar is bound already (resize rebinds it)
   root.querySelectorAll("[data-ts]").forEach(b=> b.onclick = ()=> setTimeScale(b.dataset.ts));
   root.querySelectorAll("[data-theme-set]").forEach(b=> b.onclick = ()=> setTheme(b.dataset.themeSet));
@@ -24813,7 +24697,7 @@ function lgoMap(kind, w, h, r, o, k, edge){
   // how far in from the rim anything is drawn: the bend's bezel - and for the bend map our rim light's mask too
   const reach = kind === "turn" ? band : Math.max(bezel, 20);
   const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const g = cv.getContext("2d"), img = g.createImageData(W, H), p = img.data;
+  const g = cv.getContext("2d", { willReadFrequently: true }), img = g.createImageData(W, H), p = img.data;
   new Uint32Array(p.buffer).fill(new Uint32Array(new Uint8Array([128, 128, 0, 255]).buffer)[0]);   // «stay»: what lies past the rim's reach
   const flat = !pull && w - 2 * (reach + rr) > 4 ? Math.floor((w - reach - rr) * W / w) - 1 : 0;   // where a row's flat middle ends
   for(let j = 0; j < H; j++){
@@ -24928,7 +24812,7 @@ function lgMap(w, h, rad, rim, part, pixels){
   // (a rim-only lens); NEGATIVE keeps it, which is what the tab bar's drop needs - see navBind.
   const r = rad ? Math.min(rad, Math.min(w, h) / 2) : Math.min(w, h) / 2, BAND = rim ? Math.abs(rim) : Math.min(r, Math.max(12, r * .92));
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-  const g = cv.getContext("2d"), img = g.createImageData(w, h), d = img.data;
+  const g = cv.getContext("2d", { willReadFrequently: true }), img = g.createImageData(w, h), d = img.data;
   for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
     const px = x + .5, py = y + .5, cx = clamp(px, r, w - r), cy = clamp(py, r, h - r);
     let dx = cx - px, dy = cy - py; const dist = Math.hypot(dx, dy), edge = r - dist;   // edge: 0 at the rim
@@ -24980,7 +24864,7 @@ function lgMotionMap(w, h, rad, rim, edge, k){
   if(_lgMaps.has(key)) return _lgMaps.get(key);
   const r = rad ? Math.min(rad, Math.min(w, h) / 2) : Math.min(w, h) / 2, BAND = Math.abs(rim) || 6, Z = h * .55;
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-  const g = cv.getContext("2d"), img = g.createImageData(w, h), d = img.data;
+  const g = cv.getContext("2d", { willReadFrequently: true }), img = g.createImageData(w, h), d = img.data;
   for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
     const px = x + .5, py = y + .5, cx = clamp(px, r, w - r), cy = clamp(py, r, h - r);
     const dx = cx - px, dy = cy - py, dist = Math.hypot(dx, dy), edg = r - dist;
@@ -25298,7 +25182,7 @@ function dispApply(hard){
 /* THE TAB BAR: OURS, WITH THEIR DROP (the owner's, 2026-12-18 - on the test: «каплю нижнюю с видео такую же сделать
    логичную»; on the first deploy: «нужно все то же что было раньше … мой с трейдер не полностью накрывает капля»). Our glass
    bar stays exactly as it was - its slab, frost and tint, its lines and shadows, its row, every dial of «Настройки стекла»
-   on it, its pull up into the account card - and only our drop gives way to the drop of github.com/millkivey/liquid-glass
+   on it - and only our drop gives way to the drop of github.com/millkivey/liquid-glass
    (MIT; /vendor/liquid-glass/, loaded with the first screen): their tabs with no bar of their own (bar: false), lying on our
    slab under our row. It lifts under a finger, is drawn long as it speeds up, stands up as it brakes, overshoots a little
    and settles; it magnifies what is under it (1.13), shows it in our accent (the red «Позиции» in a loss) and parts the
@@ -25319,8 +25203,8 @@ function calmNow(){
   if(document.documentElement.classList.contains("booting")){ CALMQ.open = 0; return false; }
   if(!CALMQ.open) CALMQ.open = now;
   // (a rest of two seconds and more, not the pause between two taps: 0.6 s let a piece of 50-130 ms in under the next one,
-  // 2026-12-23)
-  return now - CALMQ.open > 500 && now - CALMQ.hand > 2200 && ![..._xcPtrs.values()].some(at => Date.now() - at < 15000) && !_rainRaf && now > _lgOpenUntil;
+  // 2026-12-23. The opening counts as a touch: the first finger comes half a second after it, just when the first piece did, 2026-12-30)
+  return now - CALMQ.open > 2200 && now - CALMQ.hand > 2200 && ![..._xcPtrs.values()].some(at => Date.now() - at < 15000) && !_rainRaf && now > _lgOpenUntil;
 }
 // fn() does one piece and says whether there is more; wait: not before this long from now; the same key again takes its place
 function calmDo(key, fn, wait){
@@ -25573,7 +25457,7 @@ function lgxNavCalm(it){
   const own = it.refresh;
   let wait = 0, since = 0;
   // (a finger on it, or its springs still going: their drop's flag, its lift, how far it still has to go - plain fields)
-  const moving = () => { const d = it.drop; return !it.dead && !!(it.p || (d && (d.busy || d.lifted || d.left > .5))); };
+  const moving = () => { const d = it.drop; return !it.dead && !!(it.p || it._trial || (d && (d.busy || d.lifted || d.left > .5))); };
   it._lgxCalm = true;
   it.refresh = function(){
     if(it.dead || !moving()) return own.apply(it, arguments);
@@ -25837,7 +25721,7 @@ function lgxFilter(W, H){
 }
 // a way for every pixel of a W x H box, written as a picture's red and green. at(x, y from its middle, v): v.x, v.y - the way, v.a - how much of the pixel is the glass
 function lgxMap(W, H, at){
-  const c = document.createElement("canvas"), x = c.getContext("2d"), n = W * H, way = new Float32Array(n * 3), v = { x: 0, y: 0, a: 1 }; let max = 1e-3; c.width = W; c.height = H;
+  const c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true }), n = W * H, way = new Float32Array(n * 3), v = { x: 0, y: 0, a: 1 }; let max = 1e-3; c.width = W; c.height = H;
   for(let j = 0, i = 0; j < H; j++) for(let k = 0; k < W; k++, i += 3){ v.a = 1; at(k + .5 - W / 2, j + .5 - H / 2, v); way[i] = v.x; way[i + 1] = v.y; way[i + 2] = v.a; if(v.a > 0) max = Math.max(max, Math.abs(v.x), Math.abs(v.y)); }
   const im = x.createImageData(W, H), p = im.data; for(let i = 0, j = 0; i < n * 4; i += 4, j += 3){ p[i] = Math.round(127.5 + 127.5 * way[j] / max); p[i + 1] = Math.round(127.5 + 127.5 * way[j + 1] / max); p[i + 2] = 0; p[i + 3] = Math.round(255 * way[j + 2]); }
   x.putImageData(im, 0, 0); return { href: c.toDataURL(), scale: (2 * max).toFixed(3) };
@@ -25903,7 +25787,7 @@ function lgxPlate(it, host){
 // the bar's edge as a picture: its two ends and one column of its middle, drawn out between them
 function lgxRim(W, H, night){
   const k = Math.min(4, Math.max(2, devicePixelRatio || 1)), pt = LGX_PT, R = H / 2, end = Math.ceil(R * 1.528665 + 3), w = Math.round((end * 2 + 2) * k), h = Math.round((H + 2) * k), c = document.createElement("canvas"), f = {}; c.width = w; c.height = h;
-  const x = c.getContext("2d"), im = x.createImageData(w, h), q = im.data, lim = v => v < 0 ? 0 : v > 1 ? 1 : v, tail = v => { const a = Math.max(-2, Math.min(2, v)), b = a * a; return (((.00295448 * b - .0344543) * b + .168213) * b - .560546) * a + .5; }, th = Math.cos(night ? 1.308997 : 1.850049), lit = (a, t) => lim((a - t) / (1 - t)), half = v => v / (1 + .5 * (1 - v)), strip = (d, h, m, a) => { const u = lim(d / h); return ((1 - m) * (u < 1 ? 1 : 0) + m * (1 - u)) * lim(d / a + .5) * lim((h - d) / a + .5); }, thin = v => v / (1 + 11.3333 * (1 - v));
+  const x = c.getContext("2d", { willReadFrequently: true }), im = x.createImageData(w, h), q = im.data, lim = v => v < 0 ? 0 : v > 1 ? 1 : v, tail = v => { const a = Math.max(-2, Math.min(2, v)), b = a * a; return (((.00295448 * b - .0344543) * b + .168213) * b - .560546) * a + .5; }, th = Math.cos(night ? 1.308997 : 1.850049), lit = (a, t) => lim((a - t) / (1 - t)), half = v => v / (1 + .5 * (1 - v)), strip = (d, h, m, a) => { const u = lim(d / h); return ((1 - m) * (u < 1 ? 1 : 0) + m * (1 - u)) * lim(d / a + .5) * lim((h - d) / a + .5); }, thin = v => v / (1 + 11.3333 * (1 - v));
   for(let j = 0; j < h; j++) for(let i = 0; i <= w >> 1; i++){
     const px = (i + .5) / k - 1 - W / 2, py = (j + .5) / k - 1 - H / 2; lgxSup(px, py, W / 2, H / 2, R, f); const d = f.d, nx = f.x, a = (Math.abs(nx) + Math.abs(f.y)) / k, up = -f.y, cov = lim(.5 - d / a);
     let black = 0, white = 0;
@@ -26047,6 +25931,7 @@ function lgxGlSkin(it, host){
   /* the lens for what lies behind the drop (lgxPageLens): over the bar's plate, under the canvas, moved and drawn to the drop's size for as long as it is up; clearer as the drop lifts, theirs bends more: the same to
      the eye, and no filter is built again for it. A window of glass has nothing behind its rows for a glass to bend (the browser gives it the window alone, and that is empty): there the plate stays as it is */
   const lens = b => {
+    if(b && it._trial) b.k = 1;                                      // (tried behind the opening, it is there in full)
     if(!b || b.k < .02 || shut){ if(bent){ bent = null; glass.style.display = "none"; } return; }
     const o = flow.o, q = lgxLensNear(Math.ceil((d.w.to + o.gain) / 8) * 8, Math.round((d.h.to + o.gain) / 2) * 2, o), s = glass.style;
     if(bent !== q){ bent = q; s.width = q.W + "px"; s.height = q.H + "px"; s.webkitBackdropFilter = s.backdropFilter = q.url; s.display = "block"; }
@@ -26123,7 +26008,7 @@ function lgxGlSkin(it, host){
       if(begin() && d.inks && d.inks.length){ for(const e of d.inks) e.remove(); d.inks = []; it.ink = null; it.stale = true; }
     }
     idle = false; live = true; try{ return own.live.apply(this, arguments); }finally{ live = false; } };
-  it.settle = function(){ const res = own.settle.apply(this, arguments); if(up && host.dataset.lgLive !== "") end(); return res; };
+  it.settle = function(){ const res = own.settle.apply(this, arguments); if(up && !it._trial && host.dataset.lgLive !== "") end(); return res; };
   it.refresh = function(){ const res = own.refresh.apply(this, arguments); ready(); return res; };
   it.frame = function(){ if(!up) return own.frame.apply(this, arguments); if(host.dataset.lgLive === "" && it.landing && !held() && flow.near()){ it.landing = 0; it.land(); } };
   it.destroy = function(){ if(roll) roll.removeEventListener("scroll", ready); clearTimeout(soon); clearTimeout(idleT); glass.remove(); if(up){ const g = card(), t = g.mid = performance.now(); up = false; d._gl = null; g.lost = g.up = null; setTimeout(() => { if(g.mid === t){ g.mid = 0; g.send({ k: "down" }); } }, 600); } return own.destroy.apply(this, arguments); };
@@ -26140,19 +26025,29 @@ function lgxGlSkin(it, host){
   }
   if(card().here && !host.classList.contains("per-grid")) lgxFlown(it, host, () => up);   // (a period taken builds nothing yet: its window waits for the drop by itself, openPeriods)
   it._again = () => { if(up) try{ look(true); }catch(e){} };   // (something in its labels has changed under the lifted drop)
+  /* the first flight, nobody looking (bootDrop): the labels printed, the card's picture and the lens on the screen for a moment. The lens is the browser's own, it does not ask for the card. Meanwhile (_trial)
+     nobody lays them down: a new row is refreshed with its first frame and its drop's clock runs a step, and both would (lgxNavCalm, settle, lens).
+     -> there: is the picture there; maps: the pictures the lens bends by; stir: a frame with the lens as in a flight - half there, larger, longer; end: all lies as it lay */
+  it._try = () => {
+    if(up || it.dead || it.p || it._trial || d.busy || !d.placed || !host.isConnected) return null; const glazed = !inside(), pic = card().ok === true && begin(); if(!pic && !glazed) return null;
+    it._trial = true; if(glazed){ _lgxWarm = true; lens(flow.where()); }
+    return { there: () => !pic || "lgxGl" in host.dataset, maps: () => bent ? [...bent.el.querySelectorAll("feImage")].map(e => e.getAttribute("href")) : [],
+      stir: n => { if(!bent) return; const b = flow.where(), [seen, kx, ky, x] = [[.5, 1.07, .93, .4], [1, 1.2, 1.2, 0], [.99, 1, 1, .3]][n % 3]; b.x += x; b.kx *= kx; b.ky *= ky; lens(b); glass.style.opacity = seen; },
+      end: () => { it._trial = false; if(up) end(); else lens(null); } };
+  };
   if(give){ const to = give.to; give.tabs = { el: it.el, way: it.way, bar: { tint: { style: { setProperty(){} } } }, drop: { o: d.o, washes: [], set held(v){ d.held = v; } } };   // (their own light in the plate as it is held: the card's, or none)
     give.to = function(on){ tell({ k: "give", on: !!on }); if(row || !may()) return to.apply(this, arguments); swell.to = on ? 1 : 0; if(d.placed) own.lift.call(d, !!d.up.to); }; if(!row){ const tick = give.tick; give.tick = function(){ return may() ? false : tick.apply(this, arguments); }; } }
   if(!row) lgxPlate(it, host);
   { const g = card(); if(g.ok === null) g.made = ready; else ready(); }
   return it;
 }
-/* The cards ahead of the first finger. The bar's with the page itself where a worker makes it; on the page's own thread (cardHere) with the bar, and the others one by one in idle moments
-   after the opening: each is a context of the graphics card, 20-50 ms of a phone */
+/* The cards ahead of the first finger, each a context of the graphics card, 20-50 ms of a phone. The drop's two, the bar's and the rows', before anything else is drawn, as soon as somebody is signed in
+   (bootAfterAuth): later they would stand in a queue behind all that the opening draws. The others, a switch's, a slider's and the melting buttons', one by one in calm moments, each when the one before it is
+   ready: 2.6 s after the start, whatever the hand was doing, they came under the third and the fourth tap (user 2026-12-30) */
 if(lgNewOn() && !cardHere()) lgxGl();
-setTimeout(() => {
-  const jobs = [() => { if(lgxRowsOn()){ lgxGl(true); lgxTab(); } }, () => ctCards(1), () => ctCards(2), () => mtCards()], next = () => { const f = jobs.shift(); if(!f) return; try{ f(); }catch(e){} idle(); };
-  const idle = () => { if(window.requestIdleCallback) requestIdleCallback(next, { timeout: 4000 }); else setTimeout(next, 200); }; idle();
-}, 2600);
+function lgxCards(){ if(lgxNavOn()) lgxGl(); if(lgxRowsOn()){ lgxGl(true); lgxTab(); } }
+{ const jobs = [() => ctCards(1)[0], () => ctCards(2)[1], () => mtCards()]; let last = null;
+  calmDo("cards", () => { if(last && last.ok === null) return true; const f = jobs.shift(); try{ last = f(); }catch(e){} return jobs.length > 0; }, 2600); }
 function lgxNavApply(){
   const bar = lgxNavOn() ? document.querySelector("#app > .bottomnav.lgx-drop") : null;
   // a bar rebuilt (a new count, the language, the theme) or gone: their tabs leave with it - its observers and its listeners
@@ -26245,35 +26140,15 @@ function lgxRowNone(row){
 function lgxNavSoon(){ clearTimeout(_lgxT); const on = () => { if(typeof handBusy === "function" && handBusy()){ _lgxT = setTimeout(on, 200); return; } _lgxT = 0; lgxNavApply(); }; _lgxT = setTimeout(on, 120); }
 /* OUR HANDS ON A BAR WITH THEIR DROP: their tabs carry the drop under the finger and open the tab it is let go on (a click);
    the click is ours as on our own bar - the tab you are on does nothing unless it shows something of its own (an
-   instrument, the calendar), a new one ticks - and a pull up from the middle opens the account card, the drop going home. */
+   instrument, the calendar), a new one ticks. (A pull up from its middle opened the account in a window; gone,
+   user 2026-12-30: «удалите это окно … от него толку 0» - all of it is on «Позиции» and behind the balance.) */
 function lgxNavBind(bar){
-  bar.querySelectorAll("button[data-nav]").forEach(b => b.onclick = e => {
-    if(performance.now() - _navByDrop < 600){ e.stopPropagation(); return; }   // (a pull that opened the card: no tab, no drop)
+  bar.querySelectorAll("button[data-nav]").forEach(b => b.onclick = () => {
     const tb = b.dataset.nav;
     if(tb === S.ui.tab && !(tb === "markets" && S.ui.marketOpen) && !(tb === "more" && S.ui.moreView)) return;
     if(typeof tapTick === "function") tapTick();
     navTo(tb);
   });
-  if(bar._lgxHands) return;
-  bar._lgxHands = true;
-  let d = null;
-  bar.addEventListener("pointerdown", e => {
-    if(e.button > 0) return;
-    const r = bar.getBoundingClientRect();
-    d = Math.abs(e.clientX - (r.left + r.width / 2)) < r.width * .2 ? { id: e.pointerId, x0: e.clientX, y0: e.clientY } : null;
-  });
-  bar.addEventListener("pointermove", e => {
-    if(!d || e.pointerId !== d.id) return;
-    const dy = d.y0 - e.clientY;
-    if(dy > 26 && dy > Math.abs(e.clientX - d.x0) * 1.2){
-      const id = d.id; d = null;
-      try{ window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: id })); }catch(_){}   // (their drop goes home)
-      _navByDrop = performance.now();
-      openNavCard();
-    }
-  }, { passive: true });
-  const end = e => { if(d && e.pointerId === d.id) d = null; };
-  bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
 }
 function lgGlass(el, w, h, scale, blur, force, fixed, rad, rim, chroma){
   /* (2026-12-24: a heavy frost goes under the lens. Laid over it, the lens' filter was cut at the piece's edges, blurring that left it part clear, and what
@@ -26407,7 +26282,7 @@ function lgPanelMap(w, h, rad, band, x0, y0, sw, sh){
   }
   if(ck && _lgMaps.has(ck)){ const u0 = _lgMaps.get(ck); _lgMaps.set(key, u0); return u0; }
   const cv = document.createElement("canvas"); cv.width = sw; cv.height = sh;
-  const g = cv.getContext("2d"), img = g.createImageData(sw, sh), u = new Uint32Array(img.data.buffer);
+  const g = cv.getContext("2d", { willReadFrequently: true }), img = g.createImageData(sw, sh), u = new Uint32Array(img.data.buffer);
   const t8 = new Uint8ClampedArray(4), t32 = new Uint32Array(t8.buffer);   // a pixel packed exactly as the array would store it
   t8[0] = 128; t8[1] = 128; t8[2] = 0; t8[3] = 255; u.fill(t32[0]);
   // THEIR PANE'S EDGE (2026-12-18, lgoBend): Snell's law over the curved rim, a soft squircle 21 / 24 / 10 px; the strip
@@ -26569,7 +26444,7 @@ const LIT = { a: 135, x: 30, y: 14, ta: 135, tx: 30, ty: 14, va: 0, vx: 0, vy: 0
    on them and nowhere else (a write there restyles that piece alone). <html> keeps nothing: at rest (the CSS fallbacks,
    151° from the top left) a piece carries no value of its own. The drops' rim token (--drop-rim) is declared on the drops
    themselves too, so it takes their light and not the page's. */
-const LIT_SEL = ".nav-bub,.nav-lens,.chfs,.chzoom button,.chpill,.chlast,.g3d-side,.g3d-face,.g3d-spec,.appbar .ttl,.bignew,.fabnew,.toast,.chartinfo,.appbar .iconbtn,.wl-logo,.sub-lens,.seg-lens,.lw-lens,.mq-lens,.mini-tools button,.sheet .close,.sub-bub,.nav-card,.chtrade";
+const LIT_SEL = ".nav-bub,.nav-lens,.chfs,.chzoom button,.chpill,.chlast,.g3d-side,.g3d-face,.g3d-spec,.appbar .ttl,.bignew,.fabnew,.toast,.chartinfo,.appbar .iconbtn,.wl-logo,.sub-lens,.seg-lens,.lw-lens,.mq-lens,.mini-tools button,.sheet .close,.sub-bub,.chtrade";
 let _litEls = null, _litElsT = 0;
 function litTargets(fresh){
   const now = performance.now();
@@ -27190,7 +27065,7 @@ let _mtCard = null; const mtCards = () => _mtCard || (_mtCard = cardMake(mtCard,
    the bend melts away (a soft hole in the map). One filter for the group, its pieces changed only when another joins */
 let _mtHole = "";
 function mtHole(){
-  if(_mtHole) return _mtHole; const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = 64; const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "#000"); r.addColorStop(.72, "#000"); r.addColorStop(.86, "rgba(0,0,0,.5)"); r.addColorStop(1, "transparent"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return _mtHole = c.toDataURL();
+  if(_mtHole) return _mtHole; const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }); c.width = c.height = 64; const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "#000"); r.addColorStop(.72, "#000"); r.addColorStop(.86, "rgba(0,0,0,.5)"); r.addColorStop(1, "transparent"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return _mtHole = c.toDataURL();
 }
 function mtLens(G, L){
   const own = G.members[L[0].i].el._lg || L[0].skin.behind, tail = own.replace(/url\([^)]*\)/, "").trim(), key = L.map(q => q.i + "." + q.at.length).join() + "|" + tail; if(!/url\(/.test(own)) return tail || "none";
@@ -27282,7 +27157,7 @@ const lqgLamp = g => !g || !(g.m > .001) ? null : { m: g.m, ink: g.mc * LG_UI.li
 const lqgLit = el => { const s = el.style, a = parseFloat(s.getPropertyValue("--lit-a")) * Math.PI / 180, x = parseFloat(s.getPropertyValue("--lit-x")) / 100, y = parseFloat(s.getPropertyValue("--lit-y")) / 100; return isFinite(a + x + y) ? [Math.sin(a), Math.cos(a), x, y] : null; };
 // what the pieces wear while they are one, by the graphics card; false: there is none, and the page draws it
 function lqgCard(G, L){
-  const c = mtCards(); if(!c.ok){ if(G.card) lqgCardOff(G); return false; }
+  const c = _mtCard; if(!c || !c.ok){ if(G.card) lqgCardOff(G); return false; }
   if(c.of !== G){ if(c.of) lqgCardOff(c.of); c.of = G; G.card = c; c.c.className = "mt-card"; c.c.setAttribute("aria-hidden", "true"); G.layer.after(c.c); c.lost = () => { lqgCardOff(G); G.dirty = true; glassKick(); }; }
   const R = devicePixelRatio || 1, x = Math.floor(G.L * R) / R, y = Math.floor(G.T * R) / R, w = Math.ceil((G.W + 1) * R), h = Math.ceil((G.H + 1) * R), key = [x, y, w, h].join();
   if(G.at !== key){ G.at = key; for(const [k, v] of [["left", x - G.ox], ["top", y - G.oy], ["width", w / R], ["height", h / R]]) c.c.style.setProperty(k, v.toFixed(4) + "px", "important"); }
@@ -28828,7 +28703,7 @@ function xcClearSession(){
 // everything that lies over the page goes, at once (2026-12-24: a menu open as the session ended stayed over the sign-in, and a tap on it drew the
 // signed-out terminal in its place)
 function uiAllClose(){
-  try{ for(const k in _lqM) lqMenuClose(k, true); otMenuClose(true); closeLotList(); if(_navCard) closeNavCard(); }catch(e){}
+  try{ for(const k in _lqM) lqMenuClose(k, true); otMenuClose(true); closeLotList(); }catch(e){}
   try{ const lw = document.getElementById("lotWheel"); if(lw) lw.remove(); }catch(e){}
   if(modalEl) try{ closeModal(true); }catch(e){}
   try{ const w = document.getElementById("toasts"); if(w) w.replaceChildren(); }catch(e){}   // (what was said of the account that is gone: «Сохраняем счёт перед выходом…» stood over the sign-in)
@@ -29341,7 +29216,7 @@ function authPlain(){
   // and the route classes go with it. They are set by render() and live on the BODY, so a session that expires
   // while the wallet is open left body.route-wallet in place - and that rule hides .appbar outright, which is
   // where the sign-in mark lives. The header simply was not there.
-  document.body.classList.remove("route-wallet", "route-chart", "chart-full", "navcard-open");
+  document.body.classList.remove("route-wallet", "route-chart", "chart-full");
 }
 /* ---------- auth screen ----------
    Account required — guest mode was removed. A new visitor lands on
@@ -29571,7 +29446,7 @@ function bootMarket(go){
   // 2026-12-15 (sync-4): a month that ends after the session did (or during a logout) neither draws the terminal over the
   // sign-in nor starts the market
   // (the copy already on screen goes on as it is, xcEarly: drawn again it took a tap away and a moment of the phone's time)
-  const done = () => { if(!S || !XC.token || !XC.booted || XC._leaving) return; if(XC._kept) XC._kept = false; else if(XC._drawn) xcSafeRender(); else render(); XC._drawn = false; go(); setTimeout(histBackfill, 6000); };
+  const done = () => { if(!S || !XC.token || !XC.booted || XC._leaving) return; if(!XC._kept || !XC._drawn){ if(XC._drawn) xcSafeRender(); else render(); } XC._kept = XC._drawn = false; go(); setTimeout(histBackfill, 6000); };
   if(!S.genTo){ done(); return; }
   const S0 = S;
   genScreen(0);
@@ -29772,41 +29647,57 @@ function xcEarly(){
     if(look && _xcOwner === null){ _xcPreview = look; _xcLook = true; }
     XC._early = true;
     normalizeState();
+    if(document.documentElement.classList.contains("booting")){ XC._warmP = bootDraw().catch(e => console.warn("warm", e)); return; }   // (behind the opening, which waits for it)
     render(); XC._drawn = true;                                    // (a render of the account's own copy then waits for a finger down)
-    XC._warmP = bootWarm().catch(e => console.warn("warm", e));    // (never in the way of the opening)
   }catch(e){ console.warn("early", e); S = null; XC._early = false; _xcLook = false; app().innerHTML = ""; }
 }
-/* EVERY TAB IS OPENED ONCE UNDER THE OPENING (the owner 2026-12-23, a video: the tabs tapped one after another right after the
-   start, each hanging for a moment - «так же виснет при заходе»). The first visit to a page takes three times as long as the
-   next ones: its code runs for the first time, its words are shaped, the glass of its own buttons is ground. That is done
-   here, behind the opening's bar, while the server is being asked anyway: the pages one after another, the likeliest
-   first, half a second or so at most, then the one that was open. */
-const WARM_MS = 500;
-async function bootWarm(){
-  const root = document.documentElement, S0 = S, ui = S && S.ui;
-  if(!ui || !root.classList.contains("booting")) return;
-  const wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => Promise.race([new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))), wait(80)]);
-  await frame();                                                   // (the bar's own first frame)
-  // (the drop of the tab bar and of the rows is ground with the pages, so its library comes first - for a moment only)
-  if(glassOn() && typeof lgxSupported === "function" && lgxSupported()) await Promise.race([lgxLoad(), wait(200)]);
-  if(S !== S0 || modalEl || !root.classList.contains("booting")) return;
-  const was = { tab: ui.tab, marketOpen: ui.marketOpen, moreView: ui.moreView }, t0 = performance.now();
-  const back = () => { ui.tab = was.tab; ui.marketOpen = was.marketOpen; ui.moreView = was.moreView; };
-  // in one go, no picture between them: nobody sees them, and the bar over them runs on by itself
-  for(const t of ["positions", "more", "prefs", "markets", "chart"]){
-    if((t === was.tab && !(t === "markets" && was.marketOpen)) || (t === "positions" && /^(orders|history)$/.test(was.tab))) continue;
-    if(performance.now() - t0 > WARM_MS) break;                    // (a slow phone: the rest as it is opened)
-    ui.tab = t; if(t === "markets") ui.marketOpen = false; if(t === "more") ui.moreView = null;
-    try{ render(); void app().offsetHeight; }catch(e){ console.warn("warm", e); }finally{ back(); }
-    await null;                                                    // (what a render leaves for right after it)
-  }
-  render();
-  // the drop's first lenses, one a piece (lgxEase): with one there the finger never waits for the first
-  for(let k = 0; k < 3 && performance.now() - t0 < WARM_MS + 200; k++){
-    const j = [...CALMQ.jobs].find(([key]) => /^drop/.test(key)); if(!j) break;
-    try{ if(!j[1].fn()) CALMQ.jobs.delete(j[0]); }catch(e){ break; }
-  }
-  await frame();
+/* ALL THE TABS ARE DRAWN UNDER THE OPENING, AND THE DROP FLIES THERE ONCE (user 2026-12-30, a film of the start: «когда заходим первые касания всегда с лагами»). A tab seen for the first time asks the graphics card
+   for what it has never made before - its shades, its gradients, the lens of the theme's switch: ten programs for «Мой cTrader», eleven for «Настройки» -, and until they were there neither the page moved nor the drop
+   half way to it: 157 and 225 ms on the user's phone, against 0-50 the second time. (Since 2026-12-23 every tab was opened here once, but only laid out: no picture was made of it.) The first touch of all waited
+   110 ms more, for the drop's labels and its lens: they were kept for an idle moment, and it came under the finger.
+   So, behind the opening, while the server is being asked anyway:
+     1. the other tabs, all in one picture, one upon another (bootTabs) - the card is at work on it while the page builds
+     2. the first screen with its glass, which used to keep the card waiting;
+     3. the drop of the tab bar is on the screen for a moment as in a flight, with the lens under it (bootDrop).
+   Nothing of it is seen, the opening lies over it all, and nothing is kept. */
+const bootFrame = () => new Promise(r => { const t = setTimeout(r, document.hidden ? 80 : 1500); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0)); });   // a frame made and handed over: the next one comes when the card is done with it (a hidden page has none)
+let _tabsDrawn = "";                                                // what they were drawn in: the language, the theme, the width (sheetWarm)
+async function bootDraw(){
+  const S0 = S, lib = glassOn() && lgxSupported() ? lgxLoad() : null; let box = null;
+  // (the Android app's page may still count as hidden under its splash: nothing would be drawn, and the opening itself waits for the first frame)
+  if(document.hidden) await new Promise(r => { const t = setTimeout(r, 1500); document.addEventListener("visibilitychange", () => { clearTimeout(t); r(); }, { once: true }); });
+  try{ if(S === S0 && XC._early){ box = bootTabs(); await bootFrame(); } if(lib) await Promise.race([lib, new Promise(r => setTimeout(r, 200))]); }catch(e){ console.warn("warm", e); }   // (the drop's library comes with the page, as a rule it is there)
+  // (the account's newer copy came meanwhile, or nobody is signed in any more: whoever brought that draws it)
+  if(S !== S0 || !XC._early){ if(box) box.remove(); return; }
+  try{ render(); XC._drawn = true; }catch(e){ console.warn("early", e); app().innerHTML = ""; return; }   // (…and a copy that cannot be drawn is drawn again with the server's word, bootMarket)
+  await bootDrop();
+}
+function bootTabs(){
+  const ui = S.ui, was = ui.tab, box = document.createElement("div"), T = [["chart", screenChart], ["markets", screenMarketsList], ["positions", () => screenTrades("positions")], ["more", screenMore], ["prefs", screenPrefs]]   // (the chart at the bottom: its canvas is solid, what lies under it is not drawn)
+    .filter(([t]) => t === "positions" ? !/^(positions|orders|history)$/.test(was) : t !== was || (t === "markets" && ui.marketOpen) || (t === "more" && ui.moreView));   // (an instrument, the calendar: another page under the same tab)
+  const ask = (what, f) => { try{ return f(); }catch(e){ console.warn("warm", what, e); return ""; } };   // (one that fails is left out)
+  box.id = "bootTabs"; box.inert = true; box.setAttribute("aria-hidden", "true");
+  try{
+    box.innerHTML = T.map(([t, f]) => { ui.tab = t; return `<div style="position:absolute;left:0;top:0;width:100%;min-height:100vh">${ask(t, f)}</div>`; }).join("");
+    app().replaceChildren(box);
+    if(T.some(([t]) => t === "chart")){                             // (its candles too; how it is scrolled and scaled is worked out anew when it is opened)
+      const keep = Object.assign({}, chart); ui.tab = "chart"; document.body.classList.add("route-chart"); ask("candles", setupChartCanvas); for(const k in chart) if(k in keep) chart[k] = keep[k]; else delete chart[k];
+    }
+    ask("switch", () => themeSwitchWire(box)); if(glassOn()) ask("glass", () => pageGlass(box));
+  }finally{ ui.tab = was; }
+  _tabsDrawn = LANG + "|" + ui.theme + "|" + vpW(); return box;
+}
+/* The tab bar's drop alone: a row's flies through the same glass, and its labels are printed in an idle moment as ever. The lens bends by pictures, and a picture comes a moment after the filter it is in: until then
+   there is no lens, and what it needs was made under the first finger after all. And a frame is handed over only when the one before it has been shown - if there is anything new in it, hence stir */
+async function bootDrop(){
+  const it = _lgx && _lgxBar && _lgx.glass.get(_lgxBar), t0 = performance.now(); if(!it || !it._try) return;
+  while(lgxGl().ok === null && performance.now() - t0 < 250) await bootFrame();   // (not for ever: until it is there the drop is the library's own)
+  const q = it._try(); if(!q) return;
+  try{
+    await Promise.race([Promise.all(q.maps().map(u => { const i = new Image(); i.src = u; return i.decode().catch(() => {}); })), new Promise(r => setTimeout(r, 300))]);
+    for(let i = 0; i < 8 && !q.there(); i++) await bootFrame();
+    for(let i = 0; i < 3; i++){ q.stir(i); await bootFrame(); }
+  }finally{ q.end(); }
 }
 /* After a successful auth: identify the account, take the driving lease, then
    pull ITS state. The server copy always wins — that is what makes two devices
@@ -29819,6 +29710,7 @@ async function bootAfterAuth(){
   const session = xcSession();
   clearTimeout(_xcRetryT); XC._base = null; XC._basePush = null; XC._seen = null; XC._hold = false;
   const disk = typeof xcDiskOk === "function" && xcDiskOk();
+  if(typeof lgxCards === "function") lgxCards();
   if(disk){ await xcDiskLoad(); if(!xcSessionCurrent(session)) return; }     // (a few hundredths of a second)
   if(typeof xcEarly === "function") xcEarly();
   const early = XC._early ? S : null, have = early ? early.sync.rev : 0;
@@ -30094,7 +29986,6 @@ function backInit(){
 // Escape: what lies on top goes, the page itself stays
 function escStep(){
   if(_exitDlg){ exitClose(); return; }
-  if(_navCard){ closeNavCard(); return; }
   if(_otMenu){ otMenuClose(); return; }
   if(_lotList){ closeLotList(); return; }
   const lw = document.getElementById("lotWheel"); if(lw && lw._back && !lw.classList.contains("out")){ lw._back(); return; }
@@ -30102,7 +29993,6 @@ function escStep(){
 }
 function backStep(){
   if(_exitDlg){ exitClose(); return true; }
-  if(_navCard){ closeNavCard(); return true; }
   const lq = Object.keys(_lqM);
   if(lq.length){ lq.forEach(k => lqMenuClose(k)); return true; }
   if(_otMenu){ otMenuClose(); return true; }
@@ -30162,7 +30052,7 @@ backInit();
   const go = () => {
     if(gone) return; gone = true;
     if(mo) mo.disconnect(); clearTimeout(t);
-    if(XC._warmP) XC._warmP.then(show, show); else show();          // (the tabs warmed behind it first: bootWarm)
+    if(XC._warmP) XC._warmP.then(show, show); else show();          // (all the tabs are drawn behind it first: bootDraw)
   };
   const show = () => {
     requestAnimationFrame(() => requestAnimationFrame(() => {

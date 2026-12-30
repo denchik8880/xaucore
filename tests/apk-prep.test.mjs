@@ -50,13 +50,13 @@ test('(e) Chrome\'s installable-app flag stands once, beside the Apple ones', ()
   assert.ok(head.includes(tag + '\n<meta name="apple-mobile-web-app-capable" content="yes">'), 'right before the apple- one, in the head');
 });
 
-// ---- (b) the system back closes the account card, right after the exit question
+// ---- (b) the system back closes what is open first, the exit question before all
+// (the account's window that grew out of the tab bar is gone, user 2026-12-30: first-touch.test.mjs)
 function backCtx(state){
   const calls = [];
   const ctx = {
     calls,
     _exitDlg: state.exitDlg || null, exitClose: () => calls.push('exitClose'),
-    _navCard: state.navCard || null, closeNavCard: (...a) => calls.push(['closeNavCard', ...a]),
     _lqM: state.lqM || {}, lqMenuClose: k => calls.push('lqMenuClose:' + k),
     _otMenu: null, otMenuClose: () => calls.push('otMenuClose'),
     _lotList: null, closeLotList: () => calls.push('closeLotList'),
@@ -70,24 +70,20 @@ function backCtx(state){
   return ctx;
 }
 
-test('(b) back closes the nav card first and touches nothing else', () => {
-  const c = backCtx({ navCard: { card: {} }, lqM: { x: 1 }, modal: {} });
+test('(b) back closes a menu before the window under it, and nothing else', () => {
+  const c = backCtx({ lqM: { x: 1 }, modal: {} });
   assert.equal(c.backStep(), true);
-  assert.deepEqual(c.calls, [['closeNavCard']], 'closed without the "outside" flag, nothing else touched');
+  assert.deepEqual(c.calls, ['lqMenuClose:x']);
+  const m = backCtx({ modal: {} }); assert.equal(m.backStep(), true); assert.deepEqual(m.calls, ['closeModal']);
 });
 
 test('(b) the exit question still comes first, and nothing open means the root', () => {
-  const c = backCtx({ exitDlg: {}, navCard: { card: {} } });
+  const c = backCtx({ exitDlg: {}, lqM: { x: 1 } });
   assert.equal(c.backStep(), true);
   assert.deepEqual(c.calls, ['exitClose']);
   const r = backCtx({});
   assert.equal(r.backStep(), false);
   assert.deepEqual(r.calls, []);
-});
-
-test('(b) the nav card\'s state is the one openNavCard / closeNavCard keep', () => {
-  assert.ok(html.includes('\nlet _navCard = null;\n'));
-  assert.ok(html.includes('\nfunction closeNavCard(outside){\n  const C = _navCard; if(!C) return;\n  _navCard = null;'));
 });
 
 // ---- (c) the Android app counts as installed
