@@ -126,3 +126,55 @@ test('the window with the account that grew out of the tab bar is gone, with all
   for (const gone of ['navCard', 'NavCard', 'nav-card', 'navcard', 'nc-body', '--ncp', '--ncc']) assert.ok(!html.includes(gone), gone);
   const hands = fn('lgxNavBind'); assert.ok(!/pointer/.test(hands), 'a finger on the bar is the drop\'s alone, whichever way it goes');
 });
+
+/* THE FIRST «НОВЫЙ ОРДЕР» (2026-12-31: it came a tenth of a second later than the next ones). Two thirds of that was the press itself: squeezed a hair more one way than the other, the button was drawn anew at every size, with
+   corners that are not round any more, and the graphics card had to make fifteen programs before the tap was heard. The rest was the window, laid out ahead but never drawn. */
+test('a press moves the picture of the button: it is not drawn anew at every size', () => {
+  const css = html.slice(0, html.indexOf('<div id="boot"')), rule = /\n(:root\[data-glass="on"\] \.pressing[^\n{]*,[^\n{]*)\{will-change:([^}]*)\}/.exec(css); assert.ok(rule, 'the rule'); assert.equal(rule[2], 'transform,translate,scale', 'however the button is moved: some by transform, some by the other two');
+  // which of the pressed it is for: [its classes, is it a child of what is pressed]
+  const L = rule[1].split(',').map(s => s.trim()), hit = (cls, parent) => L.some(s => { const m = /^:root\[data-glass="on"\] (\S+?)(?:>(\S+))?$/.exec(s); assert.ok(m, s); if (!!m[2] !== !!parent) return false;
+    const is = (q, c) => (q.replace(/:not\(\.([\w-]+)\)/g, '').match(/\.[\w-]+/g) || []).every(k => c.includes(k.slice(1))) && [...q.matchAll(/:not\(\.([\w-]+)\)/g)].every(k => !c.includes(k[1])); return is(m[1], parent || cls) && (!m[2] || is(m[2], cls)); });
+  assert.ok(hit(['fabnew', 'pressing'])); assert.ok(hit(['wl-logo', 'pressing', 'lg-parallax'])); assert.ok(hit(['mc-pill', 'pressing', 'lg-free']));
+  assert.ok(!hit(['fabnew']), 'at rest it is drawn as sharp as ever'); assert.ok(!hit(['menu-item', 'pressing', 'lg-free', 'lg-quiet']), 'a row of a list hardly moves, and is being read');
+  assert.ok(!hit(['cht', 'pressing', 'lg-free']), 'a half of the trade bar stays where it is'); assert.ok(hit(['lg-milk'], ['cht', 'pressing', 'lg-free']), 'its lit face is what moves'); assert.ok(!hit(['lg-milk'], ['fabnew', 'pressing']));
+  // (it holds while the class does: put on with the finger, taken off when the button is at rest again)
+  assert.match(cut('function glassCancel(b){', '\n}\n'), /b\.classList\.remove\(\.\.\.LG_TOUCH_CLASSES\);/); assert.match(html, /const LG_TOUCH_CLASSES = \["pressing", /);
+});
+
+// the page as the unseen window meets it
+const ghost = (o = {}) => {
+  const W = { log: [], frames: [], gone: 0 }, pane = { cls: [], classList: { toggle: (c, on) => { if (on) pane.cls.push(c); } } }, box = { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, set innerHTML(v) { this.html = v; W.OT = ctx.ot(); }, querySelector: s => (assert.equal(s, '.sheet'), pane), remove() { W.gone++; } };
+  const ctx = vm.createContext({ document: { createElement: t => (assert.equal(t, 'div'), box), body: { append: b => { assert.equal(b, box); W.log.push('on the page'); } } }, requestAnimationFrame: f => W.frames.push(f), lgLite: () => !!o.lite,
+    otNew: () => ({ G: o.flat ? 0 : 1, fresh: true }), otMarkup: () => { if (o.bad) throw new Error('markup'); return '<div class="seg" id="otTypes"><button data-act="x" data-ottype="market" class="on">Рыночный</button></div><i data-id="7" id="otGo"></i>'; }, glassDrops: b => { assert.equal(b, box); W.log.push('drops'); }, lgPanel: (p, band, scale) => { assert.equal(p, pane); W.log.push('glass ' + band + ' ' + scale); } });
+  vm.runInContext('let OT = "his own"; this.ot = () => OT;\n' + fn('otGhost') + 'this.go = otGhost;', ctx); W.box = box; W.pane = pane; W.go = () => ctx.go(); W.ot = () => ctx.ot(); return W;
+};
+
+test('the order\'s window is on the screen for one frame, unseen, as it comes up: its glass, its drops, its edges on the way', () => {
+  const W = ghost(); W.go(); const { box } = W; assert.deepEqual(W.log, ['on the page', 'drops', 'glass 15 24'], 'as openSheet puts it up'); assert.match(cut('function openSheet(html, sheetCls, modalCls){', '\n}\n'), /glassDrops\(modalEl\);[\s\S]*pane\.classList\.toggle\("lg-lite",lite\);\s*lgPanel\(pane,15,24,/);
+  assert.match(box.html, /^<div class="modal" style="[^"]*"><div class="sheet ot-sheet ot-g" style="[^"]*"><button class="iconbtn close" tabindex="-1">✕<\/button>/);
+  const m = /class="modal" style="([^"]*)"/.exec(box.html)[1], op = +/opacity:([\d.]+)/.exec(m)[1]; assert.ok(op * 255 >= .5, 'less than half a step is not drawn at all'); assert.ok(op * 255 < 1, 'and this is one step of a colour at most'); assert.match(m, /pointer-events:none/);
+  // half way up its .52 s: at the start it is under the edge of the screen and nothing of it would be drawn
+  const at = -parseFloat(/class="sheet ot-sheet ot-g" style="animation-delay:(-[\d.]+)s"/.exec(box.html)[1]), dur = parseFloat(/\.modal \.sheet\{animation:shInG ([\d.]+)s/.exec(html)[1]); assert.ok(at > dur * .2 && at < dur * .9, at + ' of ' + dur);
+  // nobody finds it: no names (the real one may open the next moment), no acts, not a window of the body's own; no finger, no reader
+  assert.ok(!/ id=/.test(box.html) && !/data-act/.test(box.html)); assert.match(box.html, /<button data-ottype="market" class="on">Рыночный<\/button>/); assert.match(box.html, /data-id="7"/); assert.equal(box.className, undefined); assert.equal(box.inert, true); assert.equal(box.attrs['aria-hidden'], 'true');
+  assert.match(html, /const _sheetFlag = \(\) => \{ const b = document\.body; if\(b\) b\.classList\.toggle\("has-sheet", !!document\.querySelector\("body > \.modal:/);
+  // one frame, and it is gone
+  assert.equal(W.frames.length, 1); W.frames.shift()(); assert.equal(W.gone, 0, 'the frame it is in'); assert.equal(W.frames.length, 1); W.frames.shift()(); assert.equal(W.gone, 1); assert.equal(W.frames.length, 0);
+  assert.equal(W.OT.fresh, true, 'an empty order, not his'); assert.equal(W.ot(), 'his own', 'his is his again'); assert.deepEqual(W.pane.cls, []); const L = ghost({ lite: true }); L.go(); assert.deepEqual(L.pane.cls, ['lg-lite'], 'a weak phone wears the light glass here too');
+});
+
+test('no glass, no unseen window; and if it cannot be built the order he has open is still his', () => {
+  let W = ghost({ flat: true }); W.go(); assert.deepEqual(W.log, []); assert.equal(W.frames.length, 0); assert.equal(W.ot(), 'his own');
+  W = ghost({ bad: true }); assert.throws(() => W.go(), /markup/); assert.deepEqual(W.log, []); assert.equal(W.ot(), 'his own');
+});
+
+test('in calm moments the order\'s window comes first: laid out, its lens, then drawn - and only then the rest', () => {
+  const log = [], jobs = [], el = () => ({ style: {}, setAttribute() {}, remove() {}, querySelectorAll: () => [], set innerHTML(v) { log.push(/ot-sheet/.test(v) ? 'order laid out' : /am-sheet/.test(v) ? 'menu laid out' : 'a tab'); }, firstChild: { offsetWidth: 396, offsetHeight: 826 } });
+  const c = vm.createContext({ S: { ui: { tab: 'positions', theme: 'dark' } }, LANG: 'ru', vpW: () => 412, LG_LENS: true, glassOn: () => true, modalEl: null, OT: 'his own', otNew: () => ({ G: 1 }), otMarkup: () => '', appMenuMarkup: () => '', getComputedStyle: () => ({ borderTopLeftRadius: '28px' }), console, pageGlass() {}, lgGlass() {}, lgPrune() {},
+    lgPanelFilter: (w, h) => log.push('lens ' + w + 'x' + h), otGhost: () => log.push('order drawn'), document: { body: { append() {} }, querySelector: () => null, createElement: el }, calmDo: (k, f, ms) => jobs.push([k, f, ms]), screenChart: () => '', screenTrades: () => '', screenMore: () => '', screenPrefs: () => '' });
+  vm.runInContext('let _sheetWarm = "", _tabsDrawn = "ru|dark|412";\n' + fn('sheetWarm') + 'this.warm = sheetWarm;', c); c.warm(); assert.equal(jobs.length, 1); assert.equal(jobs[0][0], 'sheets');
+  const each = []; for (let more = true; more;) { const n = log.length; more = jobs[0][1](); each.push(log.length - n); }
+  assert.deepEqual(log, ['order laid out', 'lens 396x826', 'order drawn', 'menu laid out', 'lens 396x826']); assert.ok(each.every(n => n === 1), 'a piece a moment, the page free between them'); assert.equal(c.OT, 'his own');
+  // again only when it would be another one: the language, the theme, the width
+  c.warm(); assert.equal(jobs.length, 1); c.S.ui.theme = 'light'; c.warm(); assert.equal(jobs.length, 2);
+});

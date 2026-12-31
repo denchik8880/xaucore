@@ -1971,6 +1971,10 @@ html.route-wallet{background:#0c0a08}
 /* Only the touched surface moves. Controls with their own positioning transform
    use independent translate/scale. A live label follows 57% of the shell. */
 :root[data-glass="on"] .pressing{isolation:isolate;transition:none}
+/* A PRESS MOVES A PICTURE (2026-12-31: the first «Новый ордер» after the opening came a tenth of a second late). A press squeezes its button a hair more one way than the other, and the browser drew the button anew at
+   every such size: with corners that are not round any more, for which the graphics card had nothing ready. Fifteen programs in the first touch of any glass button, and until they were there the tap was not even heard. Now the
+   button is drawn as it stands at rest, and the card squeezes that. Not a row of a list: it hardly moves, and it is being read. Of the trade bar's halves the lit face alone moves, so that is the picture there */
+:root[data-glass="on"] .pressing:not(.lg-quiet):not(.cht),:root[data-glass="on"] .cht.pressing>.lg-milk{will-change:transform,translate,scale}
 :root[data-glass="on"] .pressing.lg-relative{position:relative}
 :root[data-glass="on"] .pressing.lg-free{
   translate:var(--pdx,0px) var(--pdy,0px);scale:var(--psx,1) var(--psy,1)}
@@ -15828,6 +15832,18 @@ function otNew(){
            tp1: { on: false, pips: 100 * u, price: null, mode: "pips", vol: null }, tp2: { on: false, pips: 200 * u, price: null, mode: "pips" },
            sl: { on: false, pips: 100 * u, price: null, mode: "pips" } };
 }
+/* …AND THE ORDER'S WINDOW DRAWN ONCE, UNSEEN (2026-12-31, the same). Laid out ahead it was ready for the page alone: its glass, its two drops and its edges on the way up asked the graphics card for eleven programs more, in
+   the middle of its first rise. So when all of that is laid out the window is on the screen for one frame, half way up, at three thousandths of its strength (.003: less than a half of 1/255 would not be drawn at all, and this
+   is one step of a colour at most). Nobody finds it: it has no names and no acts, it is not a window of the body's own (has-sheet), and no finger meets it */
+function otGhost(){
+  const keep = OT, box = document.createElement("div"); box.inert = true; box.setAttribute("aria-hidden", "true");
+  try{
+    OT = otNew(); if(!OT.G) return;
+    box.innerHTML = `<div class="modal" style="pointer-events:none;animation:none;opacity:.003"><div class="sheet ot-sheet ot-g" style="animation-delay:-.25s"><button class="iconbtn close" tabindex="-1">✕</button>${otMarkup().replace(/ (?:id|data-act)="[^"]*"/g, "")}</div></div>`;
+    const pane = box.querySelector(".sheet"); pane.classList.toggle("lg-lite", lgLite()); document.body.append(box); glassDrops(box); lgPanel(pane, 15, 24);
+  }finally{ OT = keep; }
+  requestAnimationFrame(() => requestAnimationFrame(() => box.remove()));
+}
 function sheetWarm(){
   const k = LANG + "|" + (S && S.ui && S.ui.theme) + "|" + vpW();
   if(_sheetWarm === k || !document.body || !glassOn("sheets")) return;
@@ -15844,8 +15860,9 @@ function sheetWarm(){
     // the lens lgPanelBuild would draw in the window's first frame, under the same name - a piece of its own
     if(LG_LENS && glassOn("refract") && w >= 40 && h >= 40) steps.unshift(() => { lgPanelFilter(Math.ceil(w), Math.ceil(h), rad, 15, 24); });
   };
-  const steps = [() => { one("am-sheet", "amodal", appMenuMarkup()); },
-    () => { const keep = OT; try{ OT = otNew(); if(OT.G) one("ot-sheet ot-g", "", otMarkup()); }finally{ OT = keep; } }];
+  // (the order's first, 2026-12-31: it is the one that is opened)
+  const steps = [() => { const keep = OT; try{ OT = otNew(); if(OT.G) one("ot-sheet ot-g", "", otMarkup()); }finally{ OT = keep; } }, otGhost,
+    () => { one("am-sheet", "amodal", appMenuMarkup()); }];
   /* …AND THE OTHER TABS (124, 2026-12-25): the first look at «Графики», «Позиции», «Мой cTrader» and «Настройки» shaped all of their writing and cut the lenses of their buttons in the
      tap itself - 160-330 ms at a phone's pace, against 50-80 the second time. Each is laid out once, unseen, in a calm moment of its own; its names and acts are left out, nothing is kept.
      (Not when the opening has drawn them all, bootTabs: this is for another language, theme or width, and for a way in without a copy of one's own) */
