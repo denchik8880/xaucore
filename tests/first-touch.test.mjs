@@ -126,9 +126,9 @@ test('the drop\'s two cards come with the account, the others one by one in calm
 });
 
 test('a map of the glass is drawn in memory: read back from the graphics card the page waited for all that the card had to do', () => {
-  const makers = html.match(/getContext\("2d"[^)]*\)[^\n]*createImageData/g); assert.ok(makers.length >= 9, String(makers.length)); const own = makers.filter(m => !/^getContext\("2d"\), img = out\./.test(m)); assert.ok(own.length >= makers.length - 1);
+  const makers = html.match(/getContext\("2d"[^)]*\)[^\n]*createImageData/g); assert.ok(makers.length >= 8, String(makers.length)); const own = makers.filter(m => !/^getContext\("2d"\), img = out\./.test(m)); assert.ok(own.length >= makers.length - 1);
   for (const m of own) assert.match(m, /^getContext\("2d", \{ willReadFrequently: true \}\)/, m.slice(0, 90));
-  for (const name of ['lgoMap', 'lgMap', 'lgMotionMap', 'lgPanelMap', 'lgxMap', 'lgxRim', 'lqRim', 'thLensMap', 'navLensMap', 'mtHole']) { const code = fn(name); assert.match(code, /toDataURL\(/, name); assert.match(code, /willReadFrequently: true/, name); }
+  for (const name of ['lgoMap', 'lgMap', 'lgMotionMap', 'lgPanelMap', 'lgxMap', 'lgxRim', 'thLensMap', 'navLensMap', 'mtHole']) { const code = fn(name); assert.match(code, /toDataURL\(/, name); assert.match(code, /willReadFrequently: true/, name); }
 });
 
 test('the window with the account that grew out of the tab bar is gone, with all that opened and closed it', () => {
@@ -159,7 +159,7 @@ const ghost = (o = {}) => {
 };
 
 test('the order\'s window is on the screen for one frame, unseen, as it comes up: its glass, its drops, its edges on the way', () => {
-  const W = ghost(); W.go(); const { box } = W; assert.deepEqual(W.log, ['on the page', 'drops', 'glass 15 24'], 'as openSheet puts it up'); assert.match(cut('function openSheet(html, sheetCls, modalCls){', '\n}\n'), /glassDrops\(modalEl\);[\s\S]*pane\.classList\.toggle\("lg-lite",lite\);\s*lgPanel\(pane,15,24,/);
+  const W = ghost(); W.go(); const { box } = W; assert.deepEqual(W.log, ['on the page', 'drops', 'glass 15 24'], 'as openSheet puts it up'); assert.match(cut('function openSheet(html, sheetCls, modalCls){', '\n}\n'), /glassDrops\(modalEl\);[\s\S]*pane\.classList\.toggle\("lg-lite",lite\);\s*lgPanel\(pane,15,24\);/);
   assert.match(box.html, /^<div class="modal" style="[^"]*"><div class="sheet ot-sheet ot-g" style="[^"]*"><button class="iconbtn close" tabindex="-1">✕<\/button>/);
   const m = /class="modal" style="([^"]*)"/.exec(box.html)[1], op = +/opacity:([\d.]+)/.exec(m)[1]; assert.ok(op * 255 >= .5, 'less than half a step is not drawn at all'); assert.ok(op * 255 < 1, 'and this is one step of a colour at most'); assert.match(m, /pointer-events:none/);
   // half way up its .52 s: at the start it is under the edge of the screen and nothing of it would be drawn
