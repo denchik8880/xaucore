@@ -12,9 +12,10 @@ const BOOT = cut('const bootFrame = ', '/* After a successful auth: identify the
 
 // the page behind the opening: what is put on it, what is drawn, in which order
 const opening = (o = {}) => {
-  const W = { log: [], body: new Set(), html: '', wired: [], cards: [], warn: [], now: 0 }, ui = { tab: 'positions', theme: 'dark', marketOpen: false, moreView: null, ...o.ui }, S = { ui };
+  const W = { log: [], body: new Set(), html: '', wired: [], cards: [], warn: [], now: 0, pages: {} }, ui = { tab: 'positions', theme: 'dark', marketOpen: false, moreView: null, ...o.ui }, S = { ui };
   const page = t => () => { if (o.fail === t) throw new Error('page ' + t); assert.equal(ctx.S.ui.tab, t, 'a page is built as the open one'); return `[${t}]`; };
-  const mk = () => ({ setAttribute() {}, remove() { W.log.push('tabs gone'); }, set innerHTML(v) { W.html = v; } });
+  const pg = k => W.pages[k] || (W.pages[k] = { box: { style: {}, children: [0, 1, 2, 3].map(() => ({ style: {} })) }, querySelector: s => (assert.equal(s, k === 'chart' ? '.chartbox' : '.wrap'), W.pages[k].box) });
+  const mk = () => ({ setAttribute() {}, remove() { W.log.push('tabs gone'); }, set innerHTML(v) { W.html = v; }, get children() { return [...W.html.matchAll(/\[(\w+)\]/g)].map(m => pg(m[1])); } });
   const ctx = vm.createContext({ Object, Promise, Set, Map, S, XC: { _early: true }, LANG: 'ru', vpW: () => 412, console: { warn: (...a) => W.warn.push(a.map(String).join(' ')) }, performance: { now: () => W.now },
     document: { hidden: !!o.hidden, addEventListener: (n, f) => { W.log.push('waits for ' + n); if (o.hidden === 'then seen') setImmediate(() => { ctx.document.hidden = false; f(); }); }, createElement: mk, body: { classList: { add: c => W.body.add(c) } } }, setTimeout: (f, ms) => { const h = { on: true }; setTimeout(() => { if (h.on && (ms < 1500 || o.stuck || o.hidden === true)) f(); }, ms < 1500 ? 0 : 20); return h; }, clearTimeout: h => { h.on = false; },
     requestAnimationFrame: f => { if (!o.stuck) setImmediate(() => { W.log.push('frame'); W.now += o.pace || 16; if (o.each) o.each(W, ctx); f(); }); },
@@ -31,8 +32,8 @@ const opening = (o = {}) => {
 test('behind the opening: all the other tabs in one picture, then the first screen, then the bar\'s drop is tried and lies down again', async () => {
   const W = opening(); await W.ctx.go();
   assert.deepEqual(W.log, ['library', 'tabs', 'frame', 'screen positions', 'up bar', 'map data:bar', 'lens 0', 'frame', 'lens 1', 'frame', 'lens 2', 'frame', 'down bar']);
-  assert.deepEqual([...W.html.matchAll(/\[(\w+)\]/g)].map(m => m[1]), ['chart', 'markets', 'more', 'prefs'], 'the chart at the bottom: what lies under its solid canvas is not drawn');
-  assert.equal((W.html.match(/position:absolute;left:0;top:0;width:100%;min-height:100vh/g) || []).length, 4, 'one upon another: the first screenful of each');
+  assert.deepEqual([...W.html.matchAll(/\[(\w+)\]/g)].map(m => m[1]), ['chart', 'markets', 'orders', 'history', 'more', 'prefs'], 'the chart at the bottom: what lies under its solid canvas is not drawn');
+  assert.equal((W.html.match(/position:absolute;left:0;top:0;width:100%;min-height:100vh/g) || []).length, 6, 'one upon another: the first screenful of each');
   assert.ok(W.candles); assert.deepEqual(W.wired, ['switch', 'glass']); assert.equal(W.ctx.S.ui.tab, 'positions'); assert.equal(W.ctx.XC._drawn, true); assert.equal(W.ctx.kind(), 'ru|dark|412');
   assert.deepEqual({ ...W.ctx.chart }, { offset: 7, cross: null }, 'how the chart is scrolled and scaled is not touched');
   assert.deepEqual(W.warn, []);
@@ -40,11 +41,19 @@ test('behind the opening: all the other tabs in one picture, then the first scre
 
 test('the page one is on is not drawn twice; an instrument and the calendar are other pages under their tabs', async () => {
   const seen = async ui => { const W = opening({ ui }); await W.ctx.go(); return [...W.html.matchAll(/\[(\w+)\]/g)].map(m => m[1]).join(' '); };
-  for (const t of ['positions', 'orders', 'history']) assert.equal(await seen({ tab: t }), 'chart markets more prefs', t);
-  assert.equal(await seen({ tab: 'chart' }), 'markets positions more prefs'); assert.equal(await seen({ tab: 'prefs' }), 'chart markets positions more');
-  assert.equal(await seen({ tab: 'markets' }), 'chart positions more prefs'); assert.equal(await seen({ tab: 'markets', marketOpen: true }), 'chart markets positions more prefs');
-  assert.equal(await seen({ tab: 'more' }), 'chart markets positions prefs'); assert.equal(await seen({ tab: 'more', moreView: 'calendar' }), 'chart markets positions more prefs');
-  assert.equal(await seen({ tab: 'deal' }), 'chart markets positions more prefs');
+  // («Ордера» and «История» too, 2026-12-31: «как сразу зайти и выбрать вкладку оно пролагивает, допустим в ордера»)
+  const three = 'positions orders history'; for (const t of three.split(' ')) assert.equal(await seen({ tab: t }), 'chart markets ' + three.split(' ').filter(x => x !== t).join(' ') + ' more prefs', t);
+  assert.equal(await seen({ tab: 'chart' }), `markets ${three} more prefs`); assert.equal(await seen({ tab: 'prefs' }), `chart markets ${three} more`);
+  assert.equal(await seen({ tab: 'markets' }), `chart ${three} more prefs`); assert.equal(await seen({ tab: 'markets', marketOpen: true }), `chart markets ${three} more prefs`);
+  assert.equal(await seen({ tab: 'more' }), `chart markets ${three} prefs`); assert.equal(await seen({ tab: 'more', moreView: 'calendar' }), `chart markets ${three} more prefs`);
+  assert.equal(await seen({ tab: 'deal' }), `chart markets ${three} more prefs`);
+});
+
+test('the list of the markets and the chart are drawn as they come in from the side, not only as they lie (2026-12-31)', async () => {
+  const side = { transition: 'none', willChange: 'transform', transform: 'translate3d(13.37px,0,0)' }, plain = e => ({ ...e.style }); let W = opening(); await W.ctx.go(); assert.match(fn('navEnter'), /const kids = el\.classList\.contains\("chartbox"\) \? \[el\]\s*: \[\.\.\.el\.children\][\s\S]*k\.style\.willChange = "transform";[\s\S]*"translate3d\(" \+ x\.toFixed\(2\) \+ "px,0,0\)"/, 'as a page comes in');
+  assert.deepEqual(W.pages.markets.box.children.map(plain), [side, side, {}, {}], 'the head and the first row; the rest of them as at rest'); assert.deepEqual(plain(W.pages.markets.box), {}); assert.deepEqual(plain(W.pages.chart.box), side); assert.ok(W.pages.chart.box.children.every(e => !e.style.transform)); assert.ok(13.37 % 1 && 13.37 * 3 % 1 && 13.37 * 3.5 % 1 && 13.37 * 4 % 1, 'off the pixels of any screen');
+  assert.ok(['orders', 'history', 'more', 'prefs'].every(k => !W.pages[k] || W.pages[k].box.children.every(e => !e.style.transform))); assert.deepEqual(W.warn, []);
+  for (const tab of ['chart', 'markets']) { W = opening({ ui: { tab } }); await W.ctx.go(); assert.ok(!W.pages[tab], 'the page one is on is not among them'); assert.deepEqual(W.warn, []); }
 });
 
 test('whatever goes wrong with it, the first screen comes', async () => {

@@ -155,6 +155,7 @@ input,select{font-family:inherit;font-size:inherit;color:inherit;min-width:0}
 img,canvas,svg,video{max-width:100%}
 .mono{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1;letter-spacing:-.012em;font-synthesis-weight:none}
 #app{padding-bottom:calc(var(--nav-top) + 26px);overflow-x:clip;max-width:100%}
+#rowWaits{height:0;max-width:520px;margin:0 auto;overflow:hidden;visibility:hidden;pointer-events:none}   /* (the row «Позиции · Ордера · История» behind another tab, of its own size: rowStays) */
 #app.has-fab{padding-bottom:calc(var(--nav-top) + 78px)}   /* the floating «Новый ордер» must not cover the last card */
 /* the Charts tab fills the screen (chart height is fitted in chartTabHeight); ⛶ hides the tab bar too */
 body.route-chart{background:var(--chart-bg)}
@@ -15723,6 +15724,24 @@ function pageGlass(root){
 /* The broker wallet is OPEN (user 2026-09-24). Its "Ещё" entry carries the balance and goes to the page; set
    this back to true and the entry reads «Скоро» and goes nowhere, with the screen itself left untouched. */
 const WALLET_SOON = false;                                         // open again (user 2026-12-16: «открыть брокерский кошелек»; closed 2026-09-28)
+/* THE ROW «ПОЗИЦИИ · ОРДЕРА · ИСТОРИЯ» STAYS AS WELL (2026-12-31, the owner on the phone: «как сразу зайти и выбрать вкладку оно пролагивает, допустим в ордера»). Made anew with every screen it was two thirds of such a
+   tap: its capsule, its drop with a lens the library grinds for itself and nobody sees, its labels, its place read in the middle of the render - all of it while the drop was half way over, and in the app the same
+   thread draws the drop: it stood still for it, twice as long the first time. The row is the same on its three pages, so it keeps its place and only the chosen button's class moves, as on the tab bar (render).
+   While another tab is open it waits at the foot of the page, unseen and as wide as ever (_rowStay in #rowWaits: taken out of the page it was nothing wide to the library, which drew the lens of its plate in to nothing and
+   did not draw it out again), and comes back as it is. A count, the language, the theme, a dial of the glass: another row, made anew as before.
+   next: the new screen, not in the page yet -> row: the one to keep, or null; twin: its place in the new screen */
+let _rowStay = null;
+const rowWaits = () => { let e = document.getElementById("rowWaits"); if(!e){ e = document.createElement("div"); e.id = "rowWaits"; e.inert = true; e.setAttribute("aria-hidden", "true"); document.body.append(e); } return e; };
+const rowKey = el => { const r = document.documentElement.dataset; return [r.glass, r.lgoff, r.theme, r.tone, LANG, el.outerHTML.replace(/ class="(?:on)?"/g, "")].join("|"); };
+function rowStays(next){
+  const twin = [...next.children].find(e => e.classList.contains("subtabs")) || null, old = app().querySelector(":scope > .subtabs"), from = old || _rowStay, v = from && [..._lgxRows.values()].find(v => v.host === from);
+  const well = !!v && !v.inst.dead && from._lgxKey === JSON.stringify(lgxRowOpts(from)), none = () => { if(from && !old) from.remove(); return { row: null, twin }; }; _rowStay = null;
+  if(!twin){ if(!well || v.inst.p || v.inst.drop && v.inst.drop.busy) return none(); _rowStay = from; if(old) rowWaits().append(old); return { row: null, twin }; }   // (held or in the middle of a flight it is let go, as before)
+  twin._rowKey = rowKey(twin); if(!well || from._rowKey !== twin._rowKey) return none();
+  const on = twin.querySelector("button.on"), k = on && on.dataset.sub;
+  for(const b of from.querySelectorAll(":scope > button")) if(b.classList.contains("on") !== (b.dataset.sub === k)) b.classList.toggle("on", b.dataset.sub === k);
+  lgxMark(from); from._stays = true; return { row: from, twin };
+}
 let _renderKey = "", _cvOffRaf = 0;
 function render(){
   if(!S || (typeof XC !== "undefined" && XC._out)) return;   // guard against a stray render() during boot, and after a sign-out
@@ -15771,8 +15790,12 @@ function render(){
   const keepBar = app().querySelector(":scope > .bottomnav"), navKey = navBarKey(navHtml);
   if(keepBar && keepBar._navKey === navKey){
     const tpl = document.createElement("template"); tpl.innerHTML = html;
-    for(const n of [...app().childNodes]) if(n !== keepBar) n.remove();
-    app().insertBefore(tpl.content, keepBar);
+    const { row, twin } = rowStays(tpl.content), here = row && row.parentNode === app() ? row : null;
+    for(const n of [...app().childNodes]) if(n !== keepBar && n !== here) n.remove();
+    if(here){                                                      // (it does not leave the page for a moment: the new screen is laid round it)
+      const rest = document.createDocumentFragment(); while(twin.nextSibling) rest.append(twin.nextSibling);
+      twin.remove(); app().insertBefore(tpl.content, here); app().insertBefore(rest, keepBar);
+    }else{ app().insertBefore(tpl.content, keepBar); if(row) twin.replaceWith(row); }
     keepBar._kept = true;
     const lgxOn = keepBar.classList.contains("lgx-drop") ? navIndexOf(t) : -1;   // (their bar: one tab always chosen, as bottomNav marks it)
     keepBar.querySelectorAll("button[data-nav]").forEach((b, i) => { const on = lgxOn >= 0 ? i === lgxOn : NAV_ICONS[i][3].includes(t); if(b.classList.contains("on") !== on) b.classList.toggle("on", on);
@@ -15781,6 +15804,7 @@ function render(){
     app().innerHTML = html + navHtml;
     const nb = app().querySelector(":scope > .bottomnav");
     if(nb){ nb._navKey = navKey; nb._kept = false; }
+    const row = app().querySelector(":scope > .subtabs"); if(row) row._rowKey = rowKey(row);   // (as it is written, before it has its glass on: rowStays)
   }
   document.body.classList.toggle("route-wallet", t === "wallet");   // wallet route uses a wider column
   // NO :has() IN THE CSS (2026-11-22, the 120 Hz pass): «#app:has(.fabnew)», «html:has(body.route-wallet)» and the like made
@@ -17060,9 +17084,10 @@ const dealTwins = (h, id, ct) => h.filter(t => t.id === id && t.closeTime === ct
 function dealKey(t, h){ const w = dealTwins(h || B().history, t.id, t.closeTime), n = w.length > 1 ? w.indexOf(t) : 0; return t.id + ":" + t.closeTime + (n > 0 ? ":" + n : ""); }
 function dealOf(k){ const [id, ct, n] = String(k || "").split(":").map(Number), w = dealTwins(B().history, id, ct); return w[n || 0] || w[0] || null; }
 /* FIVE HUNDRED DEALS TOOK A SECOND TO OPEN (2026-12-24: every row draws its coins): the first screens at once, the rest a hundred at a time
-   as the list is scrolled towards them (dealsMore). A list drawn again keeps as many as had come in. */
+   as the list is scrolled towards them (dealsMore). A list drawn again keeps as many as had come in.
+   (2026-12-31: sixty and a hundred were three more frames in the middle of the drop's flight to «История»: now a screenful and a half at once - more on a tall screen -, and fifty at a time) */
 let _histN = 0;
-const HIST_FIRST = 60, HIST_STEP = 100;
+const HIST_FIRST = Math.max(24, Math.ceil((typeof screen === "object" && screen && screen.height || 900) / 52) + 4), HIST_STEP = 50;
 const histShown = () => { const h = B().history, f = S.ui.histSym || ""; return f ? h.filter(t => symOf(t) === f) : h; };
 const dealRow = (t, all) => `<div class="ptbl-row" data-deal="${dealKey(t, all)}">
       ${symCell(symOf(t))}
@@ -17094,7 +17119,8 @@ function dealsMore(root){
   };
   if(typeof IntersectionObserver !== "function"){ while(!more()); return; }
   _histIO = new IntersectionObserver(es => { if(es.some(x => x.isIntersecting)){ const io = _histIO; if(more()){ if(io) io.disconnect(); } else if(io){ io.unobserve(end); io.observe(end); } } }, { rootMargin: "900px 0px" });
-  _histIO.observe(end);
+  // (not while the drop is still on its way here: once it has landed, or as soon as the list is scrolled - the leap to the top of a new screen is none)
+  const io = _histIO, go = () => { clearTimeout(t); window.removeEventListener("scroll", roll); if(io === _histIO && end.isConnected) io.observe(end); }, roll = () => { if(window.scrollY > 4) go(); }, t = setTimeout(go, 420); window.addEventListener("scroll", roll, { passive: true });
 }
 function pickSheet(title, items, cur, onPick){                 // a small list sheet: the current choice ticked
   openSheet(`<h2>${title}</h2>` + items.map(([k, t]) => `<button type="button" class="menu-item pick${k === cur ? " on" : ""}" data-pick="${k}"><span>${t}</span><span class="ck" aria-hidden="true">${k === cur ? "✓" : ""}</span></button>`).join("")
@@ -21106,6 +21132,7 @@ function subFrame(now){
 // every render builds a new bar; the drop's state lives on in SB, so it flies on from wherever it was
 function subGlass(bar){
   if(!bar || !glassOn("drops")) return;
+  if(bar._stays){ bar._stays = false; return; }                    // (the same row, its glass on: rowStays)
   const t = subTarget(bar); if(!t) return;
   if(typeof lgxRowsOn === "function" && lgxRowsOn()){                                                 // (the owner's: our capsule, their drop - lgxRow)
     let sgl = bar.querySelector(":scope > .sub-glass");
@@ -25832,7 +25859,7 @@ function lgxGlLay(g, it, host, box){
   const f = parseFloat(host.style.scale) || 1, z = q.width / w / f, R = devicePixelRatio || 1, s = z * R, m = Z.room, ax = (q.left + q.width / 2 - w * z / 2 - m * z) * R, ay = (q.bottom - h * z - m * z + top * z) * R;
   const x0 = -m + (Math.round(ax) - ax) / s, y0 = top - m + (Math.round(ay) - ay) / s, cw = Math.ceil((w + 2 * m) * s), ch = Math.ceil((tall + 2 * m) * s), st = getComputedStyle(host), css = e => e ? getComputedStyle(e) : {}, num = (n, d) => { const v = parseFloat(st.getPropertyValue(n)); return v >= 0 ? v : d; };
   const d = it.drop, bad = host.classList.contains("pnl-loss"), idle = st.getPropertyValue("--lg-idle") || st.color, on = st.getPropertyValue("--lg-accent") || idle, loss = st.getPropertyValue("--nav-loss") || on, u = {}, out = { k: "look", w: cw, h: ch, u };
-  if(g.c.parentNode !== box) box.append(g.c);
+  it._pts = s; if(g.c.parentNode !== box) box.append(g.c);          // (so many points of the screen to one of the row's own - the bar is drawn to the width of the page, lgx-fit: for its lens, past)
   const at = "translate(" + x0.toFixed(4) + "px," + y0.toFixed(4) + "px)"; if(box._at !== at + cw + ch){ box._at = at + cw + ch; Object.assign(box.style, { transform: at, width: (cw / s).toFixed(4) + "px", height: (ch / s).toFixed(4) + "px" }); }   // (a transform: left and top are rounded to a pixel as it is painted)
   const key = [cw, ch, s, x0, y0].map(v => v.toFixed(3)).join() + [_fitGen, H.theme, H.tone, bad, idle, on, loss, _lgxTab].join() + tabs.map(t => [t.x, t.y, t.w].map(v => v.toFixed(1)).join() + t.el.innerHTML).join("|");
   if(g.key !== key || g.of !== host){
@@ -25947,13 +25974,16 @@ function lgxGlSkin(it, host){
   const tell = m => { if(up) card().send(m); }, press = () => it.p && it.p.on ? it.p.moved ? 2 : 1 : 0;
   /* the lens for what lies behind the drop (lgxPageLens): over the bar's plate, under the canvas, moved and drawn to the drop's size for as long as it is up; clearer as the drop lifts, theirs bends more: the same to
      the eye, and no filter is built again for it. A window of glass has nothing behind its rows for a glass to bend (the browser gives it the window alone, and that is empty): there the plate stays as it is */
+  /* (one size it steps over: so many points of the screen that with one more round it it fills a picture of the graphics card to the brim, 128, 256, 512. Just that wide or that high it is cut out by programs of its own, and they were
+     made in the middle of a flight for the one frame of it - three in the first «История», 2026-12-31. It keeps to the side it came from: two points of 250 at most, and no trembling) */
+  const size = { w: 0, h: 0 }, past = (p, was) => { for(let q = 126; q < 2050; q = q * 2 + 2) if(p > q - 2.1 && p < q + .1) return was > q - 1 ? q + .1 : q - 2.1; return p; };
   const lens = b => {
     if(b && it._trial) b.k = 1;                                      // (tried behind the opening, it is there in full)
     if(!b || b.k < .02 || shut){ if(bent){ bent = null; glass.style.display = "none"; } return; }
     const o = flow.o, q = lgxLensNear(Math.ceil((d.w.to + o.gain) / 8) * 8, Math.round((d.h.to + o.gain) / 2) * 2, o), s = glass.style;
     if(bent !== q){ bent = q; s.width = q.W + "px"; s.height = q.H + "px"; s.webkitBackdropFilter = s.backdropFilter = q.url; s.display = "block"; }
-    const k = puff.k, cx = puff.x + (b.x - puff.x) * k + pan.x, cy = puff.y + (b.y - puff.y) * k;
-    s.transform = `translate(${(cx - q.W / 2).toFixed(2)}px,${(cy - q.H / 2).toFixed(2)}px) scale(${(b.w * b.kx * k / q.W).toFixed(4)},${(b.h * b.ky * k / q.H).toFixed(4)})`; s.opacity = b.k.toFixed(3); };
+    const k = puff.k, cx = puff.x + (b.x - puff.x) * k + pan.x, cy = puff.y + (b.y - puff.y) * k, D = (it._pts || window.devicePixelRatio || 1) * (parseFloat(host.style.scale) || 1); size.w = past(b.w * b.kx * k * D, size.w); size.h = past(b.h * b.ky * k * D, size.h);   // (a row under a finger is a little larger with all that is on it)
+    s.transform = `translate(${(cx - q.W / 2).toFixed(2)}px,${(cy - q.H / 2).toFixed(2)}px) scale(${(size.w / D / q.W).toFixed(4)},${(size.h / D / q.H).toFixed(4)})`; s.opacity = b.k.toFixed(3); };
   /* THE BAR SWELLS UNDER A FINGER, by 14 points of its length, with all that is on it, and goes up to 4 points along with the finger; let go, it springs back. (A row of the page swells as the library's do.) Its
      layers are drawn larger one by one, the plate, the lens and the canvas: a new style of the bar itself every frame made the browser count the styles of all that lies on it again, 5 ms of a slow phone */
   const swell = { x: 0, to: 0, v: 0 }, pan = { x: 0, to: 0, v: 0 }, puff = { k: 1, x: 0, y: 0 }; let swollen = false; it._swell = swell;
@@ -26049,8 +26079,9 @@ function lgxGlSkin(it, host){
     if(up || it.dead || it.p || it._trial || d.busy || !d.placed || !host.isConnected) return null; const glazed = !inside(), pic = card().ok === true && begin(); if(!pic && !glazed) return null;
     it._trial = true; if(glazed){ _lgxWarm = true; lens(flow.where()); }
     return { there: () => !pic || "lgxGl" in host.dataset, maps: () => bent ? [...bent.el.querySelectorAll("feImage")].map(e => e.getAttribute("href")) : [],
-      stir: n => { if(!bent) return; const b = flow.where(), [seen, kx, ky, x] = [[.5, 1.07, .93, .4], [1, 1.2, 1.2, 0], [.99, 1, 1, .3]][n % 3]; b.x += x; b.kx *= kx; b.ky *= ky; lens(b); glass.style.opacity = seen; },
-      end: () => { it._trial = false; if(up) end(); else lens(null); } };
+      // (and the bar's plate as a finger swells it: larger by three hundredths it is cut out otherwise, three programs in the first touch, 2026-12-31)
+      stir: n => { if(it.bar) it.bar.pane.style.transform = `scale(${[1.012, 1.03, 1.042][n % 3]})`; if(!bent) return; const b = flow.where(), [seen, kx, ky, x] = [[.5, 1.07, .93, .4], [1, 1.2, 1.2, 0], [.99, 1, 1, .3]][n % 3]; b.x += x; b.kx *= kx; b.ky *= ky; lens(b); glass.style.opacity = seen; },
+      end: () => { it._trial = false; if(up) end(); else lens(null); if(!row) larger(); } };
   };
   if(give){ const to = give.to; give.tabs = { el: it.el, way: it.way, bar: { tint: { style: { setProperty(){} } } }, drop: { o: d.o, washes: [], set held(v){ d.held = v; } } };   // (their own light in the plate as it is held: the card's, or none)
     give.to = function(on){ tell({ k: "give", on: !!on }); if(row || !may()) return to.apply(this, arguments); swell.to = on ? 1 : 0; if(d.placed) own.lift.call(d, !!d.up.to); }; if(!row){ const tick = give.tick; give.tick = function(){ return may() ? false : tick.apply(this, arguments); }; } }
@@ -29690,8 +29721,8 @@ async function bootDraw(){
   await bootDrop();
 }
 function bootTabs(){
-  const ui = S.ui, was = ui.tab, box = document.createElement("div"), T = [["chart", screenChart], ["markets", screenMarketsList], ["positions", () => screenTrades("positions")], ["more", screenMore], ["prefs", screenPrefs]]   // (the chart at the bottom: its canvas is solid, what lies under it is not drawn)
-    .filter(([t]) => t === "positions" ? !/^(positions|orders|history)$/.test(was) : t !== was || (t === "markets" && ui.marketOpen) || (t === "more" && ui.moreView));   // (an instrument, the calendar: another page under the same tab)
+  const ui = S.ui, was = ui.tab, box = document.createElement("div"), T = [["chart", screenChart], ["markets", screenMarketsList], ["positions", () => screenTrades("positions")], ["orders", () => screenTrades("orders")], ["history", () => screenTrades("history")], ["more", screenMore], ["prefs", screenPrefs]]   // (the chart at the bottom: its canvas is solid, what lies under it is not drawn)
+    .filter(([t]) => t !== was || (t === "markets" && ui.marketOpen) || (t === "more" && ui.moreView));   // (an instrument, the calendar: another page under the same tab)
   const ask = (what, f) => { try{ return f(); }catch(e){ console.warn("warm", what, e); return ""; } };   // (one that fails is left out)
   box.id = "bootTabs"; box.inert = true; box.setAttribute("aria-hidden", "true");
   try{
@@ -29701,6 +29732,9 @@ function bootTabs(){
       const keep = Object.assign({}, chart); ui.tab = "chart"; document.body.classList.add("route-chart"); ask("candles", setupChartCanvas); for(const k in chart) if(k in keep) chart[k] = keep[k]; else delete chart[k];
     }
     ask("switch", () => themeSwitchWire(box)); if(glassOn()) ask("glass", () => pageGlass(box));
+    // (a tab's page comes in from the side, on a layer of its own and off the pixels - navEnter -, and there its edges are drawn otherwise: five programs for the list of the markets, seven for the chart, 2026-12-31. The first of the
+    //  rows alone, and at once: a row has a transition of its own, and the shift would only have begun)
+    ask("enter", () => { for(const [k, sel, n] of [["markets", ".wrap", 2], ["chart", ".chartbox", 0]]){ const p = box.children[T.findIndex(([t]) => t === k)], el = p && p.querySelector(sel); if(el) for(const e of n ? [...el.children].slice(0, n) : [el]){ e.style.transition = "none"; e.style.willChange = "transform"; e.style.transform = "translate3d(13.37px,0,0)"; } } });
   }finally{ ui.tab = was; }
   _tabsDrawn = LANG + "|" + ui.theme + "|" + vpW(); return box;
 }
