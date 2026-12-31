@@ -6,7 +6,7 @@
   Запуск:
       powershell -ExecutionPolicy Bypass -File "<проект>\android\build-release.ps1"
   Ключи:
-      -Version 1.2.0   следующий релиз: versionName 1.2.0, versionCode на 1 больше (пишется в android\version.properties)
+      -Version 1.1     следующий релиз: versionName 1.1 (можно и 1.0.1), versionCode на 1 больше (пишется в android\version.properties)
       -Install         после проверки поставить на телефон, подключённый по USB (adb install -r)
 
   Пароли ключа скрипт спрашивает сам, ввод не виден, нигде не сохраняется и не печатается.
@@ -112,7 +112,7 @@ $vt = [IO.File]::ReadAllText($vp)
 $code = [int]([regex]::Match($vt, '(?m)^VERSION_CODE=(\d+)').Groups[1].Value)
 $name = [regex]::Match($vt, '(?m)^VERSION_NAME=(.+)$').Groups[1].Value.Trim()
 if ($Version) {
-  if ($Version -notmatch '^\d+\.\d+\.\d+$') { Stop-Build "-Version ${Version}: нужна форма 1.2.0" }
+  if ($Version -notmatch '^\d+\.\d+(\.\d+)?$') { Stop-Build "-Version ${Version}: нужна форма 1.1 или 1.0.1" }
   $code++; $name = $Version
   $vt = [regex]::Replace($vt, '(?m)^VERSION_CODE=\d+', "VERSION_CODE=$code")
   $vt = [regex]::Replace($vt, '(?m)^VERSION_NAME=.+$', "VERSION_NAME=$name")
@@ -145,7 +145,7 @@ $UNSIGNED_AAB = "$WORK\app\build\outputs\bundle\release\app-release.aab"
 foreach ($f in @($UNSIGNED_APK, $UNSIGNED_AAB)) { if (-not (Test-Path -LiteralPath $f)) { Stop-Build "нет результата сборки: $f" } }
 
 # ---------------------------------------------------------------------------------------------------------------
-$APK = "$OUT\XAUCORE-$name-$code.apk"; $AAB = "$OUT\XAUCORE-$name-$code.aab"; $ALIGNED = "$WORK\app-aligned.apk"
+$APK = "$OUT\XAUCORE-$name.apk"; $AAB = "$OUT\XAUCORE-$name.aab"; $ALIGNED = "$WORK\app-aligned.apk"
 foreach ($f in @($APK, "$APK.idsig", $AAB, $ALIGNED)) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } }
 Write-Step 'Подпись APK (zipalign, apksigner v1+v2+v3)'
 Invoke-Tool 'zipalign' "$BT\zipalign.exe" @('-p', '-f', '4', $UNSIGNED_APK, $ALIGNED)

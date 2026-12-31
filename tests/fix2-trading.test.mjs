@@ -23,7 +23,7 @@ const screens = [
   section('function otPlace(){', '/* ---------- position detail'),
 ].join('\n');
 const binds = [
-  section('  act("closeall", ()=>{', '  act("gotodebug"'),
+  section('  act("closeall", ()=>{', '  act("gotoconsole"'),
   section('  act("triggerroll", ()=>{', '  act("timejump"'),
   section('  root.querySelectorAll("[data-god]").forEach(', '  // lot presets under the Markets trade panel'),
 ].join('');

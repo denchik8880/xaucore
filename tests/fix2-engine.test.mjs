@@ -1,7 +1,7 @@
 // THE ENGINE'S CALENDAR, SECOND PASS (fixes of 2026-12-15): the Fed's fortnight counted by the calendar (a light user meets
 // on every FOMC Wednesday), the live weekend after «Перемотка времени», the news log in game time and moved with the
-// history, «Форсировать смену дня / своп» through the engine and refused on a mirror, the debug console's regimes in the
-// language on screen. The engine core (with the languages before it), forceRollover and the debug console are taken from
+// history, «Форсировать смену дня / своп» through the engine and refused on a mirror, the console's regimes in the
+// language on screen. The engine core (with the languages before it), forceRollover and the console are taken from
 // public/index.html and run in a closure on a fake wall clock and fake timers, Math.random seeded, no network, storage
 // or screen behind it - as tests/fix-engine.test.mjs does.
 import test from 'node:test';
@@ -15,8 +15,8 @@ const source = fs.readFileSync(new URL('../public/index.html', import.meta.url),
 const h = source.indexOf('const LANGS ='), a = source.indexOf('const LS_LEGACY ='), b = source.indexOf('/* =========================================================================\n   UI', a);
 const f0 = source.indexOf('function forceRollover(){'), f1 = source.indexOf('\n}\n', f0) + 3;
 const d0 = source.indexOf('function dayStats(days){'), d1 = source.indexOf('/* ---------- CHART ---------- */', d0);
-assert.ok(h >= 0 && a > h && b > a && f0 > b && f1 > f0 && d0 > b && d1 > d0, 'the languages, the engine core, forceRollover and the debug console are there');
-const CODE = source.slice(h, b) + '\n' + source.slice(f0, f1) + '\n' + source.slice(d0, d1) + '\nconst _dbgRes = {}; const dbgBox = id => `<div id="${id}"></div>`;';   // (the self-tests\' cards: empty here)
+assert.ok(h >= 0 && a > h && b > a && f0 > b && f1 > f0 && d0 > b && d1 > d0, 'the languages, the engine core, forceRollover and the console are there');
+const CODE = source.slice(h, b) + '\n' + source.slice(f0, f1) + '\n' + source.slice(d0, d1) + '\nconst _conRes = {}; const conBox = id => `<div id="${id}"></div>`;';   // (the self-tests\' cards: empty here)
 const DAY = 86400000, MIN = 60000, HOUR = 3600000;
 
 function engine({ seed = 7, now, patch = s => s } = {}) {
@@ -48,7 +48,7 @@ function engine({ seed = 7, now, patch = s => s } = {}) {
     histStoreMany = () => {}; histStore = () => {}; histFetch = async () => null;
     return { get S(){ return S; }, set S(v){ S = v; }, lang(v){ LANG = v; _l10n.clear(); },
       engineFrame, restartNormalTicks, DEFAULTS, seedMarket, anchorClockToReal, rolloverDay, checkEvents, scheduleNews, requeueNews,
-      startNews, marketClosed, marketClosedAt, nextFomcDay, simKeepClock, simJump, shiftSimTime, forceRollover, screenDebug, dayLogRow,
+      startNews, marketClosed, marketClosedAt, nextFomcDay, simKeepClock, simJump, shiftSimTime, forceRollover, screenConsole, dayLogRow,
       openPosition, quoteOf, dayDurationMs, FOMC_GAP_DAYS,
       startLive(){ _lastFrameReal = Date.now(); restartNormalTicks(); } };`)(...names.map(k => env[k]));
   Object.assign(E, { clock, timers, toasts, hook, XC: env.XC });
@@ -217,19 +217,19 @@ test('engine-4: «Форсировать смену дня / своп» changes 
   assert.match(E.toasts.at(-1), /already running|уже идёт/);
 });
 
-test('ui-5: the debug console shows the regime, and every logged day\'s, in the language on screen', () => {
+test('ui-5: the console shows the regime, and every logged day\'s, in the language on screen', () => {
   const E = engine({ seed: 3, now: Date.UTC(2026, 11, 14, 9, 0) }), S = E.freshLive();
   S.regime.name = 'STRONG_BULL';
   E.rolloverDay();
   S.regime.name = 'STRONG_BEAR';
   assert.equal(E.S.dayLog[0].regime, 'STRONG BULL', 'the day log keeps the English label');
   E.lang('ru');
-  let html = E.screenDebug();
+  let html = E.screenConsole();
   assert.ok(html.includes('СИЛЬНЫЙ МЕДВЕЖИЙ / ОБВАЛ'), 'the current regime');
   assert.ok(html.includes('СИЛЬНЫЙ БЫЧИЙ'), 'the logged day');
   assert.ok(!/STRONG BULL|STRONG BEAR/.test(html), 'no English label left');
   E.lang('fr');
-  html = E.screenDebug();
+  html = E.screenConsole();
   assert.ok(html.includes('FORTEMENT HAUSSIER') && !html.includes('STRONG BULL'));
   E.lang('en');
   assert.ok(E.dayLogRow({ index: 3, regime: 'STRONG BEAR / CRASH', band: 'LOW', change: 1, changePct: .1, open: 1, high: 2, low: 1, close: 2, range: 1 }).includes('STRONG BEAR / CRASH'));

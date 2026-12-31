@@ -79,7 +79,7 @@ Optional — point local dev at the real cloud DB: copy `.env.example` to `.env`
 Turso values, and `npm run dev` (Node loads `.env` automatically from v20.6+ only with
 `--env-file`; simplest is `node --env-file=.env dev-server.js`).
 
-Debug: append `?boot=paused` to the URL to restore the saved state **without** advancing the
+For a check: append `?boot=paused` to the URL to restore the saved state **without** advancing the
 simulation.
 
 ---

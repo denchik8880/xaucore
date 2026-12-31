@@ -4090,7 +4090,6 @@ const I18N = {
 "Скоро":["Soon","Незабаром","Bientôt","Yakında"],
 "⚙️ Настройки симулятора":["⚙️ Simulator settings","⚙️ Налаштування симулятора","⚙️ Paramètres du simulateur","⚙️ Simülatör ayarları"],
 "📜 История сделок":["📜 Trade history","📜 Історія угод","📜 Historique des trades","📜 İşlem geçmişi"],
-"🐞 Debug-консоль (день / статистика)":["🐞 Debug console (day / stats)","🐞 Debug-консоль (день / статистика)","🐞 Console de débogage (jour / stats)","🐞 Hata ayıklama konsolu (gün / istatistik)"],
 "📰 Создать Synthetic News (календарь)":["📰 Create Synthetic News (calendar)","📰 Створити Synthetic News (календар)","📰 Créer une Synthetic News (calendrier)","📰 Synthetic News oluştur (takvim)"],
 "📊 Последний News Result":["📊 Last News Result","📊 Останній News Result","📊 Dernier News Result","📊 Son News Result"],
 "MACRO NEWS ENGINE — запустить сейчас":["MACRO NEWS ENGINE — run now","MACRO NEWS ENGINE — запустити зараз","MACRO NEWS ENGINE — lancer maintenant","MACRO NEWS ENGINE — şimdi çalıştır"],
@@ -4184,7 +4183,8 @@ const I18N = {
 "ОБЫЧНАЯ":["NORMAL","ЗВИЧАЙНА","NORMALE","NORMAL"],
 "АКТИВНАЯ":["ACTIVE","АКТИВНА","ACTIVE","AKTİF"],
 "ЭКСТРЕМАЛЬНАЯ":["EXTREME","ЕКСТРЕМАЛЬНА","EXTRÊME","AŞIRI"],
-"Debug-консоль":["Debug console","Debug-консоль","Console de débogage","Hata ayıklama konsolu"],
+"Консоль":["Console","Консоль","Console","Konsol"],
+"Подробнее":["Details","Докладніше","Détails","Ayrıntılar"],
 "Текущий":["Current","Поточний","Actuel","Mevcut"],
 "Длительность":["Duration","Тривалість","Durée","Süre"],
 "игр. дней (осталось":["game days (left","ігр. днів (залишилось","jours de jeu (reste","oyun günü (kalan"],
@@ -6492,7 +6492,9 @@ function rolloverDay(forced){
   if(typeof xcPushState === "function") xcPushState(true);   // history moved: mirrors re-pull it
   S._needRender = true;
   // in the language on screen, the regime too (2026-12-14: its English label, which dayLog keeps, was shown in every one)
-  toast("o", L("ДЕНЬ {0} · O {1}  C {2}  Диапазон ${3} · {4} · {5}", stat.index, pxfmt(stat.open), pxfmt(stat.close),
+  // (2026-12-31: not of the day that was more than half over when the game opened on its 1 January: in Kyiv it ends that very second, and whoever
+  // had just signed up was met by «DAY 22 · … STRONG BULL», the sum of a day they never saw)
+  if(forced || !(S.cal && S.simClock - CAL_START < DAY_MS / 2)) toast("o", L("ДЕНЬ {0} · O {1}  C {2}  Диапазон ${3} · {4} · {5}", stat.index, pxfmt(stat.open), pxfmt(stat.close),
     fmt(stat.range, 2), signMoney(stat.change), S.regime ? regShown() : "-"));
 }
 
@@ -7882,7 +7884,7 @@ function simulateNewsOffline(type){
 function simDaysJob(nDays){
   nDays = nDays || 100;
   // Runs the LIVE engine (priceStep, regimes, day bands) at the real tick size on a copy of
-  // the current state - so the debug statistics can never drift away from what the market actually does.
+  // the current state - so the console's statistics can never drift away from what the market actually does.
   const J = { S: JSON.parse(JSON.stringify(S)), shock: _lastShockMin, d: 0, s: 0, n: nDays, res: null };
   const days = [], regimeCounts = {};
   let START = 0, minP = 0, maxP = 0, peak = 0, maxDD = 0, hi = 0, lo = 0, dOpen = 0, regName = "", band = "";
@@ -14840,7 +14842,7 @@ function formGive(k){
   r.querySelectorAll("details").forEach((d, i) => { if(k.open[i]) d.open = true; });
   for(const [id, v, acct] of k.f){ const e = document.getElementById(id); if(e && e.dataset.acct === acct) e.value = v; }   // (a balance typed for one account is not another's)
 }
-let _scrollBack = false, _dbgFrom = null; const _scrollMem = {};     // where each page was left, and whether the next one is come back to
+let _scrollBack = false, _conFrom = null; const _scrollMem = {};     // where each page was left, and whether the next one is come back to
 function nav(tab, subtab){
   const a = NAV_ORDER.indexOf(S.ui.tab), b = NAV_ORDER.indexOf(tab);
   _navDir = (a >= 0 && b >= 0 && a !== b) ? (b > a ? 1 : -1) : 0;
@@ -15748,6 +15750,7 @@ function render(){
   if(typeof profNeeded === "function" && profNeeded()){ screenName(); return; }   // («Как вас зовут?»: an account without a name)
   queueMicrotask(() => { lgPrune(); for(const b of _glass) if(!b.isConnected) glassCancel(b); try{ litWrite(true); }catch(e){} });   // the screen this replaces lets go of its glass; the new one takes the light
   if(WALLET_SOON && S.ui.tab === "wallet") S.ui.tab = "more";   // a saved state may still point at it
+  if(!NAV_ICONS.some(x => x[3].includes(S.ui.tab))) S.ui.tab = "markets";   // (…or at a screen that goes by another name now, as the console, 2026-12-31: an empty page)
   const t = S.ui.tab;
   let html = "";
   html += topBanner();
@@ -15765,7 +15768,7 @@ function render(){
   else if(t === "settings")  html += screenSettings();
   else if(t === "calendar")  html += screenCalendar();
   else if(t === "dom")       html += screenDOM();
-  else if(t === "debug")     html += screenDebug();
+  else if(t === "console")   html += screenConsole();
   const navHtml = bottomNav();
   // Another screen opens at its top (it used to keep the last screen's scroll offset, landing mid-page).
   // The same screen re-rendered while scrolled is laid out in full (see #app.cv-off in the CSS) until its
@@ -16807,7 +16810,7 @@ function mktOverview(){
 
     <div class="card">
       <div class="row" style="margin-bottom:2px"><h3 style="margin:0">${L("Торговый день")}</h3>
-        <button class="k" data-act="gotodebug" style="color:var(--blue-ink);font-weight:600">Debug</button></div>
+        <button class="k" data-act="gotoconsole" style="color:var(--blue-ink);font-weight:600">${L("Подробнее")}</button></div>
       ${dayCardMarkup()}
     </div>
 
@@ -17864,7 +17867,7 @@ function screenPrefs(){
     <section class="pf-grp pf-pad">${newsButtonsMarkup()}</section>
     <div class="pf-h">${L("Инструменты разработчика")}</div>
     <section class="pf-grp">
-      <button type="button" class="pf-row" data-act="gotodebug">${pfIc("term", "#30b0c7")}<span class="pf-t">${L("Debug-консоль")}<small>${L("день / статистика")}</small></span><span class="v pf-v">${PF_CHEV}</span></button>
+      <button type="button" class="pf-row" data-act="gotoconsole">${pfIc("term", "#30b0c7")}<span class="pf-t">${L("Консоль")}<small>${L("день / статистика")}</small></span><span class="v pf-v">${PF_CHEV}</span></button>
     </section>
     <section class="pf-grp">
       <button type="button" class="pf-row pf-danger" data-act="reset">${pfIc("reset", "#ff3b30")}<span class="pf-t">${L("Сбросить симулятор")}</span></button>
@@ -19122,8 +19125,8 @@ function crowdSettingsSheet(){
     saveNow(); if(typeof xcPushState === "function") xcPushState(true);
   };
 }
-// Debug: the crowd's calibration at a glance (the driving device's kernel)
-function crowdDebugCard(){
+// the console: the crowd's calibration at a glance (the driving device's kernel)
+function crowdConsoleCard(){
   const rt = typeof crowdCur === "function" ? crowdCur() : null; if(!rt) return "";
   const K = rt.K, A = K.arrays, n = K.top, by = new Array(9).fill(0), deps = [];
   let lose = 0, traded = 0;
@@ -19299,7 +19302,7 @@ function domImbMarkup(){
 }
 function drawDOMCanvasMaybe(){}
 
-/* ---------- DEBUG CONSOLE — simulated day statistics ---------- */
+/* ---------- THE CONSOLE — simulated day statistics ---------- */
 function dayStats(days){
   if(!days.length) return null;
   const R = days.map(d=>d.range).sort((a,b)=>a-b);
@@ -19309,7 +19312,7 @@ function dayStats(days){
   return { n, mean, med, min:R[0], max:R[n-1], sd };
 }
 /* live proof that every Simulator Setting is wired into the Price Engine */
-function dbgLive(){ const b = document.getElementById("dbgLiveBox"); if(b && performance.now() - (b._t || 0) > 1000){ b._t = performance.now(); const h = engineLiveCard(); if(h !== b._h){ b._h = h; b.innerHTML = h; } } }   // (it was a picture of the moment the page was opened, 2026-12-24)
+function conLive(){ const b = document.getElementById("conLiveBox"); if(b && performance.now() - (b._t || 0) > 1000){ b._t = performance.now(); const h = engineLiveCard(); if(h !== b._h){ b._h = h; b.innerHTML = h; } } }   // (it was a picture of the moment the page was opened, 2026-12-24)
 function engineLiveCard(){
   const M = S.market, NE = S.newsEngine, P = S.price;
   const RG = regimeCfg();
@@ -19339,7 +19342,7 @@ function engineLiveCard(){
     ${row(L("Ручное управление"), S.manual.enabled ? (S.manual.frozen?L("ВКЛ · авто-движок на ПАУЗЕ"):L("ВКЛ · авто-движок работает")) : L("выкл"))}
   </div>`;
 }
-function screenDebug(){
+function screenConsole(){
   const recent = S.dayLog.slice(0, 100);
   const st = dayStats(recent);
   const bandDist = {};
@@ -19347,8 +19350,8 @@ function screenDebug(){
   const D = S.day, RG = S.regime ? MARKET_REGIMES[S.regime.name] : null;
   const regLeftMin = S.regime ? Math.max(0, (regimeDurationMs() - (S.regime.ageMs||0))/60000) : 0;
   const bandRu = {LOW:L("НИЗКАЯ"),NORMAL:L("ОБЫЧНАЯ"),ACTIVE:L("АКТИВНАЯ"),EXTREME:L("ЭКСТРЕМАЛЬНАЯ")};
-  return appbar(L("Debug-консоль"),{back:true}) + `<div class="wrap">
-    ${typeof crowdDebugCard === "function" ? crowdDebugCard() : ""}
+  return appbar(L("Консоль"),{back:true}) + `<div class="wrap">
+    ${typeof crowdConsoleCard === "function" ? crowdConsoleCard() : ""}
     <div class="card">
       <h3 style="margin-top:0">${L("Режим рынка")}</h3>
       ${RG ? `<div class="row"><span class="k">${L("Текущий")}</span><span class="v mono">${regShown()}</span></div>
@@ -19356,7 +19359,7 @@ function screenDebug(){
       <div class="row"><span class="k">${L("Дрейф / волат.")}</span><span class="v mono">${RG.drift>0?'+':''}${RG.drift} / ×${RG.vol}</span></div>
       <div class="row"><span class="k">${L("Равновесие EMA")}</span><span class="v mono">${pxfmt(S.price.ema)}</span></div>` : ""}
     </div>
-    <div id="dbgLiveBox">${engineLiveCard()}</div>
+    <div id="conLiveBox">${engineLiveCard()}</div>
     <div class="card">
       <h3 style="margin-top:0">${L("Текущий день")}</h3>
       ${D ? `<div class="row"><span class="k">${L("День #")}${D.index}</span><span class="v mono">${L("полоса")} ${bandRu[D.band]||D.band}</span></div>
@@ -19377,7 +19380,7 @@ function screenDebug(){
       ` : `<div class="hint">${L("Закрытых дней пока нет.")}</div>`}
     </div>
     <button class="btn dark" data-act="simdays100">${L("Симуляция 100 дней (офлайн)")}</button>
-    ${dbgBox("sim100")}
+    ${conBox("sim100")}
     <div class="card">
       <h3 style="margin-top:0">${L("История дней")}</h3>
       ${recent.length ? recent.map(dayLogRow).join("") : `<div class="hint">${L("пусто")}</div>`}
@@ -19905,9 +19908,9 @@ function screenSettings(){
       ${NEWS_TYPES.map(neCard).join("")}
     </div>
     <button class="btn ghost" data-act="rundaytests" style="margin-top:0">${L("🧪 Симуляция 300 торговых дней")}</button>
-    ${dbgBox("dtest")}
+    ${conBox("dtest")}
     <button class="btn ghost" data-act="runnewstests" style="margin-top:0">${L("🧪 Прогнать 20×5 симуляций новостей")}</button>
-    ${dbgBox("ntest")}
+    ${conBox("ntest")}
     <button class="btn green" data-act="savesettings">${L("Сохранить настройки")}</button>
     <button class="btn ghost" data-act="applybalance">${L("Применить баланс")}</button>
     <button class="btn red" data-act="reset">${L("Сбросить симулятор")}</button>
@@ -20075,9 +20078,9 @@ const NAV_ICONS = [
   ["chart",     '<path fill="currentColor" d="M6.2 3.4h11.6a2.8 2.8 0 0 1 2.8 2.8v11.6a2.8 2.8 0 0 1-2.8 2.8H6.2a2.8 2.8 0 0 1-2.8-2.8V6.2a2.8 2.8 0 0 1 2.8-2.8z"/><path fill="none" stroke="var(--nav-hole)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="m6.9 15.2 3.4-3.7 2.6 2.2 4.2-4.4"/>', "Графики", ["chart"]],
   ["positions", '<g fill="currentColor"><path d="M11 4.1A8 8 0 1 0 19.9 13H11z"/><path d="M14 2.6v7.4h7.4A7.9 7.9 0 0 0 14 2.6z"/></g>', "Позиции", ["positions","orders","history","deal"]],
   ["more",      '<g fill="currentColor"><rect x="3.6" y="3.6" width="7.4" height="7.4" rx="2.4"/><rect x="13" y="3.6" width="7.4" height="7.4" rx="2.4"/><rect x="3.6" y="13" width="7.4" height="7.4" rx="2.4"/><rect x="13" y="13" width="7.4" height="7.4" rx="2.4"/></g>', "Мой cTrader", ["more","stats","wallet","crowd","trader","channel"]],
-  ["prefs",     '<path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58z"/><circle cx="12" cy="12" r="3.3" fill="var(--nav-hole)"/>', "Настройки", ["prefs","settings","debug"]]
+  ["prefs",     '<path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58z"/><circle cx="12" cy="12" r="3.3" fill="var(--nav-hole)"/>', "Настройки", ["prefs","settings","console"]]
 ];
-function navIndexOf(t){ return ["markets","calendar","dom"].includes(t) ? 0 : t === "chart" ? 1 : ["positions","orders","history","deal"].includes(t) ? 2 : ["prefs","settings","debug"].includes(t) ? 4 : 3; }
+function navIndexOf(t){ return ["markets","calendar","dom"].includes(t) ? 0 : t === "chart" ? 1 : ["positions","orders","history","deal"].includes(t) ? 2 : ["prefs","settings","console"].includes(t) ? 4 : 3; }
 function navTo(tab){ if(tab === "markets") S.ui.marketOpen = false; nav(tab); }   // «Рынки» → the watchlist
 // what makes two renders' bars the same bar: its markup less the live style vars, the drag class and the chosen tab
 function navBarKey(html){
@@ -22055,13 +22058,13 @@ function bindScreen(){
 
   act("back", ()=>{
     _scrollBack = true;                                            // (the page one comes back to stands where it was left)
-    if(S.ui.tab === "debug" && _dbgFrom === "markets"){ S.ui.marketOpen = true; nav("markets", "overview"); return; }
+    if(S.ui.tab === "console" && _conFrom === "markets"){ S.ui.marketOpen = true; nav("markets", "overview"); return; }
     if(S.ui.tab === "more" && S.ui.moreView){ S.ui.moreView = null; render(); save(); return; }   // the calendar opened from «Мой cTrader»
     if(S.ui.tab === "markets"){ S.ui.marketOpen = false; render(); save(); return; }   // XAUUSD ‹ -> "Рынки"
     if(["calendar","dom"].includes(S.ui.tab)){ S.ui.marketOpen = true; nav("markets", "overview"); return; }   // opened only from the overview cards
     if(S.ui.tab === "deal"){ nav("history"); return; }                            // a deal -> the history it was opened from
     if(S.ui.tab === "trader"){ nav(S.ui.traderFrom === "channel" ? "channel" : "crowd"); return; }   // a trader → the ranking, or R7's channel
-    nav(["settings","debug"].includes(S.ui.tab) ? "prefs" : ["stats","wallet","crowd","channel"].includes(S.ui.tab) ? "more" : "markets");
+    nav(["settings","console"].includes(S.ui.tab) ? "prefs" : ["stats","wallet","crowd","channel"].includes(S.ui.tab) ? "more" : "markets");
   });
   act("gotowallet", ()=> nav("wallet"));
   mcBind(root, act);                           // «Мой cTrader» and «Настройки»
@@ -22160,7 +22163,7 @@ function bindScreen(){
       if(go) go.textContent = `${L("Закрыть всё ·")} ${accSigned(v)}`;
     };
   });
-  act("gotodebug", ()=>{ _dbgFrom = S.ui.tab; nav("debug"); });
+  act("gotoconsole", ()=>{ _conFrom = S.ui.tab; nav("console"); });
   act("simdays100", ()=>{
     const box = document.getElementById("sim100");
     dayTestsIn(box, 100, r => { const b = r.bands;
@@ -22392,7 +22395,7 @@ function bindScreen(){
       box.innerHTML = `<h3 style="margin-top:0">${L("Симуляции новостей · по 20 каждой")}</h3>
         ${NEWS_TYPES.map(row).join("")}
         `;
-      dbgKeep(box);
+      conKeep(box);
     }, 30);
   });
   act("rundaytests", ()=>{
@@ -22419,21 +22422,21 @@ function bindScreen(){
 
 /* THE SELF-TESTS' ANSWERS (2026-12-24): a card of its own for each, kept through the redraws of the page (a roll-over drew it again and the answer was gone); the
    days are run in slices beside the market, with how far they are and a way to stop them */
-const _dbgRes = {}; let _dbgJob = null;
-const dbgBox = id => `<div class="card" id="${id}" style="${_dbgRes[id] ? "" : "display:none;"}font-size:12px">${_dbgRes[id] || ""}</div>`;
-function dbgKeep(box){                                              // (box: the one the test began in - the page may have been drawn again since)
-  _dbgRes[box.id] = box.innerHTML; const b = document.getElementById(box.id);
+const _conRes = {}; let _conJob = null;
+const conBox = id => `<div class="card" id="${id}" style="${_conRes[id] ? "" : "display:none;"}font-size:12px">${_conRes[id] || ""}</div>`;
+function conKeep(box){                                              // (box: the one the test began in - the page may have been drawn again since)
+  _conRes[box.id] = box.innerHTML; const b = document.getElementById(box.id);
   if(b && b !== box){ b.style.display = "block"; b.innerHTML = box.innerHTML; }
 }
 function dayTestsIn(box, n, show){
-  if(_dbgJob) _dbgJob.stop = true;
-  const id = box.id, J = _dbgJob = simDaysJob(n), at = () => document.getElementById(id);
-  delete _dbgRes[id];
+  if(_conJob) _conJob.stop = true;
+  const id = box.id, J = _conJob = simDaysJob(n), at = () => document.getElementById(id);
+  delete _conRes[id];
   const say = () => {
     const b = at(); if(!b) return;
-    if(!b.querySelector(".dbg-run")){
+    if(!b.querySelector(".con-run")){
       b.style.display = "block";
-      b.innerHTML = `<div class="row dbg-run"><span class="k">${L("Выполняется…")}</span><span class="v mono" data-p></span></div><button type="button" class="btn ghost" data-stop>${L("Остановить")}</button>`;
+      b.innerHTML = `<div class="row con-run"><span class="k">${L("Выполняется…")}</span><span class="v mono" data-p></span></div><button type="button" class="btn ghost" data-stop>${L("Остановить")}</button>`;
       b.querySelector("[data-stop]").onclick = () => { J.stop = true; };
     }
     b.querySelector("[data-p]").textContent = Math.round(J.d / n * 100) + "%";
@@ -22441,9 +22444,9 @@ function dayTestsIn(box, n, show){
   const step = () => {
     let ok = false;
     if(!J.stop && S) try{ ok = J.run(12); }catch(e){ console.error(e); J.stop = true; }
-    if(J.stop || !S || _dbgJob !== J){ if(_dbgJob === J) _dbgJob = null; const b = at(); if(b && b.querySelector(".dbg-run") && !_dbgJob){ b.innerHTML = ""; b.style.display = "none"; } return; }
+    if(J.stop || !S || _conJob !== J){ if(_conJob === J) _conJob = null; const b = at(); if(b && b.querySelector(".con-run") && !_conJob){ b.innerHTML = ""; b.style.display = "none"; } return; }
     if(!ok){ say(); setTimeout(step, 4); return; }
-    _dbgJob = null; show(runDayTests(n, J.res)); box.style.display = "block"; dbgKeep(box);
+    _conJob = null; show(runDayTests(n, J.res)); box.style.display = "block"; conKeep(box);
   };
   say(); setTimeout(step, 30);
 }
@@ -24189,7 +24192,7 @@ function updateLive(){
     gpSt.textContent = pz ? L("АВТО PRICE ENGINE ОСТАНОВЛЕН — движение задаёте вы") : L("Авто Price Engine работает");
     gpSt.className = "gp-state " + (pz ? "off" : "on");
   }
-  setTxt("dRegime", regShown()); if(S.ui.tab === "debug") dbgLive();
+  setTxt("dRegime", regShown()); if(S.ui.tab === "console") conLive();
   if(document.getElementById("xcSync")) syncBadge();
   // trading-day card
   if(S.day && document.getElementById("dHi")){
@@ -28457,7 +28460,7 @@ function startLoop(){
   }, 120);
 }
 
-/* The sim SHOULD be advancing right now (booted, not debug-paused, tab visible). */
+/* The sim SHOULD be advancing right now (booted, not held by ?boot=paused, tab visible). */
 // (2026-12-15, interaction-1: not while signing out - the 2 s watchdog restarted the market under the final upload, and
 // the lease was not handed back)
 function loopShouldRun(){
@@ -29476,7 +29479,7 @@ function finishBoot(){
   if(typeof calDue === "function" && calDue()){ calRestart(); saveNow(); }                         // (the game's calendar: the owner's market starts over once)
   if(typeof profBoot === "function") profBoot();                   // (the names typed at sign-up)
   if(anchorClockToReal(false)){ XC._kept = false; saveNow(); }   // an old or idle account's calendar comes to today
-  // start advancing only if the page is actually visible; ?boot=paused -> restore only (debug).
+  // start advancing only if the page is actually visible; ?boot=paused -> restore only (for a check).
   // if it loads into a background tab, the loop starts on the first resume signal.
   _bootPaused = /[?&]boot=paused/.test(location.search);
   bootMarket(() => { if(!_bootPaused && document.visibilityState !== "hidden") startLoop(); });

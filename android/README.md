@@ -56,8 +56,8 @@ powershell -ExecutionPolicy Bypass -File "C:\Users\Василь\Documents\cTrade
 - Скрипт спросит пароли ключа. Ввод не виден, пароли нигде не сохраняются.
 - Неверный пароль скрипт ловит сразу, до сборки.
 - Скрипт собирает приложение (lint, APK, AAB), подписывает его ключом v1 `C:\xcbuild\pwab-pkg\signing.keystore` и проверяет, что сертификат совпадает с v1. Если сертификат другой, файлы удаляются.
-- Результат: `C:\xcbuild\release\XAUCORE-<версия>-<код>.apk` (поставить на телефон) и `.aab` (Google Play).
-- `-Version 1.2.0`: следующий релиз. `versionCode` становится на 1 больше, запись идёт в `version.properties`.
+- Результат: `C:\xcbuild\release\XAUCORE-<версия>.apk` (поставить на телефон, отправить подписчикам) и `.aab` (Google Play).
+- `-Version 1.1` (или `1.0.1`): следующий релиз. `versionCode` становится на 1 больше, запись идёт в `version.properties`.
 - `-Install`: сразу поставить приложение на телефон, подключённый по USB.
 
 Сборка идёт в копии `C:\xcbuild\xaucore-app`: на кириллическом пути инструменты Android ломаются. Инструменты лежат в `C:\xcbuild`: JDK 17, Android SDK (build-tools 35 и 36.1, platform 36) и Gradle 8.11.1 (AGP 8.9.1).

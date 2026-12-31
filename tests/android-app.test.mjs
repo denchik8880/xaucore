@@ -27,8 +27,8 @@ test('the app is v1\'s app: same package, same launcher activity, a higher versi
   assert.match(manifest, /<action android:name="android\.intent\.action\.MAIN" \/>\s*<category android:name="android\.intent\.category\.LAUNCHER" \/>/);
   const v = read(A + 'version.properties');
   const code = +/^VERSION_CODE=(\d+)$/m.exec(v)[1];
-  assert.ok(code >= 2, 'v1 was versionCode 1');
-  assert.match(v, /^VERSION_NAME=\d+\.\d+\.\d+$/m);
+  assert.ok(code >= 5, 'the phones have 1.1.2 = code 4: Android installs over it by the code alone, so the name may go down to 1.0');
+  assert.match(v, /^VERSION_NAME=\d+\.\d+(\.\d+)?$/m);
   // the release script checks the signature against the key the site's asset links name
   const links = JSON.parse(read('../public/.well-known/assetlinks.json'));
   const fp = links[0].target.sha256_cert_fingerprints[0];

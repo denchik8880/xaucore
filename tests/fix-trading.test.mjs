@@ -20,7 +20,7 @@ const screens = [
   section('/* ---------- position detail ---------- */', '/* ---------- news modal'),
   section('function num(id, def){', 'function saveSettingsFromForm(silent){'),
 ].join('\n');
-const closeAllAct = section('  act("closeall", ()=>{', '  act("gotodebug"');
+const closeAllAct = section('  act("closeall", ()=>{', '  act("gotoconsole"');
 const T0 = Date.UTC(2026, 11, 2, 14, 37);                            // a Wednesday afternoon
 const SATURDAY = Date.UTC(2026, 11, 5, 12);
 const near = (x, y, e = 1e-6) => assert.ok(Math.abs(x - y) <= e, `${x} ≈ ${y}`);
